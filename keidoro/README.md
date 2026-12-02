@@ -54,7 +54,7 @@ UIは仮のデザインです(UI素材が決まったら差し替えます)。
 | 素材 | 作者・配布元 | ライセンス |
 |---|---|---|
 | AvatarSample_A / B / C、Ao(VRM) | VRoid Hub の各作者 | 各モデルの利用条件(アバター利用・再配布OKのもの) |
-| 九龍城砦ステージ | プリメロ工房(BOOTH) | 同梱の利用規約 |
+| 九龍城砦ステージ | プリメロ工房(BOOTH) | 同梱の利用規約(※モデルを不特定多数がダウンロードできる場所に置くのは禁止。一般公開の前に作者へ確認が必要) |
 | Universal Animation Library | Quaternius | CC0 |
 | shanghai_bund(夜空) | Poly Haven | CC0 |
 | 異世ゴ | フロップデザイン | SIL Open Font License 1.1 |

@@ -11,8 +11,8 @@
 | `vrm/avatar_b.vrm` | AvatarSample_B(学生服Ver) | VRoid Hub |
 | `vrm/avatar_c.vrm` | AvatarSample_C | VRoid Hub |
 | `vrm/ao.vrm` | 【Free model】Ao | VRoid Hub |
-| `stage/kowloon.glb`(または `.gltf` / `.fbx`) | 九龍城砦ステージ | BOOTH(プリメロ工房、無料) |
-| `font/isego.otf`(または `.ttf`) | 異世ゴ | BOOTH(フロップデザイン、無料) |
+| `stage/kowloon.glb`(または `.gltf` / `.fbx`) | 九龍城砦ステージ(zip内の `glbデータ/Kowloon_B_Main.glb`) | BOOTH(プリメロ工房、無料) |
+| `font/isego.otf`(または `.ttf`) | 異世ゴ(zip内の `Isego.otf`) | BOOTH(フロップデザイン、無料) |
 | `anim/UAL1_Standard.glb` ★ | Universal Animation Library(CC0) | itch.io(Quaternius) |
 | `sky/shanghai_bund_2k.hdr` ★ | 夜空(CC0) | Poly Haven |
 | `audio/bgm_game.mp3` など | BGM・効果音 | 魔王魂・OtoLogic(`config.json` の `audio` を参照) |

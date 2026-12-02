@@ -15,12 +15,14 @@
     "scale": "auto",
     "offset": [0, 0, 0],
     "rotationY": 0,
-    "navCeiling": null,
+    "navCeiling": 3.0,
+    "excludeFromCollision": ["B_DistanceView"],
+    "playArea": [-28, -52, 28, 28],
     "jail": null,
     "policeSpawn": null,
     "thiefSpawn": null
   },
-  "sky": { "hdr": "sky/shanghai_bund_2k.hdr", "exposure": 0.55, "background": true, "blur": 0.0 },
+  "sky": { "hdr": "sky/shanghai_bund_2k.hdr", "exposure": 0.8, "background": true, "blur": 0.0 },
   "animations": "anim/UAL1_Standard.glb",
   "font": { "family": "IseGo", "files": ["font/isego.otf", "font/isego.ttf"] },
   "audio": {

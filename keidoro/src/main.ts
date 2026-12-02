@@ -60,7 +60,7 @@ async function loadSky(cfg: GameConfig) {
   tex.mapping = THREE.EquirectangularReflectionMapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(tex).texture;
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.9;
   if (cfg.sky.background) {
     scene.background = tex;
     scene.backgroundBlurriness = cfg.sky.blur;
@@ -147,6 +147,8 @@ async function loadAll(): Promise<Loaded> {
 }
 
 let match: Match | null = null;
+let freeCam = false;
+let overrideCam: THREE.Camera | null = null;
 let srcAnim: SourceAnimations | null = null;
 let idleActors: Actor[] = [];
 let loaded: Loaded | null = null;
@@ -163,7 +165,7 @@ function frame() {
     followCam.update(dt, p.position, p.height, loaded!.stage);
     moon.position.copy(p.position).add(new THREE.Vector3(-12, 30, 10));
     moon.target.position.copy(p.position);
-  } else if (loaded) {
+  } else if (loaded && !freeCam) {
     // タイトル中:キャラを並べてゆっくりカメラを回す
     const t = timer.getElapsed();
     for (const a of idleActors) a.update(dt, loaded.stage, t);
@@ -171,7 +173,7 @@ function frame() {
     camera.position.set(c.x + Math.sin(t * 0.1) * 7, c.y + 2.2, c.z + Math.cos(t * 0.1) * 7);
     camera.lookAt(c.x, c.y + 1.1, c.z);
   }
-  renderer.render(scene, camera);
+  renderer.render(scene, overrideCam ?? camera);
 }
 
 function showcase(l: Loaded) {
@@ -224,6 +226,27 @@ if (new URLSearchParams(location.search).has('debug')) {
     __kd: {
       get match() {
         return match;
+      },
+      get stage() {
+        return loaded?.stage;
+      },
+      /** 真上から見下ろす(歩ける範囲を緑の点で表示) */
+      overview(height = 120, size = 90, cx = 0, cz = 0) {
+        freeCam = true;
+        const st = loaded!.stage;
+        const cam = new THREE.OrthographicCamera(-size, size, size * camera.aspect ** -1, -size * camera.aspect ** -1, 0.1, 400);
+        cam.position.set(cx, height, cz);
+        cam.up.set(0, 0, -1);
+        cam.lookAt(cx, 0, cz);
+        const pts: number[] = [];
+        for (const c of st.nav.usableCells()) {
+          const v = st.nav.center(c);
+          pts.push(v.x, v.y + 0.3, v.z);
+        }
+        const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        const dots = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x33ff88, size: 2, sizeAttenuation: false }));
+        scene.add(dots);
+        overrideCam = cam;
       },
       step(seconds: number) {
         for (let t = 0; t < seconds && match; t += 1 / 30) {

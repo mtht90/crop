@@ -18,6 +18,9 @@ export interface GameConfig {
     offset: Vec3;
     rotationY: number;
     navCeiling: number | null;
+    excludeFromCollision?: string[];
+    /** 遊べる範囲 [minX, minZ, maxX, maxZ]。外には出られない */
+    playArea?: [number, number, number, number] | null;
     jail: Vec3 | null;
     policeSpawn: Vec3 | null;
     thiefSpawn: Vec3 | null;

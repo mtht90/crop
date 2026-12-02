@@ -13,6 +13,7 @@ export interface Stage {
   bvh: MeshBVH;
   bounds: THREE.Box3;
   isDevArena: boolean;
+  playArea: [number, number, number, number] | null;
   nav: NavGrid;
   jail: THREE.Vector3;
   policeSpawn: THREE.Vector3;
@@ -49,9 +50,13 @@ export async function loadStage(cfg: GameConfig, onProgress: (r: number) => void
 
   // 当たり判定用に全メッシュを1つの形状にまとめる
   const meshes: THREE.Mesh[] = [];
+  const exclude = new Set(cfg.stage.excludeFromCollision ?? []);
   root.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh && m.visible && !(m as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(m);
+    if (!m.isMesh || !m.visible || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
+    // 遠景など、歩いて行けない飾りは当たり判定に入れない
+    for (let n: THREE.Object3D | null = m; n; n = n.parent) if (exclude.has(n.name)) return;
+    meshes.push(m);
   });
   const gen = new StaticGeometryGenerator(meshes);
   gen.attributes = ['position'];
@@ -61,13 +66,14 @@ export async function loadStage(cfg: GameConfig, onProgress: (r: number) => void
   const collider = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
   const bounds = new THREE.Box3().setFromBufferAttribute(geom.attributes.position as THREE.BufferAttribute);
 
-  const nav = buildNav(collider, bounds, cfg.stage.navCeiling);
+  const playArea = isDevArena ? null : cfg.stage.playArea ?? null;
+  const nav = buildNav(collider, bounds, cfg.stage.navCeiling, playArea);
   const toV = (a: [number, number, number] | null) => (a ? new THREE.Vector3().fromArray(a) : null);
   const jail = toV(cfg.stage.jail) ?? nav.centerCell();
   const policeSpawn = toV(cfg.stage.policeSpawn) ?? nav.near(jail, 4, 8);
   const thiefBase = toV(cfg.stage.thiefSpawn);
   const thiefSpawns = thiefBase ? [thiefBase] : nav.farFrom(jail, 12);
-  return { root, collider, bvh, bounds, isDevArena, nav, jail, policeSpawn, thiefSpawns };
+  return { root, collider, bvh, bounds, isDevArena, playArea, nav, jail, policeSpawn, thiefSpawns };
 }
 
 async function loadModel(file: string, onProgress: (r: number) => void): Promise<THREE.Object3D> {
@@ -287,7 +293,7 @@ export class NavGrid {
   }
 }
 
-function buildNav(collider: THREE.Mesh, b: THREE.Box3, ceiling: number | null): NavGrid {
+function buildNav(collider: THREE.Mesh, b: THREE.Box3, ceiling: number | null, area: [number, number, number, number] | null): NavGrid {
   const nx = Math.ceil((b.max.x - b.min.x) / CELL);
   const nz = Math.ceil((b.max.z - b.min.z) / CELL);
   const nav = new NavGrid(nx, nz, b.min.x, b.min.z);
@@ -302,6 +308,7 @@ function buildNav(collider: THREE.Mesh, b: THREE.Box3, ceiling: number | null): 
     for (let ix = 0; ix < nx; ix++) {
       const i = nav.idx(ix, iz);
       o.set(b.min.x + (ix + 0.5) * CELL, top, b.min.z + (iz + 0.5) * CELL);
+      if (area && (o.x < area[0] + 0.4 || o.z < area[1] + 0.4 || o.x > area[2] - 0.4 || o.z > area[3] - 0.4)) continue;
       ray.set(o, down);
       ray.far = top - b.min.y + 1;
       const hit = ray.intersectObject(collider)[0];

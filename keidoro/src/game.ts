@@ -136,6 +136,13 @@ export class Match {
     if (this.phase === 'play') for (const b of this.brains) b.update(dt, world);
     for (const a of this.actors) a.update(dt, this.stage, this.time);
     this.separate();
+    // 遊べる範囲の外には出られない
+    const area = this.stage.playArea;
+    if (area)
+      for (const a of this.actors) {
+        a.position.x = THREE.MathUtils.clamp(a.position.x, area[0] + 0.3, area[2] - 0.3);
+        a.position.z = THREE.MathUtils.clamp(a.position.z, area[1] + 0.3, area[3] - 0.3);
+      }
     if (this.phase === 'play') this.rules();
 
     const st = this.counts();
