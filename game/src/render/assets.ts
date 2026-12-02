@@ -71,8 +71,7 @@ export async function loadAssets(onProgress?: (p: number) => void) {
   const vrmDone = Promise.all(
     VRM_CHARS.map(async (id) => {
       try {
-        const res = await fetch(`${import.meta.env.BASE_URL}assets/vrm/${id}.vrm`);
-        const buf = res.ok ? await res.arrayBuffer() : null;
+        const buf = await fetchVrm(`${import.meta.env.BASE_URL}assets/vrm/${id}`);
         // Dev servers answer unknown paths with index.html: keep only real GLB data.
         if (buf && buf.byteLength > 12 && new DataView(buf).getUint32(0, true) === 0x46546c67) assets.vrm[id] = buf;
       } catch {
@@ -88,6 +87,38 @@ export async function loadAssets(onProgress?: (p: number) => void) {
   assets.ready = true;
 }
 
+/** Raw .vrm, or (EXT=json builds) base64 parts written by tools/embed-gltf.mjs. */
+async function fetchVrm(base: string) {
+  if (EXT !== 'json') {
+    const res = await fetch(`${base}.vrm`);
+    return res.ok ? res.arrayBuffer() : null;
+  }
+  const res = await fetch(`${base}.json`);
+  if (!res.ok) return null;
+  const { parts } = (await res.json()) as { parts: number };
+  const chunks = await Promise.all(
+    Array.from({ length: parts }, async (_, k) => {
+      const r = await fetch(`${base}.${k}.json`);
+      if (!r.ok) throw new Error(`${base}.${k}.json: ${r.status}`);
+      return b64(((await r.json()) as { glb: string }).glb);
+    }),
+  );
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0;
+  for (const c of chunks) {
+    out.set(c, o);
+    o += c.length;
+  }
+  return out.buffer;
+}
+
+function b64(s: string) {
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
 /**
  * Fetches a GLB (or a GLB wrapped as base64 JSON) and parses it without any
  * data: or blob: fetches, so it also works under strict CSP hosts.
@@ -97,10 +128,7 @@ async function loadModel(loader: GLTFLoader, url: string) {
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   let bytes: Uint8Array;
   if (EXT === 'json') {
-    const { glb } = (await res.json()) as { glb: string };
-    const bin = atob(glb);
-    bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    bytes = b64(((await res.json()) as { glb: string }).glb);
   } else bytes = new Uint8Array(await res.arrayBuffer());
   return parseGlb(loader, bytes.buffer as ArrayBuffer);
 }
