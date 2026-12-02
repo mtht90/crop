@@ -1,301 +1,272 @@
-// コインのドット絵を一から生成する(32×32)。
-// スキル付きコインは本体をその色で塗り、中央の模様を「彫り込み」で表現する。
-import { COINS, type CoinId, type Metal } from '../sim/coins.ts';
+// コインの絵柄をアニメ調(セル塗り・主線・描き込みハイライト)で一から描く。
+// スキル付きコインは本体をその色で塗り、中央の模様を彫り込みで表現する。
+import { COINS, type CoinDef, type CoinId, type Metal } from '../sim/coins.ts';
 
-export interface CoinTextures {
-  color: HTMLCanvasElement;
-  height: HTMLCanvasElement;
-  /** G=roughness, B=metalness (three.js の規約) */
-  mr: HTMLCanvasElement;
-  thumb: string;
+/** [主線, 影, 基本, 明, ハイライト] */
+const PAL: Record<Metal, string[]> = {
+  bronze: ['#4a1e08', '#b5602a', '#e0893f', '#f7b46c', '#fff0d0'],
+  silver: ['#2a3040', '#8c97ab', '#c3ccda', '#e8eef7', '#ffffff'],
+  gold: ['#5a3200', '#d08a00', '#f5b81c', '#ffd95a', '#fff8c8'],
+  iron: ['#15181d', '#4a5059', '#6c737d', '#959ca6', '#d0d6de'],
+  enamel: ['#5a3200', '#d08a00', '#f5b81c', '#ffd95a', '#fff8c8'],
+  glass: ['#2a6a8a', '#8fd0ea', '#bfeaff', '#e2f7ff', '#ffffff'],
+  black: ['#050508', '#1f1f26', '#34343e', '#55555f', '#9a9aa8'],
+};
+
+export const DISPLAY_NUM = '"Lilita One", "Arial Black", sans-serif';
+
+function rimMetal(id: CoinId): Metal {
+  const m = COINS[id].art.metal;
+  if (m === 'enamel') return id === 'chain' || id === 'clone' ? 'silver' : 'gold';
+  return m;
 }
 
-export const PX = 32;
-
-/** 金属ごとの 5 段階パレット(輪郭, 暗, 中, 明, ハイライト) */
-const METAL_PAL: Record<Metal, string[]> = {
-  bronze: ['#3a1a08', '#7a3c14', '#b8682e', '#e09656', '#ffd2a0'],
-  silver: ['#23262e', '#5c6472', '#9aa3b2', '#d2d8e2', '#ffffff'],
-  gold: ['#4a2a00', '#9a6200', '#dca21e', '#f6d04e', '#fff6b8'],
-  iron: ['#141619', '#373b42', '#5e646d', '#878e98', '#b9c0c9'],
-  enamel: ['#4a2a00', '#9a6200', '#dca21e', '#f6d04e', '#fff6b8'],
-  glass: ['#2a5a78', '#6aa7c4', '#a8dcf0', '#d8f4ff', '#ffffff'],
-  black: ['#08080a', '#1c1c22', '#33333c', '#55555f', '#8a8a96'],
-};
-
-const PROPS: Record<Metal, { metal: number; rough: number }> = {
-  bronze: { metal: 1, rough: 0.34 },
-  silver: { metal: 1, rough: 0.24 },
-  gold: { metal: 1, rough: 0.22 },
-  iron: { metal: 0.9, rough: 0.55 },
-  enamel: { metal: 1, rough: 0.25 },
-  glass: { metal: 0, rough: 0.05 },
-  black: { metal: 0.8, rough: 0.35 },
-};
-export const metalProps = (m: Metal) => ({ ...PROPS[m], pal: METAL_PAL[m] });
-
-/** 模様のビットマップ('#' = 彫る) */
-const GLYPHS: Record<string, string[]> = {
-  // "FREE - Coin Pack"(ZenthosStudio, CC BY 4.0)の $ 刻印を 14 マスに縮小してドット化したもの
-  dollar: [
-    '...#....', '...##...', '.#######', '###...##', '###.....', '#####...', '..#####.', '.....###', '.....###', '.######.',
-    '..###...', '...#....',
-  ],
-  '1': ['..##..', '.###..', '..##..', '..##..', '..##..', '..##..', '..##..', '.####.'],
-  '3': ['.####.', '##..##', '....##', '..###.', '....##', '....##', '##..##', '.####.'],
-  '20': ['.####...####.', '##..##.##..##', '....##.##..##', '...##..##..##', '..##...##..##', '.##....##..##', '##.....##..##', '######..####.'],
-  star: [
-    '.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '..#######..', '.####.####.', '.##.....##.',
-  ],
-  anvil: ['##########.', '###########', '.#########.', '....###....', '....###....', '...#####...', '..#######..', '..#######..'],
-  split: ['....##....', '...####...', '....##....', '..........', '.##....##.', '####..####', '.##....##.'],
-  magnet: ['##.....##', '##.....##', '##.....##', '##.....##', '##.....##', '.##...##.', '..#####..'],
-  bomb: ['.......#.#', '......#...', '....###.#.', '..######..', '.########.', '.########.', '.########.', '.########.', '..######..', '...####...'],
-  snow: ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....'],
-  x2: ['.........####.', '#...#.....#..#', '.#.#.........#', '..#.......##..', '.#.#.....#....', '#...#....#####'],
-  clover: ['..##.##..', '.###.###.', '.#######.', '..#####..', '.#######.', '.###.###.', '..##.##..', '....#....', '.....#...'],
-  chain: ['.####......', '##..##.....', '#....#####.', '##..##..###', '.####....##', '.....##..##', '......####.'],
-  prism: ['.....#.....', '....###....', '....#.#....', '...##.##...', '...#...#...', '..##...##..', '..#.....#..', '.#########.', '###########'],
-  crown: ['#....#....#', '##..###..##', '###.###.###', '###########', '###########', '.#########.', '.#########.'],
-  clone: ['.####.....', '#....#....', '#...####..', '#..#.#..#.', '.###.#...#', '...#.....#', '...#.....#', '....#####.'],
-  diamond: ['..#####..', '.#..#..#.', '#########', '.#..#..#.', '..#.#.#..', '...###...', '....#....'],
-  skull: ['..#####..', '.#######.', '##..#..##', '##..#..##', '#########', '.###.###.', '..#.#.#..', '..#####..'],
-};
-
-function emblemKey(id: CoinId): string {
-  const e = COINS[id].art.emblem;
-  if (e === 'num') return String(COINS[id].baseValue);
-  if (e === 'giant') return '20';
-  return e;
+function isSkill(def: CoinDef) {
+  const m = def.art.metal;
+  return m === 'enamel' || m === 'black' || def.id === 'chain' || def.id === 'clone';
 }
 
-function canvas(w: number, h = w) {
+export function shade(hex: string, amt: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt))));
+  const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+}
+
+function fieldPal(def: CoinDef): string[] {
+  if (!isSkill(def)) return PAL[def.art.metal];
+  const c = def.art.color;
+  return [shade(c, -0.75), shade(c, -0.28), c, shade(c, 0.3), shade(c, 0.75)];
+}
+
+function cv(w: number, h = w) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c;
 }
 
-/** 色を混ぜる */
-function mix(a: string, b: string, t: number) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
-  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
-}
-
-/** 任意色から 5 段パレットを作る(スキルコインの本体色) */
-function tintPal(hex: string): string[] {
-  return [mix(hex, '#000000', 0.78), mix(hex, '#000000', 0.45), hex, mix(hex, '#ffffff', 0.35), mix(hex, '#ffffff', 0.75)];
-}
-
-type Grid = (string | null)[][];
-
-/** 32×32 の各ピクセルを決める。戻り値: 色グリッドと高さグリッド */
-function paint(id: CoinId): { col: Grid; hgt: number[][]; enamelMask: boolean[][] } {
-  const def = COINS[id];
-  const metal = def.art.metal;
-  const rimPal = METAL_PAL[metal === 'enamel' ? (id === 'chain' || id === 'clone' ? 'silver' : 'gold') : metal];
-  const skill = metal === 'enamel' || metal === 'black' || id === 'chain' || id === 'clone';
-  const fieldPal = skill ? tintPal(def.art.color) : METAL_PAL[metal];
-  const col: Grid = [];
-  const hgt: number[][] = [];
-  const enamelMask: boolean[][] = [];
-  const c = (PX - 1) / 2;
-  const R = PX / 2 - 0.3;
-  for (let y = 0; y < PX; y++) {
-    col.push([]);
-    hgt.push([]);
-    enamelMask.push([]);
-    for (let x = 0; x < PX; x++) {
-      const dx = x - c, dy = y - c;
-      const d = Math.hypot(dx, dy);
-      if (d > R) {
-        col[y].push(null);
-        hgt[y].push(0);
-        enamelMask[y].push(false);
-        continue;
-      }
-      // 左上から光
-      const lit = (-dx - dy) / (Math.SQRT2 * R); // -1..1
-      let color: string;
-      let h: number;
-      let en = false;
-      if (d > R - 1.2) {
-        color = rimPal[0];
-        h = 0.7;
-      } else if (d > R - 3.6) {
-        // リム:左上が明るく右下が暗い
-        color = lit > 0.45 ? rimPal[4] : lit > 0 ? rimPal[3] : lit > -0.5 ? rimPal[2] : rimPal[1];
-        h = 1;
-      } else if (d > R - 4.6) {
-        // リム内側の段差(右下が明るい=凹み)
-        color = lit > 0 ? rimPal[1] : rimPal[3];
-        h = 0.55;
-      } else {
-        // フィールド:平らで少しディザ
-        const dither = (x + y) % 2 === 0 && lit > 0.35 ? 3 : 2;
-        color = fieldPal[lit < -0.55 && (x + y) % 2 === 0 ? 1 : dither];
-        h = 0.6;
-        en = skill;
-      }
-      col[y].push(color);
-      hgt[y].push(h);
-      enamelMask[y].push(en);
-    }
-  }
-  // 模様を彫る
-  const g = GLYPHS[emblemKey(id)] ?? GLYPHS.star;
-  const gh = g.length, gw = Math.max(...g.map((r) => r.length));
-  const scale = gw <= 7 && gh <= 8 ? 2 : 1;
-  const ox = Math.round(c - (gw * scale) / 2 + 0.5), oy = Math.round(c - (gh * scale) / 2 + 0.5);
-  const on = (x: number, y: number) => {
-    const gx = Math.floor((x - ox) / scale), gy = Math.floor((y - oy) / scale);
-    return gy >= 0 && gy < gh && gx >= 0 && gx < gw && g[gy][gx] === '#';
+/** 模様の形(半径 1 基準・中心 0,0)を描く */
+function emblem(x: CanvasRenderingContext2D, def: CoinDef) {
+  const e = def.art.emblem;
+  const text = (t: string, size: number) => {
+    x.font = `${size}px ${DISPLAY_NUM}`;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(t, 0, 0.07);
   };
-  const pal = fieldPal;
-  const engrave = def.art.metal === 'black' ? tintPal(def.art.accent) : null;
-  for (let y = 0; y < PX; y++) {
-    for (let x = 0; x < PX; x++) {
-      if (!col[y][x]) continue;
-      if (on(x, y)) {
-        // 彫り:溝の底。左上の縁は影、右下は光が入る
-        const shadowEdge = !on(x - 1, y) || !on(x, y - 1);
-        if (engrave) col[y][x] = shadowEdge ? engrave[1] : engrave[2];
-        else col[y][x] = shadowEdge ? pal[0] : pal[1];
-        hgt[y][x] = 0.15;
-        enamelMask[y][x] = false;
-      } else if (on(x - 1, y - 1) || on(x - 1, y) || on(x, y - 1)) {
-        // 溝の右下の縁 = ハイライト
-        col[y][x] = pal[4];
+  x.beginPath();
+  switch (e) {
+    case 'num': return text(String(def.baseValue), 1.25);
+    case 'giant': return text('20', 1.0);
+    case 'x2': return text('×2', 0.95);
+    case 'dollar': return text('$', 1.25);
+    case 'star':
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 ? 0.27 : 0.62;
+        x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
-    }
+      break;
+    case 'anvil':
+      x.moveTo(-0.62, -0.28); x.lineTo(0.56, -0.28); x.quadraticCurveTo(0.66, -0.1, 0.22, 0.04);
+      x.lineTo(0.2, 0.24); x.lineTo(0.44, 0.46); x.lineTo(-0.44, 0.46); x.lineTo(-0.2, 0.24);
+      x.lineTo(-0.2, 0.04); x.quadraticCurveTo(-0.5, -0.02, -0.62, -0.28);
+      break;
+    case 'split':
+      for (const [cx, cy] of [[0, -0.3], [-0.33, 0.26], [0.33, 0.26]]) {
+        x.moveTo(cx + 0.24, cy);
+        x.arc(cx, cy, 0.24, 0, Math.PI * 2);
+      }
+      break;
+    case 'magnet':
+      x.moveTo(-0.52, -0.5); x.lineTo(-0.2, -0.5); x.lineTo(-0.2, 0.05);
+      x.arc(0, 0.05, 0.2, Math.PI, 0, true);
+      x.lineTo(0.2, -0.5); x.lineTo(0.52, -0.5); x.lineTo(0.52, 0.05);
+      x.arc(0, 0.05, 0.52, 0, Math.PI, false);
+      x.closePath();
+      break;
+    case 'bomb':
+      x.moveTo(0.42, 0.14);
+      x.arc(-0.04, 0.14, 0.46, 0, Math.PI * 2);
+      x.moveTo(0.16, -0.34); x.lineTo(0.32, -0.5); x.lineTo(0.44, -0.38); x.lineTo(0.28, -0.22); x.closePath();
+      break;
+    case 'snow':
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3, c = Math.cos(a), s = Math.sin(a), w = 0.07;
+        x.moveTo(-s * w, c * w); x.lineTo(c * 0.62 - s * w, s * 0.62 + c * w);
+        x.lineTo(c * 0.62 + s * w, s * 0.62 - c * w); x.lineTo(s * w, -c * w); x.closePath();
+        x.moveTo(c * 0.42 + 0.1 * c, s * 0.42 + 0.1 * s);
+        x.arc(c * 0.42, s * 0.42, 0.1, 0, Math.PI * 2);
+      }
+      break;
+    case 'clover':
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4, cx = Math.cos(a) * 0.26, cy = Math.sin(a) * 0.26 - 0.06;
+        x.moveTo(cx + 0.25, cy);
+        x.arc(cx, cy, 0.25, 0, Math.PI * 2);
+      }
+      x.moveTo(0.02, 0.12); x.quadraticCurveTo(0.08, 0.45, 0.22, 0.66); x.lineTo(0.12, 0.68); x.quadraticCurveTo(-0.02, 0.45, -0.05, 0.12); x.closePath();
+      break;
+    case 'chain':
+      x.lineWidth = 0.13;
+      x.ellipse(-0.2, -0.12, 0.34, 0.2, -0.6, 0, Math.PI * 2);
+      x.moveTo(0.56, 0.12);
+      x.ellipse(0.2, 0.12, 0.34, 0.2, -0.6, 0, Math.PI * 2);
+      x.stroke();
+      return;
+    case 'prism':
+      x.moveTo(0, -0.6); x.lineTo(0.56, 0.42); x.lineTo(-0.56, 0.42); x.closePath();
+      break;
+    case 'crown':
+      x.moveTo(-0.6, 0.4); x.lineTo(-0.64, -0.3); x.lineTo(-0.3, 0); x.lineTo(0, -0.5);
+      x.lineTo(0.3, 0); x.lineTo(0.64, -0.3); x.lineTo(0.6, 0.4); x.closePath();
+      break;
+    case 'clone':
+      x.lineWidth = 0.13;
+      x.arc(-0.15, -0.1, 0.32, 0, Math.PI * 2);
+      x.moveTo(0.49, 0.15);
+      x.arc(0.17, 0.15, 0.32, 0, Math.PI * 2);
+      x.stroke();
+      return;
+    case 'diamond':
+      x.moveTo(-0.52, -0.18); x.lineTo(-0.28, -0.48); x.lineTo(0.28, -0.48); x.lineTo(0.52, -0.18); x.lineTo(0, 0.56); x.closePath();
+      break;
+    case 'skull':
+      x.moveTo(0.46, -0.04);
+      x.arc(0, -0.04, 0.46, 0, Math.PI, true);
+      x.lineTo(-0.3, 0.3); x.lineTo(-0.2, 0.54); x.lineTo(0.2, 0.54); x.lineTo(0.3, 0.3); x.closePath();
+      x.moveTo(-0.05, -0.02); x.arc(-0.17, -0.02, 0.12, 0, Math.PI * 2, true);
+      x.moveTo(0.29, -0.02); x.arc(0.17, -0.02, 0.12, 0, Math.PI * 2, true);
+      break;
   }
-  return { col, hgt, enamelMask };
+  x.fill('evenodd');
 }
 
-/** 素材パックのコインメッシュの UV 配置(coinMesh.json)に合わせたドットのアトラス */
+function emblemMask(def: CoinDef, size: number, r: number): HTMLCanvasElement {
+  const c = cv(size);
+  const x = c.getContext('2d')!;
+  x.translate(size / 2, size / 2);
+  x.scale(r, r);
+  x.fillStyle = '#fff';
+  x.strokeStyle = '#fff';
+  emblem(x, def);
+  return c;
+}
+
+function tint(mask: HTMLCanvasElement, color: string, dx = 0, dy = 0): HTMLCanvasElement {
+  const c = cv(mask.width);
+  const x = c.getContext('2d')!;
+  x.drawImage(mask, dx, dy);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = color;
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+/** 4 方向に尖ったキラキラ */
+export function sparkle(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, color = '#fff') {
+  x.save();
+  x.fillStyle = color;
+  x.beginPath();
+  x.moveTo(cx, cy - r);
+  x.quadraticCurveTo(cx, cy, cx + r, cy);
+  x.quadraticCurveTo(cx, cy, cx, cy + r);
+  x.quadraticCurveTo(cx, cy, cx - r, cy);
+  x.quadraticCurveTo(cx, cy, cx, cy - r);
+  x.fill();
+  x.restore();
+}
+
+/** コインの表面(直径 size)を描く */
+function drawFace(id: CoinId, size: number): HTMLCanvasElement {
+  const def = COINS[id];
+  const rim = PAL[rimMetal(id)];
+  const fp = fieldPal(def);
+  const c = cv(size);
+  const x = c.getContext('2d')!;
+  const C = size / 2, R = size / 2 - size * 0.02;
+  const fieldR = R * 0.76;
+  const circle = (r: number, ox = 0, oy = 0) => {
+    x.beginPath();
+    x.arc(C + ox, C + oy, r, 0, Math.PI * 2);
+  };
+  // リム(左上に光、右下にセル影)
+  circle(R); x.fillStyle = rim[1]; x.fill();
+  circle(R * 0.97, -R * 0.05, -R * 0.05); x.fillStyle = rim[2]; x.fill();
+  x.save(); circle(R); x.clip();
+  circle(R * 0.9, -R * 0.14, -R * 0.14); x.lineWidth = R * 0.05; x.strokeStyle = rim[3]; x.stroke();
+  x.restore();
+  // リムの刻み点
+  x.fillStyle = rim[1];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    x.beginPath();
+    x.arc(C + Math.cos(a) * R * 0.875, C + Math.sin(a) * R * 0.875, R * 0.028, 0, Math.PI * 2);
+    x.fill();
+  }
+  // フィールド(凹み:左上の内側に影)
+  circle(fieldR); x.fillStyle = fp[1]; x.fill();
+  circle(fieldR * 0.97, R * 0.05, R * 0.05); x.fillStyle = fp[2]; x.fill();
+  circle(fieldR); x.lineWidth = R * 0.03; x.strokeStyle = rim[0]; x.stroke();
+  // 模様(彫り込み)
+  const mask = emblemMask(def, size, fieldR * 0.92);
+  const d = Math.max(2, R * 0.045);
+  const groove = def.art.metal === 'black' ? [shade(def.art.accent, -0.35), def.art.accent] : [fp[0], fp[1]];
+  x.drawImage(tint(mask, fp[4], d * 0.8, d * 0.8), 0, 0);
+  x.drawImage(tint(mask, groove[0]), 0, 0);
+  const inner = tint(mask, groove[1], d, d);
+  const ix = inner.getContext('2d')!;
+  ix.globalCompositeOperation = 'destination-in';
+  ix.drawImage(mask, 0, 0);
+  x.drawImage(inner, 0, 0);
+  // アニメ調のツヤ(斜めの帯 2 本)
+  x.save();
+  circle(R); x.clip();
+  x.translate(C, C);
+  x.rotate(-Math.PI / 4);
+  x.globalAlpha = def.art.metal === 'black' ? 0.22 : 0.42;
+  x.fillStyle = '#ffffff';
+  x.beginPath(); x.roundRect(-R * 1.1, -R * 0.62, R * 2.2, R * 0.16, R * 0.08); x.fill();
+  x.globalAlpha *= 0.6;
+  x.beginPath(); x.roundRect(-R * 1.1, -R * 0.38, R * 2.2, R * 0.06, R * 0.03); x.fill();
+  x.restore();
+  sparkle(x, C - R * 0.5, C - R * 0.55, R * 0.17);
+  // 主線
+  circle(R); x.lineWidth = R * 0.05; x.strokeStyle = rim[0]; x.stroke();
+  return c;
+}
+
 export interface FaceUv { u: number; v: number; r: number }
-export function makeCoinAtlas(id: CoinId, top: FaceUv, bottom: FaceUv): { color: HTMLCanvasElement; height: HTMLCanvasElement; mr: HTMLCanvasElement } {
-  const def = COINS[id];
-  const { col, hgt, enamelMask } = paint(id);
-  const p = PROPS[def.art.metal];
-  const cell = 4;
-  // 面の直径がちょうど 32 ドット × cell になるサイズ
-  const S = Math.round((PX * cell) / (top.r * 2));
-  const color = canvas(S), height = canvas(S), mr = canvas(S);
-  const cc = color.getContext('2d')!, hc = height.getContext('2d')!, mc = mr.getContext('2d')!;
-  // 側面(残りの領域):ドットのギザ
-  const pal = METAL_PAL[def.art.metal === 'enamel' ? (id === 'chain' || id === 'clone' ? 'silver' : 'gold') : def.art.metal];
-  for (let x = 0; x < S; x += cell) {
-    const groove = def.art.metal !== 'glass' && (x / cell) % 2 === 1;
-    cc.fillStyle = groove ? pal[1] : pal[3];
-    cc.fillRect(x, 0, cell, S);
-    hc.fillStyle = groove ? '#404040' : '#c0c0c0';
-    hc.fillRect(x, 0, cell, S);
-  }
-  mc.fillStyle = `rgb(0,${Math.round(p.rough * 255)},${Math.round(p.metal * 255)})`;
-  mc.fillRect(0, 0, S, S);
+
+/** 素材パックのコインメッシュの UV 配置に合わせたアトラス */
+export function makeCoinAtlas(id: CoinId, top: FaceUv, bottom: FaceUv): HTMLCanvasElement {
+  const S = 512;
+  const rim = PAL[rimMetal(id)];
+  const a = cv(S);
+  const x = a.getContext('2d')!;
+  // 側面:ベタ塗り+ギザの線
+  x.fillStyle = rim[2];
+  x.fillRect(0, 0, S, S);
+  x.fillStyle = rim[1];
+  for (let i = 0; i < S; i += 10) x.fillRect(i, 0, 3, S);
+  const face = drawFace(id, Math.round(top.r * 2 * S));
   for (const f of [top, bottom]) {
-    const ox = Math.round(f.u * S - (PX * cell) / 2), oy = Math.round(f.v * S - (PX * cell) / 2);
-    for (let y = 0; y < PX; y++) {
-      for (let x = 0; x < PX; x++) {
-        // UV が左右反転しているので鏡像で描く
-        const sx = PX - 1 - x;
-        const v = col[y][sx];
-        const px = ox + x * cell, py = oy + y * cell;
-        if (!v) continue;
-        cc.fillStyle = v;
-        cc.fillRect(px, py, cell, cell);
-        const h = Math.round(hgt[y][sx] * 255);
-        hc.fillStyle = `rgb(${h},${h},${h})`;
-        hc.fillRect(px, py, cell, cell);
-        const en = enamelMask[y][sx];
-        mc.fillStyle = `rgb(0,${Math.round((en ? 0.2 : p.rough) * 255)},${Math.round((en ? 0.05 : p.metal) * 255)})`;
-        mc.fillRect(px, py, cell, cell);
-      }
-    }
+    x.save();
+    x.translate(f.u * S, f.v * S);
+    x.scale(-1, 1); // UV が左右反転している
+    x.drawImage(face, -face.width / 2, -face.height / 2);
+    x.restore();
   }
-  return { color, height, mr };
+  return a;
 }
 
-export function makeCoinTextures(id: CoinId): CoinTextures {
-  const def = COINS[id];
-  const { col, hgt, enamelMask } = paint(id);
-  const p = PROPS[def.art.metal];
-  const color = canvas(PX), height = canvas(PX), mr = canvas(PX);
-  const cc = color.getContext('2d')!, hc = height.getContext('2d')!, mc = mr.getContext('2d')!;
-  // 円外は縁の色で埋めておく(ミップマップのにじみ対策)
-  cc.fillStyle = METAL_PAL[def.art.metal][1];
-  cc.fillRect(0, 0, PX, PX);
-  hc.fillStyle = '#000';
-  hc.fillRect(0, 0, PX, PX);
-  for (let y = 0; y < PX; y++) {
-    for (let x = 0; x < PX; x++) {
-      const v = col[y][x];
-      if (!v) continue;
-      cc.fillStyle = v;
-      cc.fillRect(x, y, 1, 1);
-      const h = Math.round(hgt[y][x] * 255);
-      hc.fillStyle = `rgb(${h},${h},${h})`;
-      hc.fillRect(x, y, 1, 1);
-      const en = enamelMask[y][x];
-      const rough = Math.round((en ? 0.2 : p.rough) * 255);
-      const metal = Math.round((en ? 0.05 : p.metal) * 255);
-      mc.fillStyle = `rgb(0,${rough},${metal})`;
-      mc.fillRect(x, y, 1, 1);
-    }
-  }
-  // サムネ(4倍ドット、円の外は透明)
-  const th = canvas(PX * 4);
-  const tc = th.getContext('2d')!;
-  for (let y = 0; y < PX; y++) {
-    for (let x = 0; x < PX; x++) {
-      const v = col[y][x];
-      if (!v) continue;
-      tc.fillStyle = v;
-      tc.fillRect(x * 4, y * 4, 4, 4);
-    }
-  }
-  return { color, height, mr, thumb: th.toDataURL('image/png') };
+/** UI 用のサムネイル(透明背景の PNG) */
+export function coinThumb(id: CoinId, size = 128): string {
+  return drawFace(id, size).toDataURL('image/png');
 }
 
-/** ドットのギザ(側面) */
-export function makeEdgeTextures(metal: Metal, reeded: boolean): { color: HTMLCanvasElement; height: HTMLCanvasElement } {
-  const W = 64, H = 4;
-  const pal = METAL_PAL[metal];
-  const color = canvas(W, H), height = canvas(W, H);
-  const c = color.getContext('2d')!, h = height.getContext('2d')!;
-  for (let x = 0; x < W; x++) {
-    const groove = reeded && x % 2 === 1;
-    for (let y = 0; y < H; y++) {
-      c.fillStyle = y === 0 || y === H - 1 ? pal[1] : groove ? pal[1] : pal[3];
-      c.fillRect(x, y, 1, 1);
-      h.fillStyle = groove ? '#404040' : '#c0c0c0';
-      h.fillRect(x, y, 1, 1);
-    }
-  }
-  return { color, height };
-}
-
-/** 絵文字などを小さく描いてドット化したアイコン */
-export function pixelIcon(text: string, size = 16, scale = 4): string {
-  const s = canvas(size);
-  const x = s.getContext('2d')!;
-  x.font = `${size - 2}px sans-serif`;
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(text, size / 2, size / 2 + 1);
-  // アルファを 2 値化
-  const img = x.getImageData(0, 0, size, size);
-  for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] > 110 ? 255 : 0;
-  x.putImageData(img, 0, 0);
-  const big = canvas(size * scale);
-  const b = big.getContext('2d')!;
-  b.imageSmoothingEnabled = false;
-  // 1px の黒縁
-  b.filter = 'brightness(0)';
-  for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) b.drawImage(s, ox * scale, oy * scale, size * scale, size * scale);
-  b.filter = 'none';
-  b.drawImage(s, 0, 0, size * scale, size * scale);
-  return big.toDataURL('image/png');
+/** 主線の色(アウトライン用) */
+export function inkColor(id: CoinId): string {
+  return PAL[rimMetal(id)][0];
 }

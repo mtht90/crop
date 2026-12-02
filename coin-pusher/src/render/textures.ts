@@ -115,7 +115,7 @@ export function backboardArt(): THREE.CanvasTexture {
   // ロゴ
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.font = '120px "Dela Gothic One", "Arial Black", sans-serif';
+  x.font = '120px "Lilita One", "Arial Black", sans-serif';
   const lg = x.createLinearGradient(0, H * 0.3, 0, H * 0.6);
   lg.addColorStop(0, '#fff6c8');
   lg.addColorStop(0.45, '#ffc93c');
@@ -178,14 +178,23 @@ export function glowSprite(): THREE.CanvasTexture {
   return t;
 }
 
-/** ドット(四角)のパーティクル */
-export function pixelSprite(): THREE.CanvasTexture {
-  const [c, x] = cv(8, 8);
+/** アニメ調のキラキラ(4 方向の星+芯の光) */
+export function starSprite(): THREE.CanvasTexture {
+  const [c, x] = cv(64, 64);
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 14);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
   x.fillStyle = '#fff';
-  x.fillRect(1, 1, 6, 6);
+  x.beginPath();
+  x.moveTo(32, 2);
+  x.quadraticCurveTo(32, 32, 62, 32);
+  x.quadraticCurveTo(32, 32, 32, 62);
+  x.quadraticCurveTo(32, 32, 2, 32);
+  x.quadraticCurveTo(32, 32, 32, 2);
+  x.fill();
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

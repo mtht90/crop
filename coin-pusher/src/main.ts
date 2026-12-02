@@ -1,12 +1,10 @@
-import '@fontsource/dela-gothic-one/400.css';
-import '@fontsource/dotgothic16/400.css';
 import './style.css';
 import { initRapier, FIELD } from './sim/physics.ts';
 import { Game, BOSSES, TOTAL_STAGES, quotaFor, isBossStage, type GameEvent, type Reward } from './sim/game.ts';
 import { COINS, COIN_IDS, type CoinId } from './sim/coins.ts';
 import { CHARMS, CHARM_IDS, MAX_CHARMS, type CharmId } from './sim/charms.ts';
 import { Stage3D } from './render/scene.ts';
-import { pixelIcon } from './render/coinArt.ts';
+import { charmBadge } from './ui/badge.ts';
 import { Audio } from './audio.ts';
 import { loadMeta, saveMeta, unlockedKeys, saveRun, loadRun, clearRun, type Meta } from './meta.ts';
 import { CREDITS_HTML } from './credits.ts';
@@ -31,7 +29,7 @@ const COIN_COLOR: Partial<Record<CoinId, string>> = {
 const iconCache = new Map<string, string>();
 function charmImg(c: CharmId) {
   let u = iconCache.get(c);
-  if (!u) iconCache.set(c, (u = pixelIcon(CHARMS[c].icon)));
+  if (!u) iconCache.set(c, (u = charmBadge(CHARMS[c].icon, CHARMS[c].rarity)));
   return `<img class="px-ico" src="${u}" alt="">`;
 }
 
@@ -53,9 +51,9 @@ class App {
     const lt = $('load-text');
     lt.textContent = 'フォント読み込み中…';
     await Promise.all([
-      document.fonts.load('40px "Dela Gothic One"'),
-      document.fonts.load('16px "DotGothic16"'),
-      document.fonts.load('16px "DotGothic16"', 'リーチ!チェッカーを狙え'),
+      document.fonts.load('40px "Lilita One"', '0123456789$×2JPBARCOINFALL'),
+      document.fonts.load('40px "Mochiy Pop One"', 'リーチ!チェッカーを狙えフィーバーベルコインレインチェリーおしい封印中大ビッグボーナス'),
+      document.fonts.load('700 16px "Zen Maru Gothic"'),
     ]).catch(() => {});
     lt.textContent = '物理エンジン起動中…';
     const R = await initRapier();
@@ -411,6 +409,28 @@ class App {
     f.className = 'go';
   }
 
+  /** ページ内の確認ダイアログ(アーティファクトでは confirm() が使えない) */
+  private ask(msg: string, ok = 'OK'): Promise<boolean> {
+    return new Promise((resolve) => {
+      const d = document.createElement('div');
+      d.className = 'sheet';
+      d.innerHTML = `<div class="panel ask"><p>${msg}</p><div class="row">
+        <button class="btn sub" id="ask-no" type="button">やめる</button>
+        <button class="btn" id="ask-ok" type="button">${ok}</button></div></div>`;
+      document.body.appendChild(d);
+      const done = (v: boolean) => {
+        d.remove();
+        this.audio.play('blip', 0.5);
+        resolve(v);
+      };
+      d.querySelector('#ask-no')!.addEventListener('click', () => done(false));
+      d.querySelector('#ask-ok')!.addEventListener('click', () => done(true));
+      d.addEventListener('click', (e) => {
+        if (e.target === d) done(false);
+      });
+    });
+  }
+
   private toast(msg: string) {
     const t = document.createElement('div');
     t.className = 'toast';
@@ -446,7 +466,7 @@ class App {
     this.ascSel = Math.min(this.ascSel, maxAsc);
     const s = this.screen(`
       <div class="panel">
-        <div class="title-logo b-gold">COINFALL</div>
+        <div class="title-logo">COINFALL</div>
         <div class="title-sub">ROGUE PUSHER</div>
         ${save ? `<button class="btn" id="t-cont">つづきから(STAGE ${save.run.stage})</button>` : ''}
         <button class="btn ${save ? 'sub' : ''}" id="t-new">はじめから</button>
@@ -474,9 +494,9 @@ class App {
     upd();
     s.querySelector('#asc-dn')?.addEventListener('click', () => { this.ascSel = Math.max(0, this.ascSel - 1); upd(); this.audio.play('blip', 0.5); });
     s.querySelector('#asc-up')?.addEventListener('click', () => { this.ascSel = Math.min(maxAsc, this.ascSel + 1); upd(); this.audio.play('blip', 0.5); });
-    s.querySelector('#t-new')!.addEventListener('click', () => {
+    s.querySelector('#t-new')!.addEventListener('click', async () => {
       this.audio.unlock();
-      if (save && !confirm('中断中のランを破棄して、はじめから遊びますか?')) return;
+      if (save && !(await this.ask('中断中のランを破棄して、はじめから遊びますか?', '破棄して始める'))) return;
       clearRun();
       void this.startRun();
     });
@@ -491,7 +511,7 @@ class App {
 
   private async startRun() {
     this.audio.play('powerup2', 0.7);
-    this.screen(`<div class="panel"><h2>盤面を準備中…</h2></div>`);
+    this.screen(`<div class="panel"><h2 class="ribbon">盤面を準備中…</h2></div>`);
     const g = this.game;
     g.unlocked = unlockedKeys(this.meta);
     g.newRun(this.ascSel);
@@ -581,7 +601,7 @@ class App {
     ];
     const s = this.screen(`
       <div class="panel">
-        <h2>STAGE ${g.run.stage} CLEAR</h2>
+        <h2 class="ribbon y">STAGE ${g.run.stage} CLEAR!</h2>
         <div class="stat-line"><span>得点</span><b>${fmt(st.score)} / ${fmt(st.quota)}</b></div>
         ${lines.map(([l, v]) => `<div class="reward-line"><span>${l}</span><b>+${v}</b></div>`).join('')}
         <div class="reward-total" id="rt">+0</div>
@@ -626,7 +646,7 @@ class App {
         const d = COINS[it.coin];
         return `<div class="${cls} r${d.rarity}" data-i="${i}">
           <div class="top"><div class="ico"><img src="${thumbs.get(it.coin)}" alt=""></div>
-          <div><div class="kind">コイン(袋に追加)</div><div class="name">${d.name}</div></div></div>
+          <div><div class="kind">コイン</div><div class="name">${d.name}</div></div></div>
           <div class="desc">${d.desc}</div>
           <div class="price"><span class="chip-ico"></span>${it.price}</div></div>`;
       }
@@ -648,7 +668,7 @@ class App {
     };
     const s = this.screen(`
       <div class="panel">
-        <div class="shop-head"><h2 style="margin:0">ショップ</h2><div class="chips-box"><span class="chip-ico"></span><span>${run.chips}</span></div></div>
+        <div class="shop-head"><h2 class="ribbon c" style="margin:-36px auto 0">ショップ</h2><div class="chips-box"><span class="chip-ico"></span><span>${run.chips}</span></div></div>
         <div class="next-info">次: <b>STAGE ${next}</b> ノルマ <b>${fmt(quotaFor(next, run.ascension) * (boss === 'hourglass' ? 0.8 : 1))}</b>
           ${boss ? `<br><span class="boss">BOSS「${BOSSES[boss].name}」— ${BOSSES[boss].desc}</span>` : ''}</div>
         <div class="cards">${g.shop.map((_, i) => card(i)).join('')}</div>
@@ -697,10 +717,10 @@ class App {
       }
     });
     s.querySelectorAll<HTMLElement>('.bag-item').forEach((el) =>
-      el.addEventListener('click', () => {
+      el.addEventListener('click', async () => {
         const t = el.dataset.t as CoinId;
         if (run.bag.length <= 6) return this.toast('袋は最低6枚必要です');
-        if (!confirm(`${COINS[t].name}を1枚、袋から削除しますか?(${run.removeCost}チップ)`)) return;
+        if (!(await this.ask(`${COINS[t].name}を1枚、袋から削除しますか?(${run.removeCost}チップ)`, '削除する'))) return;
         if (g.removeFromBag(t)) {
           this.audio.play('blip', 0.6);
           saveRun(g.serialize());
@@ -712,9 +732,9 @@ class App {
       }),
     );
     s.querySelectorAll<HTMLElement>('.charm-chip').forEach((el) =>
-      el.addEventListener('click', () => {
+      el.addEventListener('click', async () => {
         const c = el.dataset.c as CharmId;
-        if (!confirm(`${CHARMS[c].name}を${Math.floor(CHARMS[c].price / 2)}チップで売却しますか?`)) return;
+        if (!(await this.ask(`${CHARMS[c].name}を${Math.floor(CHARMS[c].price / 2)}チップで売却しますか?`, '売却する'))) return;
         g.sellCharm(c);
         saveRun(g.serialize());
         this.showShop();
@@ -739,7 +759,7 @@ class App {
     const newly = [...now].filter((k) => !before.has(k));
     const s = this.screen(`
       <div class="panel">
-        <h1 class="b-red" style="color:#ff5a6a">GAME OVER</h1>
+        <h1 class="ribbon r" style="color:#fff">GAME OVER</h1>
         <div class="stat-line"><span>到達ステージ</span><b>${g.run.stage}</b></div>
         <div class="stat-line"><span>ノルマ</span><b>${fmt(g.stage.score)} / ${fmt(g.stage.quota)}</b></div>
         <div class="stat-line"><span>総得点</span><b>${fmt(st.totalPts)}</b></div>
@@ -767,7 +787,7 @@ class App {
     const st = g.run.stats;
     const s = this.screen(`
       <div class="panel">
-        <h1 class="b-rainbow">ALL CLEAR!!</h1>
+        <h1 class="ribbon y b-rainbow">ALL CLEAR!!</h1>
         <div style="text-align:center;margin-bottom:8px">全${TOTAL_STAGES}ステージ制覇${g.run.ascension ? `(A${g.run.ascension})` : ''}</div>
         <div class="stat-line"><span>総得点</span><b>${fmt(st.totalPts)}</b></div>
         <div class="stat-line"><span>最大コンボ</span><b>${st.bestCombo}</b></div>
@@ -793,7 +813,7 @@ class App {
     this.holding = false;
     const s = this.screen(`
       <div class="panel">
-        <h2>ポーズ</h2>
+        <h2 class="ribbon">ポーズ</h2>
         <button class="btn" id="p-res">再開</button>
         <button class="btn sub" id="p-set">設定</button>
         <button class="btn sub" id="p-quit">タイトルへ(このステージは破棄)</button>
@@ -820,7 +840,7 @@ class App {
     const st = this.meta.settings;
     const s = this.screen(`
       <div class="panel">
-        <h2>設定</h2>
+        <h2 class="ribbon">設定</h2>
         <label class="set">効果音 <input type="range" id="v-sfx" min="0" max="1" step="0.05" value="${st.sfx}"></label>
         <label class="set">BGM <input type="range" id="v-bgm" min="0" max="1" step="0.05" value="${st.bgm}"></label>
         <label class="set">画質
@@ -846,12 +866,12 @@ class App {
       return changed;
     };
     s.querySelectorAll('input,select').forEach((el) => el.addEventListener('change', () => apply()));
-    s.querySelector('#v-back')!.addEventListener('click', () => {
-      if (apply() && confirm('画質を反映するため再読み込みしますか?')) location.reload();
+    s.querySelector('#v-back')!.addEventListener('click', async () => {
+      if (apply() && (await this.ask('画質を反映するため再読み込みしますか?', '再読み込み'))) location.reload();
       else back();
     });
-    s.querySelector('#v-reset')!.addEventListener('click', () => {
-      if (!confirm('記録・アンロックをすべて消去しますか?')) return;
+    s.querySelector('#v-reset')!.addEventListener('click', async () => {
+      if (!(await this.ask('記録・アンロックをすべて消去しますか?', '消去する'))) return;
       localStorage.clear();
       location.reload();
     });
@@ -863,7 +883,7 @@ class App {
       k === 'stage4' ? 'STAGE 4 到達で解放' : k === 'stage7' ? 'STAGE 7 到達で解放' : k === 'win' ? '全ステージクリアで解放' : '';
     const s = this.screen(`
       <div class="panel">
-        <h2>図鑑</h2>
+        <h2 class="ribbon">図鑑</h2>
         <h3>コイン</h3>
         <div class="coll">${COIN_IDS.map((id) => {
           const d = COINS[id];
@@ -886,7 +906,7 @@ class App {
   }
 
   private showCredits() {
-    const s = this.screen(`<div class="panel"><h2>クレジット</h2><div class="credits">${CREDITS_HTML}</div><button class="btn" id="cr-back">戻る</button></div>`);
+    const s = this.screen(`<div class="panel"><h2 class="ribbon">クレジット</h2><div class="credits">${CREDITS_HTML}</div><button class="btn" id="cr-back">戻る</button></div>`);
     s.querySelector('#cr-back')!.addEventListener('click', () => this.showTitle());
   }
 }

@@ -7,9 +7,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FIELD } from '../sim/physics.ts';
 import { COINS, COIN_IDS, type CoinId } from '../sim/coins.ts';
 import type { Game } from '../sim/game.ts';
-import { makeCoinAtlas, makeCoinTextures } from './coinArt.ts';
+import { coinThumb, inkColor, makeCoinAtlas } from './coinArt.ts';
 import coinMesh from './coinMesh.json';
-import { backboardArt, bokehBackground, brushedRoughness, fieldPlate, pixelSprite, paintFlake } from './textures.ts';
+import { backboardArt, bokehBackground, brushedRoughness, fieldPlate, starSprite, paintFlake } from './textures.ts';
 import { Lcd } from './lcd.ts';
 
 export type Quality = 'high' | 'mid' | 'low';
@@ -23,7 +23,8 @@ export class Stage3D {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private coinMeshes = new Map<CoinId, THREE.InstancedMesh>();
-  private coinMats = new Map<CoinId, THREE.MeshPhysicalMaterial[]>();
+  private coinMats = new Map<CoinId, THREE.MeshToonMaterial>();
+  private outlines = new Map<CoinId, THREE.InstancedMesh>();
   readonly thumbs = new Map<CoinId, string>();
   private pusher!: THREE.Group;
   private pusherLed!: THREE.MeshBasicMaterial;
@@ -317,33 +318,23 @@ export class Stage3D {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(coinMesh.nrm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(coinMesh.uv, 2));
     geo.setIndex(coinMesh.idx);
+    // セル塗りの 3 段グラデーション
+    const grad = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 235, 235, 235, 255]), 3, 1);
+    grad.magFilter = THREE.NearestFilter;
+    grad.minFilter = THREE.NearestFilter;
+    grad.generateMipmaps = false;
+    grad.needsUpdate = true;
     for (const id of COIN_IDS) {
       const def = COINS[id];
-      this.thumbs.set(id, makeCoinTextures(id).thumb);
-      const atlas = makeCoinAtlas(id, coinMesh.top, coinMesh.bottom);
-      const tex = (c: HTMLCanvasElement, srgb = false) => {
-        const x = new THREE.CanvasTexture(c);
-        if (srgb) x.colorSpace = THREE.SRGBColorSpace;
-        x.flipY = false; // glTF の UV 規約
-        x.magFilter = THREE.NearestFilter;
-        x.minFilter = THREE.NearestMipmapLinearFilter;
-        x.anisotropy = 4;
-        return x;
-      };
+      this.thumbs.set(id, coinThumb(id));
+      const map = new THREE.CanvasTexture(makeCoinAtlas(id, coinMesh.top, coinMesh.bottom));
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.flipY = false; // glTF の UV 規約
+      map.anisotropy = 4;
       const isGlass = def.art.metal === 'glass';
-      const mrTex = tex(atlas.mr);
-      const mat = new THREE.MeshPhysicalMaterial({
-        map: tex(atlas.color, true),
-        bumpMap: tex(atlas.height),
-        bumpScale: 3,
-        roughnessMap: mrTex,
-        metalnessMap: mrTex,
-        metalness: 1,
-        roughness: 1,
-        clearcoat: def.art.metal === 'enamel' || def.art.metal === 'black' ? 0.7 : 0,
-        clearcoatRoughness: 0.1,
-        transparent: isGlass,
-        opacity: isGlass ? 0.7 : 1,
+      const mat = new THREE.MeshToonMaterial({
+        map, gradientMap: grad, transparent: isGlass, opacity: isGlass ? 0.8 : 1,
+        emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12, toneMapped: false,
       });
       const mesh = new THREE.InstancedMesh(geo, mat, MAX_PER_TYPE);
       mesh.castShadow = !isGlass;
@@ -351,8 +342,22 @@ export class Stage3D {
       mesh.count = 0;
       mesh.frustumCulled = false;
       this.scene.add(mesh);
+      // 主線(裏面を法線方向に膨らませる)
+      const ink = new THREE.MeshBasicMaterial({ color: inkColor(id), side: THREE.BackSide });
+      ink.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n transformed += normalize(normal) * vec3(0.045, 0.14, 0.045);',
+        );
+      };
+      const outline = new THREE.InstancedMesh(geo, ink, MAX_PER_TYPE);
+      outline.instanceMatrix = mesh.instanceMatrix; // 同じ行列を共有
+      outline.count = 0;
+      outline.frustumCulled = false;
+      this.scene.add(outline);
       this.coinMeshes.set(id, mesh);
-      this.coinMats.set(id, [mat, mat]);
+      this.outlines.set(id, outline);
+      this.coinMats.set(id, mat);
     }
   }
 
@@ -382,12 +387,12 @@ export class Stage3D {
     for (const [id, mesh] of this.coinMeshes) {
       const n = this.counts.get(id) ?? 0;
       mesh.count = n;
+      this.outlines.get(id)!.count = n;
       if (n) mesh.instanceMatrix.needsUpdate = true;
     }
     // 爆弾の点滅
-    const bombFace = this.coinMats.get('bomb')![1];
-    bombFace.emissive.setRGB(1, 0.25, 0);
-    bombFace.emissiveIntensity = 0.25 + 0.25 * Math.sin(now * 14);
+    const bombMat = this.coinMats.get('bomb')!;
+    bombMat.emissiveIntensity = 0.12 + 0.35 * Math.max(0, Math.sin(now * 14));
 
     // プッシャー
     this.pusher.position.z = game.phys.pusherFront;
@@ -557,8 +562,8 @@ class Particles {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     this.geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
     const mat = new THREE.PointsMaterial({
-      size: 0.22, map: pixelSprite(), vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.5,
-      toneMapped: false,
+      size: 0.42, map: starSprite(), vertexColors: true, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false,
     });
     const pts = new THREE.Points(this.geo, mat);
     pts.frustumCulled = false;
