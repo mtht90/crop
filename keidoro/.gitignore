@@ -1,0 +1,6 @@
+node_modules
+dist
+# 外部素材は再配布条件があるため、リポジトリには含めない(public/assets/README.md を参照)
+public/assets/**
+!public/assets/README.md
+!public/assets/config.json

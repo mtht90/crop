@@ -1,0 +1,46 @@
+{
+  "characters": [
+    { "id": "a", "name": "AvatarSample_A", "vrm": "vrm/avatar_a.vrm" },
+    { "id": "b", "name": "AvatarSample_B", "vrm": "vrm/avatar_b.vrm" },
+    { "id": "c", "name": "AvatarSample_C", "vrm": "vrm/avatar_c.vrm" },
+    { "id": "ao", "name": "Ao", "vrm": "vrm/ao.vrm" }
+  ],
+  "devFallbackVrm": "vrm/dev_sample.vrm",
+  "teams": {
+    "police": ["c", "a"],
+    "thieves": ["b", "ao", "a", "c"]
+  },
+  "stage": {
+    "files": ["stage/kowloon.glb", "stage/kowloon.gltf", "stage/kowloon.fbx"],
+    "scale": "auto",
+    "offset": [0, 0, 0],
+    "rotationY": 0,
+    "navCeiling": null,
+    "jail": null,
+    "policeSpawn": null,
+    "thiefSpawn": null
+  },
+  "sky": { "hdr": "sky/shanghai_bund_2k.hdr", "exposure": 0.55, "background": true, "blur": 0.0 },
+  "animations": "anim/UAL1_Standard.glb",
+  "font": { "family": "IseGo", "files": ["font/isego.otf", "font/isego.ttf"] },
+  "audio": {
+    "bgm": "audio/bgm_game.mp3",
+    "bgmLate": "audio/bgm_late.mp3",
+    "start": "audio/se_start.mp3",
+    "catch": "audio/se_catch.mp3",
+    "rescue": "audio/se_rescue.mp3",
+    "win": "audio/se_win.mp3",
+    "lose": "audio/se_lose.mp3"
+  },
+  "rules": {
+    "timeLimit": 180,
+    "catchRadius": 0.85,
+    "jailRadius": 2.2,
+    "rescueInvincible": 3,
+    "walkSpeed": 2.2,
+    "runSpeed": 4.2,
+    "sprintSpeed": 6.2,
+    "staminaMax": 4,
+    "staminaRegen": 0.6
+  }
+}
