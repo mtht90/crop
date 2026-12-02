@@ -156,3 +156,56 @@ h2 { margin: 4px 0 14px; font-size: 30px; font-weight: 900; }
   #title #startBtn { grid-column: 1; }
   #title .help, #title .credit { grid-column: 1 / -1; }
 }
+
+/* ---- チーム・図鑑 ---- */
+.coins { float: right; font-size: 14px; color: #8a6400; }
+.teamCards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mini { display: flex; gap: 8px; align-items: center; background: #eef6ff; border: 2px solid #9ccaff; border-radius: 12px; padding: 6px; }
+.mini img, .mini .noThumb { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; }
+.mini b { display: block; font-size: 15px; }
+.mini small { display: block; font-size: 11px; opacity: .7; }
+.noThumb { display: flex; align-items: center; justify-content: center; background: #d9e2f2; font-weight: 900; font-size: 22px; color: #4a5a7a; }
+.panel.wide { width: min(860px, 100%); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; text-align: left; }
+.card { border-radius: 16px; border: 3px solid #d5d0c4; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+.card.r2 { border-color: #9cc7ff; }
+.card.r3 { border-color: #ffc94a; box-shadow: 0 0 12px rgba(255, 200, 60, .5); }
+.card.inTeam { outline: 3px solid var(--blue); outline-offset: -1px; }
+.card .thumb { position: relative; aspect-ratio: 1.6; background: #e9e6df; }
+.card .thumb img, .card .thumb .noThumb { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.card.locked .thumb img { filter: grayscale(.9) brightness(.65); }
+.card .lock { position: absolute; right: 8px; top: 6px; font-size: 22px; }
+.card .info { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.card .stars { color: #f0a500; font-size: 12px; letter-spacing: 1px; }
+.card .info > b { font-size: 18px; }
+.card .info > small { font-size: 11px; opacity: .65; }
+.card .pv { margin: 4px 0 0; font-size: 12px; background: #fff6dc; border-radius: 8px; padding: 5px 7px; }
+.card .pv b { display: block; color: #b35a00; }
+.card .lic { margin: 4px 0 6px; font-size: 9px; opacity: .5; }
+.card button { margin-top: auto; border: 0; border-radius: 10px; padding: 9px; font-weight: 800; font-size: 14px; background: #e6f1ff; color: #0d5bc4; }
+.card button.on { background: var(--blue); color: #fff; }
+.card button[data-act="buy"] { background: linear-gradient(#ffcf4a, #ffab1f); color: #5a3a00; }
+.card button:disabled { opacity: .45; }
+#collection .vrmTools { margin-top: 12px; }
+.toast {
+  position: fixed; left: 50%; top: 20%; transform: translateX(-50%); z-index: 10; background: rgba(16,22,36,.9); color: #fff;
+  padding: 12px 18px; border-radius: 14px; font-weight: 900; animation: pop 1.8s ease-out forwards;
+}
+
+/* ---- 作戦ボタン ---- */
+#plays {
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%);
+  display: flex; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+#plays.show { opacity: 1; pointer-events: auto; }
+#plays button {
+  border: 2px solid rgba(255,255,255,.7); background: rgba(16,22,36,.72); color: #fff; font-weight: 900; font-size: 13px;
+  padding: 8px 10px; border-radius: 12px; touch-action: none;
+}
+#plays button.on { background: var(--yellow); color: #3a2a00; border-color: #fff; transform: scale(1.06); }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .card .thumb { aspect-ratio: 2.3; }
+  .card .lic { display: none; }
+}

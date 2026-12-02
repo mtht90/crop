@@ -13,14 +13,15 @@
 
   <div id="hud" hidden>
     <div id="score">
-      <div class="team t0"><span class="name">あなた</span><b id="s0">0</b><i id="sv0">●</i></div>
+      <div class="team t0"><span class="name" id="myName">あなた</span><b id="s0">0</b><i id="sv0">●</i></div>
       <div class="to">15点先取</div>
-      <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name">あいて</span></div>
+      <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name" id="oppName">あいて</span></div>
     </div>
     <button id="pauseBtn" aria-label="一時停止">II</button>
     <div id="prompt"></div>
     <div id="ring"></div>
     <div id="popups"></div>
+    <div id="plays"></div>
     <div id="stick"><div id="knob"></div></div>
     <div id="buttons">
       <button id="btnB" class="pad">B<small>ジャンプ</small></button>
@@ -48,18 +49,9 @@
         </div>
       </div>
       <div class="row chars">
-        <label>キャラクター(VRM)</label>
-        <div class="slots">
-          <div class="slot blue"><span>あなた</span><select data-slot="0"></select></div>
-          <div class="slot blue"><span>みかた</span><select data-slot="1"></select></div>
-          <div class="slot red"><span>あいて1</span><select data-slot="2"></select></div>
-          <div class="slot red"><span>あいて2</span><select data-slot="3"></select></div>
-        </div>
-        <div class="vrmTools">
-          <label class="fileBtn">VRMを追加(この端末)<input id="vrmFile" type="file" accept=".vrm" multiple hidden /></label>
-          <button id="vrmDel" class="ghost">端末のVRMを削除</button>
-        </div>
-        <p class="note" id="vrmNote"></p>
+        <label>あなたのチーム <span class="coins">🪙 <b class="coinNum">0</b></span></label>
+        <div id="teamCards" class="teamCards"></div>
+        <button id="collectBtn" class="ghost">キャラ図鑑・チーム編成</button>
       </div>
       <button id="startBtn" class="big">しあい開始</button>
       <details class="help">
@@ -68,11 +60,26 @@
           <li>ボールが来たら、<b>輪が縮んでぴったり重なるタイミング</b>でタップ(A)。うまいほどきれいにつながります。</li>
           <li>みかたがトスを上げたら<b>ジャンプ</b>して<b>スパイク</b>。スワイプ(スティック)の向きで打つ方向を決めます(上=奥、左右=コースを変える)。</li>
           <li>相手が打ってくるときはネット前で<b>ブロック</b>。</li>
+          <li>ボールがこちらに来たら、画面上のボタンで<b>攻撃の作戦</b>を選べます(クイック/オープン/バック/フェイント)。相手の作戦も表示されます。</li>
+          <li>試合でコインがもらえます。図鑑でキャラを解放しよう。キャラごとに<b>パッシブ能力</b>があります。</li>
           <li>かんたん:移動は自動。タップでレシーブ・トス・ジャンプ。<br />マニュアル:左でスティック移動、A=レシーブ/トス/打つ、B=ジャンプ。</li>
           <li>パソコン:矢印キー/WASD で移動・狙い、スペース=A、K=B。</li>
         </ul>
       </details>
       <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / フォント: M PLUS Rounded 1c (OFL)</p>
+    </div>
+  </div>
+
+  <div id="collection" class="screen" hidden>
+    <div class="panel wide">
+      <h2>キャラ図鑑</h2>
+      <p class="sub">🪙 <b class="coinNum">0</b> ・ チームに入れる2人をえらぶ</p>
+      <div id="cards" class="cards"></div>
+      <div class="vrmTools">
+        <label class="fileBtn">VRMを追加(この端末)<input id="vrmFile" type="file" accept=".vrm" multiple hidden /></label>
+        <button id="vrmDel" class="ghost">端末のVRMを削除</button>
+      </div>
+      <button id="collectBack" class="big">けってい</button>
     </div>
   </div>
 
@@ -95,6 +102,7 @@
     <div class="panel">
       <h2 id="resultTitle">勝利!</h2>
       <p id="resultScore" class="bigScore">15 - 10</p>
+      <p id="resultCoins" class="sub"></p>
       <button id="againBtn" class="big">もう一回</button>
       <button id="toTitleBtn" class="ghost">タイトルへ</button>
     </div>

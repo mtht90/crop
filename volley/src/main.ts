@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { createWorld } from './world';
 import { Input, type Mode } from './input';
 import { Audio } from './audio';
-import { Game, SKILLS } from './game';
-import { loadVrmRig, mannequinRig, type Rig } from './rig';
+import { Game, SKILLS, PLAYS, type Play } from './game';
+import { charFor, loadSave, writeSave, isOwned, reward, type CharDef } from './roster';
+import { loadVrmRig, mannequinRig, Animator, type Rig } from './rig';
 import { listSources, addLocal, removeLocal, loadBuffer, DUMMY, type CharSource } from './vrmStore';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -54,45 +55,110 @@ $('diffSeg').addEventListener('click', (e) => {
 setMode(mode);
 setDiff(diff);
 
-// ---------- キャラクター選択 ----------
+// ---------- キャラクター(図鑑・チーム編成) ----------
 let sources: CharSource[] = [];
-const selects = Array.from(document.querySelectorAll<HTMLSelectElement>('select[data-slot]'));
+let chars: CharDef[] = [];
+const save = loadSave();
+const byId = (id: string) => chars.find((c) => c.id === id);
+
+function renderCoins() {
+  for (const el of document.querySelectorAll('.coinNum')) el.textContent = String(save.coins);
+}
+function fixTeam() {
+  const owned = chars.filter((c) => isOwned(save, c));
+  save.team = save.team.filter((id) => owned.some((c) => c.id === id)).slice(0, 2);
+  for (const c of owned) if (save.team.length < 2 && !save.team.includes(c.id)) save.team.push(c.id);
+  while (save.team.length < 2) save.team.push(save.team[0] ?? DUMMY.id);
+  writeSave(save);
+}
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+function thumbHtml(c: CharDef) {
+  return c.thumb ? `<img src="${c.thumb}" alt="" loading="lazy" />` : `<div class="noThumb">${c.name.slice(0, 1)}</div>`;
+}
+function esc(t: string) {
+  return t.replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
+}
+function renderTeam() {
+  $('teamCards').innerHTML = save.team.map((id) => {
+    const c = byId(id) ?? charFor(DUMMY.id, '');
+    return `<div class="mini">${thumbHtml(c)}<div><b>${esc(c.name)}</b><small>${esc(c.passive.name)}</small></div></div>`;
+  }).join('');
+}
+function renderCards() {
+  $('cards').innerHTML = chars.map((c) => {
+    const own = isOwned(save, c);
+    const inTeam = save.team.includes(c.id);
+    const btn = own
+      ? `<button data-act="team" data-id="${esc(c.id)}" class="${inTeam ? 'on' : ''}">${inTeam ? 'チーム中' : 'チームに入れる'}</button>`
+      : `<button data-act="buy" data-id="${esc(c.id)}" ${save.coins < c.cost ? 'disabled' : ''}>🪙${c.cost} で解放</button>`;
+    return `<div class="card r${c.rarity} ${own ? '' : 'locked'} ${inTeam ? 'inTeam' : ''}">
+      <div class="thumb">${thumbHtml(c)}${own ? '' : '<span class="lock">🔒</span>'}</div>
+      <div class="info"><span class="stars">${stars(c.rarity)}</span><b>${esc(c.name)}</b><small>${esc(c.title)}</small>
+      <p class="pv"><b>${esc(c.passive.name)}</b> ${esc(c.passive.desc)}</p>
+      <p class="lic">${esc(c.author)} / ${esc(c.license)}</p>${btn}</div></div>`;
+  }).join('');
+  renderCoins();
+}
+$('cards').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  const c = b?.dataset.id ? byId(b.dataset.id) : undefined;
+  if (!b || !c) return;
+  if (b.dataset.act === 'buy' && save.coins >= c.cost) {
+    save.coins -= c.cost;
+    save.owned.push(c.id);
+    popupTitle(`${c.name} が仲間になった!`);
+  } else if (b.dataset.act === 'team') {
+    if (save.team.includes(c.id)) {
+      if (chars.filter((x) => isOwned(save, x)).length > 1) save.team = save.team.filter((x) => x !== c.id);
+    } else {
+      save.team = [...save.team.filter((x) => x !== c.id), c.id].slice(-2);
+    }
+  }
+  fixTeam();
+  renderCards();
+  renderTeam();
+});
+function popupTitle(t: string) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = t;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
+}
+
 async function refreshSources() {
   sources = await listSources();
-  const all = [...sources, DUMMY];
-  selects.forEach((sel, i) => {
-    const saved = store.get('slot' + i);
-    sel.innerHTML = '';
-    for (const s of all) {
-      const o = document.createElement('option');
-      o.value = s.id;
-      o.textContent = s.name;
-      sel.appendChild(o);
-    }
-    const fallback = sources.length ? sources[i % sources.length].id : DUMMY.id;
-    sel.value = saved && all.some((s) => s.id === saved) ? saved : fallback;
-  });
-  $('vrmNote').textContent = sources.length
-    ? ''
-    : 'VRMがまだありません。volley/public/vrm/ に .vrm を置くか、「VRMを追加」から読み込んでください(それまでは仮キャラで遊べます)。';
+  chars = [...sources.map((s) => charFor(s.id, s.name)), charFor(DUMMY.id, DUMMY.name)];
+  // 本物のキャラがいるなら仮キャラは図鑑に出さない
+  if (sources.length) chars = chars.filter((c) => c.id !== DUMMY.id);
+  chars.sort((a, b) => Number(!isOwned(save, a)) - Number(!isOwned(save, b)) || a.rarity - b.rarity);
+  fixTeam();
+  renderTeam();
+  renderCards();
   $('vrmDel').style.display = sources.some((s) => s.id.startsWith('local:')) ? '' : 'none';
 }
-selects.forEach((sel, i) => sel.addEventListener('change', () => store.set('slot' + i, sel.value)));
+$('collectBtn').addEventListener('click', () => { renderCards(); show('collection'); });
+$('collectBack').addEventListener('click', () => { renderTeam(); show('title'); });
 $<HTMLInputElement>('vrmFile').addEventListener('change', async (e) => {
   const files = Array.from((e.target as HTMLInputElement).files ?? []);
   for (const f of files) await addLocal(f);
   await refreshSources();
-  if (files[0]) {
-    const id = `local:${files[0].name}`;
-    selects[0].value = id;
-    store.set('slot0', id);
-  }
 });
 $('vrmDel').addEventListener('click', async () => {
   for (const s of sources) if (s.id.startsWith('local:')) await removeLocal(s.id);
   await refreshSources();
 });
 void refreshSources();
+
+// 相手チーム: 自分のチーム以外からランダム(図鑑にいる未解放キャラも出てくる)
+function pickOpponents(): CharDef[] {
+  const pool = chars.filter((c) => !save.team.includes(c.id));
+  const src = pool.length ? pool : chars;
+  const a = src.splice(Math.floor(Math.random() * src.length), 1)[0] ?? charFor(DUMMY.id, '');
+  const rest = src.length ? src : chars;
+  const b = rest[Math.floor(Math.random() * rest.length)] ?? a;
+  return [a, b];
+}
 
 const TEAM_COLORS = [0x2f8cff, 0x2f8cff, 0xff5050, 0xff5050];
 async function buildRig(id: string, i: number): Promise<Rig> {
@@ -104,6 +170,24 @@ async function buildRig(id: string, i: number): Promise<Rig> {
     }
   }
   return mannequinRig(TEAM_COLORS[i], 'dummy');
+}
+
+// ---------- 作戦ボタン ----------
+const playsEl = $('plays');
+playsEl.innerHTML = PLAYS.map((p) => `<button data-play="${p.id}">${p.name}</button>`).join('');
+const pickPlay = (e: Event) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (!b || !game) return;
+  e.preventDefault();
+  e.stopPropagation();
+  game.humanPlay = b.dataset.play as Play;
+};
+playsEl.addEventListener('touchstart', pickPlay, { passive: false });
+playsEl.addEventListener('mousedown', pickPlay);
+function updatePlays() {
+  const show = !!game && game.playWindow && game.phase === 'rally';
+  playsEl.classList.toggle('show', show);
+  if (game) for (const b of playsEl.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', b.dataset.play === game.humanPlay);
 }
 
 // ---------- 試合 ----------
@@ -124,7 +208,7 @@ function popup(text: string, cls = '') {
 }
 
 function show(id: string) {
-  for (const s of ['title', 'loading', 'pause', 'result']) $(s).hidden = s !== id;
+  for (const s of ['title', 'collection', 'loading', 'pause', 'result']) $(s).hidden = s !== id;
   $('hud').hidden = id !== 'hud' && id !== 'pause';
   input.enabled = id === 'hud';
 }
@@ -135,14 +219,16 @@ async function startMatch() {
   await audio.unlock();
   try {
     world = await worldP;
-    const ids = selects.map((s) => s.value);
+    const lineup = [...save.team.map((id) => byId(id) ?? charFor(DUMMY.id, '')), ...pickOpponents()];
     const rigs: Rig[] = [];
     for (let i = 0; i < 4; i++) {
       $('loadingText').textContent = `キャラクターを読み込み中… (${i + 1}/4)`;
-      rigs.push(await buildRig(ids[i], i));
+      rigs.push(await buildRig(lineup[i].id, i));
     }
+    $('oppName').textContent = `${lineup[2].name}・${lineup[3].name}`;
+    $('myName').textContent = `${lineup[0].name}・${lineup[1].name}`;
     game?.dispose();
-    game = new Game(world, rigs, SKILLS[diff], input, audio, {
+    game = new Game(world, rigs, SKILLS[diff], lineup.map((c) => c.passive), input, audio, {
       popup,
       score(s, serveTeam) {
         $('s0').textContent = String(s[0]);
@@ -156,6 +242,11 @@ async function startMatch() {
         setTimeout(() => {
           $('resultTitle').textContent = win ? '勝利!' : 'まけ…';
           $('resultScore').textContent = `${s[0]} - ${s[1]}`;
+          const got = reward(win, s[0]);
+          save.coins += got;
+          writeSave(save);
+          renderCoins();
+          $('resultCoins').textContent = `🪙 +${got}(合計 ${save.coins})`;
           show('result');
         }, 2200);
       },
@@ -166,6 +257,7 @@ async function startMatch() {
     show('hud');
     audio.crowd(true);
     popup('15点先取!', 'perfect');
+    game.humanPlay = 'open';
   } catch (err) {
     console.error(err);
     $('loadingText').textContent = '読み込みに失敗しました: ' + (err as Error).message;
@@ -263,7 +355,38 @@ function loop(now: number) {
   if (game && !paused) game.update(dt);
   if (!(import.meta.env.DEV && (window as unknown as { __camLock?: boolean }).__camLock)) updateCamera(dt);
   updatePrompt();
+  updatePlays();
   renderer.render(world.scene, camera);
 }
 requestAnimationFrame(loop);
 
+
+// 開発用: キャラのサムネを同じ構図で撮る(scripts で public/vrm/thumbs/ に保存)
+if (import.meta.env.DEV) {
+  Object.assign(window, {
+    __thumb: async (id: string) => {
+      const w = await worldP;
+      const rig = await buildRig(id, 0);
+      rig.root.position.set(-12, 0, 0);
+      rig.root.rotation.y = Math.PI / 2 + 0.35;
+      w.scene.add(rig.root);
+      const an = new Animator(rig);
+      an.pose = 'cheer';
+      for (let i = 0; i < 40; i++) { an.update(1 / 30); rig.vrm?.update(1 / 30); }
+      rig.vrm?.expressionManager?.setValue('happy', 0.7);
+      rig.vrm?.update(0);
+      const cam = new THREE.PerspectiveCamera(28, 1.6, 0.1, 50);
+      cam.position.set(-12 + 1.9, 1.5, 0.35);
+      cam.lookAt(-12, 1.32, 0);
+      const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      r.setSize(480, 300);
+      r.outputColorSpace = THREE.SRGBColorSpace;
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+      r.render(w.scene, cam);
+      const url = r.domElement.toDataURL('image/jpeg', 0.85);
+      w.scene.remove(rig.root);
+      r.dispose();
+      return url;
+    },
+  });
+}

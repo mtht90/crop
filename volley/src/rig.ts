@@ -106,6 +106,7 @@ export interface Rig {
   body: THREE.Group; // 腰の上下(しゃがみ)用
   bones: Partial<Record<BoneName, THREE.Object3D>>;
   vrm?: VRM;
+  vrm0?: boolean; // VRM 0.x はボーンの向きが逆(x と z の回転を反転する)
   label: string;
 }
 
@@ -144,6 +145,7 @@ export class Animator {
       }
       tmpE.set(x, y, z, 'XYZ');
       tmpQ.setFromEuler(tmpE);
+      if (this.rig.vrm0) { tmpQ.x = -tmpQ.x; tmpQ.z = -tmpQ.z; }
       bone.quaternion.slerp(tmpQ, k);
     }
     const bob = runAmt > 0.01 ? Math.abs(Math.cos(this.phase)) * 0.05 * runAmt : 0;
@@ -184,7 +186,7 @@ export async function loadVrmRig(buf: ArrayBuffer, label: string): Promise<Rig> 
   body.add(vrm.scene);
   vrm.scene.scale.setScalar(scale);
   root.add(body);
-  return { root, body, bones, vrm, label };
+  return { root, body, bones, vrm, vrm0: vrm.meta.metaVersion === '0', label };
 }
 
 // ---------- VRMが無いときの仮キャラ(同じボーン名・Tポーズ基準) ----------

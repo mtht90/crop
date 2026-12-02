@@ -1,13 +1,14 @@
 // 試合の進行・ボール・選手AI・プレイヤー操作
 import * as THREE from 'three';
 import {
-  COURT, NET_H, BALL_R, G, PG, JUMP_V, JUMP_APEX_T, REACH, WIN_POINTS,
+  COURT, NET_H, BALL_R, G, PG, JUMP_H, REACH, WIN_POINTS,
   side, timeToHeight, posAt, arcTo, shotTo, heightAtNet, rand, clamp,
 } from './rules';
 import { Animator, type PoseName, type Rig } from './rig';
 import type { World } from './world';
 import type { Input } from './input';
 import type { Audio } from './audio';
+import type { Passive } from './roster';
 
 export interface Skill {
   react: number; speed: number; passErr: number; spikeQ: [number, number];
@@ -21,6 +22,13 @@ export const SKILLS: Record<'easy' | 'normal' | 'hard' | 'mate', Skill> = {
 };
 
 type Kind = 'bump' | 'set' | 'spike' | 'over';
+export type Play = 'quick' | 'open' | 'back' | 'feint';
+export const PLAYS: { id: Play; name: string; desc: string }[] = [
+  { id: 'quick', name: 'クイック', desc: '低く速いトス。ブロックが間に合いにくい' },
+  { id: 'open', name: 'オープン', desc: '高いトスで、しっかり打ち込む' },
+  { id: 'back', name: 'バック', desc: '後ろから打つ。ブロックの上を越えやすい' },
+  { id: 'feint', name: 'フェイント', desc: 'ブロックの裏にふわっと落とす' },
+];
 type Role = 'none' | 'setter' | 'approach' | 'block' | 'back' | 'cover' | 'base';
 const SPIKE_H = REACH + 0.85 - 0.08;
 const PASS_H = 0.95;
@@ -42,7 +50,11 @@ class Player {
   spikeDone = false;
   anim: Animator;
   ring: THREE.Mesh;
-  constructor(public id: number, public team: 0 | 1, public rig: Rig, public skill: Skill, ring: THREE.Mesh) {
+  jumpV: number;
+  apexT: number;
+  constructor(public id: number, public team: 0 | 1, public rig: Rig, public skill: Skill, ring: THREE.Mesh, public pv: Passive) {
+    this.jumpV = Math.sqrt(2 * PG * (JUMP_H + (pv.jump ?? 0)));
+    this.apexT = this.jumpV / PG;
     this.anim = new Animator(rig);
     this.ring = ring;
   }
@@ -50,6 +62,10 @@ class Player {
   hand(out = new THREE.Vector3()) {
     // スパイクで手が届く位置(体の少し前)
     return out.set(this.pos.x - this.side * 0.2, this.pos.y + REACH, this.pos.z);
+  }
+  // スパイクで一番高く届く高さ
+  get spikeH() {
+    return SPIKE_H + (this.pv.jump ?? 0);
   }
   act(p: PoseName, t: number) { this.actPose = p; this.actT = t; }
 }
@@ -83,6 +99,9 @@ export class Game {
   attacker: Player | null = null; // 今スパイクを打とうとしている選手
   tossHitDone = false;
   prompt: Prompt | null = null;
+  humanPlay: Play = 'open'; // あなたのチームの次の攻撃
+  curPlay: [Play, Play] = ['open', 'open'];
+  playWindow = false; // 作戦を選べる時間
   log: string[] = []; // 開発用の記録
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
@@ -91,6 +110,7 @@ export class Game {
     private world: World,
     rigs: Rig[],
     oppSkill: Skill,
+    passives: Passive[],
     private input: Input,
     private audio: Audio,
     private ev: GameEvents,
@@ -101,7 +121,7 @@ export class Game {
       ring.rotation.x = -Math.PI / 2;
       world.scene.add(ring);
       world.scene.add(rig.root);
-      const p = new Player(i, team, rig, team === 0 ? SKILLS.mate : oppSkill, ring);
+      const p = new Player(i, team, rig, team === 0 ? SKILLS.mate : oppSkill, ring, passives[i] ?? { name: '', desc: '' });
       if (rig.vrm?.lookAt) rig.vrm.lookAt.target = world.ball;
       this.players.push(p);
     });
@@ -201,7 +221,8 @@ export class Game {
       if (Math.random() < 0.5) tx = rs * rand(9.6, 11); // ロング
       else tx = rs * 1.0; // ネット
     }
-    this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * q, !fault || Math.abs(tx) > 9));
+    const sq = clamp(q + (s.pv.serve ?? 0), 0, 1.2);
+    this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * sq, !fault || Math.abs(tx) > 9));
     s.act('spikeHit', 0.45);
     this.audio.play('spike', 0.8, 1.1);
     if (human) this.rating(q, 'サーブ');
@@ -272,7 +293,7 @@ export class Game {
       p.tapT = -99;
       if (react) p.reactUntil = this.now + p.skill.react * (this.isHuman(p) ? 0 : 1);
     }
-    if (team === 0) this.controlled = recv;
+    if (team === 0) { this.controlled = recv; this.playWindow = true; }
   }
 
   private sendCover(team: 0 | 1) {
@@ -320,32 +341,41 @@ export class Game {
       const pr = this.predict(SET_H);
       if (!pr || pr.p.y < SET_H - 0.1) this.assign.h = PASS_H;
       setter.reactUntil = this.now + (this.isHuman(setter) ? 0 : setter.skill.react * 0.5);
+      const play = p.team === 0 ? this.humanPlay : this.aiPlay();
+      this.curPlay[p.team] = play;
       p.role = 'approach';
-      p.roleTarget.set(s * 3.8, 0, clamp(p.pos.z, -3, 3));
+      p.roleTarget.set(s * (play === 'back' ? 4.8 : play === 'quick' ? 2.4 : 3.8), 0, clamp(p.pos.z, -3, 3));
       if (Math.abs(p.roleTarget.z) < 1.2) p.roleTarget.z = p.pos.z >= 0 ? 2.2 : -2.2;
+      if (play === 'quick') p.roleTarget.z = clamp(p.roleTarget.z, -1.6, 1.6);
       setter.role = 'none';
     } else if (kind === 'set') {
       // トス → アタッカーへ
       const atk = this.mate(p);
-      const e = (1 - q) * 1.3 * (human ? 1 : p.skill.passErr);
-      const tz = clamp(atk.role === 'approach' ? atk.roleTarget.z : atk.pos.z, -3.4, 3.4) + rand(-e, e);
-      const tx = s * (0.9 + rand(0, e * 0.6));
-      arcTo(b.pos, tx, SPIKE_H, tz, 4.7, v);
+      const play = this.curPlay[p.team];
+      const e = (1 - q) * 1.3 * (human ? 1 : p.skill.passErr) * (1 - (p.pv.set ?? 0));
+      let tz = clamp(atk.role === 'approach' ? atk.roleTarget.z : atk.pos.z, -3.4, 3.4) + rand(-e, e);
+      let tx = s * (0.9 + rand(0, e * 0.6));
+      let apex = 4.7;
+      if (play === 'quick') { tx = s * (0.8 + rand(0, e * 0.4)); tz = clamp(tz, -1.8, 1.8); apex = atk.spikeH + 0.45; }
+      if (play === 'back') { tx = s * (3.7 + rand(0, e * 0.5)); apex = 4.5; }
+      arcTo(b.pos, tx, atk.spikeH, tz, apex, v);
       p.act('set', 0.5);
       this.audio.play('set', 0.9);
       this.ball.vel.copy(v);
       this.lastKind = 'set';
-      this.assign = { p: atk, kind: 'spike', h: SPIKE_H };
+      this.assign = { p: atk, kind: 'spike', h: atk.spikeH };
+      this.playWindow = false;
       this.attacker = atk;
       atk.role = 'none';
       atk.spikeDone = false;
       atk.reactUntil = this.now;
       p.role = 'cover';
       p.roleTarget.set(s * 3.5, 0, -Math.sign(tz || 1) * 1.5);
-      const pr = this.predict(SPIKE_H);
-      if (pr && !this.isHuman(atk)) atk.jumpAt = this.now + pr.t - JUMP_APEX_T - rand(0, 0.04);
+      const pr = this.predict(atk.spikeH);
+      if (pr && !this.isHuman(atk)) atk.jumpAt = this.now + pr.t - atk.apexT - rand(0, 0.04);
       if (atk.team === 0) this.controlled = atk;
-      this.setupBlock((1 - p.team) as 0 | 1, pr?.p.z ?? tz);
+      this.setupBlock((1 - p.team) as 0 | 1, pr?.p.z ?? tz, play);
+      if (p.team === 1) this.ev.popup(`相手: ${PLAYS.find((x) => x.id === play)!.name}`, 'ok');
     } else if (kind === 'spike') {
       const rs = -s;
       let tx: number, tz: number;
@@ -359,7 +389,13 @@ export class Game {
       const e = (1 - q) * 1.6;
       tx += rand(-e, e); tz += rand(-e, e);
       const low = b.pos.y < NET_H + 0.2;
-      v.copy(this.solveClear(b.pos, tx, tz, 10 + 6.5 * q, !low && q > 0.25));
+      const pw = clamp(q + (p.pv.power ?? 0), 0, 1.25);
+      if (this.curPlay[p.team] === 'feint') {
+        // ブロックの裏(ネット際)にふわっと落とす
+        const fz = human && this.input.aimSet ? clamp(this.input.aim.x * 3.5, -4, 4) : rand(-3.5, 3.5);
+        arcTo(b.pos, rs * rand(1.0, 2.4), 0, fz, Math.max(b.pos.y, NET_H) + 0.8, v);
+        this.ev.popup('フェイント!', human ? 'good' : 'bad');
+      } else v.copy(this.solveClear(b.pos, tx, tz, 10 + 6.5 * pw, !low && q > 0.25));
       this.ball.vel.copy(v);
       p.act('spikeHit', 0.4);
       p.spikeDone = true;
@@ -368,7 +404,8 @@ export class Game {
       this.attacker = null;
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
-      if (q > 0.85) this.ev.popup(human ? 'ナイススパイク!' : 'スパイク!', human ? 'good' : 'bad');
+      if (q > 0.85 && this.curPlay[p.team] !== 'feint') this.ev.popup(human ? 'ナイススパイク!' : 'スパイク!', human ? 'good' : 'bad');
+      this.blockPenalty = 0;
     } else {
       // つなぐだけ(相手コートへ返す)
       const g = this.findGap(1 - p.team, 4, 8);
@@ -382,10 +419,17 @@ export class Game {
       this.sendCover(p.team);
     }
     if (human && kind !== 'spike') this.rating(q, kind === 'bump' ? 'レシーブ' : kind === 'set' ? 'トス' : '');
-    if (human && kind === 'spike' && q <= 0.85) this.rating(q, 'スパイク');
+    if (human && kind === 'spike' && q <= 0.85 && this.curPlay[p.team] !== 'feint') this.rating(q, 'スパイク');
   }
 
-  private setupBlock(team: 0 | 1, z: number) {
+  private aiPlay(): Play {
+    const r = Math.random();
+    return r < 0.25 ? 'quick' : r < 0.6 ? 'open' : r < 0.8 ? 'back' : 'feint';
+  }
+
+  blockPenalty = 0; // クイック・バックはブロックしにくい
+  private setupBlock(team: 0 | 1, z: number, play: Play) {
+    this.blockPenalty = play === 'quick' ? 0.3 : play === 'back' ? 0.2 : 0;
     const s = side(team);
     const ps = this.team(team);
     const blocker = Math.abs(ps[0].pos.x) < Math.abs(ps[1].pos.x) ? ps[0] : ps[1];
@@ -396,7 +440,7 @@ export class Game {
     back.role = 'back';
     back.roleTarget.set(s * 5.8, 0, -clamp(z, -3, 3) * 0.4);
     if (team === 0) this.controlled = blocker;
-    if (!this.isHuman(blocker)) blocker.reactUntil = this.now + blocker.skill.react * 0.6;
+    if (!this.isHuman(blocker)) blocker.reactUntil = this.now + blocker.skill.react * 0.6 + (play === 'quick' ? 0.25 : 0);
   }
 
   private rating(q: number, what: string) {
@@ -419,6 +463,7 @@ export class Game {
     this.ev.score(this.score, winner);
     this.assign = null;
     this.attacker = null;
+    this.playWindow = false;
     for (const p of this.players) {
       p.jumpAt = null;
       p.actT = 0;
@@ -466,7 +511,7 @@ export class Game {
     if (a && a.p === c) {
       if (a.kind === 'spike') {
         if (auto && !c.airborne && !c.spikeDone) {
-          const pr = this.predict(SPIKE_H);
+          const pr = this.predict(a.p.spikeH);
           if (pr && pr.t > 0.12) this.jump(c);
           else c.tapT = this.now;
         } else c.tapT = this.now;
@@ -486,7 +531,7 @@ export class Game {
     if (p.airborne) return;
     p.airborne = true;
     p.pos.y = 0.001;
-    p.vel.y = JUMP_V;
+    p.vel.y = p.jumpV;
     p.jumpAt = null;
   }
 
@@ -516,10 +561,10 @@ export class Game {
   private tryContact(p: Player, kind: Kind, q: number, late: boolean) {
     const b = this.ball;
     const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-    const reach = this.input.mode === 'auto' ? 1.5 : 1.1;
+    const reach = (this.input.mode === 'auto' ? 1.3 : 1.1) + (p.pv.dig ?? 0);
     if (b.pos.y < 0.25) return;
     if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} human p${p.id} ${kind} d=${d.toFixed(2)} q=${q.toFixed(2)}`);
-    if (d > reach + 0.9) {
+    if (d > reach + 0.7) {
       this.ev.popup('とどかない!', 'bad');
       p.lateUntil = -99;
       return;
@@ -540,7 +585,7 @@ export class Game {
       const land = this.predict(0.1);
       if (land && (Math.abs(land.p.x) > COURT.halfLen + 0.4 || Math.abs(land.p.z) > COURT.halfWid + 0.4) && Math.random() < 0.85) return;
     }
-    const r = p.skill.reach;
+    const r = p.skill.reach + (p.pv.dig ?? 0);
     if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} ai p${p.id} ${kind} d=${d.toFixed(2)}`);
     if (d <= r) {
       if (Math.random() < p.skill.hitProb) this.hit(p, kind, rand(0.45, 1) * (1 - 0.3 * (d / r)));
@@ -569,7 +614,7 @@ export class Game {
     }
     let q: number;
     if (human) {
-      q = (1 - d / 0.85) * 0.6 + 0.4 * (1 - Math.min(1, Math.abs(p.vel.y) / JUMP_V));
+      q = (1 - d / 0.85) * 0.6 + 0.4 * (1 - Math.min(1, Math.abs(p.vel.y) / p.jumpV));
       q = clamp(q * 1.15, 0.15, 1);
     } else {
       q = rand(p.skill.spikeQ[0], p.skill.spikeQ[1]);
@@ -691,10 +736,12 @@ export class Game {
           for (const p of this.team(rt)) {
             if (!p.airborne || Math.abs(p.pos.x) > 1.3) continue;
             const top = p.pos.y + REACH + 0.3, bottom = p.pos.y + 1.7;
-            if (b.pos.y < bottom || b.pos.y > top || Math.abs(b.pos.z - p.pos.z) > 0.5) continue;
+            if (b.pos.y < bottom || b.pos.y > top || Math.abs(b.pos.z - p.pos.z) > 0.5 + (p.pv.block ?? 0)) continue;
             this.blockedThisFlight = true;
             if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} blockchance p${p.id}`);
-            if (!this.isHuman(p) && Math.random() > p.skill.blockProb) continue;
+            const bp = p.skill.blockProb + (p.pv.block ?? 0) * 0.5 - this.blockPenalty;
+            if (!this.isHuman(p) && Math.random() > bp) continue;
+            if (this.isHuman(p) && Math.random() < this.blockPenalty) continue;
             this.doBlock(p);
             break;
           }
@@ -796,7 +843,7 @@ export class Game {
       let tx = p.roleTarget.x, tz = p.roleTarget.z;
       let canMove = this.phase === 'rally' && this.now >= p.reactUntil;
       if (this.phase === 'rally' && a && a.p === p) {
-        let pr = a.kind === 'spike' ? this.predict(SPIKE_H) : this.predict(a.h);
+        let pr = a.kind === 'spike' ? this.predict(a.p.spikeH) : this.predict(a.h);
         if (!pr) pr = this.predict(PASS_H) ?? this.predict(0.2);
         if (pr) {
           const back = a.kind === 'spike' ? 0.15 : 0.25;
@@ -804,7 +851,7 @@ export class Game {
           tz = pr.p.z;
         }
       } else if (p.role === 'block') {
-        const pr = this.attacker ? this.predict(SPIKE_H) : null;
+        const pr = this.attacker ? this.predict(this.attacker.spikeH) : null;
         if (pr) tz = clamp(pr.p.z, -4.2, 4.2);
         tx = p.side * 0.5;
       }
@@ -812,7 +859,7 @@ export class Game {
 
       const v = p.vel;
       let wantX = 0, wantZ = 0;
-      const speed = human ? 6.2 : p.skill.speed;
+      const speed = (human ? 6.2 : p.skill.speed) * (p.pv.speed ?? 1);
       if (human && !auto && this.phase === 'rally') {
         // スティック操作(画面の奥=+x、右=+z)
         wantX = this.input.move.y * speed;
@@ -912,8 +959,8 @@ export class Game {
       if (a && a.p === c) {
         if (a.kind === 'spike' && !c.spikeDone) {
           if (!c.airborne) {
-            const pr = this.predict(SPIKE_H);
-            const t = pr ? pr.t - JUMP_APEX_T : null;
+            const pr = this.predict(c.spikeH);
+            const t = pr ? pr.t - c.apexT : null;
             this.prompt = { text: auto ? 'タップでジャンプ!(スワイプで狙う)' : 'B でジャンプ → A で打つ', t, at: b.pos, good: t !== null && Math.abs(t) < 0.12 };
           } else if (!auto) {
             this.prompt = { text: 'A で打つ!', t: null, at: b.pos, good: true };
@@ -925,7 +972,7 @@ export class Game {
         }
       } else if (c.role === 'block' && this.attacker && !c.airborne) {
         const at = this.attacker;
-        const t = at.airborne ? Math.max(0, JUMP_APEX_T - (JUMP_V - at.vel.y) / PG) - 0.05 : at.jumpAt !== null ? at.jumpAt - this.now + 0.0 : null;
+        const t = at.airborne ? Math.max(0, c.apexT - (at.jumpV - at.vel.y) / PG) - 0.05 : at.jumpAt !== null ? at.jumpAt - this.now + 0.0 : null;
         this.prompt = { text: auto ? 'タップでブロック!' : 'B でブロック!', t, at: at.hand(new THREE.Vector3()), good: t !== null && t < 0.15 };
       }
     }
