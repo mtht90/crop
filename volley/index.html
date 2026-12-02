@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d2433" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>スパイクスターズ</title>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="touch"></div>
+
+  <div id="hud" hidden>
+    <div id="score">
+      <div class="team t0"><span class="name">あなた</span><b id="s0">0</b><i id="sv0">●</i></div>
+      <div class="to">15点先取</div>
+      <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name">あいて</span></div>
+    </div>
+    <button id="pauseBtn" aria-label="一時停止">II</button>
+    <div id="prompt"></div>
+    <div id="ring"></div>
+    <div id="popups"></div>
+    <div id="stick"><div id="knob"></div></div>
+    <div id="buttons">
+      <button id="btnB" class="pad">B<small>ジャンプ</small></button>
+      <button id="btnA" class="pad">A<small>レシーブ/トス/打つ</small></button>
+    </div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="panel">
+      <h1>スパイク<span>スターズ</span></h1>
+      <p class="sub">2対2 インドアバレー</p>
+      <div class="row">
+        <label>操作</label>
+        <div class="seg" id="modeSeg">
+          <button data-v="auto">かんたん<small>タップ・スワイプ</small></button>
+          <button data-v="manual">マニュアル<small>スティック+ボタン</small></button>
+        </div>
+      </div>
+      <div class="row">
+        <label>相手の強さ</label>
+        <div class="seg" id="diffSeg">
+          <button data-v="easy">よわい</button>
+          <button data-v="normal">ふつう</button>
+          <button data-v="hard">つよい</button>
+        </div>
+      </div>
+      <div class="row chars">
+        <label>キャラクター(VRM)</label>
+        <div class="slots">
+          <div class="slot blue"><span>あなた</span><select data-slot="0"></select></div>
+          <div class="slot blue"><span>みかた</span><select data-slot="1"></select></div>
+          <div class="slot red"><span>あいて1</span><select data-slot="2"></select></div>
+          <div class="slot red"><span>あいて2</span><select data-slot="3"></select></div>
+        </div>
+        <div class="vrmTools">
+          <label class="fileBtn">VRMを追加(この端末)<input id="vrmFile" type="file" accept=".vrm" multiple hidden /></label>
+          <button id="vrmDel" class="ghost">端末のVRMを削除</button>
+        </div>
+        <p class="note" id="vrmNote"></p>
+      </div>
+      <button id="startBtn" class="big">しあい開始</button>
+      <details class="help">
+        <summary>あそびかた</summary>
+        <ul>
+          <li>ボールが来たら、<b>輪が縮んでぴったり重なるタイミング</b>でタップ(A)。うまいほどきれいにつながります。</li>
+          <li>みかたがトスを上げたら<b>ジャンプ</b>して<b>スパイク</b>。スワイプ(スティック)の向きで打つ方向を決めます(上=奥、左右=コースを変える)。</li>
+          <li>相手が打ってくるときはネット前で<b>ブロック</b>。</li>
+          <li>かんたん:移動は自動。タップでレシーブ・トス・ジャンプ。<br />マニュアル:左でスティック移動、A=レシーブ/トス/打つ、B=ジャンプ。</li>
+          <li>パソコン:矢印キー/WASD で移動・狙い、スペース=A、K=B。</li>
+        </ul>
+      </details>
+      <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / フォント: M PLUS Rounded 1c (OFL)</p>
+    </div>
+  </div>
+
+  <div id="loading" class="screen" hidden><div class="panel"><p id="loadingText">読み込み中…</p></div></div>
+
+  <div id="pause" class="screen" hidden>
+    <div class="panel">
+      <h2>一時停止</h2>
+      <div class="seg" id="modeSeg2">
+        <button data-v="auto">かんたん</button>
+        <button data-v="manual">マニュアル</button>
+      </div>
+      <button id="muteBtn" class="ghost">音: ON</button>
+      <button id="resumeBtn" class="big">つづける</button>
+      <button id="quitBtn" class="ghost">タイトルへ</button>
+    </div>
+  </div>
+
+  <div id="result" class="screen" hidden>
+    <div class="panel">
+      <h2 id="resultTitle">勝利!</h2>
+      <p id="resultScore" class="bigScore">15 - 10</p>
+      <button id="againBtn" class="big">もう一回</button>
+      <button id="toTitleBtn" class="ghost">タイトルへ</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
