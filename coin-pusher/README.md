@@ -17,6 +17,7 @@ npm run sim -- 4 0.45 starter   # ヘッドレスでバランス検証(Node 22+)
 
 ## 素材
 
-- 画像: すべてコードで生成(コイン・筐体テクスチャ・スロット絵柄・アイコン)。
+- コイン形状: "FREE - Coin Pack" by ZenthosStudio(Sketchfab, CC BY 4.0)の16角形コインを流用し、テクスチャはドット絵に描き直し。
+- 画像: コインのドット絵・筐体テクスチャ・スロット絵柄・アイコンはコードで生成。
 - 効果音: OpenGameArt の CC BY 3.0 素材(作者はゲーム内「クレジット」と `src/credits.ts` に記載)。
 - フォント: DotGothic16 / Dela Gothic One(OFL 1.1)。

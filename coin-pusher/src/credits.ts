@@ -1,7 +1,10 @@
 // クレジット(CC-BY 素材は表記が必要)
 export const CREDITS_HTML = `
-<p><b>企画・プログラム・3Dモデル・コイン/筐体のテクスチャ・スロット絵柄・BGM</b><br>
-すべてこのゲームのために手続き生成で制作(外部画像素材なし)。</p>
+<p><b>企画・プログラム・筐体モデル・コインのドット絵・スロット絵柄・BGM</b><br>
+このゲームのためにコードで生成。</p>
+<p><b>コインの3Dモデル(CC BY 4.0)</b><br>
+This work is based on "<a href="https://sketchfab.com/3d-models/free-coin-pack-e2413b6c81674a51985fd6381c16470e" target="_blank" rel="noopener">FREE - Coin Pack</a>" by <a href="https://sketchfab.com/ZenthosStudio" target="_blank" rel="noopener">ZenthosStudio</a> licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY-4.0</a>.<br>
+16角形のコイン形状を流用し、テクスチャはドット絵に描き直し、金貨の「$」刻印はドット化して使用しています。</p>
 <p><b>効果音(CC BY 3.0)</b><br>
 ・"Coins Sound Effects Library" by <a href="https://opengameart.org/content/coins-sound-effects-library" target="_blank" rel="noopener">Little Robot Sound Factory</a> (www.littlerobotsoundfactory.com)<br>
 ・"Coins sounds" by <a href="https://opengameart.org/content/coins-sounds" target="_blank" rel="noopener">jalastram</a><br>

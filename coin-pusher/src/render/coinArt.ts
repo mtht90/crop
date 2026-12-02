@@ -36,6 +36,11 @@ export const metalProps = (m: Metal) => ({ ...PROPS[m], pal: METAL_PAL[m] });
 
 /** 模様のビットマップ('#' = 彫る) */
 const GLYPHS: Record<string, string[]> = {
+  // "FREE - Coin Pack"(ZenthosStudio, CC BY 4.0)の $ 刻印を 14 マスに縮小してドット化したもの
+  dollar: [
+    '...#....', '...##...', '.#######', '###...##', '###.....', '#####...', '..#####.', '.....###', '.....###', '.######.',
+    '..###...', '...#....',
+  ],
   '1': ['..##..', '.###..', '..##..', '..##..', '..##..', '..##..', '..##..', '.####.'],
   '3': ['.####.', '##..##', '....##', '..###.', '....##', '....##', '##..##', '.####.'],
   '20': ['.####...####.', '##..##.##..##', '....##.##..##', '...##..##..##', '..##...##..##', '.##....##..##', '##.....##..##', '######..####.'],
@@ -166,6 +171,51 @@ function paint(id: CoinId): { col: Grid; hgt: number[][]; enamelMask: boolean[][
     }
   }
   return { col, hgt, enamelMask };
+}
+
+/** 素材パックのコインメッシュの UV 配置(coinMesh.json)に合わせたドットのアトラス */
+export interface FaceUv { u: number; v: number; r: number }
+export function makeCoinAtlas(id: CoinId, top: FaceUv, bottom: FaceUv): { color: HTMLCanvasElement; height: HTMLCanvasElement; mr: HTMLCanvasElement } {
+  const def = COINS[id];
+  const { col, hgt, enamelMask } = paint(id);
+  const p = PROPS[def.art.metal];
+  const cell = 4;
+  // 面の直径がちょうど 32 ドット × cell になるサイズ
+  const S = Math.round((PX * cell) / (top.r * 2));
+  const color = canvas(S), height = canvas(S), mr = canvas(S);
+  const cc = color.getContext('2d')!, hc = height.getContext('2d')!, mc = mr.getContext('2d')!;
+  // 側面(残りの領域):ドットのギザ
+  const pal = METAL_PAL[def.art.metal === 'enamel' ? (id === 'chain' || id === 'clone' ? 'silver' : 'gold') : def.art.metal];
+  for (let x = 0; x < S; x += cell) {
+    const groove = def.art.metal !== 'glass' && (x / cell) % 2 === 1;
+    cc.fillStyle = groove ? pal[1] : pal[3];
+    cc.fillRect(x, 0, cell, S);
+    hc.fillStyle = groove ? '#404040' : '#c0c0c0';
+    hc.fillRect(x, 0, cell, S);
+  }
+  mc.fillStyle = `rgb(0,${Math.round(p.rough * 255)},${Math.round(p.metal * 255)})`;
+  mc.fillRect(0, 0, S, S);
+  for (const f of [top, bottom]) {
+    const ox = Math.round(f.u * S - (PX * cell) / 2), oy = Math.round(f.v * S - (PX * cell) / 2);
+    for (let y = 0; y < PX; y++) {
+      for (let x = 0; x < PX; x++) {
+        // UV が左右反転しているので鏡像で描く
+        const sx = PX - 1 - x;
+        const v = col[y][sx];
+        const px = ox + x * cell, py = oy + y * cell;
+        if (!v) continue;
+        cc.fillStyle = v;
+        cc.fillRect(px, py, cell, cell);
+        const h = Math.round(hgt[y][sx] * 255);
+        hc.fillStyle = `rgb(${h},${h},${h})`;
+        hc.fillRect(px, py, cell, cell);
+        const en = enamelMask[y][sx];
+        mc.fillStyle = `rgb(0,${Math.round((en ? 0.2 : p.rough) * 255)},${Math.round((en ? 0.05 : p.metal) * 255)})`;
+        mc.fillRect(px, py, cell, cell);
+      }
+    }
+  }
+  return { color, height, mr };
 }
 
 export function makeCoinTextures(id: CoinId): CoinTextures {

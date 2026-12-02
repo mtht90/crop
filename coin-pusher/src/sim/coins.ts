@@ -16,7 +16,7 @@ export interface CoinArt {
   accent: string;
   /** 中央の図柄 */
   emblem:
-    | 'num' | 'star' | 'anvil' | 'split' | 'magnet' | 'bomb' | 'snow' | 'x2' | 'clover'
+    | 'num' | 'star' | 'dollar' | 'anvil' | 'split' | 'magnet' | 'bomb' | 'snow' | 'x2' | 'clover'
     | 'chain' | 'prism' | 'crown' | 'clone' | 'diamond' | 'giant' | 'skull';
   /** 外周の刻印文字 */
   ring: string;
@@ -57,7 +57,7 @@ export const COINS: Record<CoinId, CoinDef> = {
   gold: {
     id: 'gold', name: '金貨', desc: '10pt。落とせば大きい。', rarity: 1, price: 6,
     baseValue: 10, levelStep: 5, r: R, h: H, density: 1.1,
-    art: { metal: 'gold', color: '#f2c14e', accent: '#7a4f00', emblem: 'star', ring: 'TEN · FORTUNE · TEN' },
+    art: { metal: 'gold', color: '#f2c14e', accent: '#7a4f00', emblem: 'dollar', ring: 'TEN · FORTUNE · TEN' },
   },
   heavy: {
     id: 'heavy', name: '鉄塊コイン', desc: '0pt。大きく重く、押し出す力が強い。', rarity: 0, price: 2,

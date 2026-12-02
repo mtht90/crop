@@ -7,7 +7,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FIELD } from '../sim/physics.ts';
 import { COINS, COIN_IDS, type CoinId } from '../sim/coins.ts';
 import type { Game } from '../sim/game.ts';
-import { makeCoinTextures, makeEdgeTextures, metalProps } from './coinArt.ts';
+import { makeCoinAtlas, makeCoinTextures } from './coinArt.ts';
+import coinMesh from './coinMesh.json';
 import { backboardArt, bokehBackground, brushedRoughness, fieldPlate, pixelSprite, paintFlake } from './textures.ts';
 import { Lcd } from './lcd.ts';
 
@@ -307,29 +308,36 @@ export class Stage3D {
   }
 
   // ───────────── コイン ─────────────
+  /** 素材パック由来の 16 角形コインメッシュ(半径 1) */
+  private coinH0 = coinMesh.height;
+
   private buildCoins() {
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 48, 1);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(coinMesh.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(coinMesh.nrm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(coinMesh.uv, 2));
+    geo.setIndex(coinMesh.idx);
     for (const id of COIN_IDS) {
       const def = COINS[id];
-      const t = makeCoinTextures(id);
-      this.thumbs.set(id, t.thumb);
-      const mp = metalProps(def.art.metal);
+      this.thumbs.set(id, makeCoinTextures(id).thumb);
+      const atlas = makeCoinAtlas(id, coinMesh.top, coinMesh.bottom);
       const tex = (c: HTMLCanvasElement, srgb = false) => {
         const x = new THREE.CanvasTexture(c);
         if (srgb) x.colorSpace = THREE.SRGBColorSpace;
-        // ドットをくっきり見せる
+        x.flipY = false; // glTF の UV 規約
         x.magFilter = THREE.NearestFilter;
         x.minFilter = THREE.NearestMipmapLinearFilter;
         x.anisotropy = 4;
         return x;
       };
       const isGlass = def.art.metal === 'glass';
-      const face = new THREE.MeshPhysicalMaterial({
-        map: tex(t.color, true),
-        bumpMap: tex(t.height),
+      const mrTex = tex(atlas.mr);
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: tex(atlas.color, true),
+        bumpMap: tex(atlas.height),
         bumpScale: 3,
-        roughnessMap: tex(t.mr),
-        metalnessMap: tex(t.mr),
+        roughnessMap: mrTex,
+        metalnessMap: mrTex,
         metalness: 1,
         roughness: 1,
         clearcoat: def.art.metal === 'enamel' || def.art.metal === 'black' ? 0.7 : 0,
@@ -337,25 +345,14 @@ export class Stage3D {
         transparent: isGlass,
         opacity: isGlass ? 0.7 : 1,
       });
-      const edgeTex = makeEdgeTextures(def.art.metal === 'enamel' ? 'gold' : def.art.metal, def.art.metal !== 'glass');
-      const edge = new THREE.MeshPhysicalMaterial({
-        map: tex(edgeTex.color, true),
-        bumpMap: tex(edgeTex.height),
-        bumpScale: 1.5,
-        metalness: mp.metal,
-        roughness: mp.rough + 0.05,
-        transparent: isGlass,
-        opacity: isGlass ? 0.7 : 1,
-      });
-      // UV: キャップの UV を 0..1 の円に合わせる(CylinderGeometry は既にそうなっている)
-      const mesh = new THREE.InstancedMesh(geo, [edge, face, face], MAX_PER_TYPE);
+      const mesh = new THREE.InstancedMesh(geo, mat, MAX_PER_TYPE);
       mesh.castShadow = !isGlass;
       mesh.receiveShadow = true;
       mesh.count = 0;
       mesh.frustumCulled = false;
       this.scene.add(mesh);
       this.coinMeshes.set(id, mesh);
-      this.coinMats.set(id, [edge, face]);
+      this.coinMats.set(id, [mat, mat]);
     }
   }
 
@@ -378,7 +375,7 @@ export class Stage3D {
       this.dummy.quaternion.copy(this.tmpQ);
       let s = 1;
       if (c.type === 'snow') s = 1 + Math.min(0.5, c.growth * 0.012);
-      this.dummy.scale.set(d.r * s, d.h, d.r * s);
+      this.dummy.scale.set(d.r * s, (d.h / this.coinH0) * s, d.r * s);
       this.dummy.updateMatrix();
       mesh.setMatrixAt(i, this.dummy.matrix);
     }
