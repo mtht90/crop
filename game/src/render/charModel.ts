@@ -7,6 +7,8 @@ import { buildArmCannon, buildBlaster, buildCardFan, buildRifle, buildBowMesh, b
 import { eyeTexture, faceTexture, skinTint } from './face';
 import { keepTriangles, rebindToBones } from './skinUtil';
 import { addOutline, part, toon } from './toon';
+import { BONE_MAP, loadVrm, VrmDriver } from './vrmRig';
+import { VRMUtils } from '@pixiv/three-vrm';
 
 const OUTLINE = new THREE.Color(0x1d1b2e);
 
@@ -86,9 +88,15 @@ export class ModelRig {
   hookClaw: THREE.Object3D | null = null;
   private skinMat: THREE.Material | null = null;
   private hairScene: THREE.Object3D | null = null;
+  /** VRoid body driven by this rig's skeleton (see vrmRig.ts), once loaded. */
+  vrmDriver: VrmDriver | null = null;
+  /** Resolves when the VRoid body is in place (true) or the stock body is kept (false). */
+  readonly vrmReady: Promise<boolean>;
+  private disposed = false;
 
   constructor(readonly def: CharacterDef) {
     const L = def.look;
+    const vrmBuf = assets.vrm[def.id];
     this.model = clone(assets.models[L.body as ModelKey].scene);
     this.root.add(this.body);
     this.body.add(this.model);
@@ -125,8 +133,66 @@ export class ModelRig {
     }
 
     this.bowHand = def.weapon === 'bow' ? leadHand('Spell_Simple_Idle_Loop', 0) : 'l';
-    this.buildHair();
-    this.buildOutfit();
+    if (!vrmBuf) this.buildHair();
+    this.buildOutfit(!!vrmBuf);
+    // VRoid body: the stock body only carries the skeleton and the weapons. Hidden until the
+    // VRM is parsed (a few frames), then swapped in.
+    if (vrmBuf) this.model.visible = false;
+    this.vrmReady = vrmBuf ? this.useVrm(vrmBuf) : Promise.resolve(false);
+  }
+
+  private async useVrm(buf: ArrayBuffer) {
+    try {
+      const vrm = await loadVrm(buf);
+      if (this.disposed) {
+        VRMUtils.deepDispose(vrm.scene);
+        return false;
+      }
+      const rest = clone(assets.models[this.def.look.body as ModelKey].scene);
+      const driver = new VrmDriver(this.model, vrm, rest);
+      // Same hip height as the stock body, so it fits the hitboxes and the weapon grips.
+      vrm.scene.scale.multiplyScalar(1 / driver.scale);
+      const stage = new THREE.Group();
+      stage.add(vrm.scene);
+      stage.updateMatrixWorld(true);
+      // Move every attachment (weapons, tips, scabbard...) from the stock skeleton onto the
+      // matching VRM bone: same rest orientation, anchored at the VRM bone's position.
+      const restBones: Record<string, THREE.Object3D> = {};
+      rest.traverse((o) => (o as THREE.Bone).isBone && (restBones[o.name] = o));
+      const m = new THREE.Matrix4();
+      const t = new THREE.Vector3();
+      for (const [name, hb] of Object.entries(BONE_MAP)) {
+        const live = this.bones[name as BoneName] ?? this.model.getObjectByName(name);
+        const r = restBones[name];
+        const dst = vrm.humanoid.getNormalizedBoneNode(hb);
+        if (!live || !r || !dst) continue;
+        t.setFromMatrixPosition(dst.matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(r.matrixWorld));
+        for (const c of [...live.children]) {
+          if ((c as THREE.Bone).isBone) continue;
+          c.updateMatrix();
+          m.copy(r.matrixWorld).multiply(c.matrix).premultiply(new THREE.Matrix4().makeTranslation(t)).premultiply(dst.matrixWorld.clone().invert());
+          dst.add(c);
+          m.decompose(c.position, c.quaternion, c.scale);
+        }
+      }
+      this.model.traverse((o) => {
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.visible = false;
+      });
+      this.model.add(vrm.scene);
+      this.vrmDriver = driver;
+      return true;
+    } catch (e) {
+      console.warn(`VRM for ${this.def.id} failed`, e);
+      return false;
+    } finally {
+      this.model.visible = true;
+    }
+  }
+
+  /** Frees the VRM's GPU resources (the rig is being thrown away). */
+  dispose() {
+    this.disposed = true;
+    if (this.vrmDriver) VRMUtils.deepDispose(this.vrmDriver.vrm.scene);
   }
 
   /** Bow: back toward the hand's forward, limbs along the thumb axis. */
@@ -409,9 +475,9 @@ export class ModelRig {
     }
   }
 
-  private buildOutfit() {
+  private buildOutfit(vrm: boolean) {
     const L = this.def.look;
-    const dressed = !!L.outfit && this.attachOutfit();
+    const dressed = vrm || (!!L.outfit && this.attachOutfit());
     const cap = (r: number, k = 1) => (len: number) => new THREE.CapsuleGeometry(r, Math.max(0.01, len * k), 6, 12);
     const P = (n: BoneName) => this.wp(n);
     const female = L.body === 'female';

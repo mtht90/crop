@@ -600,6 +600,8 @@ export class ModelAnimator {
       for (const s of ['l', 'r'] as const) this.rot(`thigh_${s}`, AX, -1.3);
       this.rot('pelvis', AX, -0.5);
     }
+    // The skeleton is posed: copy it onto the VRoid body (weapons ride its bones).
+    rig.vrmDriver?.update(dt);
     if (f.def.weapon === 'umbrella') this.updateUmbrella(dt);
     if (f.def.weapon === 'yoyo') this.updateYoyo();
     if (f.def.weapon === 'grapple' && rig.hookClaw) rig.hookClaw.visible = !this.hookOut;

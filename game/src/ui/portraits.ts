@@ -61,18 +61,12 @@ export function buildPortraits() {
   scene.add(rim);
   const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 20);
 
-  for (const [id, def] of Object.entries(characters)) {
-    const rig = new ModelRig(def);
-    const mixer = new THREE.AnimationMixer(rig.model);
-    const [clip, t] = POSE[def.weapon] ?? ['Idle_Loop', 0];
-    const action = mixer.clipAction(assets.clips[clip] ?? assets.clips.Idle_Loop);
-    action.play();
-    mixer.setTime(t);
-    rig.root.rotation.y = -0.35;
-    rig.setUmbrellaOpen?.(0);
+  const shootRig = (id: string, rig: ModelRig, mixer: THREE.AnimationMixer) => {
     scene.add(rig.root);
+    rig.vrmDriver?.update(0);
     rig.root.updateMatrixWorld(true);
-    const head = rig.bones.Head.getWorldPosition(new THREE.Vector3());
+    const headNode = rig.vrmDriver?.vrm.humanoid.getNormalizedBoneNode('head') ?? rig.bones.Head;
+    const head = headNode.getWorldPosition(new THREE.Vector3());
 
     const shot = (w: number, h: number, dist: number, lookY: number, camY = 0.04, side = 0.28) => {
       renderer.setSize(w, h, false);
@@ -96,9 +90,39 @@ export function buildPortraits() {
     cache.set(id, { face, bust, eyes });
     scene.remove(rig.root);
     mixer.stopAllAction();
+  };
+
+  const pending: Promise<void>[] = [];
+  for (const [id, def] of Object.entries(characters)) {
+    const rig = new ModelRig(def);
+    const mixer = new THREE.AnimationMixer(rig.model);
+    const [clip, t] = POSE[def.weapon] ?? ['Idle_Loop', 0];
+    const action = mixer.clipAction(assets.clips[clip] ?? assets.clips.Idle_Loop);
+    action.play();
+    mixer.setTime(t);
+    rig.root.rotation.y = -0.35;
+    rig.setUmbrellaOpen?.(0);
+    shootRig(id, rig, mixer);
+    // VRoid bodies load asynchronously: re-shoot once they are in and repaint what's on screen.
+    if (assets.vrm[id]) {
+      pending.push(
+        rig.vrmReady.then((ok) => {
+          if (!ok) return;
+          action.play();
+          mixer.setTime(t);
+          shootRig(id, rig, mixer);
+          rig.dispose();
+          const p = cache.get(id)!;
+          document.querySelectorAll<HTMLCanvasElement>(`canvas[data-face="${id}"]`).forEach((c) => paint(c, p.face));
+          document.querySelectorAll<HTMLCanvasElement>(`canvas[data-bust="${id}"]`).forEach((c) => paint(c, p.bust));
+        }),
+      );
+    }
   }
-  renderer.dispose();
-  renderer.forceContextLoss();
+  void Promise.all(pending).then(() => {
+    renderer.dispose();
+    renderer.forceContextLoss();
+  });
 }
 
 /** Copies a cached portrait canvas into a canvas element on the page. */

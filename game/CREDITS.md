@@ -19,6 +19,21 @@ All third-party assets are CC0 1.0 (public domain). Credit is not required but g
 | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) | Juhani Junkala (SubspaceAudio) | CC0 | BGM (`bgm_menu.mp3` = Title Screen, `bgm_battle.mp3` = Level 1) |
 | [Impact Sounds](https://kenney.nl/assets/impact-sounds), [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds), [Interface Sounds](https://kenney.nl/assets/interface-sounds), [Digital Audio](https://kenney.nl/assets/digital-audio) | Kenney | CC0 | Sound effects (`public/assets/audio`) |
 
+
+## VRoid (VRM) character models
+
+Characters listed here are drawn with a VRoid Hub model (retargeted live onto the game skeleton, see `src/render/vrmRig.ts`); the others, and any character whose file is missing, use the CC0 base body.
+
+| File | Model | Author | Terms (VRoid Hub) | Shipped |
+| --- | --- | --- | --- | --- |
+| `vrm/ameri.vrm` | long hair | siroihakumai | Redistribution, modification, commercial use allowed; credit not required | Yes |
+| `vrm/piko.vrm` | (untitled) | (no author name in the file) | Redistribution **not allowed**; credit required | No (local only, gitignored) |
+| `vrm/rei.vrm` | UnnamedModel | Reira | Redistribution **not allowed**; credit required; no corporate use | No (local only, gitignored) |
+| `vrm/blaze.vrm` | [OC] Unnamed Character 2 | Reira / Peony | Redistribution **not allowed**; credit required; no corporate use | No (local only, gitignored) |
+| `vrm/don.vrm` | 男騎士 | テラドラ | Redistribution **not allowed**; no corporate use | No (local only, gitignored) |
+
+Files are shrunk with `tools/build-vrm.mjs` (textures downscaled to 1024px, structure untouched). Models that do not allow redistribution are never committed or published; the published build only contains `ameri.vrm`.
+
 Boxing gloves, bow, toy hammer, yo-yo, suction-cup grapple head (and the fallback jacket/pants outfit), the arena, the comic speed lines / hex barrier / trails and the fallback synth sounds are made in code for this project; the blaster and sprite effects fall back to code-built versions if their files are missing. Kenney sounds were converted from OGG to MP3 for wider browser support.
 
 ## Rebuilding the models

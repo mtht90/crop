@@ -18,16 +18,18 @@ export async function vrmTest(root: HTMLElement) {
   sun.position.set(2, 4, 3);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 100);
-  cam.position.set(0, 1.3, 4.5);
+  cam.position.set(0, 1.0, q.has('solo') ? 3.0 : 4.5);
   const controls = new OrbitControls(cam, renderer.domElement);
   controls.target.set(0, 0.95, 0);
   controls.update();
 
   const proxy = clone(assets.models.male.scene);
   proxy.position.x = -0.8;
+  proxy.visible = !q.has('solo');
   scene.add(proxy);
   const vrm = await loadVrm(q.get('vrm') ?? 'dev/test.vrm');
-  vrm.scene.position.x = 0.8;
+  vrm.scene.position.x = q.has('solo') ? 0 : 0.8;
+  if (q.has('yaw')) vrm.scene.rotation.y = Number(q.get('yaw'));
   scene.add(vrm.scene);
   const driver = new VrmDriver(proxy, vrm);
 

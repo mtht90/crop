@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { parseGlb } from './assets';
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
 
 /**
@@ -42,8 +43,9 @@ for (const [s, S] of [['l', 'left'], ['r', 'right']] as const) {
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
 
-export async function loadVrm(url: string): Promise<VRM> {
-  const gltf = await loader.loadAsync(url);
+/** Loads a VRM from a URL (dev page) or from bytes already fetched (game). */
+export async function loadVrm(src: string | ArrayBuffer): Promise<VRM> {
+  const gltf = typeof src === 'string' ? await loader.loadAsync(src) : await parseGlb(loader, src);
   const vrm = gltf.userData.vrm as VRM;
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
@@ -75,27 +77,41 @@ export class VrmDriver {
   private hipsDstRest = new THREE.Vector3();
   /** VRM hips height / proxy hips height. */
   readonly scale: number;
+  private v0: boolean;
 
-  /** `proxy` (the animated Quaternius model root) must still be in its bind (rest) pose. */
+  private blinkT = 2;
+
+  /**
+   * `proxy` is the animated Quaternius model root; `rest` is an untouched copy of
+   * it in its bind (rest) pose (defaults to `proxy`, which must then be at rest).
+   */
   constructor(
     private proxy: THREE.Object3D,
     readonly vrm: VRM,
+    rest: THREE.Object3D = proxy,
   ) {
-    proxy.updateMatrixWorld(true);
-    const bones: Record<string, THREE.Object3D> = {};
-    proxy.traverse((o) => {
-      if ((o as THREE.Bone).isBone) bones[o.name] = o;
-    });
+    this.v0 = vrm.meta.metaVersion === '0';
+    rest.updateMatrixWorld(true);
+    const bonesOf = (root: THREE.Object3D) => {
+      const out: Record<string, THREE.Object3D> = {};
+      root.traverse((o) => {
+        if ((o as THREE.Bone).isBone) out[o.name] = o;
+      });
+      return out;
+    };
+    const bones = bonesOf(proxy);
+    const restBones = rest === proxy ? bones : bonesOf(rest);
     for (const [name, hb] of Object.entries(BONE_MAP)) {
       const src = bones[name];
+      const r = restBones[name];
       const dst = vrm.humanoid.getNormalizedBoneNode(hb);
-      if (!src || !dst) continue;
-      const parentRest = src.parent ? src.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-      const restInv = src.getWorldQuaternion(new THREE.Quaternion()).invert();
+      if (!src || !r || !dst) continue;
+      const parentRest = r.parent ? r.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+      const restInv = r.getWorldQuaternion(new THREE.Quaternion()).invert();
       this.links.push({ src, dst, parentRest, restInv });
     }
     this.hipsSrc = bones.pelvis;
-    proxy.worldToLocal(this.hipsSrc.getWorldPosition(this.hipsRest));
+    rest.worldToLocal(restBones.pelvis.getWorldPosition(this.hipsRest));
     const dstHips = vrm.humanoid.getNormalizedBoneNode('hips')!;
     this.hipsDstRest.copy(dstHips.position);
     vrm.scene.updateMatrixWorld(true);
@@ -108,12 +124,22 @@ export class VrmDriver {
     for (const l of this.links) {
       // World-space rotation relative to the rest pose, as the normalized rig expects.
       _q.copy(l.src.quaternion).premultiply(l.parentRest).multiply(l.restInv);
+      // VRM 0.x rigs face the other way (rotateVRM0 turns the whole scene): mirror X/Z.
+      if (this.v0) _q.set(-_q.x, _q.y, -_q.z, _q.w);
       l.dst.quaternion.copy(_q);
     }
     // Hips translation (crouches, hops baked into clips), scaled to the VRM's size.
     this.proxy.updateMatrixWorld(true);
     this.proxy.worldToLocal(this.hipsSrc.getWorldPosition(_v)).sub(this.hipsRest).multiplyScalar(this.scale);
+    if (this.v0) _v.set(-_v.x, _v.y, -_v.z);
     this.vrm.humanoid.getNormalizedBoneNode('hips')!.position.copy(this.hipsDstRest).add(_v);
+    // Idle blinking.
+    const em = this.vrm.expressionManager;
+    if (em && dt > 0) {
+      this.blinkT -= dt;
+      if (this.blinkT < -0.14) this.blinkT = 2 + Math.random() * 3;
+      em.setValue('blink', this.blinkT < 0 ? Math.sin((-this.blinkT / 0.14) * Math.PI) : 0);
+    }
     this.vrm.update(dt);
   }
 }

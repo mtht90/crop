@@ -166,11 +166,15 @@ export class GameView {
   /** Attach a combat world. `pov` is the first-person fighter (its rig is hidden). */
   bind(world: CombatWorld, pov: Fighter | null) {
     for (const r of this.rigs) {
+      r.rig.dispose();
       this.scene.remove(r.rig.root, r.trails.L.mesh, r.trails.R.mesh, ...r.ropes, ...r.cups);
       r.aura.forEach((s) => this.scene.remove(s));
     }
     this.effects.clear();
-    for (const d of this.decoyRigs.values()) this.scene.remove(d.rig.root);
+    for (const d of this.decoyRigs.values()) {
+      d.rig.dispose();
+      this.scene.remove(d.rig.root);
+    }
     this.decoyRigs.clear();
     for (const l of this.lasers.values()) this.scene.remove(l);
     this.lasers.clear();
@@ -579,6 +583,7 @@ export class GameView {
     }
     for (const [id, r] of this.decoyRigs) {
       if (live.has(id)) continue;
+      r.rig.dispose();
       this.scene.remove(r.rig.root);
       this.decoyRigs.delete(id);
     }

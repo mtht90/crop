@@ -43,8 +43,13 @@ export type ModelKey = keyof typeof MODEL_FILES;
 export const assets = {
   models: {} as Record<ModelKey, GLTF>,
   clips: {} as Record<string, THREE.AnimationClip>,
+  /** VRoid (VRM) bodies by character id; missing files just keep the stock model. */
+  vrm: {} as Record<string, ArrayBuffer>,
   ready: false,
 };
+
+/** Characters drawn with a VRoid model (public/assets/vrm/<id>.vrm, see CREDITS.md). */
+export const VRM_CHARS = ['ameri', 'piko', 'rei', 'blaze', 'don'];
 
 const base = () => `${import.meta.env.BASE_URL}assets/models/`;
 /** Hosts that can't serve .glb get embedded-glTF .json copies (see tools/embed-gltf.mjs). */
@@ -63,10 +68,23 @@ export async function loadAssets(onProgress?: (p: number) => void) {
     return g;
   };
   const fxDone = loadFx();
+  const vrmDone = Promise.all(
+    VRM_CHARS.map(async (id) => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}assets/vrm/${id}.vrm`);
+        const buf = res.ok ? await res.arrayBuffer() : null;
+        // Dev servers answer unknown paths with index.html: keep only real GLB data.
+        if (buf && buf.byteLength > 12 && new DataView(buf).getUint32(0, true) === 0x46546c67) assets.vrm[id] = buf;
+      } catch {
+        /* optional */
+      }
+    }),
+  );
   const entries = await Promise.all(Object.entries(MODEL_FILES).map(async ([k, f]) => [k, await load(f)] as const));
   for (const [k, g] of entries) assets.models[k as ModelKey] = g;
   for (const g of await Promise.all(ANIM_FILES.map(load))) for (const c of g.animations) assets.clips[c.name] = c;
   await fxDone;
+  await vrmDone;
   assets.ready = true;
 }
 
@@ -84,12 +102,16 @@ async function loadModel(loader: GLTFLoader, url: string) {
     bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   } else bytes = new Uint8Array(await res.arrayBuffer());
-  // Embedded textures: use <img> + blob URL (allowed) instead of fetch()-based ImageBitmapLoader.
+  return parseGlb(loader, bytes.buffer as ArrayBuffer);
+}
+
+/** Parses GLB bytes; embedded textures go through <img> + blob URL (allowed) instead of fetch()-based ImageBitmapLoader. */
+export async function parseGlb(loader: GLTFLoader, buffer: ArrayBuffer) {
   const g = globalThis as { createImageBitmap?: unknown };
   const cib = g.createImageBitmap;
   g.createImageBitmap = undefined;
   try {
-    const p = loader.parseAsync(bytes.buffer as ArrayBuffer, '');
+    const p = loader.parseAsync(buffer, '');
     g.createImageBitmap = cib;
     return await p;
   } finally {
