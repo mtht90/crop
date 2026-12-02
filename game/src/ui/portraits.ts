@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { characters } from '../characters';
-import { assets } from '../render/assets';
+import { assets, VRM_CHARS } from '../render/assets';
 import { ModelRig } from '../render/charModel';
 
 /**
@@ -17,6 +17,8 @@ export interface Portrait {
 }
 
 const cache = new Map<string, Portrait>();
+/** Resolves once every VRoid portrait is in (dev: tools/export-portraits.mjs). */
+export let allDone: Promise<void> = Promise.resolve();
 
 /** Stance clip per weapon so each portrait holds a characteristic pose. */
 const POSE: Record<string, [string, number]> = {
@@ -93,36 +95,79 @@ export function buildPortraits() {
   };
 
   const pending: Promise<void>[] = [];
-  for (const [id, def] of Object.entries(characters)) {
-    const rig = new ModelRig(def);
+  const pose = (rig: ModelRig) => {
     const mixer = new THREE.AnimationMixer(rig.model);
-    const [clip, t] = POSE[def.weapon] ?? ['Idle_Loop', 0];
-    const action = mixer.clipAction(assets.clips[clip] ?? assets.clips.Idle_Loop);
-    action.play();
+    const [clip, t] = POSE[rig.def.weapon] ?? ['Idle_Loop', 0];
+    mixer.clipAction(assets.clips[clip] ?? assets.clips.Idle_Loop).play();
     mixer.setTime(t);
     rig.root.rotation.y = -0.35;
     rig.setUmbrellaOpen?.(0);
-    shootRig(id, rig, mixer);
-    // VRoid bodies load asynchronously: re-shoot once they are in and repaint what's on screen.
-    if (assets.vrm[id]) {
-      pending.push(
-        rig.vrmReady.then((ok) => {
-          if (!ok) return;
-          action.play();
-          mixer.setTime(t);
-          shootRig(id, rig, mixer);
-          rig.dispose();
-          const p = cache.get(id)!;
-          document.querySelectorAll<HTMLCanvasElement>(`canvas[data-face="${id}"]`).forEach((c) => paint(c, p.face));
-          document.querySelectorAll<HTMLCanvasElement>(`canvas[data-bust="${id}"]`).forEach((c) => paint(c, p.bust));
-        }),
-      );
-    }
+    return mixer;
+  };
+  for (const [id, def] of Object.entries(characters)) {
+    // Stock body first (also the placeholder for VRoid characters until their portrait is in).
+    const rig = new ModelRig(def, { vrm: false });
+    shootRig(id, rig, pose(rig));
+    if (!VRM_CHARS.includes(id)) continue;
+    // VRoid bodies: pre-rendered portraits (tools/export-portraits.mjs) so the select screen
+    // doesn't download every VRM; if those are missing, render once the VRM has loaded.
+    const repaint = () => {
+      const p = cache.get(id)!;
+      document.querySelectorAll<HTMLCanvasElement>(`canvas[data-face="${id}"]`).forEach((c) => paint(c, p.face));
+      document.querySelectorAll<HTMLCanvasElement>(`canvas[data-bust="${id}"]`).forEach((c) => paint(c, p.bust));
+    };
+    const live = () => {
+      const vr = new ModelRig(def);
+      return vr.vrmReady.then((ok) => {
+        if (ok) {
+          shootRig(id, vr, pose(vr));
+          repaint();
+        }
+        vr.dispose();
+      });
+    };
+    pending.push(
+      (import.meta.env.DEV && location.search.includes('liveportraits') ? Promise.reject(new Error('live')) : loadStatic(id))
+        .then((p) => {
+          cache.set(id, p);
+          repaint();
+        })
+        .catch(live),
+    );
   }
-  void Promise.all(pending).then(() => {
+  allDone = Promise.all(pending).then(() => {
     renderer.dispose();
     renderer.forceContextLoss();
   });
+}
+
+/** Pre-rendered portrait images (public/assets/portraits/<id>-{face,bust,eyes}.webp). */
+async function loadStatic(id: string): Promise<Portrait> {
+  const one = (kind: string) =>
+    new Promise<HTMLCanvasElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        resolve(c);
+      };
+      img.onerror = () => reject(new Error(`${id}-${kind}`));
+      img.src = `${import.meta.env.BASE_URL}assets/portraits/${id}-${kind}.webp`;
+    });
+  const [face, bust, eyes] = await Promise.all([one('face'), one('bust'), one('eyes')]);
+  return { face, bust, eyes };
+}
+
+/** Dev: every portrait as a PNG data URL (tools/export-portraits.mjs). */
+export async function dumpPortraits(ids: string[]) {
+  const out: Record<string, Record<string, string>> = {};
+  for (const id of ids) {
+    const p = cache.get(id);
+    if (p) out[id] = { face: p.face.toDataURL('image/png'), bust: p.bust.toDataURL('image/png'), eyes: p.eyes.toDataURL('image/png') };
+  }
+  return out;
 }
 
 /** Copies a cached portrait canvas into a canvas element on the page. */

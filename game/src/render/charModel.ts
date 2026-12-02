@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { CharacterDef, OutfitPart } from '../combat/types';
-import { assets, type ModelKey } from './assets';
+import { assets, getVrm, VRM_CHARS, type ModelKey } from './assets';
 import { leadHand } from './clipInfo';
 import { buildArmCannon, buildBlaster, buildCardFan, buildRifle, buildBowMesh, buildBoxingGlove, buildHookGun, buildKatana, buildSaya, buildToyHammer, buildUmbrella, buildYoyo, KATANA_TIP_Y } from './weapons';
 import { eyeTexture, faceTexture, skinTint } from './face';
@@ -94,9 +94,13 @@ export class ModelRig {
   readonly vrmReady: Promise<boolean>;
   private disposed = false;
 
-  constructor(readonly def: CharacterDef) {
+  /** `vrm: false` keeps the stock body even for VRoid characters (no download). */
+  constructor(
+    readonly def: CharacterDef,
+    opts: { vrm?: boolean } = {},
+  ) {
     const L = def.look;
-    const vrmBuf = assets.vrm[def.id];
+    const hasVrm = opts.vrm !== false && VRM_CHARS.includes(def.id);
     this.model = clone(assets.models[L.body as ModelKey].scene);
     this.root.add(this.body);
     this.body.add(this.model);
@@ -133,16 +137,23 @@ export class ModelRig {
     }
 
     this.bowHand = def.weapon === 'bow' ? leadHand('Spell_Simple_Idle_Loop', 0) : 'l';
-    if (!vrmBuf) this.buildHair();
-    this.buildOutfit(!!vrmBuf);
-    // VRoid body: the stock body only carries the skeleton and the weapons. Hidden until the
-    // VRM is parsed (a few frames), then swapped in.
-    if (vrmBuf) this.model.visible = false;
-    this.vrmReady = vrmBuf ? this.useVrm(vrmBuf) : Promise.resolve(false);
+    // Hair, accessories and clothes are tagged so a VRoid body can drop them.
+    this.tagCosmetic = true;
+    this.buildHair();
+    this.tagCosmetic = false;
+    this.buildOutfit();
+    // VRoid body: the stock body only carries the skeleton and the weapons. Hidden while the
+    // VRM downloads and parses, then swapped in (or shown as is if the VRM can't be had).
+    if (hasVrm) this.model.visible = false;
+    this.vrmReady = hasVrm ? this.useVrm() : Promise.resolve(false);
   }
 
-  private async useVrm(buf: ArrayBuffer) {
+  private tagCosmetic = false;
+
+  private async useVrm() {
     try {
+      const buf = await getVrm(this.def.id);
+      if (!buf || this.disposed) return false;
       const vrm = await loadVrm(buf);
       if (this.disposed) {
         VRMUtils.deepDispose(vrm.scene);
@@ -155,6 +166,13 @@ export class ModelRig {
       const stage = new THREE.Group();
       stage.add(vrm.scene);
       stage.updateMatrixWorld(true);
+      // Drop the stock hair, accessories and clothes.
+      const cosmetic: THREE.Object3D[] = [];
+      this.model.traverse((o) => o.userData.cosmetic && cosmetic.push(o));
+      for (const o of cosmetic) o.removeFromParent();
+      this.ponytail.length = 0;
+      this.coatTails.length = 0;
+      this.swayers.length = 0;
       // Move every attachment (weapons, tips, scabbard...) from the stock skeleton onto the
       // matching VRM bone: same rest orientation, anchored at the VRM bone's position.
       const restBones: Record<string, THREE.Object3D> = {};
@@ -244,10 +262,12 @@ export class ModelRig {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     this.model.add(m);
     this.bones[bone].attach(m);
+    if (this.tagCosmetic) m.userData.cosmetic = true;
     return m;
   }
 
   private at(bone: BoneName, obj: THREE.Object3D, pos: THREE.Vector3) {
+    if (this.tagCosmetic) obj.userData.cosmetic = true;
     obj.position.copy(pos);
     this.model.add(obj);
     this.bones[bone].attach(obj);
@@ -271,6 +291,7 @@ export class ModelRig {
     // "Origin at 0" hair is authored in bind-pose space; keep that while parenting to the head.
     this.model.add(hairScene);
     this.bones.Head.attach(hairScene);
+    hairScene.userData.cosmetic = true;
     this.hairScene = hairScene;
 
     if (L.beard && assets.models.hairBeard) {
@@ -283,6 +304,7 @@ export class ModelRig {
       }
       this.model.add(beard);
       this.bones.Head.attach(beard);
+      beard.userData.cosmetic = true;
     }
     this.buildAccessories();
 
@@ -475,9 +497,9 @@ export class ModelRig {
     }
   }
 
-  private buildOutfit(vrm: boolean) {
+  private buildOutfit() {
     const L = this.def.look;
-    const dressed = vrm || (!!L.outfit && this.attachOutfit());
+    const dressed = !!L.outfit && this.attachOutfit();
     const cap = (r: number, k = 1) => (len: number) => new THREE.CapsuleGeometry(r, Math.max(0.01, len * k), 6, 12);
     const P = (n: BoneName) => this.wp(n);
     const female = L.body === 'female';
@@ -488,6 +510,7 @@ export class ModelRig {
     const sp1 = P('spine_01');
     const sp3 = P('spine_03');
     const neck = P('neck_01');
+    this.tagCosmetic = true;
     if (!dressed) {
     const tank = this.seg('spine_02', sp1.clone().lerp(pelvis, female ? 0 : 0.6), neck.clone().lerp(sp3, 0.35), cap(female ? 0.13 : 0.155, 0.75), 0x26263a, 0.01);
     tank.scale.set(1.05, 1, 0.72);
@@ -519,16 +542,19 @@ export class ModelRig {
     }
     }
 
+    this.tagCosmetic = false;
     // --- Arms -----------------------------------------------------------------
     for (const side of ['l', 'r'] as const) {
       const ua = P(`upperarm_${side}`);
       const la = P(`lowerarm_${side}`);
       const ha = P(`hand_${side}`);
       if (!dressed) {
+        this.tagCosmetic = true;
         const pad = part(new THREE.SphereGeometry(0.085 * s, 12, 10), L.top, 0.01);
         this.at(`upperarm_${side}`, pad, ua.clone().lerp(la, 0.08));
         this.seg(`upperarm_${side}`, ua, la, cap(0.068 * s, 0.85), L.top, 0.01);
         this.seg(`lowerarm_${side}`, la, la.clone().lerp(ha, 0.15), (len) => new THREE.CylinderGeometry(0.072 * s, 0.07 * s, len, 12), L.topAccent, 0.008);
+        this.tagCosmetic = false;
       }
       const tip = side === 'l' ? this.tipL : this.tipR;
       const mid = P(`middle_01_${side}`);
@@ -650,6 +676,7 @@ export class ModelRig {
 
     // --- Legs -----------------------------------------------------------------
     if (dressed) return;
+    this.tagCosmetic = true;
     const shorts = this.seg('pelvis', pelvis.clone().add(new THREE.Vector3(0, 0.09, 0)), pelvis.clone().add(new THREE.Vector3(0, -0.12, 0)), (len) => new THREE.CylinderGeometry(0.185, 0.2, len, 16), L.pants, 0.012);
     shorts.scale.z = 0.78;
     const belt = part(new THREE.TorusGeometry(0.168 * s, 0.025, 6, 20), 0x2b2b3d, 0.006);
@@ -676,6 +703,7 @@ export class ModelRig {
       const sole = this.seg(`foot_${side}`, heel.clone().add(new THREE.Vector3(0, -0.055, 0)), toe.clone().add(new THREE.Vector3(0, -0.055, 0)), (len) => new THREE.BoxGeometry(0.13, len * 1.02, 0.03), 0xd8473c, 0.006);
       void sole;
     }
+    this.tagCosmetic = false;
   }
 }
 

@@ -43,13 +43,30 @@ export type ModelKey = keyof typeof MODEL_FILES;
 export const assets = {
   models: {} as Record<ModelKey, GLTF>,
   clips: {} as Record<string, THREE.AnimationClip>,
-  /** VRoid (VRM) bodies by character id; missing files just keep the stock model. */
-  vrm: {} as Record<string, ArrayBuffer>,
   ready: false,
 };
 
 /** Characters drawn with a VRoid model (public/assets/vrm/<id>.vrm, see CREDITS.md). */
-export const VRM_CHARS = ['ameri', 'piko', 'rei', 'blaze', 'don'];
+export const VRM_CHARS = ['ameri', 'arrow', 'blaze', 'don', 'kagetsu', 'lala', 'piko', 'rei', 'star', 'trick', 'zip'];
+
+const vrmCache = new Map<string, Promise<ArrayBuffer | null>>();
+/**
+ * VRoid body bytes for a character, fetched on first use (5-12MB each, so only
+ * the fighters actually on screen are downloaded). Resolves to null when the
+ * character has no VRM or the file is missing; the stock body is used then.
+ */
+export function getVrm(id: string): Promise<ArrayBuffer | null> {
+  if (!VRM_CHARS.includes(id)) return Promise.resolve(null);
+  let p = vrmCache.get(id);
+  if (!p) {
+    p = fetchVrm(`${import.meta.env.BASE_URL}assets/vrm/${id}`)
+      // Dev servers answer unknown paths with index.html: keep only real GLB data.
+      .then((buf) => (buf && buf.byteLength > 12 && new DataView(buf).getUint32(0, true) === 0x46546c67 ? buf : null))
+      .catch(() => null);
+    vrmCache.set(id, p);
+  }
+  return p;
+}
 
 const base = () => `${import.meta.env.BASE_URL}assets/models/`;
 /** Hosts that can't serve .glb get embedded-glTF .json copies (see tools/embed-gltf.mjs). */
@@ -68,22 +85,11 @@ export async function loadAssets(onProgress?: (p: number) => void) {
     return g;
   };
   const fxDone = loadFx();
-  const vrmDone = Promise.all(
-    VRM_CHARS.map(async (id) => {
-      try {
-        const buf = await fetchVrm(`${import.meta.env.BASE_URL}assets/vrm/${id}`);
-        // Dev servers answer unknown paths with index.html: keep only real GLB data.
-        if (buf && buf.byteLength > 12 && new DataView(buf).getUint32(0, true) === 0x46546c67) assets.vrm[id] = buf;
-      } catch {
-        /* optional */
-      }
-    }),
-  );
+
   const entries = await Promise.all(Object.entries(MODEL_FILES).map(async ([k, f]) => [k, await load(f)] as const));
   for (const [k, g] of entries) assets.models[k as ModelKey] = g;
   for (const g of await Promise.all(ANIM_FILES.map(load))) for (const c of g.animations) assets.clips[c.name] = c;
   await fxDone;
-  await vrmDone;
   assets.ready = true;
 }
 

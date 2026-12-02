@@ -3,6 +3,8 @@ import { STAGES, STAGE_IDS } from '../render/stages';
 import { audio } from '../audio/audio';
 import { characters, roster } from '../characters';
 import { buildPortraits, getPortrait, paint } from './portraits';
+import { getVrm } from '../render/assets';
+import { creditsHtml } from './credits';
 import { pingBars, type OnlineRecord } from '../net/online';
 import type { PlayerProfile } from '../net/protocol';
 
@@ -70,7 +72,13 @@ export class Menus {
           <button class="btn primary mode online" data-act="online">オンライン対戦<small>レート戦・自動マッチング</small></button>
         </div>
         <div class="blink">モードを選んでください</div>
+        <button class="btn small credits-btn" data-act="credits">クレジット</button>
+        <div class="panel credits-panel" hidden>${creditsHtml}</div>
       </div>`;
+    this.el.querySelector('[data-act="credits"]')!.addEventListener('click', () => {
+      const p = this.el.querySelector<HTMLElement>('.credits-panel')!;
+      p.hidden = !p.hidden;
+    });
     const go = (f: () => void) => () => {
       audio.unlock();
       audio.play('select');
@@ -202,6 +210,7 @@ export class Menus {
           let id = t.dataset.id!;
           if (id === '?') id = roster[Math.floor(Math.random() * roster.length)].id;
           s[side] = id;
+          void getVrm(id); // start downloading the VRoid body before FIGHT
           audio.play('select');
           // After choosing your own fighter, move on to the opponent.
           if (side === 'player' && !online) side = 'cpu';

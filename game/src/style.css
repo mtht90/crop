@@ -1553,3 +1553,11 @@ body:not(.touch) .touch-only {
     padding: 10px 20px;
   }
 }
+
+/* Title-screen credits */
+.credits-btn { margin-top: 14px; font-size: 13px; padding: 6px 14px; }
+.credits-panel { max-width: min(560px, 92vw); max-height: 50vh; overflow: auto; margin-top: 10px; text-align: left; font-size: 13px; }
+.credits-panel h3 { margin: 6px 0; font-size: 14px; }
+.credits-panel table { border-collapse: collapse; width: 100%; }
+.credits-panel th, .credits-panel td { padding: 2px 8px 2px 0; text-align: left; font-weight: 500; }
+.credits-panel th { font-weight: 800; white-space: nowrap; }

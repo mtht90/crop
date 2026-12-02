@@ -22,17 +22,25 @@ All third-party assets are CC0 1.0 (public domain). Credit is not required but g
 
 ## VRoid (VRM) character models
 
-Characters listed here are drawn with a VRoid Hub model (retargeted live onto the game skeleton, see `src/render/vrmRig.ts`); the others, and any character whose file is missing, use the CC0 base body.
+Every fighter is drawn with a VRoid Hub model, retargeted live onto the game skeleton (`src/render/vrmRig.ts`). All of them allow redistribution, modification and violent expression and may be used as characters by anyone. A character whose file is missing falls back to the CC0 base body.
 
-| File | Model | Author | Terms (VRoid Hub) | Shipped |
-| --- | --- | --- | --- | --- |
-| `vrm/ameri.vrm` | long hair | siroihakumai | Redistribution, modification, commercial use allowed; credit not required | Yes |
-| `vrm/piko.vrm` | (untitled) | (no author name in the file) | Redistribution **not allowed**; credit required | No (local only, gitignored) |
-| `vrm/rei.vrm` | UnnamedModel | Reira | Redistribution **not allowed**; credit required; no corporate use | No (local only, gitignored) |
-| `vrm/blaze.vrm` | [OC] Unnamed Character 2 | Reira / Peony | Redistribution **not allowed**; credit required; no corporate use | No (local only, gitignored) |
-| `vrm/don.vrm` | 男騎士 | テラドラ | Redistribution **not allowed**; no corporate use | No (local only, gitignored) |
+| Fighter | File | Model | Author | Credit | Commercial use |
+| --- | --- | --- | --- | --- | --- |
+| アメリ | `vrm/ameri.vrm` | long hair | siroihakumai | not required | allowed |
+| ブレイズ | `vrm/blaze.vrm` | Dragon boy | S0m3B0dy | **required** | allowed |
+| スター | `vrm/star.vrm` | ふわまる | ちよろー | **required** | not allowed |
+| アロー | `vrm/arrow.vrm` | エルフの女性 | りん | **required** | allowed |
+| ピコ | `vrm/piko.vrm` | 凛那―Rina | レイ中井 | **required** | allowed |
+| カゲツ | `vrm/kagetsu.vrm` | しゃれまる | ちよろー | **required** | not allowed |
+| ララ | `vrm/lala.vrm` | 否ネコ | たわし | **required** | personal only |
+| ジップ | `vrm/zip.vrm` | 褐色 | 通行人E（セルキー） | not required | allowed |
+| ドン | `vrm/don.vrm` | チョイ悪スタイル「隻眼さん」 | アツコ☆DYNAMIX | not required | allowed |
+| トリック | `vrm/trick.vrm` | 吸血鬼の乙女 | xdczka | not required | not allowed |
+| レイ | `vrm/rei.vrm` | おねーさんフルギア | ひなゆずき | not required | non-profit only |
 
-Files are shrunk with `tools/build-vrm.mjs` (textures downscaled to 1024px, structure untouched). Models that do not allow redistribution are never committed or published; the published build only contains `ameri.vrm`.
+Because of the "commercial use not allowed" models, the game must stay free and non-commercial while it uses them. The credits screen in the game lists the same authors.
+
+Files are shrunk with `tools/build-vrm.mjs` (textures downscaled to 1024px, structure untouched). Select-screen portraits of these characters are pre-rendered by `tools/export-portraits.mjs` into `public/assets/portraits/`.
 
 Boxing gloves, bow, toy hammer, yo-yo, suction-cup grapple head (and the fallback jacket/pants outfit), the arena, the comic speed lines / hex barrier / trails and the fallback synth sounds are made in code for this project; the blaster and sprite effects fall back to code-built versions if their files are missing. Kenney sounds were converted from OGG to MP3 for wider browser support.
 
