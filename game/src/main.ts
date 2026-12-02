@@ -21,6 +21,7 @@ async function boot() {
     return;
   }
   loading.remove();
+  if (import.meta.env.DEV && location.hash.startsWith('#vrm')) return void import('./dev/vrm').then((m) => m.vrmTest(root));
   if (new URLSearchParams(location.search).has('viewer') || location.hash === '#viewer') new AnimViewer(root);
   else {
     const app = new App(root);
