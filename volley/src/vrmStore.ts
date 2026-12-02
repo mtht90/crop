@@ -49,13 +49,24 @@ export function loadBuffer(id: string): Promise<ArrayBuffer> {
   let p = cache.get(id);
   if (!p) {
     p = id.startsWith('file:')
-      ? fetch(`${BASE}vrm/${encodeURIComponent(id.slice(5))}`).then((r) => {
-          if (!r.ok) throw new Error(`${r.status}`);
-          return r.arrayBuffer();
-        })
+      ? fetchVrm(id.slice(5))
       : tx('readonly', (s) => s.get(id.slice(6))).then((b) => b as ArrayBuffer);
     cache.set(id, p);
     p.catch(() => cache.delete(id));
   }
   return p;
+}
+
+// .vrm をそのまま置けない配信先(claude.ai のアーティファクトなど)では、
+// 同じ名前の .b64.txt(base64テキスト)を代わりに読む
+async function fetchVrm(file: string): Promise<ArrayBuffer> {
+  const url = `${BASE}vrm/${encodeURIComponent(file)}`;
+  const r = await fetch(url).catch(() => null);
+  if (r && r.ok && !(r.headers.get('content-type') ?? '').includes('text/html')) return r.arrayBuffer();
+  const t = await fetch(url.replace(/\.vrm$/i, '.b64.txt'));
+  if (!t.ok) throw new Error(`${t.status}`);
+  const bin = atob((await t.text()).trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
 }
