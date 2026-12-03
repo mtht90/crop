@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VRoidちびキャラ再配布OK集</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a picking catalog, friendly but exact about licences
+   IDEA a capsule-toy lineup sheet: every figure in its own window, tick the ones you want
+   PICTURE the grid of figures itself, opening under a modest title band
+   COLOUR white ground, ink, bubblegum pink lead, mint support, amber for caution
+   TYPE M PLUS Rounded 1c + Noto Sans JP
+   LAYOUT title band with counts; filter bar; grid; selection tray sticky at bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16121a);--ink:light-dark(#1d1724,#f3eef6);--mut:light-dark(#6b6275,#b3a9bd);--pink:light-dark(#e8336f,#ff6f9c);--pinkbg:light-dark(#ffe3ec,#3a1a28);--mint:light-dark(#0d8a6a,#46d6ac);--mintbg:light-dark(#dcf6ec,#123329);--amb:light-dark(#9a5a00,#ffbf5a);--ambbg:light-dark(#fff0d6,#3a2a10);--card:light-dark(#f7f4f9,#221c28);--line:light-dark(#e6e0ea,#352d3c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0}
+.top{background:var(--pink);color:#fff;padding:clamp(22px,3.5vw,44px) max(4vw,16px) 22px}
+.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4.4vw,46px);text-wrap:balance}
+.lead{margin:10px 0 0;max-width:46em;font-size:15px;opacity:.95}
+.nums{display:flex;gap:28px}
+.nums b{display:block;font:800 clamp(30px,4vw,44px)/1 "M PLUS Rounded 1c",sans-serif}
+.nums span{font-size:13px}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.bar .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search],select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:40px;padding:0 12px}
+input[type=search]{flex:1 1 200px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;cursor:pointer;user-select:none;white-space:nowrap}
+.chip input{accent-color:var(--pink);width:16px;height:16px;margin:0}
+.chip:has(input:checked){border-color:var(--pink);background:var(--pinkbg)}
+.chip:focus-within,button:focus-visible,.card:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:18px max(4vw,16px)}
+.count{color:var(--mut);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card.on{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.th{aspect-ratio:3/4;background-image:url(atlas.webp);background-repeat:no-repeat;background-color:#ece8f0}
+.pick{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:rgba(29,23,36,.45);color:#fff;font-size:18px;line-height:30px;text-align:center;font-weight:700}
+.card.on .pick{background:var(--pink)}
+.src{position:absolute;top:8px;left:8px;font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.92);color:#1d1724;font-weight:700}
+.meta{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.nm{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.au{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
+.b{font-size:12px;padding:1px 7px;border-radius:6px;white-space:nowrap;background:var(--mintbg);color:var(--mint);font-weight:700}
+.b.p{background:var(--pinkbg);color:var(--pink)}
+.b.a{background:var(--ambbg);color:var(--amb)}
+.b.g{background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:400}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px)}
+.tray .in{max-width:1240px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tray .lst{flex:1 1 240px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.tray b{font:800 22px/1 "M PLUS Rounded 1c",sans-serif}
+button{font:inherit;font-size:14px;height:40px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+.btn{background:var(--pink);color:#fff}
+.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(720px,94vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(20,12,24,.55)}
+.dl{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:18px;padding:20px}
+.dl .th{border-radius:12px}
+.dl h2{font-size:22px;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--mut);width:9em}
+.note{font-size:14px;background:var(--ambbg);color:var(--ink);border-radius:10px;padding:8px 10px;margin-top:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+a{color:var(--pink)}
+.acts a{display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:10px;background:var(--pink);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.about{max-width:1240px;margin:28px auto 0;padding:0 max(4vw,16px);font-size:14px;color:var(--mut)}
+.about h2{font-size:18px;color:var(--ink);margin:0 0 6px}
+.about ul{padding-left:1.2em;margin:6px 0}
+@media(max-width:600px){.dl{grid-template-columns:1fr}.dl .th{max-width:180px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nums{gap:18px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div><h1>再配布OKのVRoidちびキャラ</h1>
+ <p class="lead">VRoid Hub で「再配布：許可」かつダウンロード可能な、ちび・2〜3頭身・デフォルメ系モデルと、BOOTHの再配布可ちび素体をまとめました。カードを押して選び、下のトレイからURLをコピーできます。</p></div>
+ <div class="nums"><div><b id="nAll">171</b><span>掲載モデル</span></div><div><b>4,225</b><span>調べた件数</span></div></div>
+</div></header>
+
+<div class="bar"><div class="in">
+ <input type="search" id="q" placeholder="名前・作者・タグで検索" aria-label="検索">
+ <select id="sort" aria-label="並び順"><option value="h">人気順（♥）</option><option value="d">DL数順</option><option value="n">新しい順</option></select>
+ <label class="chip"><input type="checkbox" id="fOrig">オリジナルのみ</label>
+ <label class="chip"><input type="checkbox" id="fAsis">そのまま再配布可のみ</label>
+ <label class="chip"><input type="checkbox" id="fCredit">クレジット不要</label>
+ <label class="chip"><input type="checkbox" id="fMod">改変可</label>
+ <label class="chip"><input type="checkbox" id="fCom">個人商用OK</label>
+ <label class="chip"><input type="checkbox" id="fCorp">法人OK</label>
+ <label class="chip"><input type="checkbox" id="fSel">選択中だけ表示</label>
+</div></div>
+
+<main>
+ <p class="count" id="count">読み込み中…</p>
+ <div class="grid" id="grid"></div>
+</main>
+
+<section class="about">
+ <h2>調べ方と注意</h2>
+ <ul>
+  <li>2026年12月3日に VRoid Hub を「ちび・ちびキャラ・chibi・2頭身・3頭身・2.5頭身・デフォルメ・ミニキャラ・SD・低頭身」など27語で全件検索し、ダウンロード可・再配布「許可」・R15/R18でないもののうち、名前やタグがちび系のものを残しました。BOOTHは17語で検索し、説明文の規約を読んで再配布可のものだけ載せています。</li>
+  <li>頭身は名前・タグからは判別しきれません。2〜3頭身かどうかはサムネイルで確かめてください。</li>
+  <li>「二次創作・実在人物」の印があるモデルは、投稿者が再配布を許可していても、元作品や本人の権利は別です。配布物に使うなら「オリジナルのみ」で絞るのが安全です。</li>
+  <li>「アバター利用：作者のみ」の印は、VRoid Hubで他人がアバターとして使うことを許可していない設定です。</li>
+  <li>児童キャラの水着・ブルマ差分4件は掲載から外しました。</li>
+  <li>利用条件は作者がいつでも変えられます。使う前に必ず各ページで最新の条件を確認してください。</li>
+ </ul>
+</section>
+
+<div class="tray"><div class="in">
+ <b id="tn">0</b><span>件選択</span>
+ <span class="lst" id="tl">カードを押すと選べます</span>
+ <button class="btn" id="copy">URLをコピー</button>
+ <button class="ghost" id="clear">選択を解除</button>
+</div></div>
+
+<dialog id="dlg"></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,items=[];
+let sel=new Set();
+try{sel=new Set(JSON.parse(localStorage.getItem('chibiSel')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('chibiSel',JSON.stringify([...sel]))}catch(e){}};
+const PC={profit:'営利OK',nonprofit:'非営利のみ',disallow:'不可',unknown:'記載なし'};
+const thumb=r=>{const c=r.ix%D.cols,w=Math.floor(r.ix/D.cols);return `background-size:${D.cols*100}% ${D.rows*100}%;background-position:${c/(D.cols-1)*100}% ${w/(D.rows-1)*100}%`};
+const badges=r=>{
+ const b=[];
+ b.push(r.redist==='as-is'?'<span class="b">そのまま再配布可</span>':'<span class="b a">改変後のみ再配布可</span>');
+ b.push(r.credit?'<span class="b g">クレジット要</span>':'<span class="b">クレジット不要</span>');
+ if(r.pcom==='profit')b.push('<span class="b">商用可</span>');
+ if(r.hr)b.push(`<span class="b p">${esc(r.hr)}頭身</span>`);
+ if(r.ip)b.push(`<span class="b a">二次創作・実在人物</span>`);
+ if(r.avatar==='author')b.push('<span class="b a">アバター利用：作者のみ</span>');
+ return b.join('');
+};
+const card=r=>`<div class="card${sel.has(r.id)?' on':''}" tabindex="0" role="button" data-id="${esc(r.id)}" aria-pressed="${sel.has(r.id)}">
+ <div class="th" style="${thumb(r)}"></div>
+ <span class="src">${r.src==='hub'?'VRoid Hub':'BOOTH '+esc(r.price)}</span>
+ <span class="pick" data-pick="1" aria-label="選択">${sel.has(r.id)?'✓':'+'}</span>
+ <div class="meta"><div class="nm">${esc(r.name)}</div><div class="au">${esc(r.author)}${r.hearts!=null?' · ♥'+r.hearts.toLocaleString():''}</div><div class="bd">${badges(r)}</div></div></div>`;
+const F=()=>{
+ const q=$('#q').value.trim().toLowerCase();
+ let a=items.filter(r=>{
+  if($('#fOrig').checked&&r.ip)return false;
+  if($('#fAsis').checked&&r.redist!=='as-is')return false;
+  if($('#fCredit').checked&&r.credit)return false;
+  if($('#fMod').checked&&!r.mod)return false;
+  if($('#fCom').checked&&r.pcom!=='profit')return false;
+  if($('#fCorp').checked&&r.ccom!==true)return false;
+  if($('#fSel').checked&&!sel.has(r.id))return false;
+  if(q&&!(r.name+' '+r.char+' '+r.author+' '+r.tags.join(' ')+' '+(r.ip||'')).toLowerCase().includes(q))return false;
+  return true});
+ const s=$('#sort').value;
+ const k=s==='h'?r=>r.hearts??1e9:s==='d'?r=>r.dl??1e9:r=>r.date?Date.parse(r.date):0;
+ a.sort((x,y)=>k(y)-k(x));
+ return a;
+};
+const render=()=>{
+ const a=F();
+ $('#grid').innerHTML=a.length?a.map(card).join(''):'<div class="empty">条件に合うモデルがありません。絞り込みを減らしてください。</div>';
+ $('#count').textContent=`${a.length}件を表示（全${items.length}件）`;
+ tray();
+};
+const tray=()=>{
+ $('#tn').textContent=sel.size;
+ const n=items.filter(r=>sel.has(r.id)).map(r=>r.name);
+ $('#tl').textContent=n.length?n.join('、'):'カードを押すと選べます';
+};
+const toggle=id=>{sel.has(id)?sel.delete(id):sel.add(id);save();
+ const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+ if(el){const on=sel.has(id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',on);el.querySelector('.pick').textContent=on?'✓':'+'}
+ if($('#fSel').checked)render();else tray();
+};
+const open=r=>{
+ const on=sel.has(r.id);
+ $('#dlg').innerHTML=`<div class="dl"><div class="th" style="${thumb(r)}"></div><div>
+ <h2>${esc(r.name)}</h2><div class="au">${esc(r.char)} · ${esc(r.author)}</div>
+ <table>
+ <tr><td>配布元</td><td>${r.src==='hub'?'VRoid Hub':'BOOTH'}（${esc(r.price)}）</td></tr>
+ <tr><td>再配布</td><td>${r.redist==='as-is'?'許可（そのまま可）':'改変後のみ可'}</td></tr>
+ <tr><td>改変</td><td>${r.mod?'許可':'不可'}</td></tr>
+ <tr><td>クレジット表記</td><td>${r.credit?'必要':'不要'}</td></tr>
+ <tr><td>個人の商用利用</td><td>${PC[r.pcom]||'記載なし'}</td></tr>
+ <tr><td>法人の利用</td><td>${r.ccom===true?'許可':r.ccom===false?'不可':'記載なし'}</td></tr>
+ <tr><td>アバター利用</td><td>${r.avatar==='author'?'作者のみ':'誰でも'}</td></tr>
+ ${r.vrm?`<tr><td>形式</td><td>${r.src==='hub'?'VRM '+esc(r.vrm):esc(r.vrm)}${r.tri?' · '+r.tri.toLocaleString()+'ポリゴン':''}</td></tr>`:''}
+ ${r.hearts!=null?`<tr><td>♥ / DL</td><td>${r.hearts.toLocaleString()} / ${r.dl.toLocaleString()}</td></tr>`:''}
+ ${r.date?`<tr><td>公開日</td><td>${esc(r.date)}</td></tr>`:''}
+ ${r.tags.length?`<tr><td>タグ</td><td>${r.tags.map(esc).join('、')}</td></tr>`:''}
+ </table>
+ ${r.note?`<div class="note">${esc(r.note)}</div>`:''}
+ ${r.ip?`<div class="note">元ネタ：${esc(r.ip)}。投稿者の許可とは別に、元作品・本人の権利に注意してください。</div>`:''}
+ <div class="acts"><a href="${esc(r.url)}" target="_blank" rel="noopener">配布ページを開く</a>
+ <button class="${on?'ghost':'btn'}" id="dSel">${on?'選択を外す':'選択する'}</button><button class="ghost" id="dClose">閉じる</button></div>
+ </div></div>`;
+ $('#dSel').onclick=()=>{toggle(r.id);$('#dlg').close()};
+ $('#dClose').onclick=()=>$('#dlg').close();
+ $('#dlg').showModal();
+};
+$('#grid').addEventListener('click',e=>{
+ const c=e.target.closest('.card');if(!c)return;
+ const r=items.find(x=>x.id===c.dataset.id);
+ if(e.target.closest('[data-pick]'))toggle(r.id);else open(r);
+});
+$('#grid').addEventListener('keydown',e=>{
+ const c=e.target.closest('.card');if(!c)return;
+ if(e.key==='Enter'){e.preventDefault();open(items.find(x=>x.id===c.dataset.id))}
+ if(e.key===' '){e.preventDefault();toggle(c.dataset.id)}
+});
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+['#q','#sort','#fOrig','#fAsis','#fCredit','#fMod','#fCom','#fCorp','#fSel'].forEach(s=>$(s).addEventListener('input',render));
+$('#clear').onclick=()=>{sel.clear();save();render()};
+$('#copy').onclick=async()=>{
+ const t=items.filter(r=>sel.has(r.id)).map(r=>`${r.name}\t${r.url}`).join('\n');
+ if(!t){$('#tl').textContent='まだ何も選んでいません';return}
+ try{await navigator.clipboard.writeText(t);$('#copy').textContent='コピーしました'}catch(e){$('#copy').textContent='コピーできませんでした'}
+ setTimeout(()=>$('#copy').textContent='URLをコピー',1800);
+};
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;items=j.items;$('#nAll').textContent=items.length;render()})
+ .catch(()=>{$('#count').textContent='データを読み込めませんでした。ページを再読み込みしてください。'});
+}
+</script>
+</body>
+</html>
