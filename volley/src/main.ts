@@ -287,16 +287,15 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- カメラ ----------
-const camLook = new THREE.Vector3(-1, 1.2, 0);
-const camPos = new THREE.Vector3(-17, 6.5, 0);
+// 自分のチームの後ろから、操作している選手とボールを追う(キャラが大きく見える距離)
+const camLook = new THREE.Vector3(-2, 1.3, 0);
+const camPos = new THREE.Vector3(-12, 4, 0);
+const focus = new THREE.Vector3(-4, 0, 0);
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // 横幅にコート(約12m)が収まるように画角を決める(縦持ちでも見えるように)
-  const hfov = 2 * Math.atan(6.2 / 16);
-  const vfov = 2 * Math.atan(Math.tan(hfov / 2) / camera.aspect);
-  camera.fov = camera.aspect < 0.8 ? 66 : THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vfov), 40, 78);
+  camera.fov = camera.aspect < 0.8 ? 64 : camera.aspect < 1.3 ? 56 : 48;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -304,16 +303,32 @@ resize();
 
 function updateCamera(dt: number) {
   const portrait = camera.aspect < 0.8;
-  const bz = game ? game.ball.pos.z : 0;
-  const bx = game ? game.ball.pos.x : 0;
-  const k = 1 - Math.exp(-2.5 * dt);
-  const tz = THREE.MathUtils.clamp(bz * (portrait ? 0.5 : 0.35), -2.2, 2.2);
-  const tx = portrait ? -15 : -16;
-  camPos.x += (tx + THREE.MathUtils.clamp(bx * 0.08, -0.6, 0.6) - camPos.x) * k;
-  camPos.y += ((portrait ? 10 : 5.6) - camPos.y) * k;
-  camPos.z += (tz - camPos.z) * k;
-  camLook.set(portrait ? -1 : -1.5, portrait ? 0.3 : 1.2, tz * 0.6);
+  let fx = -4.5, fz = 0;
+  if (game) {
+    const c = game.controlled.pos, b = game.ball.pos;
+    const live = game.phase === 'rally' || game.phase === 'toss';
+    // ボールが相手コートにあるときは、少しネット寄りを見る
+    const bx = THREE.MathUtils.clamp(b.x, -9, 6);
+    fx = live ? THREE.MathUtils.lerp(c.x, bx, 0.35) : c.x;
+    fz = live ? THREE.MathUtils.lerp(c.z, b.z, 0.4) : c.z * 0.6;
+    fx = THREE.MathUtils.clamp(fx, -9.5, 1.5);
+    fz = THREE.MathUtils.clamp(fz, -4, 4);
+  }
+  const k = 1 - Math.exp(-3.2 * dt);
+  focus.x += (fx - focus.x) * k;
+  focus.z += (fz - focus.z) * k;
+  const back = portrait ? 7.6 : 7.2;
+  const hgt = portrait ? 4.0 : 3.4;
+  camPos.set(focus.x - back, hgt, focus.z * 0.65);
+  camLook.set(focus.x + 4.2, portrait ? 1.25 : 1.5, focus.z * 0.85);
   camera.position.copy(camPos);
+  // 画面ゆれ
+  const sh = game?.shake ?? 0;
+  if (sh > 0) {
+    camera.position.x += (Math.random() - 0.5) * sh * 0.6;
+    camera.position.y += (Math.random() - 0.5) * sh;
+    camera.position.z += (Math.random() - 0.5) * sh;
+  }
   camera.lookAt(camLook);
 }
 
@@ -353,6 +368,7 @@ function loop(now: number) {
   last = now;
   if (!world) return;
   if (game && !paused) game.update(dt);
+  if (game) game.updateFx(paused ? 0 : dt, camera);
   if (!(import.meta.env.DEV && (window as unknown as { __camLock?: boolean }).__camLock)) updateCamera(dt);
   updatePrompt();
   updatePlays();

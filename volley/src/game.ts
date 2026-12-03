@@ -9,6 +9,7 @@ import type { World } from './world';
 import type { Input } from './input';
 import type { Audio } from './audio';
 import type { Passive } from './roster';
+import { Fx } from './fx';
 
 export interface Skill {
   react: number; speed: number; passErr: number; spikeQ: [number, number];
@@ -33,6 +34,12 @@ type Role = 'none' | 'setter' | 'approach' | 'block' | 'back' | 'cover' | 'base'
 const SPIKE_H = REACH + 0.85 - 0.08;
 const PASS_H = 0.95;
 const SET_H = 2.05;
+const EARLY_WIN = 0.6; // 何秒前までのタップを受けつけるか
+const LATE_WIN = 0.25; // 遅れたタップの猶予
+
+function vibrate(ms: number) {
+  try { navigator.vibrate?.(ms); } catch { /* 使えない端末 */ }
+}
 
 class Player {
   pos = new THREE.Vector3(); // x,z は床、y はジャンプの高さ
@@ -103,6 +110,11 @@ export class Game {
   curPlay: [Play, Play] = ['open', 'open'];
   playWindow = false; // 作戦を選べる時間
   log: string[] = []; // 開発用の記録
+  // 手ごたえ: ヒットストップ・スロー・画面ゆれ
+  fx: Fx;
+  hitstop = 0;
+  timeScale = 1;
+  shake = 0;
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
 
@@ -125,6 +137,7 @@ export class Game {
       if (rig.vrm?.lookAt) rig.vrm.lookAt.target = world.ball;
       this.players.push(p);
     });
+    this.fx = new Fx(world.scene);
     this.controlled = this.players[0];
     this.setupServe(true);
     this.phase = 'intro';
@@ -133,6 +146,7 @@ export class Game {
   }
 
   dispose() {
+    this.fx.dispose();
     for (const p of this.players) {
       this.world.scene.remove(p.rig.root);
       this.world.scene.remove(p.ring);
@@ -225,6 +239,7 @@ export class Game {
     this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * sq, !fault || Math.abs(tx) > 9));
     s.act('spikeHit', 0.45);
     this.audio.play('spike', 0.8, 1.1);
+    this.impact(s.team, 0.4 + 0.4 * q, human ? 0.08 : 0.05, human && q > 0.85);
     if (human) this.rating(q, 'サーブ');
     this.lastTeam = s.team;
     this.lastToucher = s;
@@ -418,6 +433,13 @@ export class Game {
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
     }
+    if (kind === 'spike') {
+      const feint = this.curPlay[p.team] === 'feint';
+      this.impact(p.team, feint ? 0.25 : 0.55 + 0.45 * q, feint ? 0.03 : human ? 0.11 : 0.07, human && q > 0.85);
+      if (!feint) this.fx.resetTrail();
+    } else {
+      this.impact(p.team, 0.2 + 0.2 * q, human && q > 0.85 ? 0.06 : 0.025, human && q > 0.85);
+    }
     if (human && kind !== 'spike') this.rating(q, kind === 'bump' ? 'レシーブ' : kind === 'set' ? 'トス' : '');
     if (human && kind === 'spike' && q <= 0.85 && this.curPlay[p.team] !== 'feint') this.rating(q, 'スパイク');
   }
@@ -441,6 +463,16 @@ export class Game {
     back.roleTarget.set(s * 5.8, 0, -clamp(z, -3, 3) * 0.4);
     if (team === 0) this.controlled = blocker;
     if (!this.isHuman(blocker)) blocker.reactUntil = this.now + blocker.skill.react * 0.6 + (play === 'quick' ? 0.25 : 0);
+  }
+
+  // 当たった瞬間の手ごたえ(止め・ゆれ・光・振動)
+  private impact(team: 0 | 1, strength: number, stop: number, perfect = false) {
+    const human = team === 0;
+    this.hitstop = Math.max(this.hitstop, stop);
+    this.shake = Math.max(this.shake, strength * (human ? 0.32 : 0.22));
+    const color = perfect ? 0xffd24a : team === 0 ? 0x5ad1ff : 0xff6a5a;
+    this.fx.burst(this.ball.pos, strength, color);
+    if (human) vibrate(Math.round(8 + strength * 30));
   }
 
   private rating(q: number, what: string) {
@@ -511,15 +543,19 @@ export class Game {
     if (a && a.p === c) {
       if (a.kind === 'spike') {
         if (auto && !c.airborne && !c.spikeDone) {
-          const pr = this.predict(a.p.spikeH);
-          if (pr && pr.t > 0.12) this.jump(c);
-          else c.tapT = this.now;
+          // 遅れて押してもとりあえず跳ぶ(打点は下がる)
+          this.jump(c);
         } else c.tapT = this.now;
       } else {
         c.tapT = this.now;
         if (this.now < c.lateUntil) {
-          const late = 1 - (c.lateUntil - this.now) / 0.22;
-          this.tryContact(c, a.kind, clamp(0.7 - late * 0.5, 0.2, 0.7), true);
+          const late = 1 - (c.lateUntil - this.now) / LATE_WIN;
+          this.tryContact(c, a.kind, clamp(0.78 - late * 0.45, 0.25, 0.78), true);
+        } else {
+          // 押した瞬間に構える(反応が見えるように)
+          const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
+          const setPose = a.kind === 'set' && a.h > 1.5;
+          c.act(setPose ? 'set' : 'bump', clamp((t ?? 0.3) + 0.2, 0.25, 0.75));
         }
       }
     } else if (c.role === 'block' && auto && !c.airborne) {
@@ -547,11 +583,12 @@ export class Game {
     const kind: Kind = a.kind === 'spike' ? 'over' : a.kind;
     if (this.isHuman(p)) {
       const dt = this.now - p.tapT;
-      if (dt >= 0 && dt <= 0.45) {
-        const q = 1 - Math.max(0, dt - 0.1) / 0.4;
-        this.tryContact(p, kind, clamp(q, 0.2, 1), false);
+      if (dt >= 0 && dt <= EARLY_WIN) {
+        // 0〜0.2秒前ならPERFECT。それより早いほど少しずつ乱れる
+        const q = 1 - Math.max(0, dt - 0.2) / 0.55;
+        this.tryContact(p, kind, clamp(q, 0.3, 1), false);
       } else {
-        p.lateUntil = this.now + 0.22;
+        p.lateUntil = this.now + LATE_WIN;
       }
     } else {
       this.aiContact(p, kind);
@@ -561,7 +598,7 @@ export class Game {
   private tryContact(p: Player, kind: Kind, q: number, late: boolean) {
     const b = this.ball;
     const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-    const reach = (this.input.mode === 'auto' ? 1.3 : 1.1) + (p.pv.dig ?? 0);
+    const reach = (this.input.mode === 'auto' ? 1.4 : 1.2) + (p.pv.dig ?? 0);
     if (b.pos.y < 0.25) return;
     if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} human p${p.id} ${kind} d=${d.toFixed(2)} q=${q.toFixed(2)}`);
     if (d > reach + 0.7) {
@@ -623,8 +660,20 @@ export class Game {
   }
 
   // ---------------- 毎フレーム ----------------
-  update(dt: number) {
-    dt = Math.min(dt, 1 / 20);
+  update(realDt: number) {
+    realDt = Math.min(realDt, 1 / 20);
+    this.shake = Math.max(0, this.shake - realDt * 1.6);
+    // 自分がスパイクで跳んでいる間は少しスローに(タイミングを合わせやすく、気持ちよく)
+    const c = this.controlled;
+    const a = this.assign;
+    const slow = this.phase === 'rally' && a && a.p === c && c.team === 0 && a.kind === 'spike' && c.airborne && !c.spikeDone;
+    const target = slow ? 0.5 : 1;
+    this.timeScale += (target - this.timeScale) * (1 - Math.exp(-(slow ? 14 : 6) * realDt));
+    let dt = realDt * this.timeScale;
+    if (this.hitstop > 0) {
+      this.hitstop -= realDt;
+      dt = realDt * 0.03;
+    }
     this.now += dt;
     this.phaseT += dt;
     this.handleInput();
@@ -757,6 +806,11 @@ export class Game {
         b.vel.z *= 0.7;
         if (spd > 1.5) this.audio.play('thud', Math.min(1, spd / 10));
         if (live && this.phase === 'rally') {
+          this.fx.floor(b.pos, 0xffffff);
+          this.shake = Math.max(this.shake, Math.min(0.3, spd / 40));
+          this.hitstop = Math.max(this.hitstop, 0.06);
+        }
+        if (live && this.phase === 'rally') {
           const inCourt = Math.abs(b.pos.x) <= COURT.halfLen + BALL_R && Math.abs(b.pos.z) <= COURT.halfWid + BALL_R;
           if (inCourt) {
             const loser = (b.pos.x < 0 ? 0 : 1) as 0 | 1;
@@ -826,6 +880,7 @@ export class Game {
       }
     }
     p.act('block', 0.5);
+    this.impact(p.team, 0.9, 0.12, p.team === 0);
   }
 
   private updatePlayers(dt: number) {
@@ -928,7 +983,7 @@ export class Game {
         an.pose = p === this.server ? 'idle' : 'ready';
       } else {
         an.pose = 'ready';
-        if (a && a.p === p && a.kind !== 'spike') {
+        if (a && a.p === p && a.kind !== 'spike' && !human) {
           const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
           if (t !== null && t < 0.35) an.pose = a.kind === 'set' && a.h > 1.5 ? 'set' : 'bump';
         }
@@ -976,6 +1031,10 @@ export class Game {
         this.prompt = { text: auto ? 'タップでブロック!' : 'B でブロック!', t, at: at.hand(new THREE.Vector3()), good: t !== null && t < 0.15 };
       }
     }
+  }
+
+  updateFx(realDt: number, cam: THREE.Camera) {
+    this.fx.update(realDt, cam, this.ball.pos, this.phase === 'rally' ? this.ball.vel.length() : 0);
   }
 
   private syncVisuals(dt: number) {
