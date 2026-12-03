@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
+import { MOTION_BONES, MOTION_PARENT, getClip, sampleWorld, sampleHips, type Clip, type ClipName } from './motion';
 
 export const BONES = [
   'hips', 'spine', 'chest', 'neck', 'head',
@@ -104,7 +105,7 @@ export type PoseName = keyof typeof POSES;
 export interface Rig {
   root: THREE.Group; // 位置と向きを外から動かす
   body: THREE.Group; // 腰の上下(しゃがみ)用
-  bones: Partial<Record<BoneName, THREE.Object3D>>;
+  bones: Partial<Record<string, THREE.Object3D>>;
   vrm?: VRM;
   vrm0?: boolean; // VRM 0.x はボーンの向きが逆(x と z の回転を反転する)
   label: string;
@@ -112,47 +113,150 @@ export interface Rig {
 
 const tmpE = new THREE.Euler();
 const tmpQ = new THREE.Quaternion();
+const UPPER = new Set([
+  'spine', 'chest', 'upperChest', 'neck', 'head', 'leftShoulder', 'rightShoulder',
+  'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand',
+]);
+const ARMS = new Set(['leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand', 'leftShoulder', 'rightShoulder']);
+export type Mask = 'full' | 'upper' | 'arms';
 
-// 毎フレーム、目標ポーズ(+走りの揺れ)へなめらかに近づける
+interface Layer { clip: Clip; t: number; loop: boolean; speed: number }
+
+// モーション(クリップ)を下地に、バレーの動き(手続きポーズ)を上から重ねる
 export class Animator {
-  pose: PoseName = 'idle';
-  speed = 14;
-  run = 0; // 0..1 走りの強さ
-  phase = 0;
-  bounce = 0; // 応援のぴょんぴょん
-  private drop = 0;
-  constructor(public rig: Rig) {}
+  private cur: Layer | null = null;
+  private prev: Layer | null = null;
+  private fade = 1; // 0→1 で prev から cur へ
+  private fadeDur = 0.15;
+  // 重ねるポーズ
+  private pose: Pose | null = null;
+  private poseName: PoseName | null = null;
+  private mask: Mask = 'upper';
+  private poseW = 0;
+  private poseTarget = 0;
+  private poseRate = 14;
+  private poseCur: Map<string, THREE.Quaternion> = new Map();
+  private chain: (string | null)[] = [];
+  private world = new Map<string, THREE.Quaternion>();
+  private q2 = new THREE.Quaternion();
+  private q3 = new THREE.Quaternion();
+  drop = 0; // 外から足す腰の上下
+  hipsY = 0;
+  constructor(public rig: Rig) {
+    for (const b of MOTION_BONES) this.world.set(b, new THREE.Quaternion());
+    // 無いボーンの親は、さらに上の親にする
+    this.chain = MOTION_BONES.map((b) => {
+      let par = MOTION_PARENT[b];
+      while (par && !rig.bones[par]) par = MOTION_PARENT[par];
+      return par;
+    });
+    this.play('idle');
+  }
+
+  get clipName(): ClipName | null { return this.cur?.clip.name ?? null; }
+  get clipTime() { return this.cur?.t ?? 0; }
+  get clipDone() { return !!this.cur && !this.cur.loop && this.cur.t >= this.cur.clip.dur; }
+
+  play(name: ClipName, o: { loop?: boolean; fade?: number; speed?: number; restart?: boolean; at?: number } = {}) {
+    const clip = getClip(name);
+    if (!clip) return;
+    const loop = o.loop ?? name.endsWith('Loop') ?? false;
+    if (this.cur && this.cur.clip === clip && !o.restart) {
+      this.cur.speed = o.speed ?? 1;
+      this.cur.loop = o.loop ?? this.cur.loop;
+      return;
+    }
+    this.prev = this.cur;
+    this.fade = this.prev ? 0 : 1;
+    this.fadeDur = o.fade ?? 0.15;
+    this.cur = { clip, t: o.at ?? 0, loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
+    void loop;
+  }
+
+  // ポーズを重ねる(null で外す)。rate が大きいほど速く切り替わる
+  setPose(name: PoseName | null, mask: Mask = 'upper', rate = 14, weight = 1) {
+    if (name) {
+      if (name !== this.poseName || mask !== this.mask) {
+        // 切り替え時は、今見えている姿勢から次の姿勢へ移る
+        this.poseName = name;
+        this.pose = POSES[name];
+        if (this.poseW < 0.01) this.poseCur.clear();
+        this.mask = mask;
+      }
+      this.poseTarget = weight;
+    } else this.poseTarget = 0;
+    this.poseRate = rate;
+  }
 
   update(dt: number) {
-    const p: Pose = POSES[this.pose];
-    const k = 1 - Math.exp(-this.speed * dt);
-    this.phase += dt * (6 + this.run * 7);
-    const s = Math.sin(this.phase);
-    const runAmt = this.run;
-    for (const name of BONES) {
-      const bone = this.rig.bones[name];
-      if (!bone || name === 'hips') continue;
-      const e = p.rot[name];
-      let x = e?.[0] ?? 0, y = e?.[1] ?? 0, z = e?.[2] ?? 0;
-      if (runAmt > 0.01) {
-        if (name === 'leftUpperLeg') x += -0.8 * s * runAmt;
-        if (name === 'rightUpperLeg') x += 0.8 * s * runAmt;
-        if (name === 'leftLowerLeg') x += Math.max(0, s) * 1.1 * runAmt;
-        if (name === 'rightLowerLeg') x += Math.max(0, -s) * 1.1 * runAmt;
-        if (name === 'leftUpperArm') y += 0.6 * s * runAmt;
-        if (name === 'rightUpperArm') y += 0.6 * s * runAmt;
-        if (name === 'spine') x += 0.15 * runAmt;
-      }
-      tmpE.set(x, y, z, 'XYZ');
-      tmpQ.setFromEuler(tmpE);
-      if (this.rig.vrm0) { tmpQ.x = -tmpQ.x; tmpQ.z = -tmpQ.z; }
-      bone.quaternion.slerp(tmpQ, k);
+    const rig = this.rig;
+    // クリップを進める
+    for (const L of [this.cur, this.prev]) {
+      if (!L) continue;
+      L.t += dt * L.speed;
+      if (!L.loop) L.t = Math.min(L.t, L.clip.dur);
     }
-    const bob = runAmt > 0.01 ? Math.abs(Math.cos(this.phase)) * 0.05 * runAmt : 0;
-    const cheerBob = this.bounce > 0 ? Math.abs(Math.sin(this.phase * 0.9)) * 0.18 * this.bounce : 0;
-    this.drop += (p.drop + runAmt * 0.06 - this.drop) * k;
-    this.rig.body.position.y = -this.drop + bob + cheerBob;
+    if (this.prev) {
+      this.fade = Math.min(1, this.fade + dt / Math.max(0.01, this.fadeDur));
+      if (this.fade >= 1) this.prev = null;
+    }
+    const f = smooth(this.fade);
+    // 各ボーンの「Tポーズからのワールド回転」
+    for (const b of MOTION_BONES) {
+      const w = this.world.get(b)!;
+      if (this.cur && sampleWorld(this.cur.clip, b, this.cur.t, this.cur.loop, w)) {
+        if (this.prev && sampleWorld(this.prev.clip, b, this.prev.t, this.prev.loop, this.q2)) w.slerpQuaternions(this.q2, w, f);
+      } else w.identity();
+    }
+    let hy = this.cur ? sampleHips(this.cur.clip, this.cur.t, this.cur.loop) : 0;
+    if (this.prev) hy = sampleHips(this.prev.clip, this.prev.t, this.prev.loop) * (1 - f) + hy * f;
+
+    this.poseW += (this.poseTarget - this.poseW) * (1 - Math.exp(-this.poseRate * dt));
+    let pw = this.poseW;
+    let pose = this.pose;
+    // モーションが読めなかったときは、手続きポーズだけで動かす
+    if (!this.cur) {
+      if (!pose || pw < 0.5) pose = POSES.ready;
+      pw = 1;
+      this.mask = 'full';
+    }
+    MOTION_BONES.forEach((b, i) => {
+      const bone = rig.bones[b];
+      if (!bone) return;
+      // 下地(クリップ)のローカル回転 = 親の逆 × 自分
+      const par = this.chain[i];
+      const local = this.q3.copy(this.world.get(b)!);
+      if (par) local.premultiply(this.q2.copy(this.world.get(par)!).invert());
+      // ポーズを重ねる
+      if (pose && pw > 0.001 && inMask(b, this.mask)) {
+        const e = pose.rot[b as BoneName];
+        tmpE.set(e?.[0] ?? 0, e?.[1] ?? 0, e?.[2] ?? 0, 'XYZ');
+        tmpQ.setFromEuler(tmpE);
+        if (b === 'hips' || (!e && !BONE_SET.has(b))) tmpQ.copy(local); // ポーズに無い補助ボーンは下地のまま
+        // ポーズ同士の切り替えもなめらかに
+        let pc = this.poseCur.get(b);
+        if (!pc) { pc = tmpQ.clone(); this.poseCur.set(b, pc); }
+        pc.slerp(tmpQ, 1 - Math.exp(-this.poseRate * 1.2 * dt));
+        local.slerp(pc, pw);
+      }
+      if (rig.vrm0) { local.x = -local.x; local.z = -local.z; }
+      bone.quaternion.copy(local);
+    });
+    const pdrop = pose && this.mask === 'full' ? pose.drop * pw : pose ? pose.drop * pw * 0.6 : 0;
+    this.hipsY = hy * 1.65 - pdrop - this.drop;
+    rig.body.position.y = this.hipsY;
   }
+}
+
+const BONE_SET = new Set<string>(BONES);
+function inMask(b: string, m: Mask) {
+  if (m === 'full') return true;
+  if (m === 'upper') return UPPER.has(b);
+  return ARMS.has(b);
+}
+function smooth(x: number) { return x * x * (3 - 2 * x); }
+function isLoop(n: ClipName) {
+  return n.endsWith('Loop') || ['idle', 'crouch', 'walk', 'jog', 'sprint', 'dance', 'yes', 'no', 'foldArms'].includes(n);
 }
 
 // ---------- VRM ----------
@@ -171,8 +275,8 @@ export async function loadVrmRig(buf: ArrayBuffer, label: string): Promise<Rig> 
     if ((o as THREE.Mesh).isMesh) o.castShadow = true;
   });
   const bones: Rig['bones'] = {};
-  for (const b of BONES) {
-    const n = vrm.humanoid.getNormalizedBoneNode(b);
+  for (const b of MOTION_BONES) {
+    const n = vrm.humanoid.getNormalizedBoneNode(b as Parameters<typeof vrm.humanoid.getNormalizedBoneNode>[0]);
     if (n) bones[b] = n;
   }
   // chest が無いモデルもある

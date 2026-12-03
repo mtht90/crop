@@ -3,9 +3,10 @@ import '@fontsource/m-plus-rounded-1c/800.css';
 import './style.css';
 import * as THREE from 'three';
 import { createWorld } from './world';
-import { Input, type Mode } from './input';
+import { Input } from './input';
+import { loadMotions } from './motion';
 import { Audio } from './audio';
-import { Game, SKILLS, PLAYS, type Play } from './game';
+import { Game, SKILLS, PLAYS, type Play, type Grade } from './game';
 import { charFor, loadSave, writeSave, isOwned, reward, type CharDef } from './roster';
 import { loadVrmRig, mannequinRig, Animator, type Rig } from './rig';
 import { listSources, addLocal, removeLocal, loadBuffer, DUMMY, type CharSource } from './vrmStore';
@@ -28,31 +29,19 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 120);
 
 const audio = new Audio();
-const input = new Input($('touch'), $('stick'), $('knob'), $('btnA'), $('btnB'));
-let mode: Mode = (store.get('mode') as Mode) ?? 'auto';
+const input = new Input($('act'), $('swipe'));
+const motionsP = loadMotions(`${import.meta.env.BASE_URL}assets/anim/motions.json`).catch((e) => console.warn('モーションを読み込めませんでした', e));
 let diff = (store.get('diff') as 'easy' | 'normal' | 'hard') ?? 'normal';
 
-function setMode(m: Mode) {
-  mode = m;
-  input.mode = m;
-  store.set('mode', m);
-  document.body.classList.toggle('manual', m === 'manual');
-  for (const seg of ['modeSeg', 'modeSeg2']) for (const b of $(seg).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === m);
-}
 function setDiff(d: typeof diff) {
   diff = d;
   store.set('diff', d);
   for (const b of $('diffSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === d);
 }
-for (const seg of ['modeSeg', 'modeSeg2']) $(seg).addEventListener('click', (e) => {
-  const v = (e.target as HTMLElement).closest('button')?.dataset.v;
-  if (v) setMode(v as Mode);
-});
 $('diffSeg').addEventListener('click', (e) => {
   const v = (e.target as HTMLElement).closest('button')?.dataset.v;
   if (v) setDiff(v as typeof diff);
 });
-setMode(mode);
 setDiff(diff);
 
 // ---------- キャラクター(図鑑・チーム編成) ----------
@@ -219,6 +208,7 @@ async function startMatch() {
   await audio.unlock();
   try {
     world = await worldP;
+    await motionsP;
     const lineup = [...save.team.map((id) => byId(id) ?? charFor(DUMMY.id, '')), ...pickOpponents()];
     const rigs: Rig[] = [];
     for (let i = 0; i < 4; i++) {
@@ -230,6 +220,7 @@ async function startMatch() {
     game?.dispose();
     game = new Game(world, rigs, SKILLS[diff], lineup.map((c) => c.passive), input, audio, {
       popup,
+      judge,
       score(s, serveTeam) {
         $('s0').textContent = String(s[0]);
         $('s1').textContent = String(s[1]);
@@ -287,45 +278,50 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- カメラ ----------
-// 自分のチームの後ろから、操作している選手とボールを追う(キャラが大きく見える距離)
-const camLook = new THREE.Vector3(-2, 1.3, 0);
-const camPos = new THREE.Vector3(-12, 4, 0);
-const focus = new THREE.Vector3(-4, 0, 0);
+// 自分のチームの後ろ・少し高い所から、ネット越しに相手コートまで見わたす。
+// 左右はボールと操作中の選手をゆるく追い、自分のスパイクでは少し寄る
+const camLook = new THREE.Vector3(0.5, 1.0, 0);
+const camPos = new THREE.Vector3(-14, 4.3, 0);
+let camZ = 0, camIn = 0, camServe = 0;
+const serveCam = new THREE.Vector3(), serveLook = new THREE.Vector3();
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = camera.aspect < 0.8 ? 64 : camera.aspect < 1.3 ? 56 : 48;
+  camera.fov = camera.aspect < 1 ? 64 : camera.aspect < 1.5 ? 50 : 43;
   camera.updateProjectionMatrix();
+  document.body.classList.toggle('portrait', w < h);
 }
 window.addEventListener('resize', resize);
 resize();
 
 function updateCamera(dt: number) {
-  const portrait = camera.aspect < 0.8;
-  let fx = -4.5, fz = 0;
+  let tz = 0, tin = 0, tserve = 0;
   if (game) {
-    const c = game.controlled.pos, b = game.ball.pos;
-    const live = game.phase === 'rally' || game.phase === 'toss';
-    // ボールが相手コートにあるときは、少しネット寄りを見る
-    const bx = THREE.MathUtils.clamp(b.x, -9, 6);
-    fx = live ? THREE.MathUtils.lerp(c.x, bx, 0.35) : c.x;
-    fz = live ? THREE.MathUtils.lerp(c.z, b.z, 0.4) : c.z * 0.6;
-    fx = THREE.MathUtils.clamp(fx, -9.5, 1.5);
-    fz = THREE.MathUtils.clamp(fz, -4, 4);
+    const b = game.ball.pos, c = game.controlled.pos;
+    tz = THREE.MathUtils.clamp(b.z * 0.32 + c.z * 0.18, -2.3, 2.3);
+    tin = Math.max(game.zoom, (1 - game.timeScale) / 0.45);
+    // 自分のサーブは、サーバーの斜め後ろから
+    const srv = game.server;
+    if (srv && srv.team === 0 && (game.phase === 'serve' || game.phase === 'toss' || game.phase === 'intro')) {
+      tserve = 1;
+      serveCam.set(srv.pos.x - 4.4, 2.7, srv.pos.z * 0.7 + 1.3);
+      serveLook.set(srv.pos.x + 9, 1.7, srv.pos.z * 0.25);
+    }
   }
-  const k = 1 - Math.exp(-3.2 * dt);
-  focus.x += (fx - focus.x) * k;
-  focus.z += (fz - focus.z) * k;
-  const back = portrait ? 7.6 : 7.2;
-  const hgt = portrait ? 4.0 : 3.4;
-  camPos.set(focus.x - back, hgt, focus.z * 0.65);
-  camLook.set(focus.x + 4.2, portrait ? 1.25 : 1.5, focus.z * 0.85);
+  camZ += (tz - camZ) * (1 - Math.exp(-2.2 * dt));
+  camIn += (tin - camIn) * (1 - Math.exp(-4 * dt));
+  camServe += (tserve - camServe) * (1 - Math.exp(-3 * dt));
+  camPos.set(-12.6 + camIn * 2.4, 3.9 - camIn * 0.5, camZ * 0.75);
+  camLook.set(0.8 - camIn * 0.5, 1.05 + camIn * 0.25, camZ);
+  if (camServe > 0.001) {
+    camPos.lerp(serveCam, camServe);
+    camLook.lerp(serveLook, camServe);
+  }
   camera.position.copy(camPos);
-  // 画面ゆれ
   const sh = game?.shake ?? 0;
   if (sh > 0) {
-    camera.position.x += (Math.random() - 0.5) * sh * 0.6;
+    camera.position.x += (Math.random() - 0.5) * sh * 0.5;
     camera.position.y += (Math.random() - 0.5) * sh;
     camera.position.z += (Math.random() - 0.5) * sh;
   }
@@ -334,25 +330,52 @@ function updateCamera(dt: number) {
 
 // ---------- 輪とプロンプト ----------
 const ringEl = $('ring');
-const promptEl = $('prompt');
+const actEl = $('act');
+const actLabel = $('actLabel');
+const judgeEl = $('judge');
 const v3 = new THREE.Vector3();
+let judgeAt: THREE.Vector3 | null = null;
+let judgeUntil = 0;
+const JUDGE_TEXT: Record<Grade, string> = { early: '早い', nice: 'ナイス', late: '遅い' };
+function judge(g: Grade, at: THREE.Vector3) {
+  judgeEl.textContent = JUDGE_TEXT[g];
+  judgeEl.className = '';
+  void judgeEl.offsetWidth; // アニメーションをやり直す
+  judgeEl.className = 'show ' + g;
+  judgeAt = at.clone();
+  judgeUntil = performance.now() + 700;
+}
+function toScreen(p: THREE.Vector3) {
+  v3.copy(p).project(camera);
+  return { x: (v3.x * 0.5 + 0.5) * window.innerWidth, y: (-v3.y * 0.5 + 0.5) * window.innerHeight };
+}
+let lastLabel = '';
 function updatePrompt() {
-  const p = game?.prompt;
-  if (!p) {
-    promptEl.textContent = '';
-    ringEl.style.display = 'none';
-    return;
+  // アクションボタンの表示
+  const label = game && !paused ? game.actionLabel : null;
+  if ((label ?? '') !== lastLabel) {
+    lastLabel = label ?? '';
+    if (label) actLabel.textContent = label;
+    actEl.classList.toggle('idle', !label);
   }
-  promptEl.textContent = p.text;
-  promptEl.classList.toggle('good', p.good);
-  if (p.at && p.t !== null && p.t > -0.2 && p.t < 1.4) {
-    v3.copy(p.at).project(camera);
-    const x = (v3.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-v3.y * 0.5 + 0.5) * window.innerHeight;
-    const size = 30 + Math.max(0, p.t) * 120;
+  const p = game?.prompt;
+  actEl.classList.toggle('hot', !!p?.good);
+  // 判定の文字は選手の頭の上
+  if (judgeAt && performance.now() < judgeUntil) {
+    const s = toScreen(judgeAt);
+    judgeEl.style.left = `${s.x}px`;
+    judgeEl.style.top = `${s.y}px`;
+  } else if (judgeAt) {
+    judgeAt = null;
+    judgeEl.className = '';
+  }
+  // タイミングの輪
+  if (p && p.at && p.t !== null && p.t > -0.2 && p.t < 1.2) {
+    const s = toScreen(p.at);
+    const size = 34 + Math.max(0, p.t) * 110;
     ringEl.style.display = 'block';
-    ringEl.style.left = `${x}px`;
-    ringEl.style.top = `${y}px`;
+    ringEl.style.left = `${s.x}px`;
+    ringEl.style.top = `${s.y}px`;
     ringEl.style.width = ringEl.style.height = `${size}px`;
     ringEl.classList.toggle('good', p.good);
   } else {
@@ -387,7 +410,7 @@ if (import.meta.env.DEV) {
       rig.root.rotation.y = Math.PI / 2 + 0.35;
       w.scene.add(rig.root);
       const an = new Animator(rig);
-      an.pose = 'cheer';
+      an.setPose('cheer', 'full', 1000);
       for (let i = 0; i < 40; i++) { an.update(1 / 30); rig.vrm?.update(1 / 30); }
       rig.vrm?.expressionManager?.setValue('happy', 0.7);
       rig.vrm?.update(0);

@@ -43,7 +43,7 @@ export class Fx {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 32), ringMat);
     ring.position.copy(at);
     this.scene.add(ring);
-    this.bursts.push({ mesh: ring, t: 0, life: 0.22 + strength * 0.1, grow: 2 + strength * 4 });
+    this.bursts.push({ mesh: ring, t: 0, life: 0.22 + strength * 0.1, grow: 1.2 + strength * 2.6 });
     const n = Math.round(4 + strength * 10);
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(

@@ -9,7 +9,6 @@
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div id="touch"></div>
 
   <div id="hud" hidden>
     <div id="score">
@@ -18,28 +17,17 @@
       <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name" id="oppName">あいて</span></div>
     </div>
     <button id="pauseBtn" aria-label="一時停止">II</button>
-    <div id="prompt"></div>
     <div id="ring"></div>
+    <div id="judge"></div>
     <div id="popups"></div>
     <div id="plays"></div>
-    <div id="stick"><div id="knob"></div></div>
-    <div id="buttons">
-      <button id="btnB" class="pad">B<small>ジャンプ</small></button>
-      <button id="btnA" class="pad">A<small>レシーブ/トス/打つ</small></button>
-    </div>
+    <button id="act" class="idle" aria-label="アクション"><span id="swipe"></span><b id="actLabel">レシーブ</b><small class="pcKey">Space</small></button>
   </div>
 
   <div id="title" class="screen">
     <div class="panel">
       <h1>スパイク<span>スターズ</span></h1>
       <p class="sub">2対2 インドアバレー</p>
-      <div class="row">
-        <label>操作</label>
-        <div class="seg" id="modeSeg">
-          <button data-v="auto">かんたん<small>タップ・スワイプ</small></button>
-          <button data-v="manual">マニュアル<small>スティック+ボタン</small></button>
-        </div>
-      </div>
       <div class="row">
         <label>相手の強さ</label>
         <div class="seg" id="diffSeg">
@@ -57,16 +45,16 @@
       <details class="help">
         <summary>あそびかた</summary>
         <ul>
-          <li>ボールが来たら、<b>輪が縮んでぴったり重なるタイミング</b>でタップ(A)。うまいほどきれいにつながります。</li>
-          <li>みかたがトスを上げたら<b>ジャンプ</b>して<b>スパイク</b>。スワイプ(スティック)の向きで打つ方向を決めます(上=奥、左右=コースを変える)。</li>
-          <li>相手が打ってくるときはネット前で<b>ブロック</b>。</li>
-          <li>ボールがこちらに来たら、画面上のボタンで<b>攻撃の作戦</b>を選べます(クイック/オープン/バック/フェイント)。相手の作戦も表示されます。</li>
-          <li>試合でコインがもらえます。図鑑でキャラを解放しよう。キャラごとに<b>パッシブ能力</b>があります。</li>
-          <li>かんたん:移動は自動。タップでレシーブ・トス・ジャンプ。<br />マニュアル:左でスティック移動、A=レシーブ/トス/打つ、B=ジャンプ。</li>
-          <li>パソコン:矢印キー/WASD で移動・狙い、スペース=A、K=B。</li>
+          <li>操作はボタン1つ(スマホは右下のボタン、PCは<b>Space</b>)。選手は自動でボールの所へ動き、操作する選手も自動で切り替わります(足元の光る輪)。</li>
+          <li><b>レシーブ</b>はボールが腕に来た瞬間、<b>トス</b>は頭の上に落ちてきた瞬間に押す。「早い / ナイス / 遅い」が出ます。</li>
+          <li><b>スパイク</b>:トスに合わせて1回押して<b>ジャンプ</b>、空中でボールが手の所に来た瞬間にもう1回押して打つ。</li>
+          <li>打つ向き:スマホはボタンから左右に短くスワイプして離す。PCは押した瞬間の ←/→。何もしなければ正面。</li>
+          <li>レシーブ・トス・スパイクが全部ナイスなら、球が速いパーフェクトスパイクになります。</li>
+          <li>相手が打つときは、ネット前の選手で<b>ブロック</b>。打球がネットを越える瞬間に手が出ていれば止められます。早く跳びすぎると抜かれます。</li>
+          <li>攻撃の作戦(クイック/オープン/バック/フェイント)は、こちらにボールが来たときに画面上のボタンで選べます。</li>
         </ul>
       </details>
-      <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / フォント: M PLUS Rounded 1c (OFL)</p>
+      <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / モーション: Universal Animation Library by Quaternius (CC0) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / フォント: M PLUS Rounded 1c (OFL)</p>
     </div>
   </div>
 
@@ -83,15 +71,13 @@
     </div>
   </div>
 
+  <div id="rotate"><p>📱↻<br />スマホは横向きで遊んでね</p></div>
+
   <div id="loading" class="screen" hidden><div class="panel"><p id="loadingText">読み込み中…</p></div></div>
 
   <div id="pause" class="screen" hidden>
     <div class="panel">
       <h2>一時停止</h2>
-      <div class="seg" id="modeSeg2">
-        <button data-v="auto">かんたん</button>
-        <button data-v="manual">マニュアル</button>
-      </div>
       <button id="muteBtn" class="ghost">音: ON</button>
       <button id="resumeBtn" class="big">つづける</button>
       <button id="quitBtn" class="ghost">タイトルへ</button>
