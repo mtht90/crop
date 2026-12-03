@@ -65,15 +65,18 @@ export class Menus {
 
   title(onCpu: () => void, onOnline: () => void) {
     this.el.innerHTML = `
-      <div class="screen">
-        <div class="logo">STAR ARENA<small>スター・アリーナ</small></div>
-        <div class="mode-row">
-          <button class="btn primary mode" data-act="cpu">CPU対戦<small>レベル1〜5のCPUと練習</small></button>
-          <button class="btn primary mode online" data-act="online">オンライン対戦<small>レート戦・自動マッチング</small></button>
+      <div class="screen title-b">
+        <div class="tb-grid">
+          <div class="logo">STAR<br>ARENA<small>スター・アリーナ</small></div>
+          <div class="mode-row">
+            <button class="btn primary mode" data-act="cpu">CPU対戦<small>レベル1〜5のCPUと練習</small></button>
+            <button class="btn mode online" data-act="online">オンライン対戦<small>レート戦・自動マッチング</small></button>
+            <div class="blink">モードを選んでください</div>
+            <button class="btn small credits-btn" data-act="credits">クレジット</button>
+            <div class="panel credits-panel" hidden>${creditsHtml}</div>
+          </div>
         </div>
-        <div class="blink">モードを選んでください</div>
-        <button class="btn small credits-btn" data-act="credits">クレジット</button>
-        <div class="panel credits-panel" hidden>${creditsHtml}</div>
+        <div class="tb-live"><b>LIVE</b>SEASON 1</div>
       </div>`;
     this.el.querySelector('[data-act="credits"]')!.addEventListener('click', () => {
       const p = this.el.querySelector<HTMLElement>('.credits-panel')!;
