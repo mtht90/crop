@@ -195,8 +195,10 @@ export const SET_INFO: Record<SetCode, { name: string; short: string; code: stri
   AB3: { name: '影の王冠', short: '第三章', code: 'CH3' },
   AB4: { name: '諸王の時代', short: '第四章', code: 'CH4' },
   AB5: { name: '英雄の残響', short: '第五章', code: 'CH5' },
+  AB6: { name: '黄昏の辺境', short: '第六章', code: 'CH6' },
 };
-export const SETS: SetCode[] = ['AB1', 'AB2', 'AB3', 'AB4', 'AB5'];
+/** the chapters (章) cards belong to; cards first printed in AB4/AB5 joined 第二章/第三章 (their ids keep the printing) */
+export const SETS: SetCode[] = ['AB1', 'AB2', 'AB3'];
 
 const PRINT1: CardDef[] = [...MONSTERS, ...TRAINERS, ...ENERGIES];
 const PRINT2: CardDef[] = [...MONSTERS2, ...TRAINERS2];
@@ -204,14 +206,14 @@ const PRINT3: CardDef[] = [...MONSTERS3, ...TRAINERS3, ...STADIUMS];
 const PRINT4: CardDef[] = [...MONSTERS4];
 const PRINT5: CardDef[] = [...MONSTERS5];
 const chapterOf = (c: CardDef, printing: SetCode): SetCode =>
-  printing === 'AB5' ? 'AB5' : printing === 'AB4' ? 'AB4' : printing === 'AB1' || CH1_EXTRA.has(c.name) ? 'AB1' : printing === 'AB2' || CH2_EXTRA.has(c.name) ? 'AB2' : 'AB3';
-const MAIN_OF: Record<SetCode, CardDef[]> = { AB1: [], AB2: [], AB3: [], AB4: [], AB5: [] };
+  printing === 'AB5' ? 'AB3' : printing === 'AB4' ? 'AB2' : printing === 'AB1' || CH1_EXTRA.has(c.name) ? 'AB1' : printing === 'AB2' || CH2_EXTRA.has(c.name) ? 'AB2' : 'AB3';
+const MAIN_OF: Record<SetCode, CardDef[]> = { AB1: [], AB2: [], AB3: [], AB4: [], AB5: [], AB6: [] };
 for (const [printing, list] of [['AB1', PRINT1], ['AB2', PRINT2], ['AB3', PRINT3], ['AB4', PRINT4], ['AB5', PRINT5]] as const)
   for (const c of list) MAIN_OF[(c.set = chapterOf(c, printing))].push(c);
 for (const set of SETS) MAIN_OF[set].forEach((c, i) => (c.no = i + 1));
 export const MAIN_SET: CardDef[] = SETS.flatMap((s) => MAIN_OF[s]);
 /** Number of regular (non-secret) cards per chapter, printed as "no/COUNT" */
-export const SET_COUNT: Record<SetCode, number> = { AB1: MAIN_OF.AB1.length, AB2: MAIN_OF.AB2.length, AB3: MAIN_OF.AB3.length, AB4: MAIN_OF.AB4.length, AB5: MAIN_OF.AB5.length };
+export const SET_COUNT: Record<SetCode, number> = { AB1: MAIN_OF.AB1.length, AB2: MAIN_OF.AB2.length, AB3: MAIN_OF.AB3.length, AB4: MAIN_OF.AB4.length, AB5: MAIN_OF.AB5.length, AB6: MAIN_OF.AB6.length };
 
 // --------------------------------------------------------------------------
 // Printings

@@ -493,7 +493,7 @@ export interface Rival {
   lose: string;
   scene: string;
   /** chapter the rival belongs to */
-  set?: 'AB1' | 'AB2' | 'AB3' | 'AB4' | 'AB5';
+  set?: 'AB1' | 'AB2' | 'AB3' | 'AB4' | 'AB5' | 'AB6';
 }
 
 export const RIVALS: Rival[] = [
@@ -646,99 +646,99 @@ export const RIVALS: Rival[] = [
     intro: '座りなさい。十三番目の席に。', win: '王冠は、待てるのよ。', lose: '……さむい。', scene: 'story/p-the-fall',
   },
   {
-    id: 'rolf', name: 'ロルフ', title: '街道の剣士', portrait: 'rotl/outlaws/honour-blade', deck: 'c4-road', level: 'hard', reward: 900, set: 'AB4',
+    id: 'rolf', name: 'ロルフ', title: '街道の剣士', portrait: 'rotl/outlaws/honour-blade', deck: 'c4-road', level: 'hard', reward: 900, set: 'AB2',
     intro: '斬るより、カードのほうが好きでね。抜け！', win: '街道じゃ、二度目からが本番だ。', lose: 'ははっ、斬らなくてよかった。', scene: 'story/p-midlands',
   },
   {
-    id: 'zahir', name: 'ザヒール', title: '砂漠のカリフ', portrait: 'rotl/khalifate/mufariq', deck: 'c4-sands', level: 'hard', reward: 920, set: 'AB4',
+    id: 'zahir', name: 'ザヒール', title: '砂漠のカリフ', portrait: 'rotl/khalifate/mufariq', deck: 'c4-sands', level: 'hard', reward: 920, set: 'AB2',
     intro: '砂の上で論じよう。勝った者の言葉が、正しい。', win: '砂は、強き者の足跡だけを残す。', lose: '……砂が、おまえたちの足跡を残した。', scene: 'story/landscape-desert',
   },
   {
-    id: 'igna', name: 'イグナ', title: '炎の塔の大魔導', portrait: 'rotl/magi/fire', deck: 'c4-tower', level: 'hard', reward: 940, set: 'AB4',
+    id: 'igna', name: 'イグナ', title: '炎の塔の大魔導', portrait: 'rotl/magi/fire', deck: 'c4-tower', level: 'hard', reward: 940, set: 'AB2',
     intro: '火は、明日のために焚く。', win: '火に近づきすぎたわね。', lose: '……強い子。でも、火は焚くわ。', scene: 'story/p-fire-sky',
   },
   {
-    id: 'brandl', name: 'ブランドル', title: 'ドワーフの砦の王', portrait: 'rotl/dwarves/hero', deck: 'c4-hold', level: 'hard', reward: 960, set: 'AB4',
+    id: 'brandl', name: 'ブランドル', title: 'ドワーフの砦の王', portrait: 'rotl/dwarves/hero', deck: 'c4-hold', level: 'hard', reward: 960, set: 'AB2',
     intro: '石は、嘘をつかん。砦、構え！', win: '石頭は、まだ割れんぞ。', lose: '……割られたな。わしの石頭が。', scene: 'story/blacksmith',
   },
   {
-    id: 'sylvan', name: 'シルヴァン', title: '千年前の森の王', portrait: 'rotl/elves/ruler', deck: 'c4-court', level: 'hard', reward: 980, set: 'AB4',
+    id: 'sylvan', name: 'シルヴァン', title: '千年前の森の王', portrait: 'rotl/elves/ruler', deck: 'c4-court', level: 'hard', reward: 980, set: 'AB2',
     intro: '森は、約束を忘れない。', win: '森は、何度でも芽吹く。', lose: '……あなたの剣は、森に似ている。', scene: 'story/p-elf-wood',
   },
   {
-    id: 'grukka', name: 'グルカ', title: '千年前のオークの大王', portrait: 'rotl/orcs/warmonger', deck: 'c4-horde', level: 'hard', reward: 1000, set: 'AB4',
+    id: 'grukka', name: 'グルカ', title: '千年前のオークの大王', portrait: 'rotl/orcs/warmonger', deck: 'c4-horde', level: 'hard', reward: 1000, set: 'AB2',
     intro: '戦は、戦士が終わらせる！', win: 'グハ！ まだまだ軽い！', lose: 'グ……小さいのに、拳が重い。', scene: 'story/landscape-battlefield_nohumans',
   },
   {
-    id: 'morg', name: 'モルグ', title: '闇の主', portrait: 'rotl/outlaws/master_of_darkness', deck: 'c4-road', level: 'hard', reward: 1020, set: 'AB4',
+    id: 'morg', name: 'モルグ', title: '闇の主', portrait: 'rotl/outlaws/master_of_darkness', deck: 'c4-road', level: 'hard', reward: 1020, set: 'AB2',
     intro: '闇は、どこにでも潜む。', win: 'くく……闇に呑まれたか。', lose: '……くく。未来の子は、強いな。', scene: 'story/p-dark-pines',
   },
   {
-    id: 'nekra', name: 'ネクラ', title: '死者の国の女王', portrait: 'rotl/undead/arch-necromancer+female', deck: 'c4-dead', level: 'hard', reward: 1040, set: 'AB4',
+    id: 'nekra', name: 'ネクラ', title: '死者の国の女王', portrait: 'rotl/undead/arch-necromancer+female', deck: 'c4-dead', level: 'hard', reward: 1040, set: 'AB2',
     intro: '命の重さを、量りましょう。', win: 'まだ、軽いわね。', lose: '……重い言葉ね。', scene: 'story/p-graves',
   },
   {
-    id: 'ella', name: 'エラ', title: '塔の絵描き', portrait: 'rotl/humans/arcane-female', deck: 'c4-arcane', level: 'hard', reward: 1060, set: 'AB4',
+    id: 'ella', name: 'エラ', title: '塔の絵描き', portrait: 'rotl/humans/arcane-female', deck: 'c4-arcane', level: 'hard', reward: 1060, set: 'AB2',
     intro: '筆より強いものを、見せて。', win: 'まだ、線がぶれてる。', lose: '……本物ね。', scene: 'story/p-lone-tower',
   },
   {
-    id: 'nept', name: 'ネプト', title: '千年前の海の王', portrait: 'rotl/other/king', deck: 'c4-sea', level: 'hard', reward: 1080, set: 'AB4',
+    id: 'nept', name: 'ネプト', title: '千年前の海の王', portrait: 'rotl/other/king', deck: 'c4-sea', level: 'hard', reward: 1080, set: 'AB2',
     intro: '潮は、誰も縛らない。', win: '潮は、また満ちる。', lose: '……強いな。', scene: 'story/p-storm-sea',
   },
   {
-    id: 'ashurie', name: 'アシュリエ', title: '千年前の王女', portrait: 'rotl/magi/celestial+female', deck: 'c4-arcane', level: 'hard', reward: 1100, set: 'AB4',
+    id: 'ashurie', name: 'アシュリエ', title: '千年前の王女', portrait: 'rotl/magi/celestial+female', deck: 'c4-arcane', level: 'hard', reward: 1100, set: 'AB2',
     intro: '描く理由は、わたしが決める。', win: 'ふふ、けっこう強いのよ。', lose: '……負けちゃった。', scene: 'story/p-summer',
   },
   {
-    id: 'volks', name: 'ヴォルクス', title: '十二国の上王', portrait: 'rotl/humans/epic', deck: 'c4-crown', level: 'hard', reward: 1500, set: 'AB4',
+    id: 'volks', name: 'ヴォルクス', title: '十二国の上王', portrait: 'rotl/humans/epic', deck: 'c4-crown', level: 'hard', reward: 1500, set: 'AB2',
     intro: '千年の平和を、この手で。', win: '政は、子どもの遊びではない。', lose: '……見事。だが、遅い。', scene: 'story/p-temple',
   },
   {
-    id: 'eckhart', name: 'エッカルト', title: '老騎士の残響', portrait: 'ch5/drogan', deck: 'c5-knights', level: 'hard', reward: 1100, set: 'AB5',
+    id: 'eckhart', name: 'エッカルト', title: '老騎士の残響', portrait: 'ch5/drogan', deck: 'c5-knights', level: 'hard', reward: 1100, set: 'AB3',
     intro: '老騎士の、最後の一戦を。', win: '剣を拾え。老人は、待つのが得意だ。', lose: '……よき剣だ。満足した。', scene: 'story/landscape-plain',
   },
   {
-    id: 'beorn', name: 'ベオルン', title: '北の盾の残響', portrait: 'ch5/howgarth', deck: 'c5-north', level: 'hard', reward: 1120, set: 'AB5',
+    id: 'beorn', name: 'ベオルン', title: '北の盾の残響', portrait: 'ch5/howgarth', deck: 'c5-north', level: 'hard', reward: 1120, set: 'AB3',
     intro: '盾は、下ろさん。', win: '吹雪は、まだやまんぞ。', lose: '……盾が、軽くなった。', scene: 'story/p-snowfield',
   },
   {
-    id: 'matthias', name: 'マティアス', title: '禁書の魔導士の残響', portrait: 'ch5/malin-old', deck: 'c5-necro', level: 'hard', reward: 1140, set: 'AB5',
+    id: 'matthias', name: 'マティアス', title: '禁書の魔導士の残響', portrait: 'ch5/malin-old', deck: 'c5-necro', level: 'hard', reward: 1140, set: 'AB3',
     intro: '頁は、まだ終わらない。', win: 'まだ、頁が残っている。', lose: '……閉じられた。', scene: 'story/p-study',
   },
   {
-    id: 'sara', name: 'サラ', title: '砂漠の星読みの残響', portrait: 'ch5/nym', deck: 'c5-sands', level: 'hard', reward: 1160, set: 'AB5',
+    id: 'sara', name: 'サラ', title: '砂漠の星読みの残響', portrait: 'ch5/nym', deck: 'c5-sands', level: 'hard', reward: 1160, set: 'AB3',
     intro: '星は、ちゃんと見てるよ！', win: 'えへへ、迷子になっちゃった？', lose: 'わ、負けた！ 強いね！', scene: 'story/landscape-desert',
   },
   {
-    id: 'isildia', name: 'イシルディア', title: '森の女王の残響', portrait: 'ch5/uradredia', deck: 'c5-elves', level: 'hard', reward: 1180, set: 'AB5',
+    id: 'isildia', name: 'イシルディア', title: '森の女王の残響', portrait: 'ch5/uradredia', deck: 'c5-elves', level: 'hard', reward: 1180, set: 'AB3',
     intro: '聖樹の名において。', win: '森は、何度でも芽吹きます。', lose: '……見事でした。', scene: 'story/p-great-tree',
   },
   {
-    id: 'grimwald', name: 'グリムヴァルト', title: '鍛冶神の残響', portrait: 'ch5/thursagan', deck: 'c5-forge', level: 'hard', reward: 1200, set: 'AB5',
+    id: 'grimwald', name: 'グリムヴァルト', title: '鍛冶神の残響', portrait: 'ch5/thursagan', deck: 'c5-forge', level: 'hard', reward: 1200, set: 'AB3',
     intro: '鉄は、嘘をつかん。', win: '鉄は、何度でも打ち直せる。', lose: '……割らん、という目をしとる。', scene: 'story/blacksmith',
   },
   {
-    id: 'braga', name: 'ブラガ', title: '黄金の大族長の残響', portrait: 'ch5/kapoue', deck: 'c5-orc', level: 'hard', reward: 1220, set: 'AB5',
+    id: 'braga', name: 'ブラガ', title: '黄金の大族長の残響', portrait: 'ch5/kapoue', deck: 'c5-orc', level: 'hard', reward: 1220, set: 'AB3',
     intro: '黒き眼の、最後の戦！', win: 'グハハ！ 立て！', lose: 'グ……見事。', scene: 'story/landscape-battlefield_nohumans',
   },
   {
-    id: 'maris', name: 'マリス', title: '海の王子の残響', portrait: 'ch5/kai-krellis', deck: 'c5-tide', level: 'hard', reward: 1240, set: 'AB5',
+    id: 'maris', name: 'マリス', title: '海の王子の残響', portrait: 'ch5/kai-krellis', deck: 'c5-tide', level: 'hard', reward: 1240, set: 'AB3',
     intro: '潮は、誰も縛らない。', win: '潮は、また満ちる。', lose: '……千年ぶりの、風だ。', scene: 'story/p-storm-sea',
   },
   {
-    id: 'wolfram', name: 'ヴォルフラム', title: '赤い外套の暗黒卿', portrait: 'ch5/eldaric', deck: 'c5-dark', level: 'hard', reward: 1260, set: 'AB5',
+    id: 'wolfram', name: 'ヴォルフラム', title: '赤い外套の暗黒卿', portrait: 'ch5/eldaric', deck: 'c5-dark', level: 'hard', reward: 1260, set: 'AB3',
     intro: '赤い外套に、誓って。', win: 'まだ、迷いがある。', lose: '……清らかな剣だ。', scene: 'story/p-castle-fall',
   },
   {
-    id: 'aurel', name: 'アウレル', title: '天輪の魔導士の残響', portrait: 'ch5/edmond', deck: 'c5-storm', level: 'hard', reward: 1280, set: 'AB5',
+    id: 'aurel', name: 'アウレル', title: '天輪の魔導士の残響', portrait: 'ch5/edmond', deck: 'c5-storm', level: 'hard', reward: 1280, set: 'AB3',
     intro: '天輪よ、答えを示せ。', win: '答えを急がないで。', lose: '……強い。でも、答えは、まだだね。', scene: 'story/p-study',
   },
   {
-    id: 'olden4', name: 'オルデン', title: '最後の授業', portrait: 'camp/delfador', deck: 'elder', level: 'hard', reward: 1500, set: 'AB5',
+    id: 'olden4', name: 'オルデン', title: '最後の授業', portrait: 'camp/delfador', deck: 'elder', level: 'hard', reward: 1500, set: 'AB3',
     intro: '来い、わしの自慢の弟子！', win: '授業は、まだ終わっとらん。', lose: '……負けた。本当に、もう、教えることはないのう。', scene: 'story/p-statue',
   },
   {
-    id: 'crown', name: 'ヴォルクス', title: '王冠の残響', portrait: 'rotl/humans/epic', deck: 'c5-kings', level: 'hard', reward: 2000, set: 'AB5',
+    id: 'crown', name: 'ヴォルクス', title: '王冠の残響', portrait: 'rotl/humans/epic', deck: 'c5-kings', level: 'hard', reward: 2000, set: 'AB3',
     intro: '十二の王よ、筆を取れ！', win: '盟約は、子どもの夢では止まらぬ。', lose: '……見事だ。千年前に、この剣があれば。', scene: 'story/p-great-tree',
   },
 ];
