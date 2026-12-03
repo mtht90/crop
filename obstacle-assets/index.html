@@ -59,6 +59,29 @@ td:nth-child(3){white-space:nowrap}
 .tip{border-left:4px solid var(--sun);padding:4px 0 4px 14px;font-size:15px}
 .tip b{display:block;font-family:"M PLUS Rounded 1c",sans-serif}
 .foot{color:var(--mut);font-size:13px;max-width:1240px;margin:36px auto 0}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.bar .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;cursor:pointer;user-select:none;white-space:nowrap}
+.chip input{accent-color:var(--sky);width:16px;height:16px;margin:0}
+.chip:has(input:checked){border-color:var(--sky);background:color-mix(in srgb,var(--sky) 14%,var(--bg))}
+.chip:focus-within,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{position:relative;transition:box-shadow .15s}
+.card.on{border-color:var(--sky);box-shadow:0 0 0 3px var(--sky)}
+.pk{position:absolute;top:10px;right:10px;height:40px;padding:0 14px;border-radius:99px;border:2px solid #fff;background:rgba(20,32,43,.6);color:#fff;font:700 14px "Noto Sans JP",sans-serif;cursor:pointer}
+.card.on .pk{background:var(--sky)}
+.tier{display:flex;gap:6px;flex-wrap:wrap}
+.tier label{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;white-space:nowrap}
+.tier label:has(input:checked){border-color:var(--sky);font-weight:700}
+.tier input{accent-color:var(--sky);margin:0}
+.hide{display:none}
+body{padding-bottom:110px}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px)}
+.tray .in{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.tray .lst{flex:1 1 240px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.tray b{font:800 22px/1 "M PLUS Rounded 1c",sans-serif;white-space:nowrap}
+.tray button{font:700 14px "Noto Sans JP",sans-serif;height:42px;padding:0 14px;border-radius:10px;border:0;cursor:pointer}
+.tray .c{background:var(--sun);color:#14202b}
+.tray .x{background:transparent;color:inherit;border:1px solid currentColor}
 @media(max-width:760px){.hero{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
 </style>
@@ -82,6 +105,13 @@ td:nth-child(3){white-space:nowrap}
   </div>
  </div>
 </div></header>
+
+<div class="bar"><div class="in">
+ <label class="chip"><input type="checkbox" id="fFree">無料で使えるものだけ</label>
+ <label class="chip"><input type="checkbox" id="fCC0">CC0だけ</label>
+ <label class="chip"><input type="checkbox" id="fSel">選択中だけ</label>
+ <button class="chip" id="freeSet" type="button">無料おすすめセットを選ぶ</button>
+</div></div>
 
 <main>
 <section>
@@ -122,27 +152,58 @@ td:nth-child(3){white-space:nowrap}
 <p class="foot">2026年12月3日に各配布ページで、ライセンス・価格・内容を確認しました。価格や内容は変わることがあるので、使う前にもう一度確かめてください。CC0の素材はクレジット不要ですが、載せると作者に喜ばれます。</p>
 </main>
 
+<div class="tray"><div class="in">
+ <b id="tn">0件</b><b id="tc">合計 $0</b>
+ <span class="lst" id="tl">カード右上の「選ぶ」で選択できます</span>
+ <button class="c" id="copy">リストをコピー</button>
+ <button class="x" id="clear">選択を解除</button>
+</div></div>
+
 <script>
 {
 const P=[
- {g:1,img:'kaykit-platformer.webp',t:'KayKit Platformer Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版120種以上、Extra 170種以上',fmt:'FBX・glTF・OBJ',d:'ポップな足場と罠のセット。回転ノコ・ハンマー・トゲ・コンベア・バンパーはExtra版に入ります。',u:'https://kaylousberg.itch.io/kaykit-platformer'},
- {g:1,img:'kenney-platformer.webp',t:'Platformer Kit',by:'Kenney',lic:'CC0',price:'無料',n:'150点',fmt:'FBX・glTF・OBJ',d:'定番のブロック・足場・坂・旗などのセット。アニメーションする部品もあります。完全無料で始めるならこれです。',u:'https://kenney.nl/assets/platformer-kit'},
- {g:1,img:'quat-platformer.webp',t:'Ultimate Platformer Pack',by:'Quaternius',lic:'CC0',price:'無料（投げ銭可）',n:'100種以上',fmt:'FBX・glTF・OBJ・Blend',d:'モジュール式の足場、ハザード（危険物）、動くギミック、パワーアップが入っています。丸っこくてかわいい雰囲気です。',u:'https://quaternius.itch.io/ultimate-platformer-pack'},
- {g:1,img:'envr-obstacle.webp',t:'Low Poly Game Obstacle Pack',by:'ENVRNMNTLST',lic:'CC0',price:'$1〜',n:'障害物24種',fmt:'FBX',d:'障害物だけをまとめた小さなパック。赤と白の、いかにもアスレチックな見た目です。Unityですぐ使えます。',u:'https://envrnmntlst.itch.io/low-poly-game-obstacle-asset-pack'},
- {g:1,img:'kenney-minigolf.webp',t:'Minigolf Kit',by:'Kenney',lic:'CC0',price:'無料',n:'125点',fmt:'FBX・glTF・OBJ',d:'カーブ・坂・風車などのコース部品。転がる・すべるタイプのステージに流用できます。',u:'https://kenney.nl/assets/minigolf-kit'},
- {g:1,img:'kaykit-minigame.webp',t:'Mini Game Variety Pack（旧版）',by:'Kay Lousberg',lic:'CC0',price:'無料（投げ銭可）',n:'50種以上',fmt:'FBX・glTF・OBJ・DAE',d:'床タイル、アイテム、ゴール用の部品など。更新は終わっていて、作者は新しい Platformer Pack をすすめています。',u:'https://kaylousberg.itch.io/kay-kit-mini-game-variety-pack'},
- {g:2,img:'laplahce-ock.webp',t:'Obstacle Course Kit',by:'laplahce（Unity Asset Store）',lic:'Asset Store規約',price:'有料（itch.ioに無料デモあり）',n:'障害物113・足場282など約470点',fmt:'Unity（URP / HDRP）',d:'パーティゲーム用の本格キット。サンプルレベル7つ、シェーダー27種付きです。itch.ioでデモを試せます。',u:'https://laplahce.itch.io/obstacle-course-kit',warn:'Unity専用'},
- {g:2,img:'fun-obstacle.webp',t:'Fun Obstacle Course',by:'3DAssetLibrary',lic:'CC BY 4.0',price:'$29.99〜',n:'25メッシュ',fmt:'Unity（HDRP）',d:'回転バー・フリッパー・巨大ボールなど、テレビの障害物番組風のパーツ集です。',u:'https://3dassetlibrary.itch.io/unity-fun-obstacle-course',warn:'クレジット必須・HDRPのみでスマホに不向き'},
- {g:3,img:'kaykit-forest.webp',t:'KayKit Forest Nature Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版100種以上、Extraは色違い込み1500以上',fmt:'FBX・glTF・OBJ',d:'木・茂み・岩・草。Extra版には地形の部品も入ります。Platformer Pack と同じ作者なので見た目がそろいます。',u:'https://kaylousberg.itch.io/kaykit-forest'},
- {g:3,img:'quat-nature.webp',t:'Stylized Nature MegaKit',by:'Quaternius',lic:'CC0',price:'無料 / Pro $9.99',n:'約110種（無料版81点）',fmt:'FBX・glTF・OBJ',d:'ジブリ風の柔らかい木・花・岩。景色をきれいに見せたいならこれです。',u:'https://quaternius.itch.io/stylized-nature-megakit'},
- {g:3,img:'kenney-nature.webp',t:'Nature Kit',by:'Kenney',lic:'CC0',price:'無料',n:'330点',fmt:'FBX・glTF・OBJ',d:'木・岩・草・小道などの大きなセット。Kenney の Platformer Kit と組み合わせるならこちらです。',u:'https://kenney.nl/assets/nature-kit'}
+ {g:1,img:'kaykit-platformer.webp',id:'KayKitPlatformerPack',tr:[['無料版',0],['Extra',4.99],['Source',7.49]],t:'KayKit Platformer Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版120種以上、Extra 170種以上',fmt:'FBX・glTF・OBJ',d:'ポップな足場と罠のセット。回転ノコ・ハンマー・トゲ・コンベア・バンパーはExtra版に入ります。',u:'https://kaylousberg.itch.io/kaykit-platformer'},
+ {g:1,img:'kenney-platformer.webp',id:'PlatformerKit',tr:[['無料',0]],t:'Platformer Kit',by:'Kenney',lic:'CC0',price:'無料',n:'150点',fmt:'FBX・glTF・OBJ',d:'定番のブロック・足場・坂・旗などのセット。アニメーションする部品もあります。完全無料で始めるならこれです。',u:'https://kenney.nl/assets/platformer-kit'},
+ {g:1,img:'quat-platformer.webp',id:'UltimatePlatformerPa',tr:[['無料',0]],t:'Ultimate Platformer Pack',by:'Quaternius',lic:'CC0',price:'無料（投げ銭可）',n:'100種以上',fmt:'FBX・glTF・OBJ・Blend',d:'モジュール式の足場、ハザード（危険物）、動くギミック、パワーアップが入っています。丸っこくてかわいい雰囲気です。',u:'https://quaternius.itch.io/ultimate-platformer-pack'},
+ {g:1,img:'envr-obstacle.webp',id:'LowPolyGameObstacleP',tr:[['$1',1]],t:'Low Poly Game Obstacle Pack',by:'ENVRNMNTLST',lic:'CC0',price:'$1〜',n:'障害物24種',fmt:'FBX',d:'障害物だけをまとめた小さなパック。赤と白の、いかにもアスレチックな見た目です。Unityですぐ使えます。',u:'https://envrnmntlst.itch.io/low-poly-game-obstacle-asset-pack'},
+ {g:1,img:'kenney-minigolf.webp',id:'MinigolfKit',tr:[['無料',0]],t:'Minigolf Kit',by:'Kenney',lic:'CC0',price:'無料',n:'125点',fmt:'FBX・glTF・OBJ',d:'カーブ・坂・風車などのコース部品。転がる・すべるタイプのステージに流用できます。',u:'https://kenney.nl/assets/minigolf-kit'},
+ {g:1,img:'kaykit-minigame.webp',id:'MiniGameVarietyPack旧',tr:[['無料',0]],t:'Mini Game Variety Pack（旧版）',by:'Kay Lousberg',lic:'CC0',price:'無料（投げ銭可）',n:'50種以上',fmt:'FBX・glTF・OBJ・DAE',d:'床タイル、アイテム、ゴール用の部品など。更新は終わっていて、作者は新しい Platformer Pack をすすめています。',u:'https://kaylousberg.itch.io/kay-kit-mini-game-variety-pack'},
+ {g:2,img:'laplahce-ock.webp',id:'ObstacleCourseKit',tr:[['有料（価格はAsset Storeで確認）',null]],t:'Obstacle Course Kit',by:'laplahce（Unity Asset Store）',lic:'Asset Store規約',price:'有料（itch.ioに無料デモあり）',n:'障害物113・足場282など約470点',fmt:'Unity（URP / HDRP）',d:'パーティゲーム用の本格キット。サンプルレベル7つ、シェーダー27種付きです。itch.ioでデモを試せます。',u:'https://laplahce.itch.io/obstacle-course-kit',warn:'Unity専用'},
+ {g:2,img:'fun-obstacle.webp',id:'FunObstacleCourse',tr:[['$29.99',29.99]],t:'Fun Obstacle Course',by:'3DAssetLibrary',lic:'CC BY 4.0',price:'$29.99〜',n:'25メッシュ',fmt:'Unity（HDRP）',d:'回転バー・フリッパー・巨大ボールなど、テレビの障害物番組風のパーツ集です。',u:'https://3dassetlibrary.itch.io/unity-fun-obstacle-course',warn:'クレジット必須・HDRPのみでスマホに不向き'},
+ {g:3,img:'kaykit-forest.webp',id:'KayKitForestNaturePa',tr:[['無料版',0],['Extra',4.99],['Source',7.49]],t:'KayKit Forest Nature Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版100種以上、Extraは色違い込み1500以上',fmt:'FBX・glTF・OBJ',d:'木・茂み・岩・草。Extra版には地形の部品も入ります。Platformer Pack と同じ作者なので見た目がそろいます。',u:'https://kaylousberg.itch.io/kaykit-forest'},
+ {g:3,img:'quat-nature.webp',id:'StylizedNatureMegaKi',tr:[['Standard（無料）',0],['Pro',9.99],['Source',14.99]],t:'Stylized Nature MegaKit',by:'Quaternius',lic:'CC0',price:'無料 / Pro $9.99',n:'約110種（無料版81点）',fmt:'FBX・glTF・OBJ',d:'ジブリ風の柔らかい木・花・岩。景色をきれいに見せたいならこれです。',u:'https://quaternius.itch.io/stylized-nature-megakit'},
+ {g:3,img:'kenney-nature.webp',id:'NatureKit',tr:[['無料',0]],t:'Nature Kit',by:'Kenney',lic:'CC0',price:'無料',n:'330点',fmt:'FBX・glTF・OBJ',d:'木・岩・草・小道などの大きなセット。Kenney の Platformer Kit と組み合わせるならこちらです。',u:'https://kenney.nl/assets/nature-kit'}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const card=p=>`<article class="card"><img src="${p.img}" alt="${esc(p.t)} のカバー画像" loading="lazy"><div class="cb">
+const $=q=>document.querySelector(q);
+let S={};try{S=JSON.parse(localStorage.getItem('obsSel')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('obsSel',JSON.stringify(S))}catch(e){}};
+const usd=n=>'$'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
+const card=p=>{const on=p.id in S,ti=S[p.id]??0;return `<article class="card${on?' on':''}" data-id="${p.id}"><img src="${p.img}" alt="${esc(p.t)} のカバー画像" loading="lazy">
+<button class="pk" type="button" aria-pressed="${on}">${on?'✓ 選択中':'＋ 選ぶ'}</button><div class="cb">
 <h3>${esc(p.t)}</h3><div class="by">${esc(p.by)}</div>
 <div class="bd"><span class="b${p.lic==='CC0'?'':' a'}">${esc(p.lic)}</span><span class="b${p.price.startsWith('無料')?'':' a'}">${esc(p.price)}</span>${p.warn?`<span class="b a">${esc(p.warn)}</span>`:''}</div>
-<p>${esc(p.d)}</p><a class="lk" href="${p.u}" target="_blank" rel="noopener">配布ページを開く →</a></div></article>`;
-[1,2,3].forEach(g=>document.getElementById('g'+g).innerHTML=P.filter(p=>p.g===g).map(card).join(''));
+<p>${esc(p.d)}</p>${p.tr.length>1?`<div class="tier" role="radiogroup" aria-label="${esc(p.t)} の版">${p.tr.map((x,i)=>`<label><input type="radio" name="t-${p.id}" value="${i}"${i===ti?' checked':''}>${esc(x[0])}${x[1]?' '+usd(x[1]):''}</label>`).join('')}</div>`:''}
+<a class="lk" href="${p.u}" target="_blank" rel="noopener">配布ページを開く →</a></div></article>`};
+const vis=p=>!(($('#fFree').checked&&p.tr[0][1]!==0)||($('#fCC0').checked&&p.lic!=='CC0')||($('#fSel').checked&&!(p.id in S)));
+const render=()=>{[1,2,3].forEach(g=>{const a=P.filter(p=>p.g===g&&vis(p));const el=$('#g'+g);el.innerHTML=a.map(card).join('');el.closest('section').classList.toggle('hide',!a.length)});tray()};
+const tray=()=>{const sel=P.filter(p=>p.id in S);let c=0,unk=false;
+ sel.forEach(p=>{const v=p.tr[S[p.id]][1];v==null?unk=true:c+=v});
+ $('#tn').textContent=sel.length+'件';$('#tc').textContent='合計 '+usd(c)+(unk?'＋α':'');
+ $('#tl').textContent=sel.length?sel.map(p=>p.t+(p.tr.length>1?'（'+p.tr[S[p.id]][0]+'）':'')).join('、'):'カード右上の「選ぶ」で選択できます'};
+document.addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;const id=b.closest('.card').dataset.id;
+ if(id in S)delete S[id];else S[id]=0;save();if($('#fSel').checked)return render();
+ const c=b.closest('.card'),on=id in S;c.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'✓ 選択中':'＋ 選ぶ';tray()});
+document.addEventListener('change',e=>{const r=e.target;if(r.type!=='radio'||!r.name.startsWith('t-'))return;const id=r.name.slice(2);S[id]=+r.value;save();
+ const c=r.closest('.card');if(!c.classList.contains('on')){c.classList.add('on');const b=c.querySelector('.pk');b.textContent='✓ 選択中';b.setAttribute('aria-pressed',true)}tray()});
+['#fFree','#fCC0','#fSel'].forEach(q=>$(q).addEventListener('input',render));
+$('#freeSet').onclick=()=>{S={};['KayKitPlatformerPack','PlatformerKit','UltimatePlatformerPa','KayKitForestNaturePa','StylizedNatureMegaKi'].forEach(id=>S[id]=0);save();render()};
+$('#clear').onclick=()=>{S={};save();render()};
+$('#copy').onclick=async()=>{const t=P.filter(p=>p.id in S).map(p=>`${p.t}${p.tr.length>1?'（'+p.tr[S[p.id]][0]+'）':''}\t${p.lic}\t${p.u}`).join('\n');
+ if(!t){$('#tl').textContent='まだ何も選んでいません';return}
+ try{await navigator.clipboard.writeText(t);$('#copy').textContent='コピーしました'}catch(e){$('#copy').textContent='コピーできませんでした'}
+ setTimeout(()=>$('#copy').textContent='リストをコピー',1800)};
+render();
 document.getElementById('tb').innerHTML=P.map(p=>`<tr><td><a href="${p.u}" target="_blank" rel="noopener">${esc(p.t)}</a></td><td>${esc(p.lic)}</td><td>${esc(p.price)}</td><td>${esc(p.n)}</td><td>${esc(p.fmt)}</td></tr>`).join('');
 }
 </script>
