@@ -68,10 +68,9 @@ function ItemArt({ icon }: { icon: string }) {
   return a ? <img className="st4-art" src={shopArt(a)} alt="" draggable={false} /> : <Icon name={icon} />;
 }
 
+/** ショップは閉じている: パックだけ（ほかの売り場は StorePage に残してある） */
 export function Store() {
-  const seg = useShopSeg((s) => s.seg);
-  if (seg === 'pack') return <Shop header={<Head />} />;
-  return <StorePage seg={seg} />;
+  return <Shop />;
 }
 
 function StorePage({ seg }: { seg: Seg }) {

@@ -10,7 +10,7 @@ type Tab = 'home' | 'arena' | 'store' | 'deck' | 'more';
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'home', label: 'ホーム', icon: 'tower-flag' },
   { id: 'arena', label: 'バトル', icon: 'swords' },
-  { id: 'store', label: 'ショップ', icon: 'shop' },
+  { id: 'store', label: 'パック', icon: 'cards' },
   { id: 'deck', label: 'デッキ', icon: 'deck' },
   { id: 'more', label: 'その他', icon: 'scroll-unfurled' },
 ];

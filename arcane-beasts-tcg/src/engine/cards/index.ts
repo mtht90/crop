@@ -6,6 +6,7 @@ import { TRAINERS2 } from './trainers2';
 import { MONSTERS3 } from './monsters3';
 import { MONSTERS4 } from './monsters4';
 import { MONSTERS5 } from './monsters5';
+import { MONSTERS6 } from './monsters6';
 import { TRAINERS3 } from './trainers3';
 import { STADIUMS } from './stadiums';
 import { BOSSES, RAID_CARDS } from './bosses';
@@ -166,7 +167,7 @@ export function describeAbility(a: AbilitySpec): string {
 }
 
 // Fill in auto-generated texts
-for (const mc of [...MONSTERS, ...MONSTERS2, ...MONSTERS3, ...MONSTERS4, ...MONSTERS5, ...EVENT_CARDS]) {
+for (const mc of [...MONSTERS, ...MONSTERS2, ...MONSTERS3, ...MONSTERS4, ...MONSTERS5, ...MONSTERS6, ...EVENT_CARDS]) {
   if (mc.ability && !mc.ability.text) mc.ability.text = describeAbility(mc.ability.spec);
   for (const atk of mc.attacks) {
     if (!atk.text && atk.effects?.length) atk.text = atk.effects.map(describeEffect).join('');
@@ -205,10 +206,13 @@ const PRINT2: CardDef[] = [...MONSTERS2, ...TRAINERS2];
 const PRINT3: CardDef[] = [...MONSTERS3, ...TRAINERS3, ...STADIUMS];
 const PRINT4: CardDef[] = [...MONSTERS4];
 const PRINT5: CardDef[] = [...MONSTERS5];
+const PRINT6: CardDef[] = [...MONSTERS6];
+/** the AB6 printing is spread over the three chapters by type */
+const AB6_CHAPTER = (c: CardDef): SetCode => (c.kind !== 'monster' ? 'AB3' : ['fire', 'water', 'lightning', 'fighting'].includes(c.type) ? 'AB1' : ['grass', 'psychic'].includes(c.type) ? 'AB2' : 'AB3');
 const chapterOf = (c: CardDef, printing: SetCode): SetCode =>
-  printing === 'AB5' ? 'AB3' : printing === 'AB4' ? 'AB2' : printing === 'AB1' || CH1_EXTRA.has(c.name) ? 'AB1' : printing === 'AB2' || CH2_EXTRA.has(c.name) ? 'AB2' : 'AB3';
+  printing === 'AB6' ? AB6_CHAPTER(c) : printing === 'AB5' ? 'AB3' : printing === 'AB4' ? 'AB2' : printing === 'AB1' || CH1_EXTRA.has(c.name) ? 'AB1' : printing === 'AB2' || CH2_EXTRA.has(c.name) ? 'AB2' : 'AB3';
 const MAIN_OF: Record<SetCode, CardDef[]> = { AB1: [], AB2: [], AB3: [], AB4: [], AB5: [], AB6: [] };
-for (const [printing, list] of [['AB1', PRINT1], ['AB2', PRINT2], ['AB3', PRINT3], ['AB4', PRINT4], ['AB5', PRINT5]] as const)
+for (const [printing, list] of [['AB1', PRINT1], ['AB2', PRINT2], ['AB3', PRINT3], ['AB4', PRINT4], ['AB5', PRINT5], ['AB6', PRINT6]] as const)
   for (const c of list) MAIN_OF[(c.set = chapterOf(c, printing))].push(c);
 for (const set of SETS) MAIN_OF[set].forEach((c, i) => (c.no = i + 1));
 export const MAIN_SET: CardDef[] = SETS.flatMap((s) => MAIN_OF[s]);
@@ -268,6 +272,18 @@ interface Plan {
 }
 /** printings by the set the card was first made in */
 const PLAN: Plan[] = [
+  {
+    SR: MONSTERS6.filter((x) => x.ace).map((x) => x.name),
+    SAR: [
+      ['ドレイクロード', undefined, 'story/landscape-lava'],
+      ['エルフアークドルイド', undefined, 'story/p-great-tree'],
+      ['ダークレディ', undefined, 'story/p-shadows'],
+      ['トロルウォーキング', undefined, 'story/landscape-mountains-05'],
+      ['エルフブレードロード', undefined, 'story/p-elf-wood'],
+      ['ダークエルフウォーロード', undefined, 'story/p-dark-pines'],
+    ],
+    UR: [...MONSTERS6.filter((x) => x.ace).map((x) => x.name), 'エルフブレードロード', 'ダークエルフウォーロード'],
+  },
   {
     SR: MONSTERS5.filter((x) => x.ace).map((x) => x.name),
     SAR: [

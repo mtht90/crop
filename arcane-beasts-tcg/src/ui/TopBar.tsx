@@ -31,16 +31,8 @@ export function TopBar({ title, back = null, right }: { title: string; back?: Sc
         <span className="coin-chip coin-only" title="コイン">
           <Icon name="coin" /> {coins.toLocaleString()}
         </span>
-        <span
-          className="coin-chip gem-chip"
-          title="ジェムを買う"
-          onClick={() => {
-            sfx('expand', 0.4);
-            openGemShop();
-          }}
-        >
+        <span className="coin-chip gem-chip" title="ジェム">
           <Icon name="gem" /> {gems.toLocaleString()}
-          <i className="chip-plus">+</i>
         </span>
       </div>
     </header>
