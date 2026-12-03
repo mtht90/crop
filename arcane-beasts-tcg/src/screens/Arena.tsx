@@ -40,7 +40,7 @@ export function Arena() {
     {
       to: 'story',
       title: 'ストーリー',
-      sub: storyDone ? `${PARTS[PARTS.length - 1].name} 完 ── 好きな話を読み返せます` : save.story.started ? `${episodeLabel(nextCh)}「${nextCh.title}」` : '十二枚の伝説をめぐる旅',
+      sub: storyDone ? `${PARTS[PARTS.length - 1].name} 完 ── 好きな話を読み返せます` : save.story.started ? `${episodeLabel(nextCh)}「${nextCh.title}」` : '召喚士を目指す少年少女の物語',
       bg: 'story/landscape-lava',
       fig: 'monsters/fire-dragon',
       icon: 'book',

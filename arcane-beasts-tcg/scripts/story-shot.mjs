@@ -1,7 +1,7 @@
 // Visual-novel check: node scripts/story-shot.mjs <outprefix> [prologue|c01|c16 ...]
 import { chromium } from 'playwright';
 const [out, which = 'prologue'] = process.argv.slice(2);
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('console.error:', m.text().slice(0, 200)));
@@ -12,7 +12,7 @@ await page.evaluate(() => { const st = window.__stores.useStore.getState(); st.c
 await page.evaluate(async (w) => {
   const st = window.__stores.useStore.getState();
   const m = await import('/src/story/index.ts');
-  const beats = w === 'prologue' ? m.PROLOGUE : (m.chapterById(w.slice(0, 3)) ?? m.CHAPTERS[0])[w.endsWith('a') ? 'after' : 'before'];
+  const beats = w === 'prologue' ? m.PROLOGUE : (m.chapterById(w.replace(/a$/, '')) ?? m.CHAPTERS[0])[w.endsWith('a') ? 'after' : 'before'];
   st.playScene('test:' + w, beats, () => st.go('home'));
 }, which);
 let n = 0;

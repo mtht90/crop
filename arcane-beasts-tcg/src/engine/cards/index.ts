@@ -191,9 +191,9 @@ export const RARITY_COLOR: Record<Rarity, string> = { 1: '#b8bec9', 2: '#5ab0ff'
 //   is the chapter); ids keep the printing they were first made in
 // --------------------------------------------------------------------------
 export const SET_INFO: Record<SetCode, { name: string; short: string; code: string }> = {
-  AB1: { name: '十二枚の伝説', short: '第一章', code: 'CH1' },
-  AB2: { name: '灰の巡礼', short: '第二章', code: 'CH2' },
-  AB3: { name: '影の王冠', short: '第三章', code: 'CH3' },
+  AB1: { name: '光らないカード', short: '第一章', code: 'CH1' },
+  AB2: { name: '禁じられた名', short: '第二章', code: 'CH2' },
+  AB3: { name: '門の向こう', short: '第三章', code: 'CH3' },
   AB4: { name: '諸王の時代', short: '第四章', code: 'CH4' },
   AB5: { name: '英雄の残響', short: '第五章', code: 'CH5' },
   AB6: { name: '黄昏の辺境', short: '第六章', code: 'CH6' },

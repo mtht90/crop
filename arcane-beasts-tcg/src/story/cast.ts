@@ -64,6 +64,17 @@ export const CAST: Record<string, Cast> = {
   sailor: { id: 'sailor', name: '老水夫', color: '#a8c8e8', look: { normal: 'humans/woodsman' } },
   caravan: { id: 'caravan', name: '隊商の男', color: '#e8c89a', look: { normal: 'dunefolk/rover' } },
   knight: { id: 'knight', name: '覇竜騎士', color: '#ffc245', look: { normal: 'humans/knight' } },
+  // ---- 新しい物語「召喚士」の人物
+  mother: { id: 'mother', name: '母', color: '#ffd0e0', look: { normal: 'humans/mage-white+female' } },
+  father: { id: 'father', name: '父', color: '#c9d6ff', look: { normal: 'humans/lieutenant' } },
+  sera: { id: 'sera', name: 'セラ', color: '#9fd8ff', look: { normal: 'ch6/n217' } },
+  grain: { id: 'grain', name: 'グレイン', color: '#c8e6a0', look: { normal: 'ch5/crelanu' } },
+  uncle: { id: 'uncle', name: 'ヴァルド', color: '#ff9a7a', look: { normal: 'ch5/darken' } },
+  dragon: { id: 'dragon', name: '赤い竜', color: '#ff7a5c', look: { normal: 'monsters/fire-dragon' } },
+  rio: { id: 'rio', name: 'リオ', color: '#ffe08a', look: { normal: 'humans/peasant' } },
+  chancellor: { id: 'chancellor', name: '宰相モルテン', color: '#b9a0ff', look: { normal: 'ch6/n31' } },
+  vera: { id: 'vera', name: 'ヴェラ', color: '#ffb37a', look: { normal: 'ch5/lady-outlaw' } },
+  captain: { id: 'captain', name: '騎士団長ガレス', color: '#e8e8ff', look: { normal: 'humans/marshal' } },
   /** a voice with no face (never shown on stage) */
   voice: { id: 'voice', name: '？？？', color: '#9aa0c8', look: { normal: 'camp/asheviere' } },
 };

@@ -741,6 +741,151 @@ export const RIVALS: Rival[] = [
     id: 'crown', name: 'ヴォルクス', title: '王冠の残響', portrait: 'rotl/humans/epic', deck: 'c5-kings', level: 'hard', reward: 2000, set: 'AB3',
     intro: '十二の王よ、筆を取れ！', win: '盟約は、子どもの夢では止まらぬ。', lose: '……見事だ。千年前に、この剣があれば。', scene: 'story/p-great-tree',
   },
+  // ---- new story (第一章〜第三章) ----
+  {
+    id: 'rio', name: 'リオ', title: '幼なじみ', portrait: 'humans/peasant', deck: 'grass', level: 'easy', reward: 120, set: 'AB1',
+    intro: '今日はおれが勝つからな！', win: 'へへっ、どんなもんだ！', lose: 'くっそー、またおまえの勝ちか。', scene: 'story/p-summer',
+  },
+  {
+    id: 'grain1', name: 'グレイン', title: '森の隠者', portrait: 'ch5/crelanu', deck: 'wyrm', level: 'easy', reward: 150, set: 'AB1',
+    intro: '召喚を知りたい？ まずは模写札で、腕を見せなさい。', win: 'まだまだだね。出直しておいで。', lose: '……ほう。悪くない手だ。', scene: 'story/p-dark-pines',
+  },
+  {
+    id: 'mother1', name: '母', title: '元召喚士の妹', portrait: 'humans/mage-white+female', deck: 'water', level: 'easy', reward: 160, set: 'AB1',
+    intro: '召喚士になるなんて、絶対に許さない。', win: '……お願い。もう、あの森には行かないで。', lose: 'どうして、あなたまで……。', scene: 'story/p-farmer',
+  },
+  {
+    id: 'sera1', name: 'セラ', title: '封印騎士の見習い', portrait: 'ch6/n217', deck: 'lightning', level: 'normal', reward: 180, set: 'AB1',
+    intro: '封印騎士団の名において、調べさせてもらうわ。', win: '怪しい動きは見逃さないから。', lose: '……何も出てこなかった。今日のところはね。', scene: 'story/p-sunset-town',
+  },
+  {
+    id: 'wildbeast', name: '黒い狼', title: '森の魔獣', portrait: 'wolves/wolf-dark', deck: 'wolf', level: 'normal', reward: 200, set: 'AB1',
+    intro: 'グルルル……！', win: '（牙が、喉元に迫る）', lose: '（狼が、低く唸って退いた）', scene: 'story/p-black-forest',
+  },
+  {
+    id: 'packleader', name: '群れの長', title: '赤目の大狼', portrait: 'wolves/wolf-great', deck: 'wolf', level: 'normal', reward: 240, set: 'AB1',
+    intro: 'ウオオオオン……！', win: '（群れが、獲物を囲む）', lose: '（大狼が、森の奥へ逃げていく）', scene: 'story/p-black-forest',
+  },
+  {
+    id: 'sera2', name: 'セラ', title: '封印騎士の見習い', portrait: 'ch6/n217', deck: 'lightning', level: 'normal', reward: 220, set: 'AB1',
+    intro: 'あの火柱、あなたでしょう。', win: '規則は、規則よ。', lose: '……わたしは、何も見なかった。', scene: 'story/p-burning',
+  },
+  {
+    id: 'grain2', name: 'グレイン', title: '封じた男', portrait: 'ch5/crelanu', deck: 'elder', level: 'normal', reward: 260, set: 'AB1',
+    intro: 'あの夜のことを話す前に、もう一度だけ確かめさせておくれ。', win: '焦るな。力は、逃げない。', lose: '……あいつの竜が、あんたを選んだのか。', scene: 'story/p-dark-pines',
+  },
+  {
+    id: 'tracker', name: 'ドレク', title: '騎士団の追跡者', portrait: 'humans/huntsman', deck: 'night', level: 'normal', reward: 280, set: 'AB1',
+    intro: '召喚の匂いは、隠しても消えない。', win: '逃げ場はない。', lose: '……ちっ。今日のところは引いてやる。', scene: 'story/p-fort',
+  },
+  {
+    id: 'father1', name: '父', title: '元封印騎士', portrait: 'humans/lieutenant', deck: 'fire', level: 'normal', reward: 300, set: 'AB1',
+    intro: '行かせない。……おまえまで、失いたくない。', win: '村に残れ。それが一番いい。', lose: '……強くなったな。', scene: 'story/p-homeward',
+  },
+  {
+    id: 'mother2', name: '母', title: '元召喚士の妹', portrait: 'humans/mage-white+female', deck: 'naga', level: 'normal', reward: 300, set: 'AB1',
+    intro: '最後に、あなたの力を見せて。', win: '……まだ、早いわ。', lose: '……いってらっしゃい。必ず、帰ってきて。', scene: 'story/p-notes',
+  },
+  {
+    id: 'knightcmd', name: 'バルツ', title: '騎士団第三小隊長', portrait: 'humans/knight', deck: 'fighting', level: 'hard', reward: 360, set: 'AB1',
+    intro: '封印騎士団、第三小隊。召喚士を拘束する。', win: '鎖を用意しろ。', lose: '……約束だ。村には手を出さん。', scene: 'story/p-ambush',
+  },
+  {
+    id: 'bram', name: 'ブラム', title: '闇市の札売り', portrait: 'humans/thief', deck: 'swarm', level: 'normal', reward: 260, set: 'AB2',
+    intro: 'へへ、本物の契約札だよ。', win: '毎度あり。', lose: 'ちっ……札は置いてく。', scene: 'story/p-sunset-town',
+  },
+  {
+    id: 'tracker2', name: 'ドレク', title: '騎士団の追跡者', portrait: 'humans/huntsman', deck: 'thunder-peak', level: 'normal', reward: 300, set: 'AB2',
+    intro: '召喚士は、ひとりも生かしておかない。', win: '見習いごと、連れて帰る。', lose: '……なぜだ。なぜ、あの竜は暴れない。', scene: 'story/p-storms',
+  },
+  {
+    id: 'magda', name: 'マグダ', title: '魔獣を失った召喚士', portrait: 'humans/mage-silver+female', deck: 'frost', level: 'normal', reward: 320, set: 'AB2',
+    intro: '年寄りだと思って、手を抜くんじゃないよ。', win: 'まだ、鎖の匂いが残ってるね。', lose: '……鎖のない召喚。見られてよかった。', scene: 'story/p-snow-hut',
+  },
+  {
+    id: 'nagi', name: 'ナギ', title: '湖の人魚', portrait: 'merfolk/enchantress', deck: 'tide-folk', level: 'normal', reward: 320, set: 'AB2',
+    intro: '湖の声を、聞かせてあげる。', win: '……まだ、聞こえないのね。', lose: 'あの夜の声が、あなたにも聞こえた？', scene: 'story/p-lake-castle',
+  },
+  {
+    id: 'kale', name: 'ケイル', title: '反乱軍の斥候', portrait: 'humans/ranger', deck: 'grass', level: 'normal', reward: 320, set: 'AB2',
+    intro: '頭領が待ってる。だが、試させてもらう。', win: 'その程度じゃ、谷には入れない。', lose: '……合格だ。ついてこい。', scene: 'story/p-river-mist',
+  },
+  {
+    id: 'vera1', name: 'ヴェラ', title: '反乱軍の頭領', portrait: 'ch5/lady-outlaw', deck: 'horde', level: 'hard', reward: 380, set: 'AB2',
+    intro: '国に奪われたものを、取り返す。', win: '鎖でつなげば、魔獣は強くなる。', lose: '……竜使い。あんた、本物だね。', scene: 'story/p-hooded',
+  },
+  {
+    id: 'gord', name: 'ゴード', title: '反乱軍の副長', portrait: 'orcs/warlord', deck: 'troll', level: 'hard', reward: 380, set: 'AB2',
+    intro: '鎖の力を見せてやる！', win: '縛れ、縛れ！', lose: 'ぐ……鎖が……。', scene: 'story/p-ridge',
+  },
+  {
+    id: 'sera3', name: 'セラ', title: '封印騎士の見習い', portrait: 'ch6/n217', deck: 'lightning', level: 'hard', reward: 400, set: 'AB2',
+    intro: '騎士として、決着をつける。', win: '……命令は、命令よ。', lose: 'わたしは、あなたの隣を選ぶ。', scene: 'story/p-river-mist',
+  },
+  {
+    id: 'gord2', name: 'ゴード', title: '反乱軍の副長', portrait: 'orcs/warlord', deck: 'c4-horde', level: 'hard', reward: 420, set: 'AB2',
+    intro: 'もっとだ、もっと縛れ！', win: '鎖の軍勢に、勝てるものか！', lose: '……鎖が、全部ほどけた……。', scene: 'story/p-castle-fall',
+  },
+  {
+    id: 'vera2', name: 'ヴェラ', title: '反乱軍の頭領', portrait: 'ch5/lady-outlaw', deck: 'c4-road', level: 'hard', reward: 440, set: 'AB2',
+    intro: '二十年の怒りを、受け止められるか。', win: '鎖は、捨てられない。', lose: '……絆、か。信じてみるよ。', scene: 'story/p-hooded',
+  },
+  {
+    id: 'elmshade', name: 'エルムの亡霊', title: '廃都の記録係', portrait: 'undead/spectre', deck: 'lich', level: 'hard', reward: 460, set: 'AB2',
+    intro: '記録を……守らねば……。', win: 'ここは、死者の都……。', lose: '……真実を、伝えてくれ……。', scene: 'story/p-the-fall',
+  },
+  {
+    id: 'sion', name: 'シオン', title: '宰相の使い', portrait: 'humans/dark-adept', deck: 'psychic', level: 'hard', reward: 500, set: 'AB2',
+    intro: '閣下の邪魔をするなら、消えてもらう。', win: '愚かな竜使いだ。', lose: '……閣下に、報告せねば。', scene: 'story/p-shadows',
+  },
+  {
+    id: 'jet', name: 'ジェット', title: '下町の情報屋', portrait: 'ch5/jetto', deck: 'young-master', level: 'hard', reward: 420, set: 'AB3',
+    intro: '下町の流儀でいくぜ。', win: '情報は売れないな。', lose: 'まいった。持っていきな。', scene: 'story/p-sunset-town',
+  },
+  {
+    id: 'inquisitor', name: 'オルド', title: '黒衣の審問官', portrait: 'ch6/n380', deck: 'night', level: 'hard', reward: 460, set: 'AB3',
+    intro: '大人しく、ついてきなさい。', win: '抵抗は無駄です。', lose: '……閣下に、報告しておきます。', scene: 'story/p-temple',
+  },
+  {
+    id: 'gareth', name: 'ガレス', title: '封印騎士団長', portrait: 'humans/marshal', deck: 'dragoon', level: 'hard', reward: 520, set: 'AB3',
+    intro: '封印騎士団長ガレス、参る！', win: 'その程度では、騎士団は動かせん。', lose: '……見事だ。', scene: 'story/p-kneel',
+  },
+  {
+    id: 'castor', name: 'カストル', title: 'ギルドを売った男', portrait: 'humans/necromancer', deck: 'c5-necro', level: 'hard', reward: 520, set: 'AB3',
+    intro: '鎖の正しい使い方を、教えてやろう。', win: '絆など、鎖の前では無力だ。', lose: '……鎖が、通じない。', scene: 'story/p-hall',
+  },
+  {
+    id: 'morten1', name: 'モルテン', title: '宰相', portrait: 'ch6/n31', deck: 'shadow', level: 'hard', reward: 560, set: 'AB3',
+    intro: '鎖よ、竜使いを縛れ。', win: '鎖を受け入れろ。', lose: '……ふふ。勝ったつもりか。', scene: 'story/p-summoning',
+  },
+  {
+    id: 'gatewarden', name: '門の番人', title: '魔獣の世界の守り手', portrait: 'trolls/troll-hero', deck: 'c5-forge', level: 'hard', reward: 560, set: 'AB3',
+    intro: '力で、見せてみよ。', win: 'それでは、通せぬ。', lose: '……奥へ行け。', scene: 'story/p-new-land',
+  },
+  {
+    id: 'chainpack', name: '鎖の群れ', title: '怯える海の魔獣', portrait: 'monsters/sea-serpent', deck: 'naga', level: 'hard', reward: 560, set: 'AB3',
+    intro: '（鎖が、軋む）', win: '（群れが、暴れ狂う）', lose: '（鎖が、一本ずつほどけていく）', scene: 'story/p-wild-sea',
+  },
+  {
+    id: 'beastking', name: '魔獣の王', title: '千年の怒り', portrait: 'monsters/yeti', deck: 'wyrm', level: 'hard', reward: 600, set: 'AB3',
+    intro: '黙らせてみよ！', win: '千年の怒りは、消えぬ。', lose: '……行け。', scene: 'story/landscape-mountains-05',
+  },
+  {
+    id: 'vald', name: 'ヴァルド', title: '門守り', portrait: 'ch5/darken', deck: 'fire', level: 'hard', reward: 640, set: 'AB3',
+    intro: '見せてくれ。', win: '相棒の声を、もっと聞け。', lose: '……強い。わたしより、ずっと。', scene: 'story/p-mountains',
+  },
+  {
+    id: 'sera4', name: 'セラ', title: '騎士の答え', portrait: 'ch6/n217', deck: 'c5-storm', level: 'hard', reward: 640, set: 'AB3',
+    intro: 'いくよ。', win: 'まだ、迷ってる。', lose: '大丈夫。あなたは、呑まれない。', scene: 'story/p-new-land',
+  },
+  {
+    id: 'morten2', name: 'モルテン', title: '鎖の宰相', portrait: 'ch6/n31', deck: 'c4-crown', level: 'hard', reward: 700, set: 'AB3',
+    intro: '千の鎖よ、我が手に！', win: 'ひざまずけ。', lose: '……ばかな。鎖が……。', scene: 'story/p-summoning',
+  },
+  {
+    id: 'rampage', name: '暴走の獣', title: '千年の鎖の怒り', portrait: 'bosses/undying-emperor', deck: 'dark', level: 'hard', reward: 800, set: 'AB3',
+    intro: '（黒い炎が、すべてを呑みこもうとする）', win: '（怒りが、世界を焼く）', lose: '（黒い炎が、光になってほどけていく）', scene: 'story/p-the-fall',
+  },
 ];
 
 /**
