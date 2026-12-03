@@ -22,14 +22,22 @@ export function keepTriangles(mesh: THREE.SkinnedMesh, keep: (boneName: string) 
     ok[v] = keep(names[bi]) ? 1 : 0;
   }
   const out: number[] = [];
-  for (let t = 0; t < idx.count; t += 3) {
-    const a = idx.getX(t);
-    const b = idx.getX(t + 1);
-    const c = idx.getX(t + 2);
-    if (ok[a] && ok[b] && ok[c]) out.push(a, b, c);
-  }
   const ng = new THREE.BufferGeometry();
+  // Multi-material meshes (e.g. VRM MToon + outline) draw by index groups: keep them.
+  const groups = g.groups.length ? g.groups : [{ start: 0, count: idx.count, materialIndex: undefined as number | undefined }];
+  for (const gr of groups) {
+    const start = out.length;
+    for (let t = gr.start; t < gr.start + gr.count; t += 3) {
+      const a = idx.getX(t);
+      const b = idx.getX(t + 1);
+      const c = idx.getX(t + 2);
+      if (ok[a] && ok[b] && ok[c]) out.push(a, b, c);
+    }
+    if (g.groups.length) ng.addGroup(start, out.length - start, gr.materialIndex);
+  }
   for (const [k, v] of Object.entries(g.attributes)) ng.setAttribute(k, v);
+  Object.assign(ng.morphAttributes, g.morphAttributes);
+  ng.morphTargetsRelative = g.morphTargetsRelative;
   ng.setIndex(out);
   mesh.geometry = ng;
 }

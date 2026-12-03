@@ -80,6 +80,12 @@ export class VrmDriver {
   private v0: boolean;
 
   private blinkT = 2;
+  /** Wanted expression weights (set by the animator each frame), eased toward. */
+  readonly mood: Record<'angry' | 'sad' | 'happy' | 'relaxed' | 'aa', number> = { angry: 0, sad: 0, happy: 0, relaxed: 0, aa: 0 };
+  private moodNow: Record<string, number> = {};
+  /** Eyes follow this world position when set (the opponent's face). */
+  readonly lookTarget = new THREE.Object3D();
+  lookAtOn = false;
 
   /**
    * `proxy` is the animated Quaternius model root; `rest` is an untouched copy of
@@ -133,12 +139,24 @@ export class VrmDriver {
     this.proxy.worldToLocal(this.hipsSrc.getWorldPosition(_v)).sub(this.hipsRest).multiplyScalar(this.scale);
     if (this.v0) _v.set(-_v.x, _v.y, -_v.z);
     this.vrm.humanoid.getNormalizedBoneNode('hips')!.position.copy(this.hipsDstRest).add(_v);
-    // Idle blinking.
+    // Expressions: mood eased in/out, idle blinking (less while smiling or angry).
     const em = this.vrm.expressionManager;
     if (em && dt > 0) {
+      let busy = 0;
+      for (const [k, want] of Object.entries(this.mood)) {
+        const now = (this.moodNow[k] ?? 0) + (want - (this.moodNow[k] ?? 0)) * Math.min(1, dt * 12);
+        this.moodNow[k] = now;
+        em.setValue(k, now);
+        if (k !== 'aa') busy = Math.max(busy, now);
+      }
       this.blinkT -= dt;
       if (this.blinkT < -0.14) this.blinkT = 2 + Math.random() * 3;
-      em.setValue('blink', this.blinkT < 0 ? Math.sin((-this.blinkT / 0.14) * Math.PI) : 0);
+      em.setValue('blink', (this.blinkT < 0 ? Math.sin((-this.blinkT / 0.14) * Math.PI) : 0) * (1 - busy));
+    }
+    if (this.vrm.lookAt) {
+      this.vrm.lookAt.target = this.lookAtOn ? this.lookTarget : undefined;
+      this.vrm.lookAt.autoUpdate = this.lookAtOn;
+      if (!this.lookAtOn) this.vrm.lookAt.reset();
     }
     this.vrm.update(dt);
   }

@@ -601,7 +601,23 @@ export class ModelAnimator {
       this.rot('pelvis', AX, -0.5);
     }
     // The skeleton is posed: copy it onto the VRoid body (weapons ride its bones).
-    rig.vrmDriver?.update(dt);
+    const vd = rig.vrmDriver;
+    if (vd) {
+      const m = vd.mood;
+      const kind = f.state === 'action' ? f.action?.def.kind : undefined;
+      const hurt = f.state === 'hitstun' || f.state === 'tumble' || f.state === 'knockdown' || f.state === 'guardbreak';
+      m.happy = this.outcome === 'win' ? 1 : 0;
+      m.sad = this.outcome === 'lose' || f.state === 'ko' ? 1 : hurt ? 0.75 : 0;
+      m.angry = m.happy || m.sad ? 0 : kind === 'ult' ? 1 : kind ? 0.55 : f.guarding ? 0.35 : 0;
+      // Shout on the strike frames of big moves.
+      const ph = f.action && kind ? phaseOf(f.action.def, f.action.frame).stage : null;
+      m.aa = (kind === 'ult' || kind === 'skill') && ph === 'strike' ? 0.8 : hurt && f.stateT < 12 ? 0.5 : 0;
+      // Eyes on the opponent's face.
+      vd.lookAtOn = !!opponent && this.outcome === 'none' && !hurt;
+      if (opponent) vd.lookTarget.position.set(opponent.pos.x, opponent.pos.y + 1.45, opponent.pos.z);
+      vd.lookTarget.updateMatrixWorld();
+      vd.update(dt);
+    }
     if (f.def.weapon === 'umbrella') this.updateUmbrella(dt);
     if (f.def.weapon === 'yoyo') this.updateYoyo();
     if (f.def.weapon === 'grapple' && rig.hookClaw) rig.hookClaw.visible = !this.hookOut;

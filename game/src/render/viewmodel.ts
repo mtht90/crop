@@ -5,7 +5,10 @@ import { clamp, damp, ease, lerp, rand, Spring } from '../core/math';
 import { Trail } from './effects';
 import { buildArmCannon, buildBlaster, buildCardFan, buildRifle, buildBowMesh, buildBoxingGlove, buildHookGun, buildKatana, buildToyHammer, buildUmbrella, buildYoyo, KATANA_TIP_Y } from './weapons';
 import { yoyoPose, yoyoScale } from './yoyo';
-import { buildFpHand } from './fpHand';
+import { buildFpHand, buildVrmFpHand } from './fpHand';
+import { getVrm } from './assets';
+import { loadVrm } from './vrmRig';
+import { VRMUtils, type VRM } from '@pixiv/three-vrm';
 import { tex } from './textures';
 import { part } from './toon';
 
@@ -28,11 +31,11 @@ const BASE: Record<string, { L: [number, number, number]; R: [number, number, nu
   fists: { L: [-0.3, -0.3, -0.62], R: [0.3, -0.3, -0.62] },
   guns: { L: [-0.27, -0.29, -0.66], R: [0.27, -0.29, -0.66] },
   bow: { L: [-0.2, -0.24, -0.7], R: [0.2, -0.3, -0.5] },
-  hammer: { L: [0.22, -0.48, -0.56], R: [0.4, -0.44, -0.62] },
-  katana: { L: [-0.3, -0.42, -0.5], R: [0.3, -0.36, -0.58] },
+  hammer: { L: [0.2, -0.4, -0.56], R: [0.36, -0.36, -0.62] },
+  katana: { L: [-0.3, -0.38, -0.5], R: [0.28, -0.3, -0.58] },
   yoyo: { L: [-0.3, -0.32, -0.6], R: [0.28, -0.3, -0.6] },
   grapple: { L: [-0.3, -0.3, -0.62], R: [0.27, -0.29, -0.66] },
-  umbrella: { L: [-0.3, -0.42, -0.5], R: [0.3, -0.4, -0.6] },
+  umbrella: { L: [-0.3, -0.38, -0.5], R: [0.28, -0.33, -0.6] },
   cannon: { L: [-0.32, -0.32, -0.6], R: [0.3, -0.36, -0.58] },
   cards: { L: [-0.3, -0.33, -0.6], R: [0.28, -0.3, -0.58] },
   rifle: { L: [0.02, -0.29, -0.72], R: [0.17, -0.26, -0.46] },
@@ -107,6 +110,8 @@ export class ViewModel {
   setFighter(f: Fighter) {
     this.fighter = f;
     const L = f.def.look;
+    /** Stock hands and sleeves, swapped for the VRoid arms once those load. */
+    const stock: { side: 'L' | 'R'; grip: number; z: number; y: number; parts: THREE.Object3D[] }[] = [];
     this.auraColor.set(f.def.element.color);
     for (const side of ['L', 'R'] as const) {
       const a = this.arms[side];
@@ -126,6 +131,7 @@ export class ViewModel {
         const h = buildFpHand(f.def, side, grip);
         h.position.set(0, y, z);
         a.root.add(h);
+        stock.push({ side, grip, z, y, parts: [h, sleeve, cuff] });
         return h;
       };
       if (w === 'katana' || w === 'umbrella' || w === 'yoyo' || (w === 'grapple' && side === 'R')) {
@@ -213,6 +219,8 @@ export class ViewModel {
         if (side === 'L') glove.scale.x *= -1;
         glove.position.set(0, -0.02, 0.02);
         a.root.add(glove);
+        // Fist inside the glove; with a VRoid body its sleeve and forearm show behind it.
+        stock.push({ side, grip: 1, z: 0.1, y: -0.02, parts: [sleeve, cuff] });
         a.tip.position.set(0, 0, -0.18);
       } else {
         addHand(0.9, 0.07, -0.03);
@@ -271,6 +279,31 @@ export class ViewModel {
     this.lastShots = { ...f.shotCounter };
     this.lastLand = f.landCounter;
     this.lastHit = f.hitCounter;
+    void this.useVrmArms(f, stock);
+  }
+
+  private fpVrm: VRM | null = null;
+
+  /** Swaps the stock hands for arms cut from the fighter's VRoid body. */
+  private async useVrmArms(f: Fighter, stock: { side: 'L' | 'R'; grip: number; z: number; y: number; parts: THREE.Object3D[] }[]) {
+    const buf = await getVrm(f.def.id);
+    if (!buf || this.fighter !== f) return;
+    let vrm: VRM;
+    try {
+      vrm = await loadVrm(buf);
+    } catch {
+      return;
+    }
+    if (this.fighter !== f) return VRMUtils.deepDispose(vrm.scene);
+    if (this.fpVrm) VRMUtils.deepDispose(this.fpVrm.scene);
+    this.fpVrm = vrm;
+    for (const s of stock) {
+      const h = buildVrmFpHand(vrm, s.side, s.grip);
+      if (!h) continue;
+      for (const p of s.parts) p.removeFromParent();
+      h.position.set(0, s.y, s.z);
+      this.arms[s.side].root.add(h);
+    }
   }
 
   resize(aspect: number) {
