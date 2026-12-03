@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>ドレスアップ・サバイバー</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl"></canvas>
+      <canvas id="fx"></canvas>
+
+      <div id="hud" hidden>
+        <div class="xpbar"><div class="fill" id="xpFill"></div><span class="lv" id="lvText">Lv 1</span></div>
+        <div class="hud-top">
+          <div class="slots" id="slots"></div>
+          <div class="timer" id="timer">00:00</div>
+          <div class="kills"><span class="skull">✖</span><span id="kills">0</span></div>
+        </div>
+        <div class="bossbar" id="bossbar" hidden>
+          <div class="boss-name" id="bossName"></div>
+          <div class="bar"><div class="fill" id="bossFill"></div></div>
+        </div>
+        <div class="hp">
+          <div class="hp-label">HP</div>
+          <div class="bar"><div class="ghost" id="hpGhost"></div><div class="fill" id="hpFill"></div></div>
+          <span class="num" id="hpNum">100</span>
+        </div>
+        <button class="special" id="specialBtn" aria-label="必殺技">
+          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44" /><circle class="gauge" id="specialGauge" cx="50" cy="50" r="44" /></svg>
+          <span class="special-label">必殺</span>
+          <small>Space</small>
+        </button>
+        <button class="icon-btn" id="pauseBtn" aria-label="一時停止">❚❚</button>
+      </div>
+
+      <div id="vignette"></div>
+      <div id="flash"></div>
+      <div id="banner"><span></span></div>
+
+      <div id="cutin" hidden>
+        <div class="cut-bg"></div>
+        <div class="cut-lines"></div>
+        <div class="cut-stripe top"></div>
+        <div class="cut-stripe bottom"></div>
+        <div class="cut-text">
+          <div class="cut-name" id="cutName"></div>
+          <div class="cut-skill">スターライト・フィナーレ!</div>
+        </div>
+      </div>
+
+      <section id="title" class="screen title-screen">
+        <div class="title-left">
+          <h1 class="logo"><span class="logo-sub">DRESS-UP</span><span class="logo-main">サバイバー</span></h1>
+          <p class="tagline">きみのVRoidキャラで、10分間を生きのびろ。<br />強くなるほど、装いが輝きだす。</p>
+          <div class="panel avatar-panel">
+            <div class="avatar-row">
+              <div class="avatar-dot"></div>
+              <div>
+                <div class="avatar-name" id="avatarName">ノーラ(仮の体)</div>
+                <div class="avatar-author" id="avatarAuthor">VRMを読み込むと、そのキャラで遊べます</div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <label class="btn ghost">VRMを読み込む<input type="file" id="vrmInput" accept=".vrm" hidden /></label>
+              <button class="btn ghost small" id="resetAvatar" hidden>仮の体に戻す</button>
+            </div>
+            <p class="hint">ファイルを画面にドラッグ&ドロップしてもOK</p>
+          </div>
+          <button class="btn primary big" id="startBtn">はじめる</button>
+          <div class="howto">
+            <span class="pc"><kbd>WASD</kbd><kbd>↑↓←→</kbd> 移動</span>
+            <span class="touch">画面をなぞって移動</span>
+            <span>攻撃は自動</span>
+            <span class="pc"><kbd>Space</kbd> 必殺技</span>
+            <span class="touch">ゲージがたまったら必殺ボタン</span>
+            <span class="pc"><kbd>Esc</kbd> 一時停止</span>
+          </div>
+          <div class="best" id="bestText"></div>
+        </div>
+      </section>
+
+      <section id="levelup" class="screen dim" hidden>
+        <h2 class="screen-title">LEVEL UP!</h2>
+        <p class="screen-sub">ひとつ選んでください <span class="keys">1 / 2 / 3</span></p>
+        <div class="choices" id="choices"></div>
+      </section>
+
+      <section id="pause" class="screen dim" hidden>
+        <h2 class="screen-title">一時停止</h2>
+        <div class="panel pause-panel">
+          <div id="pauseBuild"></div>
+          <div class="btn-col">
+            <button class="btn primary" id="resumeBtn">つづける</button>
+            <button class="btn ghost" id="muteBtn">音:オン</button>
+            <button class="btn ghost" id="quitBtn">タイトルへ</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result" class="screen dim" hidden>
+        <h2 class="screen-title" id="resultTitle">ゲームオーバー</h2>
+        <div class="panel result-panel">
+          <div class="stats" id="resultStats"></div>
+          <div id="resultBuild"></div>
+          <div class="btn-col">
+            <button class="btn primary" id="retryBtn">もう一度</button>
+            <button class="btn ghost" id="titleBtn">タイトルへ</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="joystick"><div class="knob"></div></div>
+      <div id="loading" hidden><div class="spinner"></div><span>読み込み中…</span></div>
+      <div id="toast"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
