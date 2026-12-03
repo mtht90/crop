@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>障害物レース マップ素材</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a shopping shortlist for a game map, clear on licence and price
+   IDEA a course-builder's parts catalogue: lead pick big, the rest as lanes by role
+   PICTURE the recommended pack's cover full width with the verdict beside it
+   COLOUR sky blue ground band, white cards, sunshine yellow accent, ink
+   TYPE M PLUS Rounded 1c + Noto Sans JP
+   LAYOUT title band with lead pick; then three lanes: obstacles, paid kits, backdrops */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#14202b,#eef4f8);--mut:light-dark(#5b6b78,#a5b4bf);--sky:light-dark(#2f9be0,#1a5d8c);--sun:light-dark(#ffd23f,#ffd23f);--card:light-dark(#f3f8fb,#17222d);--line:light-dark(#dde8ef,#2a3744);--ok:light-dark(#0d8a5a,#4fd69c);--okbg:light-dark(#dcf5e9,#123326);--am:light-dark(#985600,#ffbf5a);--ambg:light-dark(#fff0d6,#3a2a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;line-height:1.15;margin:0;letter-spacing:-.01em}
+img{max-width:100%;display:block}
+a{color:inherit}
+.top{background:var(--sky);color:#fff;padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4.4vw,46px);text-wrap:balance}
+.lead{margin:8px 0 22px;max-width:48em;opacity:.95}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.hero img{border-radius:18px;aspect-ratio:16/9;object-fit:cover;width:100%;box-shadow:0 0 0 4px var(--sun)}
+.pickbox{background:#fff;color:#14202b;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.pickbox .tag{align-self:flex-start;background:var(--sun);color:#14202b;font-weight:800;font-size:13px;padding:3px 10px;border-radius:99px}
+.pickbox h2{font-size:26px}
+.pickbox ul{margin:0;padding-left:1.1em;font-size:15px}
+.pickbox .go{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:12px;background:#14202b;color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.btn.l{background:transparent;color:#14202b;border:2px solid #14202b}
+main{padding:8px max(4vw,16px) 48px}
+section{max-width:1240px;margin:36px auto 0}
+section>h2{font-size:24px}
+section>p{color:var(--mut);margin:4px 0 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card img{aspect-ratio:16/9;object-fit:cover;width:100%}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:18px}
+.by{font-size:13px;color:var(--mut)}
+.bd{display:flex;flex-wrap:wrap;gap:5px}
+.b{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--okbg);color:var(--ok);white-space:nowrap}
+.b.a{background:var(--ambg);color:var(--am)}
+.cb p{margin:0;font-size:14px}
+.cb a.lk{margin-top:auto;font-size:14px;font-weight:700;color:var(--sky);text-decoration:none;padding-top:4px}
+:root[data-theme=dark] .cb a.lk{color:#7cc4f2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cb a.lk{color:#7cc4f2}}
+.tbl{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+td:nth-child(3){white-space:nowrap}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.tip{border-left:4px solid var(--sun);padding:4px 0 4px 14px;font-size:15px}
+.tip b{display:block;font-family:"M PLUS Rounded 1c",sans-serif}
+.foot{color:var(--mut);font-size:13px;max-width:1240px;margin:36px auto 0}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <h1>障害物レースのマップ素材</h1>
+ <p class="lead">ちびVRoidキャラが走る、明るいポップなコース向けの3D素材を集めました。基本はCC0（クレジット不要・商用OK・ゲームに同梱OK）で、Unity / Godot / Three.js のどれでも使える形式のものを中心にしています。</p>
+ <div class="hero">
+  <img src="kaykit-platformer.webp" alt="KayKit Platformer Pack のカバー。カラフルなブロックのコースとパイプ">
+  <div class="pickbox">
+   <span class="tag">いちばんのおすすめ</span>
+   <h2>KayKit Platformer Pack</h2>
+   <ul>
+    <li>CC0、無料版でも120種類以上</li>
+    <li>$4.99のExtra版にハンマー・トゲ・回転ノコ・ベルトコンベア・バンパー・大砲などの罠が入る</li>
+    <li>同じ作者の Forest Pack と組み合わせると、背景までタッチがそろう</li>
+    <li>FBX / glTF / OBJ 形式</li>
+   </ul>
+   <div class="go"><a class="btn" href="https://kaylousberg.itch.io/kaykit-platformer" target="_blank" rel="noopener">配布ページ</a><a class="btn l" href="https://kaylousberg.itch.io/kaykit-forest" target="_blank" rel="noopener">背景用 Forest Pack</a></div>
+  </div>
+ </div>
+</div></header>
+
+<main>
+<section>
+ <h2>コース・障害物</h2>
+ <p>足場、動く床、回転バー、トゲなど、コースの本体になる素材です。</p>
+ <div class="grid" id="g1"></div>
+</section>
+
+<section>
+ <h2>有料の本格キット</h2>
+ <p>障害物の数が多く、すぐ遊べるサンプルステージ付きです。Unityで作るなら候補になります。</p>
+ <div class="grid" id="g2"></div>
+</section>
+
+<section>
+ <h2>背景・自然</h2>
+ <p>コースの周りに置く木・岩・草です。浮島や森の中のコースが作れます。</p>
+ <div class="grid" id="g3"></div>
+</section>
+
+<section>
+ <h2>比較表</h2>
+ <div class="tbl"><table>
+  <thead><tr><th>素材</th><th>ライセンス</th><th>価格</th><th>量</th><th>形式</th></tr></thead>
+  <tbody id="tb"></tbody>
+ </table></div>
+</section>
+
+<section>
+ <h2>組み合わせのコツ</h2>
+ <div class="tips">
+  <div class="tip"><b>作者をそろえる</b>KayKit同士、Kenney同士で組むと、色の付け方や角の丸さが自然にそろいます。混ぜるなら、障害物を1作者、背景を別の作者にするくらいが無難です。</div>
+  <div class="tip"><b>キャラとの見た目合わせ</b>VRoidはアニメ調のトゥーン表示です。背景はライティングを弱めのフラット寄りにし、輪郭線か淡い影を足すと浮きにくくなります。</div>
+  <div class="tip"><b>スマホ向けの軽さ</b>KayKitやKenneyは1枚のグラデーションテクスチャを共有するので、描画がまとまって軽く済みます。重いのは12人同時に走るキャラ側なので、背景は軽いものを選ぶのがおすすめです。</div>
+ </div>
+</section>
+
+<p class="foot">2026年12月3日に各配布ページで、ライセンス・価格・内容を確認しました。価格や内容は変わることがあるので、使う前にもう一度確かめてください。CC0の素材はクレジット不要ですが、載せると作者に喜ばれます。</p>
+</main>
+
+<script>
+{
+const P=[
+ {g:1,img:'kaykit-platformer.webp',t:'KayKit Platformer Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版120種以上、Extra 170種以上',fmt:'FBX・glTF・OBJ',d:'ポップな足場と罠のセット。回転ノコ・ハンマー・トゲ・コンベア・バンパーはExtra版に入ります。',u:'https://kaylousberg.itch.io/kaykit-platformer'},
+ {g:1,img:'kenney-platformer.webp',t:'Platformer Kit',by:'Kenney',lic:'CC0',price:'無料',n:'150点',fmt:'FBX・glTF・OBJ',d:'定番のブロック・足場・坂・旗などのセット。アニメーションする部品もあります。完全無料で始めるならこれです。',u:'https://kenney.nl/assets/platformer-kit'},
+ {g:1,img:'quat-platformer.webp',t:'Ultimate Platformer Pack',by:'Quaternius',lic:'CC0',price:'無料（投げ銭可）',n:'100種以上',fmt:'FBX・glTF・OBJ・Blend',d:'モジュール式の足場、ハザード（危険物）、動くギミック、パワーアップが入っています。丸っこくてかわいい雰囲気です。',u:'https://quaternius.itch.io/ultimate-platformer-pack'},
+ {g:1,img:'envr-obstacle.webp',t:'Low Poly Game Obstacle Pack',by:'ENVRNMNTLST',lic:'CC0',price:'$1〜',n:'障害物24種',fmt:'FBX',d:'障害物だけをまとめた小さなパック。赤と白の、いかにもアスレチックな見た目です。Unityですぐ使えます。',u:'https://envrnmntlst.itch.io/low-poly-game-obstacle-asset-pack'},
+ {g:1,img:'kenney-minigolf.webp',t:'Minigolf Kit',by:'Kenney',lic:'CC0',price:'無料',n:'125点',fmt:'FBX・glTF・OBJ',d:'カーブ・坂・風車などのコース部品。転がる・すべるタイプのステージに流用できます。',u:'https://kenney.nl/assets/minigolf-kit'},
+ {g:1,img:'kaykit-minigame.webp',t:'Mini Game Variety Pack（旧版）',by:'Kay Lousberg',lic:'CC0',price:'無料（投げ銭可）',n:'50種以上',fmt:'FBX・glTF・OBJ・DAE',d:'床タイル、アイテム、ゴール用の部品など。更新は終わっていて、作者は新しい Platformer Pack をすすめています。',u:'https://kaylousberg.itch.io/kay-kit-mini-game-variety-pack'},
+ {g:2,img:'laplahce-ock.webp',t:'Obstacle Course Kit',by:'laplahce（Unity Asset Store）',lic:'Asset Store規約',price:'有料（itch.ioに無料デモあり）',n:'障害物113・足場282など約470点',fmt:'Unity（URP / HDRP）',d:'パーティゲーム用の本格キット。サンプルレベル7つ、シェーダー27種付きです。itch.ioでデモを試せます。',u:'https://laplahce.itch.io/obstacle-course-kit',warn:'Unity専用'},
+ {g:2,img:'fun-obstacle.webp',t:'Fun Obstacle Course',by:'3DAssetLibrary',lic:'CC BY 4.0',price:'$29.99〜',n:'25メッシュ',fmt:'Unity（HDRP）',d:'回転バー・フリッパー・巨大ボールなど、テレビの障害物番組風のパーツ集です。',u:'https://3dassetlibrary.itch.io/unity-fun-obstacle-course',warn:'クレジット必須・HDRPのみでスマホに不向き'},
+ {g:3,img:'kaykit-forest.webp',t:'KayKit Forest Nature Pack',by:'Kay Lousberg',lic:'CC0',price:'無料 / Extra $4.99',n:'無料版100種以上、Extraは色違い込み1500以上',fmt:'FBX・glTF・OBJ',d:'木・茂み・岩・草。Extra版には地形の部品も入ります。Platformer Pack と同じ作者なので見た目がそろいます。',u:'https://kaylousberg.itch.io/kaykit-forest'},
+ {g:3,img:'quat-nature.webp',t:'Stylized Nature MegaKit',by:'Quaternius',lic:'CC0',price:'無料 / Pro $9.99',n:'約110種（無料版81点）',fmt:'FBX・glTF・OBJ',d:'ジブリ風の柔らかい木・花・岩。景色をきれいに見せたいならこれです。',u:'https://quaternius.itch.io/stylized-nature-megakit'},
+ {g:3,img:'kenney-nature.webp',t:'Nature Kit',by:'Kenney',lic:'CC0',price:'無料',n:'330点',fmt:'FBX・glTF・OBJ',d:'木・岩・草・小道などの大きなセット。Kenney の Platformer Kit と組み合わせるならこちらです。',u:'https://kenney.nl/assets/nature-kit'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const card=p=>`<article class="card"><img src="${p.img}" alt="${esc(p.t)} のカバー画像" loading="lazy"><div class="cb">
+<h3>${esc(p.t)}</h3><div class="by">${esc(p.by)}</div>
+<div class="bd"><span class="b${p.lic==='CC0'?'':' a'}">${esc(p.lic)}</span><span class="b${p.price.startsWith('無料')?'':' a'}">${esc(p.price)}</span>${p.warn?`<span class="b a">${esc(p.warn)}</span>`:''}</div>
+<p>${esc(p.d)}</p><a class="lk" href="${p.u}" target="_blank" rel="noopener">配布ページを開く →</a></div></article>`;
+[1,2,3].forEach(g=>document.getElementById('g'+g).innerHTML=P.filter(p=>p.g===g).map(card).join(''));
+document.getElementById('tb').innerHTML=P.map(p=>`<tr><td><a href="${p.u}" target="_blank" rel="noopener">${esc(p.t)}</a></td><td>${esc(p.lic)}</td><td>${esc(p.price)}</td><td>${esc(p.n)}</td><td>${esc(p.fmt)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
