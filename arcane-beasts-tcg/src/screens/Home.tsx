@@ -2,8 +2,10 @@ import { CHAPTERS, episodeLabel } from '../story';
 import { nextChapterIndex } from '../story/flow';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { activeDeck, collectionPct, extCtx, useStore, RIVALS } from '../state/store';
+import { activeDeck, collectionPct, extCtx, freePackState, useStore, RIVALS } from '../state/store';
+import { card } from '../engine/cards';
 import { canClaimLogin, claimableCount, expToNext } from '../state/progress';
+import { PARTS } from '../story';
 import { LoginTrack } from './Missions';
 import { hasUnreadNews, newsAtStart, useNews } from './News';
 import { NEWS } from '../state/news';
@@ -23,6 +25,8 @@ interface TileDef {
 }
 
 let loginShown = false;
+/** UI preview variant (?ui=a|b|c) */
+const UI = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ui')) || '';
 let newsShown = false;
 
 export function Home() {
@@ -57,13 +61,24 @@ export function Home() {
     { to: 'collection', title: 'コレクション', sub: `収集率 ${pct}%`, bg: 'story/landscape-mountains-01', fig: 'monsters/sea-serpent', icon: 'cards', badge: save.newCards.length ? `NEW ${save.newCards.length}` : undefined },
     { to: 'deck', title: 'デッキ', sub: deck ? deck.name : 'デッキを組もう', bg: 'story/grim-altar', fig: 'woses/ancient-wose', icon: 'deck' },
   ];
+  const fp = freePackState(save);
+  const partner = (() => { try { return deck ? card(deck.cover) : null; } catch { return null; } })();
+  const partArt = partner?.art ?? 'monsters/fire-dragon';
+  const partEp = save.story.cleared.filter((id) => CHAPTERS.find((c) => c.id === id && c.part === nextCh.part)).length;
+  const partTotal = CHAPTERS.filter((c) => c.part === nextCh.part).length;
+  const hhmm = (t: number) => { const m = Math.max(0, Math.ceil((t - Date.now()) / 60000)); return m >= 60 ? `あと${Math.floor(m / 60)}時間${m % 60}分` : `あと${m}分`; };
+  const todos: { to: Screen; ico: string; t: string; s: string; on: boolean }[] = [
+    { to: 'arena', ico: 'book', t: 'ストーリーの続き', s: `${episodeLabel(nextCh)}「${nextCh.title}」`, on: true },
+    { to: 'store', ico: 'cards', t: '無料パック', s: fp.ready ? `今すぐ開けられます（残り${fp.left}）` : fp.readyAt ? `次は${hhmm(fp.readyAt)}` : '今日はおしまい', on: fp.ready },
+    { to: 'missions', ico: 'trophy', t: 'ミッション', s: missionN ? `${missionN}件の報酬を受け取れます` : 'デイリーに挑戦中', on: missionN > 0 },
+  ];
   const tap = (to: Screen) => {
     sfx('expand', 0.5);
     go(to);
   };
 
   return (
-    <div className="screen home3">
+    <div className={`screen home3${UI ? ' ui-' + UI : ''}`}>
       <div className="page-bg" style={{ backgroundImage: `url(${artUrl('story/landscape-hills-02')})` }} />
       <div className="page-shade" />
       <div className="page">
@@ -98,18 +113,36 @@ export function Home() {
             {hasUnreadNews(save.newsSeen) && <i className="news-new">NEW</i>}
             <span className="news-caret">▶</span>
           </button>
-          <motion.div className="tile2 big home3-hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} onMouseEnter={() => foley.hover()} onClick={() => tap('arena')}>
-            <img className="bg" src={artUrl('story/landscape-lava')} alt="" />
-            <div className="shade" />
-            <img className="fig" src={artUrl('monsters/fire-dragon')} alt="" />
-            <div className="label">
-              <div className="ico">
-                <Icon name="swords" />
+          {UI === 'b' ? (
+            <motion.div className="tile2 big home3-hero home3-partner" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+              <img className="bg" src={artUrl('story/landscape-lava')} alt="" />
+              <div className="shade" />
+              <img className="fig" src={artUrl(partArt)} alt="" />
+              <div className="label">
+                <span className="hp-kicker">{PARTS[nextCh.part - 1].name}「{PARTS[nextCh.part - 1].title}」</span>
+                <h2>{nextCh.title}</h2>
+                <div className="hp-prog"><i style={{ width: `${(partEp / partTotal) * 100}%` }} /></div>
+                <p>第{partEp + 1}話 / 全{partTotal}話　相棒：{partner?.name ?? 'ヴォルカリオン'}</p>
+                <div className="hp-btns">
+                  <button className="hp-go" onClick={() => tap('arena')}><Icon name="swords" /> ストーリーを続ける</button>
+                  <button className="hp-sub" onClick={() => tap('arena')}>ほかのバトル</button>
+                </div>
               </div>
-              <h2>バトル</h2>
-              <p>{save.story.started ? `ストーリー ${episodeLabel(nextCh)}「${nextCh.title}」` : 'ストーリー・CPU対戦・オンライン対戦'}</p>
-            </div>
-          </motion.div>
+            </motion.div>
+          ) : (
+            <motion.div className="tile2 big home3-hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} onMouseEnter={() => foley.hover()} onClick={() => tap('arena')}>
+              <img className="bg" src={artUrl('story/landscape-lava')} alt="" />
+              <div className="shade" />
+              <img className="fig" src={artUrl('monsters/fire-dragon')} alt="" />
+              <div className="label">
+                <div className="ico">
+                  <Icon name="swords" />
+                </div>
+                <h2>バトル</h2>
+                <p>{save.story.started ? `ストーリー ${episodeLabel(nextCh)}「${nextCh.title}」` : 'ストーリー・CPU対戦・オンライン対戦'}</p>
+              </div>
+            </motion.div>
+          )}
 
           <div className="home3-tiles">
             {tiles.map((t, i) => (
@@ -137,7 +170,24 @@ export function Home() {
             ))}
           </div>
 
-          <motion.div className="box home3-stats" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.45 }}>
+          {UI && (
+            <motion.div className="box home3-todo" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.45 }}>
+              <div className="todo-h">今日やること</div>
+              {todos.filter((t) => !(UI === 'b' && t.to === 'arena')).map((t) => (
+                <button key={t.t} className={`todo-row${t.on ? ' on' : ''}`} onClick={() => tap(t.to)}>
+                  <span className="todo-ico"><Icon name={t.ico} /></span>
+                  <span className="todo-tx"><b>{t.t}</b><small>{t.s}</small></span>
+                  <span className="todo-go">{t.on ? '▶' : ''}</span>
+                </button>
+              ))}
+              <div className="todo-stats">
+                <span>勝利 <b>{save.wins}</b></span>
+                <span>強敵 <b>{save.beaten.length}/{RIVALS.length}</b></span>
+                <span>収集 <b>{pct}%</b></span>
+              </div>
+            </motion.div>
+          )}
+          {!UI ? (<motion.div className="box home3-stats" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.45 }}>
             <div>
               <b>{save.wins}</b>
               <span>勝利</span>
@@ -158,7 +208,7 @@ export function Home() {
               <b>{pct}%</b>
               <span>コレクション</span>
             </div>
-          </motion.div>
+          </motion.div>) : null}
         </div>
       </div>
       <AnimatePresence>{loginOpen && !newsOpen && <LoginModal onClose={() => setLoginOpen(false)} />}</AnimatePresence>

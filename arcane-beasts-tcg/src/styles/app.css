@@ -1384,3 +1384,47 @@
 .st4-banner-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st4-gem-art { height: 74px; align-items: center; }
 .st4-gem-art img { height: calc(74px * var(--s, 1)); width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+
+/* ---- home UI preview variants (?ui=a|b|c) ---- */
+.home3-todo { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.home3-todo .todo-h { font-family: var(--font-display); color: var(--gold-2); font-size: var(--fs-m); padding: 0 4px 2px; }
+.todo-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.todo-row:hover { border-color: var(--gold); }
+.todo-row.on { background: linear-gradient(90deg, rgba(240, 190, 80, 0.16), rgba(240, 190, 80, 0.03)); border-color: rgba(240, 190, 80, 0.45); }
+.todo-ico { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); color: var(--gold); font-size: 18px; flex: none; }
+.todo-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.todo-tx b { font-size: var(--fs-s); }
+.todo-tx small { font-size: var(--fs-xs); color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-row.on .todo-tx small { color: #ffe7a8; }
+.todo-go { color: var(--gold); font-size: 12px; }
+.todo-stats { display: flex; justify-content: space-around; padding-top: 4px; font-size: var(--fs-xs); color: var(--ink-dim); font-weight: 700; }
+.todo-stats b { color: var(--gold-2); font-size: var(--fs-s); margin-left: 2px; }
+
+.home3-partner > .fig { max-width: 62%; height: 108%; }
+.home3-partner .label { right: 30%; gap: 6px; }
+.hp-kicker { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; color: var(--gold-2); }
+.hp-prog { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; max-width: 260px; }
+.hp-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #ffe9a8); }
+.hp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.hp-btns button { font: inherit; font-weight: 900; border-radius: 999px; cursor: pointer; padding: 10px 18px; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; }
+.hp-go { border: 0; color: #2a1600; background: linear-gradient(180deg, #ffe08a, #e0a63a); box-shadow: 0 4px 0 #8a5a14, 0 8px 18px rgba(0, 0, 0, 0.5); }
+.hp-sub { border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: rgba(0, 0, 0, 0.45); }
+
+/* C: framed tiles */
+.ui-c .tile2 { border: 0; border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(240, 200, 110, 0.55), inset 0 0 0 5px rgba(0, 0, 0, 0.55), inset 0 0 0 6px rgba(240, 200, 110, 0.25); }
+.ui-c .tile2::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 80% at 50% -10%, rgba(255, 230, 160, 0.18), transparent 55%); }
+.ui-c .tile2 .label h2 { background: linear-gradient(180deg, #fff6d8, #f0c060); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(60, 30, 0, 0.9)); }
+.ui-c .tile2 .label .ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 30% 30%, #5a4520, #1c1206); box-shadow: 0 0 0 2px var(--gold); font-size: 18px; }
+.ui-c .home3-news, .ui-c .home3-todo { box-shadow: inset 0 0 0 1px rgba(240, 200, 110, 0.4); }
+@media (orientation: landscape) and (min-width: 900px) {
+  .home3[class*='ui-'] .home3-grid { flex: 1; grid-template-rows: auto minmax(0, 1.25fr) auto; max-width: none; }
+  .home3[class*='ui-'] .home3-tiles { grid-template-rows: 1fr 1fr; }
+  .home3[class*='ui-'] .home3-tiles .tile2, .home3[class*='ui-'] .home3-hero { min-height: 0; }
+}
+.home3[class*='ui-'] .home3-news { order: 0; }
+.home3[class*='ui-'] .home3-hero { order: 1; }
+.home3[class*='ui-'] .home3-todo { order: 2; }
+.home3[class*='ui-'] .home3-tiles { order: 3; }
+.hp-btns { flex-wrap: nowrap; }
+.hp-btns button { white-space: nowrap; }
+@media (max-width: 520px) { .hp-btns button { padding: 8px 12px; min-height: 38px; font-size: var(--fs-s); } .home3-partner .label { right: 12px; } }
