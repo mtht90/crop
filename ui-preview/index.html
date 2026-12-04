@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ちびラン UIスキン選択</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--ink:#1d2433;--sub:#5b6478;--line:#dde3ee;--acc:#ff5a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'M PLUS Rounded 1c',system-ui,sans-serif}
+header{padding:28px 20px 8px;max-width:1240px;margin:auto}
+h1{margin:0 0 6px;font-size:26px;font-weight:900}
+header p{margin:0;color:var(--sub);font-size:14px;line-height:1.7}
+.bar{position:sticky;top:0;z-index:20;background:rgba(243,246,251,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.lab{font-size:12px;color:var(--sub);font-weight:800;margin-right:4px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:3px 8px 3px 3px;font:inherit;font-weight:800;font-size:12px;cursor:pointer;color:var(--ink)}
+.chip img{width:30px;height:30px;object-fit:contain;background:#7d8aa0;border-radius:8px;padding:2px}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(255,90,122,.18)}
+main{max-width:1240px;margin:auto;padding:16px 20px 40px;display:grid;gap:26px}
+.th{background:#fff;border:2px solid var(--line);border-radius:20px;padding:16px;transition:.15s}
+.th.on{border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,90,122,.15)}
+.th h2{margin:0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.th h2 small{font-size:12px;color:var(--sub);font-weight:800}
+.th .meta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.th .meta p{margin:4px 0 0;color:var(--sub);font-size:13px;line-height:1.6}
+.pick{border:0;font:inherit;font-weight:900;font-size:14px;padding:10px 18px;border-radius:12px;background:#eef1f7;color:var(--ink);cursor:pointer;white-space:nowrap}
+.th.on .pick{background:var(--acc);color:#fff}
+.tag{font-size:11px;font-weight:800;background:#e7f7ee;color:#18884a;border-radius:6px;padding:2px 7px}
+.shots{display:grid;gap:12px}
+.shots.L{grid-template-columns:2fr 1fr;align-items:start}.shots.L .shot:first-child{grid-row:span 2}@media(max-width:760px){.shots.L{grid-template-columns:1fr}.shots.L .shot:first-child{grid-row:auto}}
+.shots.P{grid-template-columns:repeat(auto-fit,minmax(200px,260px))}
+.shot{position:relative;border-radius:12px;overflow:hidden;background:#9cd3f5}
+.shot .cap{position:absolute;left:8px;bottom:8px;z-index:9;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;background-size:cover;background-position:center;overflow:hidden}
+.ex{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1d2433;color:#fff}
+.foot .in{max-width:1240px;margin:auto;padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.foot pre{margin:0;flex:1;min-width:240px;font:700 12px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:#cfe3ff}
+.foot button{border:0;font:inherit;font-weight:900;padding:12px 22px;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer;font-size:15px}
+.cred{max-width:1240px;margin:0 auto;padding:0 20px 120px;color:var(--sub);font-size:12px;line-height:1.7}
+/* ---------- in-mockup ---------- */
+.stage *{position:absolute}
+.stage .t{position:static;font-family:'M PLUS Rounded 1c',sans-serif;font-weight:900;paint-order:stroke fill;white-space:nowrap}
+.sk{inset:0;border-style:solid;pointer-events:none}
+.cc{inset:0;display:flex;align-items:center;justify-content:center;gap:.3em}
+.cc>*{position:static}
+.ico{object-fit:contain}
+.dim{inset:0;background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,20,40,.35))}
+</style>
+</head>
+<body>
+<header>
+<h1>ちびラン — UIスキンを選ぶ</h1>
+<p>実際のゲーム画面に各UIパックを当てたモックです。テーマを1つと、スマホ操作パッドを選んでください（すべてCC0素材）。下の「コピー」で選択をコピーして、そのまま貼り付けてもらえれば反映します。</p>
+</header>
+<div class="bar"><div class="in">
+ <div class="ctl"><span class="lab">画面</span><div class="seg" id="oriSeg"><button data-v="L" class="on">横（PC/横持ち）</button><button data-v="P">縦（スマホ）</button></div></div>
+ <div class="ctl"><span class="lab">操作パッド</span><span id="ctlChips"></span></div>
+</div></div>
+<main id="list"></main>
+<div class="cred">素材: pzuh「Free Game GUI」「Free Bubble Game Button Pack」「Casual Game Button Pack」「Game Button Pack」/ Kenney「UI Pack」「UI Pack: Adventure」「Mobile Controls」「Game Icons」— いずれも OpenGameArt 配布、CC0（クレジット不要・改変/商用可）。背景はちびランの実際の画面。</div>
+<div class="foot"><div class="in"><pre id="out"></pre><button id="copy">選択をコピー</button></div></div>
+<script>
+const CH=[['deform','デフォルメ女の子'],['funa','ちび赤居浮奈'],['aqualia','Aqualia'],['spran','ちびシュプランゲル'],['nym','Chibi Nym'],['ponite','SD赤ポニティちゃん'],['chibi','ちび'],['fubuki','永遠力吹雪'],['riki','ちび稲常リキ'],['karu','軽軽る']];
+const DIM={L:[1280,720],P:[390,844]};
+const st={theme:'A',ori:'L',ctl:'theme',ev:'blue'};
+const esc=s=>String(s);
+const box=(x,y,w,h,inner='',css='')=>`<div style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${css}">${inner}</div>`;
+// 9/3-slice skin layer
+const sk=(img,slice,bw,extra='')=>`<b class="sk" style="border-image:url(${img}) ${slice} fill / ${bw};${extra}"></b>`;
+const txt=(s,size,col,stroke,sw)=>`<span class="t" style="font-size:${size}px;color:${col};${stroke?`-webkit-text-stroke:${sw||Math.max(3,size*.16)}px ${stroke};`:''}">${s}</span>`;
+const img=(src,s,css='')=>`<img class="ico" src="${src}" style="width:${s}px;height:${s}px;${css}">`;
+
+// ---------------- themes ----------------
+const IMAP={jump:'jump',play:'play',retry:'retry',home:'home',gear:'gear',trophy:'trophy',music:'music',help:'help',pause:'pause',person:'person',people:'people',close:'close',check:'check',podium:'podium'};
+const T={};
+T.cur={name:'現在（素材なし）',pack:'CSSのみ',desc:'いまのゲームの見た目。比較用。',
+ font:{c:'#fff',s:'#2b2b3a'},
+ panel:(w,h)=>`<b class="sk" style="border:4px solid #2b2b3a;border-radius:18px;background:rgba(255,255,255,.93);box-shadow:0 6px 0 #2b2b3a"></b>`,
+ ptext:'#2b2b3a',
+ btn:(k,w,h)=>{const c={main:'#ff5a7a',sub:'#4cb0ff',alt:'#9aa3b5'}[k];return `<b class="sk" style="border:4px solid #2b2b3a;border-radius:${h/2}px;background:${c};box-shadow:0 6px 0 #2b2b3a"></b>`},
+ btxt:{main:['#fff','#2b2b3a'],sub:['#fff','#2b2b3a'],alt:['#fff','#2b2b3a']},
+ icon:(n,s)=>`<b class="sk" style="border:3px solid #2b2b3a;border-radius:50%;background:#fff;box-shadow:0 4px 0 #2b2b3a"></b>`+`<div class="cc">${img('I/'+IMAP[n]+'.png',s*.55,'filter:brightness(.18)')}</div>`,
+ title:(w,h,s)=>`<div class="cc">${txt(s,h*.62,'#fff','#2b2b3a')}</div>`,
+ badge:(w,h)=>`<b class="sk" style="border:4px solid #2b2b3a;border-radius:14px;background:#fff"></b>`,btext:'#2b2b3a',
+ bar:(w,h,f)=>`<b class="sk" style="border:4px solid #2b2b3a;border-radius:${h}px;background:#fff"></b><b style="left:6px;top:6px;bottom:6px;width:${(w-12)*f}px;border-radius:${h}px;background:#ff5a7a"></b>`,
+ card:(s,on)=>`<b class="sk" style="border:4px solid ${on?'#ff5a7a':'#2b2b3a'};border-radius:16px;background:#fff;${on?'box-shadow:0 0 0 4px #fff':''}"></b>`,
+ jump:(s)=>`<b class="sk" style="border:5px solid #2b2b3a;border-radius:50%;background:#ff5a7a;box-shadow:0 6px 0 #2b2b3a"></b><div class="cc">${txt('JUMP',s*.2,'#fff','#2b2b3a')}</div>`,
+ stick:(s)=>`<b class="sk" style="border:4px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(0,0,0,.18)"></b><b style="left:${s*.3}px;top:${s*.3}px;width:${s*.4}px;height:${s*.4}px;border-radius:50%;background:#fff;border:4px solid #2b2b3a"></b>`,
+ stars:null};
+
+const bs=(src,ratio,sl='49% 22%')=>(w,h)=>sk(src,sl,`${h/2}px ${Math.round(h*ratio)}px`);
+T.A={name:'ゼリーGUI',pack:'pzuh — Free Game GUI',desc:'つやつや水色ゼリーのボタン＋クリーム色パネル＋赤リボン＋星3つ。王道のカジュアルゲーム感。',
+ font:{c:'#fff',s:'#1f5f8b'},
+ panel:(w,h)=>sk('A/panel.png','64','34px'),ptext:'#7a4a1c',
+ btn:(k,w,h)=>bs(`A/b${{main:'Green',sub:'Blue',alt:'Red'}[k]}.png`,.5,'49% 22%')(w,h),
+ btxt:{main:['#fff','#3e7a12'],sub:['#fff','#1f5f8b'],alt:['#fff','#8a1d1d']},
+ icon:(n,s)=>img(`A/${n==='jump'?'up':n}.png`,s),
+ title:(w,h,s)=>`<img src="A/ribbon.png" style="left:0;top:0;width:${w}px;height:${h}px">`+`<div class="cc" style="top:-${h*.12}px">${txt(s,h*.36,'#fff','#8a1d1d')}</div>`,titleRatio:105/400,
+ badge:(w,h)=>sk('A/panelIn.png','64','16px'),btext:'#7a4a1c',
+ bar:(w,h,f)=>`<b class="sk" style="border:5px solid #b06a2a;border-radius:${h}px;background:#fdebc8"></b><b style="left:7px;top:7px;bottom:7px;width:${(w-14)*f}px;border-radius:${h}px;background:linear-gradient(#a8e04a,#5fae17);box-shadow:inset 0 3px 0 rgba(255,255,255,.5)"></b>`,
+ card:(s,on)=>sk(on?'A/sqGreen.png':'A/sqBlue.png','30%',`${s*.3}px`),
+ jump:(s)=>img('A/up.png',s),stick:null,
+ stars:(s)=>[['starL',.8,-.12],['starC',1,0],['starR',.8,.12]]};
+
+T.B={name:'バブル',pack:'pzuh — Free Bubble Game Button Pack',desc:'銀フチの丸いシャボン玉ボタン。黄色ベースに赤アクセント。明るくポップ。',
+ font:{c:'#fff',s:'#c0392b'},
+ panel:(w,h)=>`<b class="sk" style="border:7px solid #d5dde3;border-radius:30px;background:linear-gradient(#fff,#eef3f7);box-shadow:inset 0 -7px 0 #dde5ea,0 7px 0 rgba(60,70,90,.35)"></b>`,ptext:'#6b4a12',
+ btn:(k,w,h)=>bs(`B/b${{main:'Green',sub:'Yellow',alt:'Red'}[k]}.png`,.55,'49% 24%')(w,h),
+ btxt:{main:['#fff','#257a1a'],sub:['#fff','#b36b00'],alt:['#fff','#9b1c1c']},
+ icon:(n,s)=>img(`B/${n==='pause'?'pauseR':n}.png`,s),
+ title:(w,h,s)=>sk('B/bRed.png','49% 24%',`${h/2}px ${h*.55}px`)+`<div class="cc">${txt(s,h*.5,'#fff','#8f1717')}</div>`,
+ badge:(w,h)=>sk('B/bYellow.png','49% 24%',`${h/2}px ${h*.55}px`),btext:'#fff',bstroke:'#b36b00',
+ bar:(w,h,f)=>`<b class="sk" style="border:5px solid #cfd8de;border-radius:${h}px;background:#fff"></b><b style="left:7px;top:7px;bottom:7px;width:${(w-14)*f}px;border-radius:${h}px;background:linear-gradient(#ffe36a,#ffb400);box-shadow:inset 0 3px 0 rgba(255,255,255,.6)"></b>`,
+ card:(s,on)=>img(on?'B/cRed.png':'B/cYellow.png',s,'left:0;top:0;transform:scale(1.12)'),round:1,
+ jump:(s)=>img('B/jump.png',s),stick:null,stars:null};
+
+T.C={name:'パステルキャンディ',pack:'pzuh — Casual Game Button Pack',desc:'淡いパステルとまん丸の黄色ボタン。やわらかく子どもっぽい雰囲気。',
+ font:{c:'#fff',s:'#d98a00'},
+ panel:(w,h)=>`<b class="sk" style="border:7px solid #fff;border-radius:32px;background:#fff8e6;box-shadow:0 0 0 6px #f6c343,0 11px 0 6px #d99a1c"></b>`,ptext:'#8a5a00',
+ btn:(k,w,h)=>bs(`C/b${{main:'Green',sub:'Yellow',alt:'Blue'}[k]}.png`,.55,'49% 22%')(w,h),
+ btxt:{main:['#fff','#4c8f12'],sub:['#fff','#c98000'],alt:['#3b6ea0','#fff']},
+ icon:(n,s)=>img(`C/${n==='retry'?'help':n}.png`.replace('help.png',n==='retry'?'play.png':'help.png'),s),
+ title:(w,h,s)=>sk('C/bYellow.png','49% 22%',`${h/2}px ${h*.55}px`)+`<div class="cc">${txt(s,h*.5,'#fff','#c98000')}</div>`,
+ badge:(w,h)=>sk('C/bBlue.png','49% 22%',`${h/2}px ${h*.55}px`),btext:'#3b6ea0',
+ bar:(w,h,f)=>`<b class="sk" style="border:5px solid #fff;border-radius:${h}px;background:#e9f4ff;box-shadow:0 0 0 4px #f6c343"></b><b style="left:7px;top:7px;bottom:7px;width:${(w-14)*f}px;border-radius:${h}px;background:linear-gradient(#c6ee6a,#7ccc1c)"></b>`,
+ card:(s,on)=>img(on?'C/cYellow.png':'C/cBlue.png',s,'left:0;top:0;transform:scale(1.1)'),round:1,
+ jump:(s)=>img('C/jump.png',s),stick:null,stars:null};
+
+const dpanel=`background:repeating-linear-gradient(45deg,#ffd43b 0 14px,#ffc61a 14px 28px);border:8px solid #27a9e1;box-shadow:inset 0 0 0 4px #fff,0 8px 0 #1678a8`;
+T.D={name:'アーケード',pack:'pzuh — Game Button Pack',desc:'青フチ＋黄色ストライプ＋赤アイコン。ゲーセン/おもちゃっぽい派手さ。',
+ font:{c:'#fff',s:'#d8261c'},
+ panel:(w,h)=>`<b class="sk" style="border-radius:30px;${dpanel}"></b><b style="inset:22px;border-radius:18px;background:rgba(255,255,255,.93)"></b>`,ptext:'#c0241b',
+ btn:(k,w,h)=>{const c={main:dpanel,sub:'background:#fff;border:8px solid #27a9e1;box-shadow:0 8px 0 #1678a8',alt:'background:#e6eef3;border:8px solid #8fb8cc;box-shadow:0 8px 0 #6b8fa1'}[k];return `<b class="sk" style="border-radius:${h/2}px;${c}"></b>`},
+ btxt:{main:['#e0261b','#fff'],sub:['#1678a8','#fff'],alt:['#55707d','#fff']},
+ icon:(n,s)=>img(`D/${n}.png`,s),
+ title:(w,h,s)=>`<b class="sk" style="border-radius:${h/2}px;${dpanel}"></b><div class="cc">${txt(s,h*.5,'#e0261b','#fff')}</div>`,
+ badge:(w,h)=>`<b class="sk" style="border-radius:16px;background:#fff;border:6px solid #27a9e1"></b>`,btext:'#e0261b',
+ bar:(w,h,f)=>`<b class="sk" style="border:6px solid #27a9e1;border-radius:${h}px;background:#fff"></b><b style="left:8px;top:8px;bottom:8px;width:${(w-16)*f}px;border-radius:${h}px;background:repeating-linear-gradient(45deg,#ffd43b 0 8px,#ffc61a 8px 16px)"></b>`,
+ card:(s,on)=>`<b class="sk" style="border-radius:50%;border:7px solid ${on?'#e0261b':'#27a9e1'};background:#fff"></b>`,round:1,
+ jump:(s)=>img('D/jump.png',s),stick:null,stars:null};
+
+const EV={blue:['#1d6fa8','Blue'],yellow:['#b77d00','Yellow'],green:['#1b7a3c','Green'],red:['#a8262a','Red']};
+T.E={name:'Kenney UIパック',pack:'Kenney — UI Pack ＋ Game Icons',desc:'シンプルで清潔なグロスボタン。色違い4種から選べます。どんなゲームにもなじむ定番。',variants:true,
+ get font(){return {c:'#fff',s:EV[st.ev][0]}},
+ panel:(w,h)=>sk('E/panel.png','30','22px'),ptext:'#3a4256',
+ btn:(k,w,h)=>{const c=k==='main'?st.ev:k==='sub'?(st.ev==='blue'?'yellow':'blue'):'grey';return sk(`E/${c}_rectangle.png`,'40% 14%',`${h*.4}px ${h*.42}px`)},
+ get btxt(){const s=st.ev==='blue'?'yellow':'blue';return {main:['#fff',EV[st.ev][0]],sub:['#fff',EV[s][0]],alt:['#555c6b','#fff']}},
+ icon:(n,s)=>img(`E/${st.ev}_round.png`,s,'left:0;top:0')+`<div class="cc" style="bottom:${s*.06}px">${img('I/'+IMAP[n]+'.png',s*.52)}</div>`,
+ title:(w,h,s)=>sk(`E/${st.ev}_rectangle.png`,'40% 14%',`${h*.4}px ${h*.42}px`)+`<div class="cc" style="bottom:${h*.08}px">${txt(s,h*.5,'#fff',EV[st.ev][0])}</div>`,
+ badge:(w,h)=>sk('E/panel.png','30','14px'),btext:'#3a4256',
+ bar:(w,h,f)=>`<b class="sk" style="border:4px solid #d7dde6;border-radius:${h}px;background:#fff"></b><b style="left:6px;top:6px;bottom:6px;width:${(w-12)*f}px;border-radius:${h}px;background:${EV[st.ev][0]}"></b>`,
+ card:(s,on)=>sk(`E/${on?st.ev:'grey'}_square.png`,'35%',`${s*.3}px`),
+ jump:(s)=>img(`E/${st.ev}_round.png`,s,'left:0;top:0')+`<div class="cc" style="bottom:${s*.06}px">${img('I/jump.png',s*.5)}</div>`,stick:null,
+ stars:(s)=>[['../E/star',.8,-.12],['../E/star',1,0],['../E/starG',.8,.12]]};
+
+T.F={name:'Kenney アドベンチャー',pack:'Kenney — UI Pack: Adventure ＋ Game Icons',desc:'木枠と羊皮紙、吊り看板の赤バナー。絵本/冒険っぽい温かい雰囲気。',
+ font:{c:'#fff3d6',s:'#6b3b14'},
+ panel:(w,h)=>sk('F/panel_brown.png','40','26px'),ptext:'#6b3b14',
+ btn:(k,w,h)=>sk(`F/button_${{main:'red',sub:'brown',alt:'grey'}[k]}.png`,'16','${h/3}px'.replace('${h/3}',h/3)),
+ btxt:{main:['#fff','#8a2318'],sub:['#6b3b14','#fff6dd'],alt:['#fff','#4f5d72']},
+ icon:(n,s)=>img('F/round_brown_dark.png',s,'left:0;top:0')+`<div class="cc">${img('I/'+IMAP[n]+'.png',s*.5,'filter:drop-shadow(0 2px 0 #4a2a0e)')}</div>`,
+ title:(w,h,s)=>sk('F/banner_hanging.png','0 70 fill','0 '+h*.55+'px'.replace(' fill',''))+`<div class="cc" style="top:${h*.05}px">${txt(s,h*.42,'#fff','#8a2318')}</div>`,
+ badge:(w,h)=>sk('F/button_brown.png','16','14px'),btext:'#6b3b14',
+ bar:(w,h,f)=>sk('F/progress_transparent.png','14','10px')+`<b style="left:0;top:0;bottom:0;width:${Math.max(h,w*f)}px">${sk('F/progress_green.png','14','10px')}</b>`,
+ card:(s,on)=>sk(on?'F/panel_border_brown_detail.png':'F/panel_brown_dark.png','40',`${s*.18}px`),
+ jump:(s)=>img('F/round_brown.png',s,'left:0;top:0')+`<div class="cc">${img('I/jump.png',s*.5,'filter:brightness(.35) sepia(1) saturate(3)')}</div>`,stick:null,stars:null};
+// fix banner (needs proper border-image syntax)
+T.F.title=(w,h,s)=>`<b class="sk" style="border-image:url(F/banner_hanging.png) 0 110 fill / 0 ${h*.86}px"></b><div class="cc" style="top:${h*.08}px">${txt(s,h*.42,'#fff','#8a2318')}</div>`;
+T.F.btn=(k,w,h)=>sk(`F/button_${{main:'red',sub:'brown',alt:'grey'}[k]}.png`,'16',`${h/3}px`);
+T.C.icon=(n,s)=>img(`C/${n}.png`,s);
+
+const CTL=[['theme','テーマ付属',null],['A','Kenney A 黒','M/A_btn.png'],['B','Kenney B 白グロス','M/B_btn.png'],['C','Kenney C 白線','M/C_btn.png'],['F','Kenney F 白フラット','M/F_btn.png'],['H','Kenney H 黒白','M/H_btn.png']];
+
+// ---------------- builders ----------------
+function B(t,k,x,y,w,h,label,ic){const [c,s]=t.btxt[k];return box(x,y,w,h,t.btn(k,w,h)+`<div class="cc" style="bottom:${h*.06}px">${ic?img('I/'+ic+'.png',h*.42,`filter:drop-shadow(0 2px 0 ${s})`):''}${txt(label,h*.4,c,s)}</div>`)}
+const IB=(t,n,x,y,s)=>box(x,y,s,s,t.icon(n,s));
+const PN=(t,x,y,w,h,inner='')=>box(x,y,w,h,t.panel(w,h)+inner);
+const TI=(t,x,y,w,h,s)=>box(x,y,w,h,t.title(w,h,s));
+function BG(t,x,y,w,h,s,size){return box(x,y,w,h,t.badge(w,h)+`<div class="cc">${txt(s,size||h*.48,t.btext,t.bstroke||null)}</div>`)}
+const BAR=(t,x,y,w,h,f)=>box(x,y,w,h,t.bar(w,h,f));
+const pic=(id,s,round)=>`<img src="p/${id}.webp" style="left:${s*.12}px;top:${s*.1}px;width:${s*.76}px;height:${s*.76}px;object-fit:cover;border-radius:${round?'50%':s*.14+'px'}">`;
+const CARD=(t,id,x,y,s,on)=>box(x,y,s,s,t.card(s,on)+pic(id,s,t.round),on?`transform:translateY(-${s*.1}px) scale(1.08)`:'');
+function JUMP(t,x,y,s){if(st.ctl==='theme')return box(x,y,s,s,t.jump(s));const d=st.ctl;return box(x,y,s,s,img(`M/${d}_btn.png`,s,'left:0;top:0;opacity:.92')+`<div class="cc">${img('M/icon_jump.png',s*.46,(d==='B'||d==='F')?'filter:brightness(.25)':'')}</div>`)}
+function STICK(t,x,y,s){if(st.ctl==='theme')return box(x,y,s,s,`<b class="sk" style="border-radius:50%;border:5px solid rgba(255,255,255,.85);background:rgba(10,30,60,.22)"></b><b style="left:${s*.29}px;top:${s*.29}px;width:${s*.42}px;height:${s*.42}px;border-radius:50%;background:${t.font.s};border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.25)"></b>`);
+ const d=st.ctl;return box(x,y,s,s,img(`M/${d}_pad.png`,s,'left:0;top:0;opacity:.85')+img(`M/${d}_nub.png`,s*.46,`left:${s*.32}px;top:${s*.22}px`))}
+const STARS=(t,cx,y,s)=>t.stars?t.stars(s).map(([n,k,dx],i)=>img(n.startsWith('..')?n.slice(3)+'.png':'A/'+n+'.png',s*k,`left:${cx+dx*s*3.2-s*k/2}px;top:${y+(i===1?0:s*.25)}px`)).join(''):'';
+const LOGO=(t,x,y,size)=>box(x,y,600,size*1.3,`<span class="t" style="font-size:${size}px;color:${t.font.c};-webkit-text-stroke:${size*.2}px ${t.font.s};filter:drop-shadow(0 ${size*.08}px 0 ${t.font.s})">ちびラン</span>`);
+const T2=(s,size,col,x,y,w,al='left',stroke)=>box(x,y,w,size*1.4,`<div style="position:static;text-align:${al}">${txt(s,size,col,stroke)}</div>`);
+
+const SC={
+ sel:{L:t=>{let h=LOGO(t,36,20,72);
+   h+=IB(t,'music',1028,26,64)+IB(t,'help',1104,26,64)+IB(t,'gear',1180,26,64);
+   h+=PN(t,40,150,360,250);
+   h+=T2('デフォルメ女の子',30,t.ptext,78,190,300)+T2('by ラオ',18,t.ptext,80,236,280)+T2('ジャンプ ★★★<br>スピード ★★☆',20,t.ptext,80,278,280);
+   h+=box(80,348,280,30,'<span class="t" style="font-size:16px;color:#888">←ドラッグで回転→</span>');
+   CH.forEach(([id],i)=>{h+=CARD(t,id,128+i*104,596,92,i===0)});
+   h+=B(t,'main',985,440,260,96,'スタート','play');
+   h+=B(t,'sub',1020,548,190,58,'あそびかた');return h},
+  P:t=>{let h=LOGO(t,20,30,48);
+   h+=IB(t,'music',248,30,40)+IB(t,'gear',296,30,40)+IB(t,'help',344,30,40);
+   h+=PN(t,24,470,342,120,T2('デフォルメ女の子',22,t.ptext,26,26,290)+T2('by ラオ　ジャンプ★★★',13,t.ptext,28,66,290));
+   CH.slice(0,5).forEach(([id],i)=>{h+=CARD(t,id,22+i*70,616,62,i===0)});
+   h+=B(t,'main',45,712,300,82,'スタート','play');return h}},
+ race:{L:t=>{let h=BG(t,24,20,170,74,'',0)+box(24,20,170,74,`<div class="cc">${txt('3',52,t.btext,t.bstroke)}${txt('/10位',22,t.btext,t.bstroke)}</div>`);
+   h+=BAR(t,390,30,500,30,.34)+box(390,6,500,24,'<div class="cc">'+txt('ぐるぐるバー',18,'#fff','#2b2b3a',4)+'</div>');
+   CH.slice(0,6).forEach(([id],i)=>{const f=[.42,.36,.3,.34,.25,.38][i];h+=box(390+(500*f)-14,64,28,28,`<img src="p/${id}.webp" style="inset:0;width:28px;height:28px;border-radius:50%;border:3px solid ${i==3?'#ff5a7a':'#fff'};object-fit:cover">`)});
+   h+=BG(t,1010,24,160,64,'0:24.6',32)+IB(t,'pause',1184,22,70);
+   h+=TI(t,440,120,400,t.titleRatio?400*t.titleRatio:76,'ぐるぐるバー');
+   h+=STICK(t,60,470,190)+JUMP(t,1060,490,170);return h},
+  P:t=>{let h=BG(t,16,40,110,56,'',0)+box(16,40,110,56,`<div class="cc">${txt('3',36,t.btext,t.bstroke)}${txt('/10位',16,t.btext,t.bstroke)}</div>`);
+   h+=BG(t,190,44,110,48,'0:24.6',22)+IB(t,'pause',314,38,60);
+   h+=BAR(t,30,118,330,22,.34);
+   h+=TI(t,45,170,300,t.titleRatio?300*t.titleRatio:60,'ぐるぐるバー');
+   h+=STICK(t,26,640,160)+JUMP(t,240,660,130);return h}},
+ pod:{L:t=>{let h='<div class="dim"></div>';
+   h+=PN(t,770,110,450,500);
+   h+=TI(t,800,62,390,t.titleRatio?390*t.titleRatio:84,'ゴール！');
+   if(t.stars)h+=STARS(t,995,170,70);
+   const y0=t.stars?268:190;
+   [['deform','1','デフォルメ女の子','0:48.2'],['riki','2','ちび稲常リキ','0:51.0'],['ponite','3','SD赤ポニティちゃん','0:52.7']].forEach(([id,r,n,tm],i)=>{
+    h+=box(810,y0+i*72,370,62,`<b class="sk" style="border-radius:14px;background:${i==0?'rgba(255,214,64,.35)':'rgba(0,0,0,.06)'}"></b>`+`<img src="p/${id}.webp" style="left:52px;top:7px;width:48px;height:48px;border-radius:50%;object-fit:cover">`)
+     +T2(r,34,t.ptext,822,y0+i*72+8,40)+T2(n,20,t.ptext,920,y0+i*72+16,190)+T2(tm,20,t.ptext,1100,y0+i*72+16,80)});
+   h+=B(t,'main',800,y0+232,190,74,'もう一回','retry')+B(t,'sub',1000,y0+232,190,74,'キャラ選択','person');return h},
+  P:t=>{let h='';h+=PN(t,18,470,354,350);
+   h+=TI(t,45,430,300,t.titleRatio?300*t.titleRatio:64,'ゴール！');
+   if(t.stars)h+=STARS(t,195,505,46);
+   const y0=t.stars?572:530;
+   [['deform','1','デフォルメ女の子','0:48.2'],['riki','2','ちび稲常リキ','0:51.0'],['ponite','3','SD赤ポニティ','0:52.7']].forEach(([id,r,n,tm],i)=>{
+    h+=box(40,y0+i*50,310,44,`<b class="sk" style="border-radius:10px;background:${i==0?'rgba(255,214,64,.35)':'rgba(0,0,0,.06)'}"></b><img src="p/${id}.webp" style="left:36px;top:5px;width:34px;height:34px;border-radius:50%;object-fit:cover">`)+T2(r,24,t.ptext,50,y0+i*50+6,30)+T2(n,15,t.ptext,118,y0+i*50+12,170)+T2(tm,15,t.ptext,292,y0+i*50+12,60)});
+   h+=B(t,'main',36,y0+162,155,60,'もう一回','retry')+B(t,'sub',199,y0+162,155,60,'キャラ選択');return h}}};
+const SCN=[['race','レース中'],['sel','キャラ選択'],['pod','リザルト']];
+
+function render(){
+ const L=document.getElementById('list');L.innerHTML='';
+ for(const [id,t] of Object.entries(T)){
+  const d=document.createElement('section');d.className='th'+(st.theme===id?' on':'');d.dataset.id=id;
+  let ex='';
+  if(t.variants)ex=`<div class="ex"><span class="lab">色</span>${Object.entries(EV).map(([k,v])=>`<button class="chip ${st.ev===k?'on':''}" data-ev="${k}"><img src="E/${k}_round.png" style="background:none">${v[1]}</button>`).join('')}</div>`;
+  d.innerHTML=`<div class="meta"><div><h2>${id==='cur'?'':id+'. '}${t.name} <small>${t.pack}</small>${id!=='cur'?'<span class="tag">CC0</span>':''}</h2><p>${t.desc}</p>${ex}</div><button class="pick">${st.theme===id?'✓ 選択中':'これにする'}</button></div><div class="shots ${st.ori}"></div>`;
+  const S=d.querySelector('.shots');const [W,H]=DIM[st.ori];
+  for(const [k,cap] of SCN){const sh=document.createElement('div');sh.className='shot';sh.style.aspectRatio=W+'/'+H;
+   sh.innerHTML=`<span class="cap">${cap}</span><div class="stage" style="width:${W}px;height:${H}px;background-image:url(bg/${st.ori}_${k}.webp)">${SC[k][st.ori](t)}</div>`;S.appendChild(sh)}
+  d.querySelector('.pick').onclick=()=>{st.theme=id;render()};
+  d.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{st.ev=b.dataset.ev;st.theme='E';render()});
+  L.appendChild(d)}
+ fit();out()}
+function fit(){document.querySelectorAll('.shot').forEach(sh=>{const s=sh.querySelector('.stage');s.style.transform=`scale(${sh.clientWidth/parseFloat(s.style.width)})`})}
+function out(){const t=T[st.theme];const c=CTL.find(c=>c[0]===st.ctl);
+ document.getElementById('out').textContent=`ちびラン UIスキン\nテーマ: ${st.theme==='cur'?'':st.theme+'. '}${t.name}（${t.pack}）${st.theme==='E'?' 色:'+EV[st.ev][1]:''}\n操作パッド: ${c[1]}`}
+document.getElementById('ctlChips').innerHTML=CTL.map(([k,n,i])=>`<button class="chip ${st.ctl===k?'on':''}" data-c="${k}">${i?`<img src="${i}">`:''}${n}</button>`).join('');
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{st.ctl=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('#oriSeg button').forEach(b=>b.onclick=()=>{st.ori=b.dataset.v;document.querySelectorAll('#oriSeg button').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.getElementById('copy').onclick=async e=>{const s=document.getElementById('out').textContent;try{await navigator.clipboard.writeText(s)}catch(_){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}e.target.textContent='コピーしました';setTimeout(()=>e.target.textContent='選択をコピー',1500)};
+addEventListener('resize',fit);
+if(document.fonts)document.fonts.ready.then(fit);
+render();
+</script>
+</body>
+</html>
