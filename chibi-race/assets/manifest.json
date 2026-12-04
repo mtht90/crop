@@ -36,5 +36,20 @@
 "kf_Tree_4_A_Color1": "kf/Tree_4_A_Color1.json",
 "kf_Bush_1_A_Color1": "kf/Bush_1_A_Color1.json",
 "kf_Bush_2_A_Color1": "kf/Bush_2_A_Color1.json",
-"kf_Rock_1_A_Color1": "kf/Rock_1_A_Color1.json"
+"kf_Rock_1_A_Color1": "kf/Rock_1_A_Color1.json",
+"mg_tileLow_teamBlue": "mini/tileLow_teamBlue.json",
+"mg_tileLow_teamRed": "mini/tileLow_teamRed.json",
+"mg_tileLow_teamYellow": "mini/tileLow_teamYellow.json",
+"mg_spikeRoller": "mini/spikeRoller.json",
+"kk_platform_slope_6x6x4_blue": "kk/platform_slope_6x6x4_blue.json",
+"kk_platform_slope_6x6x4_yellow": "kk/platform_slope_6x6x4_yellow.json",
+"kk_platform_slope_6x6x4_green": "kk/platform_slope_6x6x4_green.json",
+"kk_platform_6x6x1_green": "kk/platform_6x6x1_green.json",
+"kk_platform_4x4x1_green": "kk/platform_4x4x1_green.json",
+"kk_flag_A_blue": "kk/flag_A_blue.json",
+"kk_flag_A_yellow": "kk/flag_A_yellow.json",
+"kk_flag_A_green": "kk/flag_A_green.json",
+"kk_hoop_yellow": "kk/hoop_yellow.json",
+"kk_diamond_blue": "kk/diamond_blue.json",
+"kk_heart_red": "kk/heart_red.json"
 }
