@@ -115,6 +115,15 @@ ol.res li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:n
 .cred li{font-size:12px!important;line-height:1.5!important}
 @media (prefers-reduced-motion:reduce){.big.pop{animation:none}.banner{transition:none}}
 
+/* course chips */
+.crs{display:flex;gap:8px;flex:none}
+.crsB{flex:1;min-width:0;height:58px;padding:0 6px 4px;border:0 solid transparent;border-image:url(ui/bYellow.png) 49% 24% fill/29px 32px;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#fff;font-family:"M PLUS Rounded 1c";filter:drop-shadow(0 3px 2px rgba(80,40,0,.2));transition:transform .08s}
+.crsB b{font:900 13px/1.15 "M PLUS Rounded 1c";-webkit-text-stroke:3px #b36b00;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.crsB small{font:900 11px/1 "M PLUS Rounded 1c";color:#fff3a0;-webkit-text-stroke:2.5px #b36b00;paint-order:stroke fill}
+.crsB.on{border-image-source:url(ui/bRed.png);transform:scale(1.04)}
+.crsB.on b,.crsB.on small{-webkit-text-stroke-color:#9b1c1c}
+.crsB:active{transform:scale(.96)}
+@media (max-aspect-ratio:1/1){.drag{bottom:400px!important}.crsB{height:52px}.crsB b{font-size:12px}}
 /* ===== UI skin: Bubble (pzuh "Free Bubble Game Button Pack", CC0) ===== */
 :root{--red:#e0352b;--redD:#9b1c1c;--org:#b36b00;--grn:#257a1a;--rim:#d5dde3}
 .pill{border:0 solid transparent}
@@ -209,6 +218,7 @@ ol.res li.me{background:#fff1b8!important;box-shadow:inset 0 0 0 2px #ffc400}
  <div class="side">
   <div class="who"><h2 id="wName">…</h2><p id="wInfo"></p></div>
   <div class="strip" id="strip"></div>
+  <div class="crs" id="crs" role="radiogroup" aria-label="コース"></div>
   <button class="go" id="goB">スタート！</button>
   <div class="minor"><button class="rbtn" id="sndB" aria-label="音：オン" title="音"><img src="ui/music.png" alt=""></button><button class="rbtn" id="helpB" aria-label="遊び方" title="遊び方"><img src="ui/help.png" alt=""></button><button class="rbtn" id="credB" aria-label="クレジット" title="クレジット"><img src="ui/info.png" alt=""></button></div>
  </div>
@@ -232,7 +242,7 @@ ol.res li.me{background:#fff1b8!important;box-shadow:inset 0 0 0 2px #ffc400}
   <li>スマホ：画面の左側をドラッグで移動、右下のボタンでジャンプ。長押しすると高く跳べます。</li>
   <li>PC：WASD か矢印キーで移動、スペースでジャンプ。</li>
   <li>落ちても、最後に通ったチェックポイントから復活します。</li>
-  <li>コース：ジャンプゾーン → ぐるぐるバー → くずれる床 → ゆらゆら床 → トゲローラー坂 → ノコギリ＆大玉 → ラストスパート。</li>
+  <li>コースは3つ（にじいろ大通り ★ / くねくね雲の峠 ★★ / ぐるぐる天空 ★★★）。キャラ選択画面のボタンで選べます。</li><li>くねくね曲がる道でも、上（前）に進めばコースに沿って走れます。</li><li>ジャンプ台は踏むと大ジャンプ。ほそみちは足場から足場へジャンプで渡ります。</li>
   <li>くずれる床は乗ると少しして落ちます。止まらずに走り抜けましょう。</li>
  </ul>
  <div class="row"><button class="go" data-close>OK</button></div>
@@ -397,92 +407,159 @@ await Promise.all(NEED.map(k=>withTO(loader.loadAsync('assets/'+MAN[k]),25000,k)
 const shadowize=(o,cast=true,recv=true)=>{o.traverse(m=>{if(m.isMesh){m.castShadow=cast;m.receiveShadow=recv}});return o};
 const FB_MAT=new THREE.MeshLambertMaterial({color:0x9fb8cc});
 const fallbackG=k=>{const m=/(\d+)x(\d+)x(\d+)/.exec(k);const [w,d,h]=m?[+m[1],+m[2],+m[3]]:[1,1,1];const geo=new THREE.BoxGeometry(w,h,d);geo.translate(0,h/2,0);const sc=new THREE.Group();if(/platform|pillar|tile|railing/.test(k))sc.add(new THREE.Mesh(geo,FB_MAT));return {scene:sc}};
+
+/* ================= course ================= */
+// The race is simulated on a straight "virtual" track (x = lateral, z = -distance).
+// Only rendering bends it along a curved path: course materials warp vertices in the
+// vertex shader, and avatars / camera / particles use the same mapping in JS (W()).
+const WMAX=16;
+const WU={uSeg:{value:Array.from({length:WMAX},()=>new THREE.Vector4())},uSP:{value:Array.from({length:WMAX},()=>new THREE.Vector2())},uSN:{value:1}};
+const PATH=[];// {s0,k,th0,px,pz}
+function setPath(segs){PATH.length=0;let s=0,th=0,px=0,pz=0;
+ for(const[len,deg]of segs){const k=deg*Math.PI/180/len;PATH.push({s0:s,k,th0:th,px,pz});
+  const th1=th+k*len;if(Math.abs(k)<1e-6){px+=len*Math.sin(th);pz-=len*Math.cos(th)}else{px+=(Math.cos(th)-Math.cos(th1))/k;pz+=(Math.sin(th)-Math.sin(th1))/k}th=th1;s+=len}
+ PATH.push({s0:s,k:0,th0:th,px,pz});
+ WU.uSN.value=PATH.length;PATH.forEach((p,i)=>{WU.uSeg.value[i].set(p.s0,p.k,p.th0,0);WU.uSP.value[i].set(p.px,p.pz)})}
+const WOUT={x:0,y:0,z:0,th:0};
+function W(x,y,z,o=WOUT){const s=-z;let sg=PATH[0];for(let i=1;i<PATH.length;i++)if(s>=PATH[i].s0)sg=PATH[i];
+ const u=s-sg.s0,th=sg.th0+sg.k*u;let px,pz;
+ if(Math.abs(sg.k)<1e-6){px=sg.px+u*Math.sin(sg.th0);pz=sg.pz-u*Math.cos(sg.th0)}else{px=sg.px+(Math.cos(sg.th0)-Math.cos(th))/sg.k;pz=sg.pz+(Math.sin(sg.th0)-Math.sin(th))/sg.k}
+ o.x=px+x*Math.cos(th);o.y=y;o.z=pz+x*Math.sin(th);o.th=th;return o}
+const Wv=(v,out)=>{W(v.x,v.y,v.z);return out.set(WOUT.x,WOUT.y,WOUT.z)};
+const WGLSL=`uniform vec4 uSeg[${WMAX}];uniform vec2 uSP[${WMAX}];uniform int uSN;
+vec3 warpP(vec3 p,out float th){float s=-p.z;vec4 sg=uSeg[0];vec2 sp=uSP[0];
+ for(int j=1;j<${WMAX};j++){if(j<uSN&&s>=uSeg[j].x){sg=uSeg[j];sp=uSP[j];}}
+ float u=s-sg.x;th=sg.z+sg.y*u;vec2 P;
+ if(abs(sg.y)<1e-6)P=sp+u*vec2(sin(sg.z),-cos(sg.z));else P=sp+vec2(cos(sg.z)-cos(th),sin(sg.z)-sin(th))/sg.y;
+ return vec3(P.x+p.x*cos(th),p.y,P.y+p.x*sin(th));}
+`;
+const PV_OLD='mvPosition = modelViewMatrix * mvPosition;';
+const PV_NEW='{vec4 wq_=modelMatrix*mvPosition;float t_;wq_.xyz=warpP(wq_.xyz,t_);mvPosition=viewMatrix*wq_;}';
+function warpShader(sh){Object.assign(sh.uniforms,WU);
+ let v=sh.vertexShader.replace('#include <common>','#include <common>\n'+WGLSL);
+ v=v.replace('#include <project_vertex>',THREE.ShaderChunk.project_vertex.replace(PV_OLD,PV_NEW));
+ v=v.replace('#include <worldpos_vertex>',THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;','worldPosition = modelMatrix * worldPosition;{float t2_;worldPosition.xyz=warpP(worldPosition.xyz,t2_);}'));
+ v=v.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n{vec4 wq_=modelMatrix*vec4(position,1.);float th_;warpP(wq_.xyz,th_);vec3 wn=transpose(mat3(viewMatrix))*transformedNormal;wn=vec3(wn.x*cos(th_)-wn.z*sin(th_),wn.y,wn.x*sin(th_)+wn.z*cos(th_));transformedNormal=normalize(mat3(viewMatrix)*wn);}');
+ sh.vertexShader=v}
+const WARPED=new WeakSet();
+const warpMat=m=>{if(!m||WARPED.has(m))return;WARPED.add(m);const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{prev?.call(m,sh,r);warpShader(sh)};m.customProgramCacheKey=()=>'warp1';m.needsUpdate=true};
+const WDEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});warpMat(WDEPTH);
+const warpObj=o=>o.traverse(m=>{if(m.isMesh){(Array.isArray(m.material)?m.material:[m.material]).forEach(warpMat);m.customDepthMaterial=WDEPTH;m.frustumCulled=false}});
+if(THREE.ShaderChunk.project_vertex.indexOf(PV_OLD)<0)console.warn('warp: project_vertex chunk changed');
+
+{const f=THREE.Frustum.prototype.intersectsObject;THREE.Frustum.prototype.intersectsObject=function(o){const w=o.userData&&o.userData.ws;return w?this.intersectsSphere(w):f.call(this,o)}}
+const course=new THREE.Group();scene.add(course);
+const decoW=new THREE.Group();scene.add(decoW);
 const put=(k,x,y,z,o={})=>{const g=G[k]||(G[k]=fallbackG(k));const m=(o.skin?SkeletonUtils.clone(g.scene):g.scene.clone(true));
  m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;
  if(o.s!=null){typeof o.s==='number'?m.scale.setScalar(o.s):m.scale.set(...o.s)}
- shadowize(m,o.cast!==false,true);(o.parent||scene).add(m);return m};
-
-/* ================= course ================= */
+ shadowize(m,o.cast!==false,true);if(!o.nowarp)warpObj(m);(o.parent||course).add(m);return m};
 const boxes=[];
 const addBox=(obj,kind='floor',extra={})=>{obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj);const e={min:b.min,max:b.max,obj,kind,dx:0,dz:0,off:false,...extra};boxes.push(e);return e};
 const plat=(size,c,x,z,top=0)=>addBox(put(`kk_platform_${size}_${c}`,x,top-1,z));
 const pillarUnder=(x,z,top=0,s=1)=>put('kk_pillar_2x2x8',x,top-9,z,{cast:false,s:[s,1,s]});
+const pp=(size,c,x,z,top)=>{const b=plat(size,c,x,z,top);pillarUnder(x,z,top);return b};
 const cols=['blue','yellow','red','green'];
-const CP=[],movers=[],sweepers=[],saws=[],balls=[],tiles=[],rollers=[],ramps=[];
-const SECT=[];const sect=(z,name)=>SECT.push({z,name});
-// S0 start
-for(const x of[-3,3])for(const z of[3,-3]){plat('6x6x1','blue',x,z);pillarUnder(x,z)}
-put('kk_arch_wide_blue',0,0,-5.4,{s:[2.05,2.1,1.3]});
-CP.push({z:3,y:0});
-// S1 jump rows
-sect(-7,'ジャンプゾーン');
-for(const[z,xs,top,c]of[[-10,[-4,0,4],0,'yellow'],[-16,[-3.2,3.2],0,'red'],[-22,[-4,0,4],1,'green']])for(const x of xs){plat('4x4x1',c,x,z,top);pillarUnder(x,z,top)}
-for(const x of[-2,2])addBox(put('kk_spring_pad_yellow',x,0,-13.2),'spring');
-CP.push({z:-10,y:0});
-// S2 sweepers
-sect(-25,'ぐるぐるバー');
-for(const x of[-3,3])for(const z of[-29,-35,-41]){plat('6x6x1',z===-35?'yellow':'blue',x,z,1);pillarUnder(x,z,1)}
-put('mg_gateLargeWide_teamRed',0,1,-26.4,{s:[2.75,1.4,1]});
-CP.push({z:-27,y:1});
-{const p1=put('kk_pillar_2x2x4',0,1,-31,{s:[.8,.55,.8]});addBox(p1,'wall');
- const s1=new THREE.Group();s1.position.set(0,1.05,-31);scene.add(s1);put('mg_swiperLong_teamRed',0,0,0,{parent:s1,s:[1.2,.42,1.3]});
- sweepers.push({g:s1,len:6.4,y0:1,y1:1.75,w:.42,speed:1.5});
- const p2=put('kk_pillar_2x2x4',0,1,-39,{s:[.8,.9,.8]});addBox(p2,'wall');
- const s2=new THREE.Group();s2.position.set(0,1.05,-39);scene.add(s2);put('mg_swiperDouble_teamBlue',0,0,0,{parent:s2,s:[1.2,.55,2.05]});
- sweepers.push({g:s2,len:6.1,y0:1,y1:1.95,w:.42,speed:-1.15,double:true})}
-// safe pad + S3 crumbling tiles
-for(const x of[-3,3]){plat('6x6x1','green',x,-47,1);pillarUnder(x,-47,1)}
-CP.push({z:-45.6,y:1});
-sect(-50,'くずれる床');
-const TILE_Z0=-51.4;
-for(let i=0;i<6;i++)for(let j=0;j<4;j++){const x=-3.6+j*2.4,z=TILE_Z0-i*2.4;const c=['Blue','Yellow','Red'][(i+j)%3];
- const m=put('mg_tileLow_team'+c,x,0,z,{s:[1.15,1,1.15]});const b=addBox(m,'tile');const t={m,b,x,z,st:0,t:0,y:0,vy:0};b.tile=t;tiles.push(t)}
-for(const x of[-3,3]){plat('6x6x1','blue',x,-67.7,1);pillarUnder(x,-67.7,1)}
-CP.push({z:-66,y:1});
-// S4 moving platforms
-sect(-70.7,'ゆらゆら床');
-const MOV_Z0=-70.7,MOV_Z1=-88.1;
-for(let i=0;i<4;i++){const z=-72.8-i*4.4,c=cols[i%4];const m=put(`kk_platform_4x4x1_${c}`,0,0,z);const b=addBox(m,'floor');
- movers.push({m,b,amp:i%2?2.6:2.2,ph:i*1.3,sp:.8+i*.07,x0:0})}
-for(const x of[-3,3]){plat('6x6x1','yellow',x,-91.1,1);pillarUnder(x,-91.1,1)}
-CP.push({z:-90.4,y:1});
-// S5 pit + roller ramp
-sect(-94,'トゲローラー坂');
-const RAMP={x0:-4,x1:4,zb:-96.1,zt:-108.1,yb:1,yt:3,kind:'ramp',dx:0,dz:0};
-RAMP.y=z=>RAMP.yb+(RAMP.zb-z)/(RAMP.zb-RAMP.zt)*(RAMP.yt-RAMP.yb);ramps.push(RAMP);
-put('kk_platform_slope_6x6x4_green',0,1/3,-102.1,{s:[8/6,2/3,2]});
-for(const z of[-98,-106])pillarUnder(0,z,.3,1.3);
-for(const x of[-3,3]){plat('6x6x1','yellow',x,-111.1,3);pillarUnder(x,-111.1,3)}
-CP.push({z:-109.8,y:3});
-// S6 saws + balls
-sect(-115,'ノコギリ＆大玉');
-for(const x of[-3,3])for(const z of[-118.6,-124.6,-130.6,-136.6]){plat('6x6x1',Math.round(z)%2?'red':'blue',x,z,3);pillarUnder(x,z,3)}
-CP.push({z:-116.4,y:3});
-for(const z of[-118.6,-130.6])for(const sx of[-1,1]){const r=put('kk_railing_straight_padded_blue',sx*6.2,3,z,{ry:Math.PI/2,s:[3,1,1]});if(r)addBox(r,'wall')}
-for(const [z,ph] of[[-122,0],[-133,1.6]]){const g=new THREE.Group();g.position.set(0,4.35,z);scene.add(g);const s=put('qt_Hazard_Saw',0,0,0,{parent:g,s:.9});saws.push({g,s,z,ph,amp:4.2,r:1.32})}
-const BALL_Z=-138.6,BALL_END=-115.7;
-// S7 boost + finish
-sect(-139.6,'ラストスパート！');
-for(const x of[-4,0,4]){addBox(put('kk_platform_arrow_4x4x1_yellow',x,2,-141.6,{ry:Math.PI}),'boost');pillarUnder(x,-141.6,3)}
-for(const x of[-3,3])for(const z of[-146.6,-152.6,-158.6]){plat('6x6x1','blue',x,z,3);pillarUnder(x,z,3)}
-CP.push({z:-140.6,y:3});
-const FINISH_Z=-150,START_Z=4.5;
-put('kk_signage_finish_wide',0,3,FINISH_Z,{s:[1.32,1.1,1]});
-put('kk_flag_A_red',-5.4,3,-156,{s:1.3});put('kk_flag_A_blue',5.4,3,-156,{s:1.3});
-for(const x of[-4.6,4.6])put('kk_star_yellow',x,4.2,-159,{s:1.2});
-const spinners=[];{const h=put('kk_hoop_yellow',0,3,-160.8,{s:2.2});if(h)spinners.push(h)}
-// decoration
-const rnd=(()=>{let s=7;return()=>(s=s*16807%2147483647)/2147483647})();
-const island=(x,z,y,k)=>{put('kk_platform_6x6x1_'+cols[k%4],x,y-1,z,{s:[1.3,1,1.3],cast:false});put('kk_pillar_2x2x8',x,y-9,z,{cast:false,s:[1.4,1,1.4]});
- const t=['kf_Tree_1_A_Color1','kf_Tree_2_A_Color1','kf_Tree_3_A_Color1','kf_Tree_4_A_Color1'];
- for(let i=0;i<3;i++)put(t[(k+i)%4],x+(rnd()-.5)*5,y,z+(rnd()-.5)*5,{s:.8+rnd()*.5,ry:rnd()*6});
- put(rnd()>.5?'kf_Bush_1_A_Color1':'kf_Bush_2_A_Color1',x+(rnd()-.5)*4,y,z+(rnd()-.5)*4);put('kf_Rock_1_A_Color1',x+(rnd()-.5)*4,y,z+(rnd()-.5)*4,{s:.7})};
-[[-17,-4,-4],[18,-14,-2],[-19,-38,-6],[17,-50,-3],[-18,-74,-4],[19,-86,-6],[-17,-104,-2],[18,-120,-4],[-18,-140,-5],[17,-158,-3],[-16,22,-5],[15,30,-3]].forEach(([x,z,y],i)=>island(x,z,y,i));
-const mills=[];for(const [x,z]of[[-14,-20],[14,-62],[-13,-96],[14,-138]]){const m=put('gf_structure-windmill',x,-1.5,z,{s:5,ry:x<0?Math.PI/2:-Math.PI/2});if(m){const b=m.getObjectByName('blades');if(b)mills.push(b);put('kk_pillar_2x2x8',x,-10.5,z,{s:[1.6,1.1,1.6],cast:false})}}
-for(let i=0;i<22;i++){const sd=i%2?1:-1;put('qt_Cloud_'+(1+i%3),sd*(28+rnd()*34),-12+rnd()*30,40-rnd()*220,{s:2+rnd()*2.5,cast:false})}
-const balloons=[];{const bg=new THREE.SphereGeometry(1,20,14);const sg=new THREE.CylinderGeometry(.02,.02,2.2,4);
- for(let i=0;i<14;i++){const c=new THREE.Color().setHSL(rnd(),.75,.6);const g=new THREE.Group();const b=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({color:c}));b.scale.set(1,1.18,1);
-  const s=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xffffff}));s.position.y=-2.2;g.add(b,s);const sd=i%2?1:-1;g.position.set(sd*(13+rnd()*14),2+rnd()*12,20-rnd()*190);g.userData.p=rnd()*6;scene.add(g);balloons.push(g)}}
+const CP=[],movers=[],sweepers=[],saws=[],balls=[],tiles=[],rollers=[],ramps=[],SECT=[],spinners=[],mills=[],balloons=[];
+const MOVZ=[],BALLZ=[],BEAMS=[],LANEZ=[];
+const sect=(z,name)=>SECT.push({z,name});
+let FINISH_Z=-150,START_Z=4.5,Z=0,Y=0;
+let rnd=()=>0;
+const SEC={
+ start(){Z=6;Y=0;for(const z of[3,-3])for(const x of[-3,3])pp('6x6x1','blue',x,z,0);
+  put('kk_arch_wide_blue',0,0,-5.4,{s:[2.05,2.1,1.3]});CP.push({z:3,y:0,x:0,w:2.5});START_Z=4.5;Z=-6},
+ pad(c='blue'){for(const x of[-3,3])pp('6x6x1',c,x,Z-3,Y);CP.push({z:Z-1.4,y:Y,x:0,w:2.5});Z-=6},
+ jump(){sect(Z-1,'ジャンプゾーン');
+  for(const[d,xs,dy,c]of[[4,[-4,0,4],0,'yellow'],[10,[-3.2,3.2],0,'red'],[16,[-4,0,4],1,'green']])for(const x of xs)pp('4x4x1',c,x,Z-d,Y+dy);
+  for(const x of[-2,2])addBox(put('kk_spring_pad_yellow',x,Y,Z-7.2),'spring');CP.push({z:Z-4,y:Y,x:0,w:2.5});Z-=18;Y+=1},
+ sweep(){sect(Z-1,'ぐるぐるバー');
+  for(const d of[5,11,17])for(const x of[-3,3])pp('6x6x1',d===11?'yellow':'blue',x,Z-d,Y);
+  put('mg_gateLargeWide_teamRed',0,Y,Z-2.4,{s:[2.75,1.4,1]});CP.push({z:Z-3,y:Y,x:0,w:2.5});
+  const v=.9+rnd()*.3;
+  addBox(put('kk_pillar_2x2x4',0,Y,Z-7,{s:[.8,.55,.8]}),'wall');
+  const s1=new THREE.Group();s1.position.set(0,Y+.05,Z-7);course.add(s1);put('mg_swiperLong_teamRed',0,0,0,{parent:s1,s:[1.2,.42,1.3]});
+  sweepers.push({g:s1,len:6.4,y0:Y,y1:Y+.75,w:.42,speed:1.5*v});
+  addBox(put('kk_pillar_2x2x4',0,Y,Z-15,{s:[.8,.9,.8]}),'wall');
+  const s2=new THREE.Group();s2.position.set(0,Y+.05,Z-15);course.add(s2);put('mg_swiperDouble_teamBlue',0,0,0,{parent:s2,s:[1.2,.55,2.05]});
+  sweepers.push({g:s2,len:6.1,y0:Y,y1:Y+.95,w:.42,speed:-1.15*v,double:true});Z-=20},
+ tiles(rows=6){sect(Z,'くずれる床');const z0=Z-1.4;
+  for(let i=0;i<rows;i++)for(let j=0;j<4;j++){const x=-3.6+j*2.4,z=z0-i*2.4;const c=['Blue','Yellow','Red'][(i+j)%3];
+   const m=put('mg_tileLow_team'+c,x,Y-1,z,{s:[1.15,1,1.15]});const b=addBox(m,'tile');const t={m,b,x,z,y0:Y-1,st:0,t:0,y:0,vy:0};b.tile=t;tiles.push(t)}
+  Z-=2.4*rows+.2},
+ movers(n=4){sect(Z,'ゆらゆら床');const z0=Z;
+  for(let i=0;i<n;i++){const z=Z-2.1-i*4.4,c=cols[i%4];const m=put(`kk_platform_4x4x1_${c}`,0,Y-1,z);const b=addBox(m,'floor');
+   movers.push({m,b,amp:i%2?2.6:2.2,ph:i*1.3+rnd()*2,sp:.8+i*.07,x0:0})}
+  Z-=4.4*n-.2;MOVZ.push([z0,Z])},
+ ramp(){sect(Z,'トゲローラー坂');
+  const RP={x0:-4,x1:4,zb:Z-2,zt:Z-14,yb:Y,yt:Y+2,kind:'ramp',dx:0,dz:0,roll:true,rt:rnd()*2};RP.y=z=>RP.yb+(RP.zb-z)/(RP.zb-RP.zt)*(RP.yt-RP.yb);ramps.push(RP);
+  put('kk_platform_slope_6x6x4_green',0,Y-2/3,Z-8,{s:[8/6,2/3,2]});for(const d of[3.9,11.9])pillarUnder(0,Z-d,Y-.7,1.3);Z-=14;Y+=2},
+ down(){sect(Z,'くだり坂');
+  const RP={x0:-4,x1:4,zb:Z,zt:Z-12,yb:Y,yt:Y-2,kind:'ramp',dx:0,dz:0,roll:false};RP.y=z=>RP.yb+(RP.zb-z)/(RP.zb-RP.zt)*(RP.yt-RP.yb);ramps.push(RP);
+  put('kk_platform_slope_6x6x4_yellow',0,Y-2-2/3,Z-6,{s:[8/6,2/3,2],ry:Math.PI});for(const d of[2,10])pillarUnder(0,Z-d,Y-2.7,1.3);Z-=12;Y-=2},
+ sawBall(){sect(Z-.9,'ノコギリ＆大玉');
+  for(const d of[4.5,10.5,16.5,22.5])for(const x of[-3,3])pp('6x6x1',(d===10.5||d===22.5)?'red':'blue',x,Z-d,Y);CP.push({z:Z-2.3,y:Y,x:0,w:2.5});
+  for(const d of[4.5,16.5])for(const sx of[-1,1])addBox(put('kk_railing_straight_padded_blue',sx*6.2,Y,Z-d,{ry:Math.PI/2,s:[3,1,1]}),'wall');
+  for(const[d,ph]of[[7.9,rnd()*3],[18.9,1.6+rnd()*3]]){const g=new THREE.Group();g.position.set(0,Y+1.35,Z-d);course.add(g);const s=put('qt_Hazard_Saw',0,0,0,{parent:g,s:.9});saws.push({g,s,z:Z-d,ph,amp:4.2,r:1.32})}
+  BALLZ.push({z:Z-24.5,end:Z-1.6,y:Y+.8,t:rnd()});Z-=25.5},
+ boost(){sect(Z,'ダッシュゾーン');for(const x of[-4,0,4]){addBox(put('kk_platform_arrow_4x4x1_yellow',x,Y-1,Z-2,{ry:Math.PI}),'boost');pillarUnder(x,Z-2,Y)}Z-=4},
+ beam(n=5){sect(Z,'ほそみち');const xs=[0,-2.2,0,2.2];const list=[];let z=Z-1.2;const z0=Z;
+  for(let i=0;i<n;i++){const x=xs[i%4],L=4;addBox(put(`kk_platform_4x4x1_${cols[(i+1)%4]}`,x,Y-1,z-L/2,{s:[.45,1,1]}));pillarUnder(x,z-L/2,Y,.45);list.push({x,z0:z,z1:z-L});z-=L+1.3}
+  Z=z+1.3-1.2;BEAMS.push({z0,z1:Z,list})},
+ stairs(n=4){sect(Z,'かいだん');
+  for(let i=0;i<n;i++){const top=Y+.9*(i+1),z=Z-1.2-i*2.4,c=cols[i%4];for(const x of[-3,3]){addBox(put(`kk_platform_6x6x1_${c}`,x,top-1,z,{s:[1,1,.4]}));pillarUnder(x,z,top)}}
+  Z-=2.4*n;Y+=.9*n},
+ spring(){sect(Z,'ジャンプ台');for(const x of[-3,3])pp('6x6x1','green',x,Z-3,Y);
+  const sx=[-3.6,0,3.6];for(const x of sx){addBox(put('kk_spring_pad_yellow',x,Y-1,Z-6.75,{s:[2.2,1,1]}),'spring');put('kk_pillar_2x2x4',x,Y-5,Z-6.75,{cast:false,s:[.5,1,.5]})}
+  LANEZ.push({z0:Z,z1:Z-8,xs:sx,nojump:1});
+  for(const x of[-3,3])pp('6x6x1','yellow',x,Z-14,Y+2);CP.push({z:Z-12.5,y:Y+2,x:0,w:2.5});Z-=17;Y+=2},
+ finish(){sect(Z,'ラストスパート！');
+  for(const x of[-4,0,4]){addBox(put('kk_platform_arrow_4x4x1_yellow',x,Y-1,Z-2,{ry:Math.PI}),'boost');pillarUnder(x,Z-2,Y)}CP.push({z:Z-1,y:Y,x:0,w:2.5});
+  for(const d of[7,13,19])for(const x of[-3,3])pp('6x6x1','blue',x,Z-d,Y);
+  FINISH_Z=Z-10.4;put('kk_signage_finish_wide',0,Y,FINISH_Z,{s:[1.32,1.1,1]});
+  put('kk_flag_A_red',-5.4,Y,Z-16.4,{s:1.3});put('kk_flag_A_blue',5.4,Y,Z-16.4,{s:1.3});
+  for(const x of[-4.6,4.6])put('kk_star_yellow',x,Y+1.2,Z-19.4,{s:1.2});
+  spinners.push(put('kk_hoop_yellow',0,Y,Z-21.2,{s:2.2}));Z-=22},
+};
+const COURSES=[
+ {name:'にじいろ大通り',lv:1,seed:7,
+  secs:['start','jump','sweep','pad','boost','pad:green','tiles:6','pad','movers:4','pad:yellow','ramp','pad:yellow','beam:5','pad:red','sawBall','pad','down','pad:green','sweep','pad','jump','finish'],
+  path:[[34,0],[55,45],[30,0],[70,-75],[35,0],[60,55],[40,0],[50,-30],[2000,0]]},
+ {name:'くねくね雲の峠',lv:2,seed:21,
+  secs:['start','pad','spring','pad','stairs:4','pad','sweep','pad','tiles:8','pad:green','beam:6','pad','movers:5','pad:yellow','ramp','pad:yellow','sawBall','pad','down','pad:green','spring','pad','boost','pad:red','sweep','pad','finish'],
+  path:[[24,0],[60,-80],[20,0],[75,100],[20,0],[70,-95],[25,0],[65,90],[25,0],[55,-60],[2000,0]]},
+ {name:'ぐるぐる天空',lv:3,seed:43,
+  secs:['start','jump','pad','ramp','pad:yellow','sweep','pad','tiles:7','pad:green','spring','pad','sawBall','pad','movers:5','pad:yellow','beam:7','pad','stairs:3','pad','sweep','pad','down','pad:green','tiles:5','pad','sawBall','pad','boost','pad:red','finish'],
+  path:[[26,0],[95,135],[25,0],[110,-160],[25,0],[105,150],[30,0],[80,-90],[2000,0]]},
+];
+let CUR=0;
+function clearCourse(){
+ for(const c of[...course.children])course.remove(c);for(const c of[...decoW.children])decoW.remove(c);
+ for(const a of[boxes,CP,movers,sweepers,saws,balls,tiles,rollers,ramps,SECT,spinners,mills,balloons,MOVZ,BALLZ,BEAMS,LANEZ])a.length=0}
+function buildCourse(i){
+ CUR=i;const C=COURSES[i];clearCourse();setPath(C.path);
+ let s=C.seed;rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(const t of C.secs){const[n,a]=t.split(':');SEC[n](a&&(isNaN(+a)?a:+a))}
+ const L=-Z;
+ // decoration that follows the path (warped)
+ const tr=['kf_Tree_1_A_Color1','kf_Tree_2_A_Color1','kf_Tree_3_A_Color1','kf_Tree_4_A_Color1'];
+ for(let d=-14,k=0;d<L+20;d+=22+rnd()*8,k++){const sd=k%2?1:-1,x=sd*(17+rnd()*4),z=-d,y=-2-rnd()*4;
+  put('kk_platform_6x6x1_'+cols[k%4],x,y-1,z,{s:[1.3,1,1.3],cast:false});put('kk_pillar_2x2x8',x,y-9,z,{cast:false,s:[1.4,1,1.4]});
+  for(let j=0;j<3;j++)put(tr[(k+j)%4],x+(rnd()-.5)*5,y,z+(rnd()-.5)*5,{s:.8+rnd()*.5,ry:rnd()*6});
+  put(rnd()>.5?'kf_Bush_1_A_Color1':'kf_Bush_2_A_Color1',x+(rnd()-.5)*4,y,z+(rnd()-.5)*4);put('kf_Rock_1_A_Color1',x+(rnd()-.5)*4,y,z+(rnd()-.5)*4,{s:.7})}
+ for(let d=14,k=0;d<L;d+=95+rnd()*30,k++){const sd=k%2?-1:1,x=sd*14.5;const m=put('gf_structure-windmill',x,-1.5,-d,{s:5,ry:sd<0?Math.PI/2:-Math.PI/2});const b=m.getObjectByName('blades');if(b)mills.push(b);put('kk_pillar_2x2x8',x,-10.5,-d,{s:[1.6,1.1,1.6],cast:false})}
+ // world-space decoration placed along the path (not warped)
+ for(let i=0;i<Math.round(L/9);i++){const sd=i%2?1:-1;W(sd*(30+rnd()*34),-12+rnd()*30,30-rnd()*(L+60));put('qt_Cloud_'+(1+i%3),WOUT.x,WOUT.y,WOUT.z,{s:2+rnd()*2.5,cast:false,nowarp:true,parent:decoW})}
+ {const bg=new THREE.SphereGeometry(1,20,14),sg=new THREE.CylinderGeometry(.02,.02,2.2,4);
+  for(let i=0;i<Math.round(L/12);i++){const c=new THREE.Color().setHSL(rnd(),.75,.6);const g=new THREE.Group();const b=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({color:c}));b.scale.set(1,1.18,1);
+   const st=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xffffff}));st.position.y=-2.2;g.add(b,st);const sd=i%2?1:-1;W(sd*(13+rnd()*14),2+rnd()*12,20-rnd()*(L+20));g.position.set(WOUT.x,WOUT.y,WOUT.z);g.userData.p=rnd()*6;decoW.add(g);balloons.push(g)}}
+ // cache world positions for distance culling
+ for(const c of course.children){W(c.position.x,c.position.y,c.position.z);c.userData.wp=new THREE.Vector3(WOUT.x,WOUT.y,WOUT.z)}
+ // warped world-space bounding spheres so frustum culling (camera + shadow) still works
+ course.updateMatrixWorld(true);{const sp=new THREE.Sphere();course.traverse(m=>{if(!m.isMesh)return;const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+  sp.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);W(sp.center.x,sp.center.y,sp.center.z);m.userData.ws=new THREE.Sphere(new THREE.Vector3(WOUT.x,WOUT.y,WOUT.z),sp.radius+5);m.frustumCulled=true})}
+ store.set('chibiCourse',String(i));
+}
+buildCourse(Math.min(COURSES.length-1,Math.max(0,+store.get('chibiCourse','0')||0)));
 // select / podium stage behind the start
 const STAGE=new THREE.Vector3(0,0,24);
 const stage=new THREE.Group();stage.position.copy(STAGE);scene.add(stage);
@@ -502,8 +579,8 @@ function numTex(n){const c=document.createElement('canvas');c.width=c.height=128
 const FX=(()=>{const MAX=900;const geo=new THREE.BufferGeometry();
  const pos=new Float32Array(MAX*3),col=new Float32Array(MAX*3),sz=new Float32Array(MAX),al=new Float32Array(MAX),sh=new Float32Array(MAX);
  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('size',new THREE.BufferAttribute(sz,1));geo.setAttribute('alpha',new THREE.BufferAttribute(al,1));geo.setAttribute('shape',new THREE.BufferAttribute(sh,1));
- const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:400},maxS:{value:60}},
-  vertexShader:'attribute float size,alpha,shape;attribute vec3 color;varying vec3 vC;varying float vA,vS;uniform float scale,maxS;void main(){vC=color;vS=shape;vec4 mv=modelViewMatrix*vec4(position,1.);vA=alpha*smoothstep(.6,2.,-mv.z);gl_PointSize=min(size*scale/-mv.z,maxS);gl_Position=projectionMatrix*mv;}',
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:400},maxS:{value:60},...WU},
+  vertexShader:WGLSL+'attribute float size,alpha,shape;attribute vec3 color;varying vec3 vC;varying float vA,vS;uniform float scale,maxS;void main(){vC=color;vS=shape;vec4 wq=modelMatrix*vec4(position,1.);float th;wq.xyz=warpP(wq.xyz,th);vec4 mv=viewMatrix*wq;vA=alpha*smoothstep(.6,2.,-mv.z);gl_PointSize=min(size*scale/-mv.z,maxS);gl_Position=projectionMatrix*mv;}',
   fragmentShader:'varying vec3 vC;varying float vA,vS;void main(){vec2 p=gl_PointCoord-.5;float a;if(vS<.5){a=smoothstep(.5,.2,length(p));}else if(vS<1.5){a=step(abs(p.x),.42)*step(abs(p.y),.26);}else{float r=length(p),t=atan(p.y,p.x);a=step(r,.18+.22*pow(abs(cos(t*2.5)),3.));}if(a<.01)discard;gl_FragColor=vec4(vC,a*vA);}'});
  const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
  const P=[];const C=new THREE.Color();
@@ -675,7 +752,7 @@ function stepRacer(r,dt,ix,iz,jump,held){
   for(const sgn of s.double?[1,-1]:[1]){const ux=Math.sin(a)*sgn,uz=Math.cos(a)*sgn;const t=dx*ux+dz*uz;if(t<0||t>s.len)continue;
    const px=dx-ux*t,pz=dz-uz*t;if(Math.hypot(px,pz)<s.w+R){const tang=Math.sign(s.speed);const f=4.5+Math.abs(s.speed)*t*.7;knock(r,uz*tang*f,5.5,-ux*tang*f,.55)}}}
  for(const s of saws){const c=s.g.position;if(Math.abs(r.pos.z-c.z)<.55&&Math.hypot(r.pos.x-c.x,(r.pos.y+H/2)-c.y)<s.r+R*.6)knock(r,Math.sign(r.pos.x-c.x||1)*5,9,7,.8)}
- for(const b of balls){if(b.p.z>BALL_END)continue;const d=Math.hypot(r.pos.x-b.p.x,r.pos.z-b.p.z);if(d<b.r+R&&r.pos.y<b.p.y+b.r&&r.pos.y+H>b.p.y-b.r){const nx=(r.pos.x-b.p.x)/(d||1),nz=(r.pos.z-b.p.z)/(d||1);knock(r,nx*6,7,Math.max(nz*6,4)+b.v,.7)}}
+ for(const b of balls){if(b.p.z>b.end)continue;const d=Math.hypot(r.pos.x-b.p.x,r.pos.z-b.p.z);if(d<b.r+R&&r.pos.y<b.p.y+b.r&&r.pos.y+H>b.p.y-b.r){const nx=(r.pos.x-b.p.x)/(d||1),nz=(r.pos.z-b.p.z)/(d||1);knock(r,nx*6,7,Math.max(nz*6,4)+b.v,.7)}}
  for(const o of rollers){if(o.falling)continue;if(Math.abs(r.pos.z-o.z)<o.r+R*.8&&r.pos.x>o.x0-R&&r.pos.x<o.x1+R&&r.pos.y<o.y+o.r*.75&&r.pos.y+H>o.y-o.r)knock(r,rand(-1,1),7.5,7,.7)}
  for(const o of racers){if(o===r||o.mode!=='race')continue;const dx=r.pos.x-o.pos.x,dz=r.pos.z-o.pos.z,d=Math.hypot(dx,dz);if(d>0&&d<R*2&&Math.abs(r.pos.y-o.pos.y)<H){const p=(R*2-d)/2;r.pos.x+=dx/d*p;r.pos.z+=dz/d*p}}
  if(r.ground&&!r.finished)for(let i=CP.length-1;i>r.cp;i--)if(r.pos.z<CP[i].z){r.cp=i;if(r.isPlayer&&i>0){Snd.fx('cp');FX.ring(r.pos.x,r.pos.y+.1,r.pos.z,14,0x3fe0b0,4)}break}
@@ -689,26 +766,28 @@ function stepRacer(r,dt,ix,iz,jump,held){
  else if(hs>.6&&r.stun<=0){const ty=Math.atan2(r.vel.x,r.vel.z);let d=ty-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));r.yaw+=d*Math.min(1,12*dt)}
  if(r.stun>0)r.yaw+=dt*10;
 }
-function respawn(r){const c=CP[r.cp];r.pos.set(rand(-2.5,2.5),c.y+.6,c.z-.5);r.vel.set(0,0,0);r.stun=0;r.inv=1.3;r.ground=null;r.fell=0;r.boost=0;
+function respawn(r){const c=CP[r.cp];r.pos.set((c.x||0)+rand(-c.w,c.w),c.y+.6,c.z-.5);r.vel.set(0,0,0);r.stun=0;r.inv=1.3;r.ground=null;r.fell=0;r.boost=0;
  r.av.vrm?.springBoneManager?.reset?.();FX.puff(r.pos.x,r.pos.y+.4,r.pos.z,10,0xffffff,.5);if(r.isPlayer){flash('もう一回！');Snd.fx('respawn')}}
 
 /* ================= AI ================= */
 const inZ=(z,a,b)=>z<a&&z>b;
 function aiInput(r,dt){
  const a=r.ai;let ix=0,iz=-1,j=false;const z=r.pos.z;
- if(!r.ground)return[clamp((a.lane-r.pos.x)*.3,-1,1),-1,false];
+ if(!r.ground)return[clamp((a.lane-r.pos.x)*.45,-1,1),-1,false];
  if(Math.random()<dt*.25)a.lane=rand(-4,4);
- const movZ=inZ(z,MOV_Z0+.3,MOV_Z1);
- if(inZ(z,BALL_END+1,BALL_Z-2)){for(const b of balls){if(b.p.z>z-6&&b.p.z<z+.5&&Math.abs(b.p.x-r.pos.x)<1.9){a.lane=clamp(r.pos.x+(b.p.x>r.pos.x?-3:3),-5,5)}}
+ const movZ=MOVZ.some(m=>inZ(z,m[0]+.3,m[1]));
+ if(BALLZ.some(q=>inZ(z,q.end+1,q.z-2))){for(const b of balls){if(b.p.z>z-6&&b.p.z<z+.5&&Math.abs(b.p.x-r.pos.x)<1.9){a.lane=clamp(r.pos.x+(b.p.x>r.pos.x?-3:3),-5,5)}}
   for(const s of saws){const c=s.g.position;if(z-c.z>.3&&z-c.z<2.6&&Math.abs(c.x-r.pos.x)<2.6)iz=.2}}
  if(movZ){const gb=r.ground;if(gb.min)a.lane=(gb.min.x+gb.max.x)/2}
- if(inZ(z,RAMP.zb+1.5,RAMP.zt-1)){for(const o of rollers){if(o.falling)continue;const dz=z-o.z;
+ const bm=BEAMS.find(q=>inZ(z,q.z0+.5,q.z1-1));if(bm){const cur=bm.list.find(q=>z<=q.z0+.3&&z>q.z1),nx=bm.list.find(q=>q.z0<z-.3);a.lane=cur&&z-cur.z1>1.1?cur.x:nx?nx.x:0}
+ const lz=LANEZ.find(q=>inZ(z,q.z0,q.z1));if(lz)a.lane=lz.xs.reduce((b,x)=>Math.abs(x-r.pos.x)<Math.abs(b-r.pos.x)?x:b);
+ if(ramps.some(m=>m.roll&&inZ(z,m.zb+1.5,m.zt-1))){for(const o of rollers){if(o.falling)continue;const dz=z-o.z;
    if(dz>0&&dz<5&&r.pos.x>o.x0-.6&&r.pos.x<o.x1+.6){if(o.x1-o.x0<5){a.lane=o.x0<0?2.4:-2.4}else if(dz<1.9+a.skill*.2&&dz>1.05&&Math.random()<a.skill+.1)j=true;else if(dz<1)iz=.6}}}
  ix=clamp((a.lane-r.pos.x)*.6,-1,1);
  const y=r.pos.y;let ah=probe(r.pos.x,z-1.1,y);
  if(movZ&&ah&&!(probe(r.pos.x-.45,z-1.1,y)&&probe(r.pos.x+.45,z-1.1,y)))ah=null;
  if(ah&&ah.max.y-y>.36&&!ah.ramp)j=true;
- if(!ah){const far=probe(r.pos.x,z-3.4,y)||probe(r.pos.x,z-4.6,y)||probe(r.pos.x,z-2.4,y);
+ if(!ah&&bm){j=true}else if(!ah){const far=probe(r.pos.x,z-3.4,y)||probe(r.pos.x,z-4.6,y)||probe(r.pos.x,z-2.4,y);
   if(far&&!movZ){j=true;a.wait=0}else{iz=0;a.wait+=dt;
    if(!movZ){for(const dx of[-2.4,2.4,-4.8,4.8]){if(probe(r.pos.x+dx,z-2.4,y)){a.lane=clamp(r.pos.x+dx,-4.5,4.5);break}}}
    if(a.wait>4.5&&!movZ){iz=-1;j=true;a.wait=0}}}
@@ -717,6 +796,7 @@ function aiInput(r,dt){
    const cross=(ux*dz-uz*dx)*Math.sign(s.speed);const d=Math.abs(ux*dz-uz*dx);
    if(cross<0&&d<2.4){if(!s.double){if(d<1.3&&Math.random()<a.skill)j=true}else{iz=.5;ix=-Math.sign(dx)*.2}}}}
  if(Math.random()<dt*.12)j=true;
+ if(lz&&lz.nojump)j=false;
  const m=Math.hypot(ix,iz)||1;return[ix/Math.max(1,m),iz/Math.max(1,m),j];
 }
 
@@ -794,7 +874,7 @@ $('#strip').addEventListener('change',async e=>{if(e.target.id!=='file')return;
 function toSelect(){
  state='sel';setScreen('sel');podium.visible=false;stage.visible=true;
  for(const r of racers){r.av.holder.removeFromParent();r.av.shadow.visible=false}racers.length=0;player=null;
- balls.forEach(b=>scene.remove(b.m));balls.length=0;rollers.forEach(o=>scene.remove(o.g));rollers.length=0;
+ balls.forEach(b=>b.m.removeFromParent());balls.length=0;rollers.forEach(o=>o.g.removeFromParent());rollers.length=0;
  marker.visible=ringM.visible=false;renderStrip();showOnStage(chosen);Snd.play('title');
 }
 // race start
@@ -821,13 +901,13 @@ async function startRace(fresh=true){
  stage.visible=false;podium.visible=false;
  for(const r of racers){scene.add(r.av.holder);r.av.holder.scale.setScalar(1)}
  clock=0;finishOrder=[];endT=0;secIdx=-1;state='intro';introT=0;
- balls.forEach(b=>scene.remove(b.m));balls.length=0;rollers.forEach(o=>scene.remove(o.g));rollers.length=0;
- for(const t of tiles){t.st=0;t.t=0;t.y=0;t.vy=0;t.b.off=false;t.m.position.y=0;t.m.visible=true;t.m.position.x=t.x}
+ balls.forEach(b=>b.m.removeFromParent());balls.length=0;rollers.forEach(o=>o.g.removeFromParent());rollers.length=0;
+ for(const t of tiles){t.st=0;t.t=0;t.y=0;t.vy=0;t.b.off=false;t.m.position.y=t.y0;t.m.userData.gone=false;t.m.position.x=t.x}
  const slots=racers.map((_,i)=>i).sort(()=>Math.random()-.5);
  racers.forEach((r,i)=>{r.pos.set(-5.25+slots[i]*1.5,0,START_Z);r.vel.set(0,0,0);r.cp=0;r.finished=false;r.stun=0;r.inv=0;r.yaw=Math.PI;r.boost=0;r.mode='ready';r.ground=boxes[0];r.fell=0;
   r.ai.lane=r.pos.x;r.ai.wait=0;r.av.vrm?.springBoneManager?.reset?.();if(r.av.vrm?.lookAt)r.av.vrm.lookAt.target=null;r.av.holder.position.copy(r.pos);r.av.holder.rotation.y=r.yaw});
  progEl.innerHTML=racers.map(r=>`<i class="${r.isPlayer?'me':''}" style="${r.c.pic?`background-image:url('${esc(r.c.pic)}')`:''}"></i>`).join('');
- setScreen('race');big('');$('#msg').textContent='';$('#banner').classList.remove('on');
+ setScreen('race');big('');$('#msg').textContent='';banner('★'.repeat(COURSES[CUR].lv),COURSES[CUR].name);
  Snd.play('race');
 }
 function onPlayerFinish(){const n=finishOrder.length;flash(n===1?'1位でゴール！':`${n}位でゴール！`);vib([30,40,30]);Snd.fx('finish')}
@@ -839,7 +919,7 @@ function toPodium(){
  $('#rSub').textContent=player.finished?`タイム ${fmt(player.ft)}`:'もう一度チャレンジ！';
  $('#rList').innerHTML=all.map((r,i)=>`<li class="${r.isPlayer?'me':''}"><span>${i+1}</span>${r.c.pic?`<img src="${esc(r.c.pic)}" alt="">`:'<i class="ph"></i>'}<span>${esc(r.name)}${r.isPlayer?'（あなた）':''}</span><span>${r.finished?fmt(r.ft):'—'}</span></li>`).join('');
  stage.visible=false;podium.visible=true;marker.visible=ringM.visible=false;
- balls.forEach(b=>scene.remove(b.m));balls.length=0;rollers.forEach(o=>scene.remove(o.g));rollers.length=0;
+ balls.forEach(b=>b.m.removeFromParent());balls.length=0;rollers.forEach(o=>o.g.removeFromParent());rollers.length=0;
  for(const r of racers){r.av.holder.removeFromParent();r.av.shadow.visible=false}
  all.slice(0,3).forEach((r,i)=>{podium.add(r.av.holder);r.av.holder.position.set(PODX[i],PODH[i],0);r.av.holder.rotation.y=0;r.mode='win';r.stun=0;r.ground=true;r.vel.set(0,0,0);r.av.vrm?.springBoneManager?.reset?.();if(r.av.vrm?.lookAt)r.av.vrm.lookAt.target=camera});
  setTimeout(()=>{FX.confetti(STAGE.x,STAGE.y+3.2,STAGE.z,140,5);me<=3&&player.finished?Snd.fx('finish'):Snd.fx(player.finished?'cp':'lose')},350);
@@ -856,6 +936,9 @@ for(const b of['#sndB','#snd2B'])$(b).addEventListener('click',()=>{Snd.init();S
 $('#goB').addEventListener('click',async()=>{$('#goB').disabled=true;try{await startRace(true)}finally{$('#goB').disabled=false}});
 $('#againB').addEventListener('click',()=>{podium.visible=false;for(const r of podiumR)r.av.holder.removeFromParent();startRace(false)});
 $('#backB').addEventListener('click',()=>{for(const r of podiumR)r.av.holder.removeFromParent();toSelect()});
+function renderCourses(){$('#crs').innerHTML=COURSES.map((c,i)=>`<button class="crsB${i===CUR?' on':''}" data-c="${i}" role="radio" aria-checked="${i===CUR}"><b>${esc(c.name)}</b><small>${'★'.repeat(c.lv)}${'☆'.repeat(3-c.lv)}</small></button>`).join('')}
+renderCourses();
+$('#crs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||state!=='sel')return;const i=+b.dataset.c;Snd.init();Snd.fx('click');if(i!==CUR){buildCourse(i)}renderCourses()});
 $('#helpB').addEventListener('click',()=>$('#help').classList.add('on'));
 $('#credB').addEventListener('click',()=>$('#cred').classList.add('on'));
 for(const p of document.querySelectorAll('.panel'))p.addEventListener('click',e=>{if(e.target===p&&p.id!=='pause'||e.target.closest('[data-close]'))p.classList.remove('on')});
@@ -866,10 +949,10 @@ $('#credList').innerHTML=CHARS.map(c=>`<li>${esc(c.name)} — ${esc(c.author)}�
 /* ================= loop ================= */
 const camPos=new THREE.Vector3(0,7,START_Z+14),camLook=new THREE.Vector3(0,1,-4);
 let last=performance.now(),ballT=0,rollT=0,simT=0,fpsAcc=0,fpsN=0,lowQ=0;
-const V3=new THREE.Vector3(),V4=new THREE.Vector3();
-function spawnRoller(){const half=Math.random()<.45;const x0=half?(Math.random()<.5?-4:0):-4,x1=half?x0+4:4;
+const V3=new THREE.Vector3(),V4=new THREE.Vector3(),V5=new THREE.Vector3();
+function spawnRoller(RP){const half=Math.random()<.45;const x0=half?(Math.random()<.5?-4:0):-4,x1=half?x0+4:4;
  const g=new THREE.Group(),spin=new THREE.Group(),wrap=new THREE.Group();wrap.rotation.z=Math.PI/2;spin.add(wrap);g.add(spin);const w=x1-x0;const m=put('mg_spikeRoller',0,-w/2,0,{parent:wrap,s:[.8,w/2,.8]});
- g.position.set((x0+x1)/2,RAMP.yt+.8,RAMP.zt+.5);scene.add(g);rollers.push({g,m:spin,x0,x1,z:g.position.z,y:g.position.y,r:.8,v:rand(4.6,5.6),falling:false,vy:0})}
+ g.position.set((x0+x1)/2,RP.yt+.8,RP.zt+.5);course.add(g);rollers.push({g,rp:RP,m:spin,x0,x1,z:g.position.z,y:g.position.y,r:.8,v:rand(4.6,5.6),falling:false,vy:0})}
 function update(dt){
  const t=(simT+=dt);
  for(const s of sweepers)s.g.rotation.y+=s.speed*dt;
@@ -880,20 +963,20 @@ function update(dt){
  for(const b of balloons){b.position.y+=Math.sin(t*.8+b.userData.p)*dt*.3;b.rotation.z=Math.sin(t*.6+b.userData.p)*.08}
  // tiles
  for(const tl of tiles){if(tl.st===1){tl.t+=dt;tl.m.position.x=tl.x+Math.sin(tl.t*60)*.05;if(tl.t>.6){tl.st=2;tl.b.off=true;tl.vy=0;tl.m.position.x=tl.x}}
-  else if(tl.st===2){tl.vy-=25*dt;tl.y+=tl.vy*dt;tl.m.position.y=tl.y;tl.t+=dt;if(tl.y<-30)tl.m.visible=false;if(tl.t>5.2){tl.st=3;tl.t=0;tl.m.visible=true;tl.y=-1.5}}
-  else if(tl.st===3){tl.t+=dt;tl.y=-1.5*(1-tl.t/.5)**2;tl.m.position.y=tl.y;if(tl.t>=.5){tl.st=0;tl.y=0;tl.m.position.y=0;tl.b.off=false}}}
+  else if(tl.st===2){tl.vy-=25*dt;tl.y+=tl.vy*dt;tl.m.position.y=tl.y0+tl.y;tl.t+=dt;if(tl.y<-30)tl.m.userData.gone=true;if(tl.t>5.2){tl.st=3;tl.t=0;tl.m.userData.gone=false;tl.y=-1.5}}
+  else if(tl.st===3){tl.t+=dt;tl.y=-1.5*(1-tl.t/.5)**2;tl.m.position.y=tl.y0+tl.y;if(tl.t>=.5){tl.st=0;tl.y=0;tl.m.position.y=tl.y0;tl.b.off=false}}}
  const active=state==='race'||state==='done';
  if(active||state==='count'||state==='intro'){
-  ballT-=dt;if(ballT<0&&active){ballT=1.05+Math.random()*.6;const c=['red','yellow','blue'][Math.floor(Math.random()*3)];
-   const m=put('kk_ball_'+c,rand(-4.5,4.5),3.8,BALL_Z,{s:.8});if(m)balls.push({m,p:m.position,r:.8,v:rand(5.5,7),vy:0})}
+  for(const q of BALLZ){q.t-=dt;if(q.t<0&&active){q.t=1.05+Math.random()*.6;const c=['red','yellow','blue'][Math.floor(Math.random()*3)];
+   const m=put('kk_ball_'+c,rand(-4.5,4.5),q.y,q.z,{s:.8});balls.push({m,p:m.position,r:.8,v:rand(5.5,7),vy:0,end:q.end})}}
   for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.p.z+=b.v*dt;b.m.rotation.x+=b.v*dt/b.r;
-   if(b.p.z>BALL_END){b.vy-=60*dt;b.p.y+=b.vy*dt}if(b.p.y<-20){scene.remove(b.m);balls.splice(i,1)}}
-  rollT-=dt;if(rollT<0&&active){rollT=rand(2,2.8);spawnRoller()}
+   if(b.p.z>b.end){b.vy-=60*dt;b.p.y+=b.vy*dt}if(b.p.y<-20){b.m.removeFromParent();balls.splice(i,1)}}
+  for(const m of ramps)if(m.roll){m.rt-=dt;if(m.rt<0&&active){m.rt=rand(2,2.8);spawnRoller(m)}}
   for(let i=rollers.length-1;i>=0;i--){const o=rollers[i];o.z+=o.v*dt;
-   if(!o.falling){o.y=RAMP.y(Math.min(RAMP.zb,o.z))+.8;if(o.z>RAMP.zb+.3){o.falling=true}}else{o.vy-=40*dt;o.y+=o.vy*dt}
-   o.g.position.set((o.x0+o.x1)/2,o.y,o.z);if(o.m)o.m.rotation.x+=o.v*dt/o.r;if(o.y<-25){scene.remove(o.g);rollers.splice(i,1)}}
+   if(!o.falling){o.y=o.rp.y(Math.min(o.rp.zb,o.z))+.8;if(o.z>o.rp.zb+.3){o.falling=true}}else{o.vy-=40*dt;o.y+=o.vy*dt}
+   o.g.position.set((o.x0+o.x1)/2,o.y,o.z);if(o.m)o.m.rotation.x+=o.v*dt/o.r;if(o.y<-25){o.g.removeFromParent();rollers.splice(i,1)}}
  }
- if(state==='intro'){introT+=dt;if(introT>3.4)startCount()}
+ if(state==='intro'){introT+=dt;if(introT>4.4)startCount()}
  if(state==='count'){const prev=Math.ceil(countT-.2);countT-=dt;const n=Math.ceil(countT-.2);if(n!==prev&&n>0){big(String(n));Snd.fx('count')}
   if(countT<=.2&&$('#big').textContent!=='GO!'){big('GO!');Snd.fx('go');racers.forEach(r=>r.mode='race')}
   if(countT<=0){state='race';setTimeout(()=>{if($('#big').textContent==='GO!')big('')},700)}}
@@ -904,16 +987,16 @@ function update(dt){
    stepRacer(r,dt,ix,iz,j,h)}
   if(state==='race'&&player.finished){state='done';endT=clock+8}
   if(state==='done'&&(clock>endT||finishOrder.length===racers.length))toPodium();
-  if(state==='race'&&clock>180)toPodium();
+  if(state==='race'&&clock>300)toPodium();
  }
  if(flashT>0){flashT-=dt;if(flashT<=0)$('#msg').textContent=''}
  if(banT>0){banT-=dt;if(banT<=0)$('#banner').classList.remove('on')}
 }
 function startCount(){state='count';countT=3.2;big('3');Snd.fx('count')}
 function placeAvatar(r,dt){
- const av=r.av;av.holder.position.copy(r.pos);av.holder.rotation.y=r.yaw;
+ const av=r.av;W(r.pos.x,r.pos.y,r.pos.z);av.holder.position.set(WOUT.x,WOUT.y,WOUT.z);av.holder.rotation.y=r.yaw-WOUT.th;
  const sh=av.shadow;const gy=groundBelow(r.pos.x,r.pos.z,r.pos.y);
- if(gy!=null){const h=r.pos.y-gy;sh.visible=true;sh.position.set(r.pos.x,gy+.03,r.pos.z);const s=Math.max(.3,.95-h*.08);sh.scale.set(s,1,s);sh.material.opacity=Math.max(0,1-h*.12)}else sh.visible=false;
+ if(gy!=null){const h=r.pos.y-gy;sh.visible=true;W(r.pos.x,gy+.03,r.pos.z);sh.position.set(WOUT.x,WOUT.y,WOUT.z);const s=Math.max(.3,.95-h*.08);sh.scale.set(s,1,s);sh.material.opacity=Math.max(0,1-h*.12)}else sh.visible=false;
 }
 function frame(now){
  const raw=(now-last)/1000;const dt=Math.min(.05,raw);last=now;
@@ -925,6 +1008,7 @@ function frame(now){
   FX.update(dt);updateHUD();updateCamera(dt);
   if(state==='race'&&raw<.2){fpsAcc+=raw;fpsN++;if(fpsN>=120){const avg=fpsAcc/fpsN;fpsAcc=fpsN=0;if(avg>1/38&&lowQ<2){lowQ++;if(lowQ===1){PR=Math.max(1,PR-.4);renderer.setPixelRatio(PR);resize()}else{renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}}
  }
+ {const cp=camera.position;for(const c of course.children){const w=c.userData.wp;c.visible=!c.userData.gone&&(!w||w.distanceToSquared(cp)<36000)}}
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 function updateHUD(){
@@ -934,8 +1018,8 @@ function updateHUD(){
  $('#rank').innerHTML=state==='intro'?'':`${rank}<small>位 / ${racers.length}</small>`;
  $('#time').textContent=fmt(clock);
  const dots=progEl.children;racers.forEach((r,i)=>{if(dots[i])dots[i].style.left=clamp((START_Z-r.pos.z)/(START_Z-FINISH_Z)*100,0,100)+'%'});
- marker.visible=ringM.visible=true;marker.position.set(player.pos.x,player.pos.y+H+.55+Math.sin(simT*5)*.08,player.pos.z);marker.rotation.y+=.05;
- const gy=groundBelow(player.pos.x,player.pos.z,player.pos.y);ringM.visible=gy!=null;if(gy!=null)ringM.position.set(player.pos.x,gy+.035,player.pos.z);
+ marker.visible=ringM.visible=true;W(player.pos.x,player.pos.y+H+.55+Math.sin(simT*5)*.08,player.pos.z);marker.position.set(WOUT.x,WOUT.y,WOUT.z);marker.rotation.y+=.05;
+ const gy=groundBelow(player.pos.x,player.pos.z,player.pos.y);ringM.visible=gy!=null;if(gy!=null){W(player.pos.x,gy+.035,player.pos.z);ringM.position.set(WOUT.x,WOUT.y,WOUT.z)}
  if(state==='race'||state==='done'){let i=-1;for(let k=0;k<SECT.length;k++)if(player.pos.z<SECT[k].z)i=k;if(i>secIdx){secIdx=i;banner(`${i+1}/${SECT.length}`,SECT[i].name)}}
 }
 function updateCamera(dt){
@@ -948,22 +1032,22 @@ function updateCamera(dt){
   const offX=port?0:vw*(P?.2:.2);camera.setViewOffset(vw,vh,offX,0,vw,vh);
  }else{
   camera.clearViewOffset();
-  if(state==='intro'){const k=Math.min(1,introT/3.2),e=k<.5?2*k*k:1-(-2*k+2)**2/2;const z=THREE.MathUtils.lerp(FINISH_Z-6,START_Z,e);
+  if(state==='intro'){const k=Math.min(1,introT/4.2),e=k<.5?2*k*k:1-(-2*k+2)**2/2;const z=THREE.MathUtils.lerp(FINISH_Z-6,START_Z,e);
    V3.set(Math.sin(e*3)*9,10-e*3,z+12);V4.set(0,1+(1-e)*2,z-6);camPos.lerp(V3,Math.min(1,dt*6));camLook.lerp(V4,Math.min(1,dt*6));
-   if(introT>2.9){camPos.lerp(V3.set(player.pos.x*.6,player.pos.y+(camera.aspect<1?6.6:4.7),player.pos.z+(camera.aspect<1?9.4:7.4)),.08)}}
+   if(introT>3.9){camPos.lerp(V3.set(player.pos.x*.6,player.pos.y+(camera.aspect<1?6.6:4.7),player.pos.z+(camera.aspect<1?9.4:7.4)),.08)}}
   else if(player){const p=player.pos,port=camera.aspect<1;
    if(player.finished&&(state==='done')){const a=simT*.5;V3.set(p.x+Math.sin(a)*5,p.y+2.6,p.z+Math.cos(a)*5);V4.set(p.x,p.y+.8,p.z);camPos.lerp(V3,Math.min(1,dt*2));camLook.lerp(V4,Math.min(1,dt*4))}
    else{V3.set(p.x*.6,p.y+(port?6.6:4.7),p.z+(port?9.4:7.4));V4.set(p.x*.82,p.y+(port?-.1:.6),p.z-(port?2.4:3.8));
     camPos.lerp(V3,Math.min(1,dt*5));camLook.lerp(V4,Math.min(1,dt*7))}
    if(player.boost>0)fov=63}}
  camera.fov+=(fov-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();
- camera.position.copy(camPos);
+ Wv(camPos,camera.position);
  if(shake>0){shake=Math.max(0,shake-dt);const s=shake*.5;camera.position.x+=rand(-s,s);camera.position.y+=rand(-s,s)}
- camera.lookAt(camLook);
+ Wv(camLook,V5);camera.lookAt(V5);
  scene.userData.sky.position.copy(camera.position);
- sun.position.set(camLook.x+12,camLook.y+24,camLook.z+10);sun.target.position.copy(camLook);
+ sun.position.set(V5.x+12,V5.y+24,V5.z+10);sun.target.position.copy(V5);
 }
-let AUTO=false;if(new URLSearchParams(location.search).has('dev'))window.__g={get racers(){return racers},get state(){return state},get simT(){return simT},get clock(){return clock},update,setAuto(v){AUTO=v},get tiles(){return tiles},get rollers(){return rollers},renderer,scene,camera,THREE,set endT(v){endT=v}};
+let AUTO=false;if(new URLSearchParams(location.search).has('dev'))window.__g={get racers(){return racers},get state(){return state},get simT(){return simT},get clock(){return clock},update,setAuto(v){AUTO=v},get tiles(){return tiles},get rollers(){return rollers},setCourse(i){buildCourse(i);renderCourses()},get FINISH_Z(){return FINISH_Z},get CP(){return CP},renderer,scene,camera,THREE,set endT(v){endT=v}};
 bootP('準備完了！',1);
 $('#boot').remove();
 toSelect();
