@@ -52,6 +52,12 @@ const SERVE_H = 2.55; // CPUがサーブを打つ高さ
 
 // 人の操作の数値
 const RUN = 5.2, SPRINT = 7.4;
+// 骨の位置から床までに空けておく厚み(m): 頭・胸は体の厚みぶん
+const FLOOR_MARGIN: [string, number][] = [
+  ['head', 0.15], ['neck', 0.12], ['chest', 0.13], ['spine', 0.13], ['hips', 0.13],
+  ['leftHand', 0.04], ['rightHand', 0.04], ['leftLowerArm', 0.05], ['rightLowerArm', 0.05],
+  ['leftLowerLeg', 0.07], ['rightLowerLeg', 0.07], ['leftFoot', 0.04], ['rightFoot', 0.04],
+];
 const STAM_RUN = 0.25, STAM_REGEN = 0.18, DIVE_COST = 0.4;
 const CHARGE_FULL = 0.55; // ジャンプのため(秒)
 const BAM_FROM = 0.72, BAM_TO = 0.95; // この間で離すと大ジャンプ(スタミナ満タンのとき)
@@ -1662,7 +1668,7 @@ export class Game {
       return;
     }
     if (me && (this.hs.diveT > 0 || this.hs.lieT > 0)) {
-      an.play('crouch', { fade: 0.1 });
+      an.play('idle', { fade: 0.1 });
       an.setPose('dive', 'full', 20);
       return;
     }
@@ -1702,6 +1708,7 @@ export class Game {
     }
     // ラリー中
     if (acting && p.actMask === 'full') {
+      if (p.actPose === 'dive') { an.play('idle', { fade: 0.1 }); an.legYaw = 0; }
       an.setPose(p.actPose, 'full', 18);
       return;
     }
@@ -1722,6 +1729,26 @@ export class Game {
     this.fx.update(realDt, cam, this.ball.pos, this.phase === 'rally' ? this.ball.vel.length() : 0);
   }
 
+  // 体のどこかが床より下に来たら、体ごと持ち上げる(飛びつき・しゃがみでめり込まないように)
+  private keepAboveFloor(p: Player) {
+    const rig = p.rig;
+    rig.root.updateMatrixWorld(true);
+    let lift = 0;
+    for (const [name, m] of FLOOR_MARGIN) {
+      const b = rig.bones[name];
+      if (!b) continue;
+      b.getWorldPosition(this.tmp2);
+      lift = Math.max(lift, m - this.tmp2.y);
+    }
+    // 自分の飛びつき中は、低く宙を飛んでから床に着く
+    if (this.isHuman(p) && this.hs.diveT > 0) {
+      const k = 1 - this.hs.diveT / 0.36;
+      rig.body.position.y += Math.max(0, lift) + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 0.3;
+      return;
+    }
+    if (lift > 0.001) rig.body.position.y += lift;
+  }
+
   private syncVisuals(dt: number) {
     const w = this.world;
     w.ball.position.copy(this.ball.pos);
@@ -1739,9 +1766,10 @@ export class Game {
       // 飛びつき: 体ごと前へ倒す
       const diving = p.actPose === 'dive' && p.actT > 0;
       p.rig.root.rotation.x = 0;
-      p.rig.body.rotation.x += ((diving ? 0.9 : p.leanF) - p.rig.body.rotation.x) * (1 - Math.exp(-12 * dt));
+      p.rig.body.rotation.x += ((diving ? 1.42 : p.leanF) - p.rig.body.rotation.x) * (1 - Math.exp(-12 * dt));
       p.rig.body.rotation.z = diving ? 0 : -p.leanS;
       p.anim.update(dt);
+      this.keepAboveFloor(p);
       p.rig.vrm?.update(dt);
       // 足元のマーカー: 自分だけ大きく光らせる
       const me = this.isHuman(p);
