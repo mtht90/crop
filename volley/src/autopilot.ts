@@ -103,6 +103,8 @@ export class Autopilot implements Ctl {
         }
         return;
       }
+      const dc = g.diveChance();
+      if (dc) { this.schedule('hit', dc.t, 0.05, 'adive' + g.lastKind + g.lastToucher?.id + key); return; }
       const pr = g.predict(0.95);
       if (pr) {
         const d = this.goTo(pr.p.x - 0.15, pr.p.z);

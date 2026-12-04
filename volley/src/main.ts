@@ -395,7 +395,7 @@ const NICE_T = 0.06, RING_T = 0.75;
 const tringName = tring.querySelector('.nm') as HTMLElement, tringKbd = tring.querySelector('kbd') as HTMLElement;
 let tringKey = '';
 const RING_LABEL: Record<string, [string, string]> = {
-  hit: ['レシーブ', '左クリック'], set: ['トス', 'E'], jump: ['ジャンプ', 'Space'], spike: ['スパイク', '左クリック'], serve: ['サーブ', '左クリック'],
+  hit: ['レシーブ', '左クリック'], set: ['トス', 'E'], jump: ['ジャンプ', 'Space'], spike: ['スパイク', '左クリック'], serve: ['サーブ', '左クリック'], dive: ['ダイブ', '左クリック'],
 };
 function updateTimingRing() {
   const tm = game && !paused ? game.timing() : null;

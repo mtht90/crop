@@ -293,4 +293,4 @@ body.touch #keys { display: none; }
 #tring.nice .lbl kbd { background: #fff; }
 @keyframes tpop { 0% { transform: translate(-50%, -50%) scale(1.35); } 100% { transform: translate(-50%, -50%) scale(1); } }
 @keyframes tburst { 0% { opacity: .9; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); border-width: 1px; } }
-#tring.hit { --c: #ff8a3d; } #tring.set { --c: #5ef08a; } #tring.jump { --c: #4fb6ff; } #tring.spike { --c: #ff4a5a; } #tring.serve { --c: #ffd23f; }
+#tring.hit { --c: #ff8a3d; } #tring.set { --c: #5ef08a; } #tring.jump { --c: #4fb6ff; } #tring.spike { --c: #ff4a5a; } #tring.serve { --c: #ffd23f; } #tring.dive { --c: #c38bff; }

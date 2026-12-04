@@ -675,7 +675,7 @@ export class Game {
   }
 
   // ジャストタイミングまでの時間(ボールの周りの輪が縮んで重なる瞬間 = 押すとき)
-  timing(): { t: number; kind: 'hit' | 'set' | 'jump' | 'spike' | 'serve' } | null {
+  timing(): { t: number; kind: 'hit' | 'set' | 'jump' | 'spike' | 'serve' | 'dive' } | null {
     const h = this.human, b = this.ball, hs = this.hs;
     if (this.now < hs.touchCD || hs.diveT > 0 || hs.lieT > 0) return null;
     if (this.phase === 'toss' && this.server === h) {
@@ -703,6 +703,8 @@ export class Game {
         if (t > -0.12) return { t, kind: 'jump' };
       }
     }
+    const dc = this.diveChance();
+    if (dc) return { t: dc.t, kind: 'dive' };
     const setter = this.ourTouches() === 1 && this.lastToucher !== h;
     const pr = this.predict(setter ? 2.15 : PASS_H);
     if (!pr || !near(pr.p, 1.9)) return null;
@@ -710,10 +712,28 @@ export class Game {
   }
 
   // 今押せば当たりそうなボタン(スマホのボタンを光らせる)
+  // 走っても届かないが、飛びつけば届く低い球(レシーブを押すと自動でダイブ)
+  diveChance(): { t: number } | null {
+    const h = this.human, b = this.ball, hs = this.hs;
+    if (this.phase !== 'rally' || h.airborne || hs.diveT > 0 || hs.lieT > 0 || this.now < hs.touchCD) return null;
+    if (b.pos.x > 0.4 && b.vel.x > 0) return null;
+    if (this.lastToucher === h && this.lastTeam === 0 && this.lastKind !== 'block' && this.lastKind !== 'serve') return null;
+    const pr = this.predict(0.45);
+    if (!pr || pr.p.x > 0.3 || pr.t > 0.8) return null;
+    const d = Math.hypot(pr.p.x - h.pos.x, pr.p.z - h.pos.z);
+    const reach = 1.05 + (h.pv.dig ?? 0);
+    if (d <= reach + 0.35 + 3.5 * Math.max(0, pr.t - 0.2) || d > 3.9) return null;
+    const m = this.mate(h);
+    if (!m.airborne && Math.hypot(pr.p.x - m.pos.x, pr.p.z - m.pos.z) < Math.min(d, 1.3)) return null; // 味方が取れる
+    return { t: pr.t - 0.3 };
+  }
+
   readyHint(): 'hit' | 'set' | null {
     const h = this.human, b = this.ball;
     if (this.phase !== 'rally' || b.pos.x > 0.4 || this.now < this.hs.touchCD) return null;
     if (h.airborne) return !this.hs.swung && h.hand(this.tmp2).distanceTo(b.pos) < 1.3 ? 'hit' : null;
+    const dc = this.diveChance();
+    if (dc && dc.t < 0.12) return 'hit';
     const d = Math.hypot(b.pos.x - h.pos.x, b.pos.z - h.pos.z);
     if (d > 1.4 || b.vel.y > 0.5) return null;
     const y = b.pos.y;
@@ -774,6 +794,8 @@ export class Game {
     if (pHit && !busy) {
       if (h.airborne) {
         if (!hs.swung && hs.spikeHold === null) hs.spikeHold = 0;
+      } else if ((this.diveChance()?.t ?? 9) < 0.42) {
+        this.humanDive();
       } else {
         hs.armHit = this.now + ARM;
         hs.pressHit = this.now;
