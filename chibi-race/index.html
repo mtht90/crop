@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ちびラン</title>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE game: bright, bouncy party race show
    IDEA a TV obstacle-show course floating in the sky, contestants are chibi VRoid kids
@@ -246,15 +246,29 @@ ol.res li.me{background:#fff1b8!important;box-shadow:inset 0 0 0 2px #ffc400}
 
 <div id="wait"><div class="bar"><i id="waitbar"></i></div><p id="waitp">ライバルを呼んでいます…</p></div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+(function(){var last=Date.now(),errs=[];
+window.__bootStep=function(){last=Date.now()};
+function show(msg){var b=document.getElementById('boot');if(!b)return;var p=document.getElementById('bootp');if(p)p.textContent=msg;
+ if(!document.getElementById('bootRetry')){var r=document.createElement('button');r.id='bootRetry';r.className='go';r.style.cssText='height:58px;padding:0 34px;font-size:20px';r.textContent='もう一度読み込む';r.onclick=function(){location.reload()};b.appendChild(r)}
+ if(errs.length){var d=document.getElementById('bootErr')||document.createElement('pre');d.id='bootErr';d.style.cssText='max-width:90vw;white-space:pre-wrap;font:12px/1.4 monospace;color:#fff;background:rgba(0,0,0,.35);padding:8px 10px;border-radius:10px;margin:0';d.textContent=errs.slice(-3).join('\n');b.appendChild(d)}}
+window.addEventListener('error',function(e){errs.push(String(e.message||(e.target&&(e.target.src||e.target.href))||'error'))},true);
+window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason))});
+var t=setInterval(function(){if(!document.getElementById('boot')){clearInterval(t);return}
+ if(errs.length&&Date.now()-last>4000)show('読み込みでエラーが起きました');
+ else if(Date.now()-last>20000)show('読み込みに時間がかかっています…（通信状況を確認して、もう一度お試しください）')},1000)})();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const $=s=>document.querySelector(s);
-const bootP=(t,f)=>{$('#bootp').textContent=t;if(f!=null)$('#bootbar').style.width=Math.round(f*100)+'%'};
+const withTO=(pr,ms,what)=>Promise.race([pr,new Promise((_,rj)=>setTimeout(()=>rj(new Error((what||'')+' timeout')),ms))]);
+const bootP=(t,f)=>{window.__bootStep&&__bootStep(t+(f!=null?f:''));$('#bootp').textContent=t;if(f!=null)$('#bootbar').style.width=Math.round(f*100)+'%'};
 let VRMLib=null;
-try{VRMLib=await import('https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js')}catch(e){console.warn('three-vrm',e)}
+window.__bootStep&&__bootStep('module');
+try{VRMLib=await withTO(import('./lib/three-vrm.module.min.js'),20000,'three-vrm')}catch(e){console.warn('three-vrm',e)}
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 if(isTouch)document.body.classList.add('touch');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -282,7 +296,7 @@ CHARS.forEach(c=>{c.file='chars/'+c.id+'.png';c.pic='chars/'+c.id+'.webp';c.kind
 let inflate=null;
 async function unzlib(parts){
  if('DecompressionStream'in window){return new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())}
- if(!inflate)inflate=(await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js')).unzlibSync;
+ if(!inflate)inflate=(await import('./lib/fflate.js')).unzlibSync;
  const n=parts.reduce((a,p)=>a+p.length,0),all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return inflate(all)}
 const bufCache={};
 function getBuf(c,onp){
@@ -376,9 +390,10 @@ addEventListener('resize',resize);resize();
 /* ================= assets ================= */
 const loader=new GLTFLoader();
 if(VRMLib)loader.register(p=>new VRMLib.VRMLoaderPlugin(p));
-const MAN=await (await fetch('assets/manifest.json')).json();
+let MAN={};for(let i=0;i<3;i++){try{MAN=await withTO(fetch('assets/manifest.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),15000,'manifest');break}catch(e){console.warn('manifest',e);await new Promise(r=>setTimeout(r,800))}}
+bootP('コースを組み立て中…',.05);
 const NEED=Object.keys(MAN);const G={};let done=0;
-await Promise.all(NEED.map(k=>loader.loadAsync('assets/'+MAN[k]).then(g=>{G[k]=g;bootP('コースを組み立て中…',++done/NEED.length*.9)}).catch(e=>console.warn(k,e))));
+await Promise.all(NEED.map(k=>withTO(loader.loadAsync('assets/'+MAN[k]),25000,k).catch(()=>withTO(loader.loadAsync('assets/'+MAN[k]),25000,k)).then(g=>{G[k]=g;bootP('コースを組み立て中…',++done/NEED.length*.9)}).catch(e=>console.warn(k,e))));
 const shadowize=(o,cast=true,recv=true)=>{o.traverse(m=>{if(m.isMesh){m.castShadow=cast;m.receiveShadow=recv}});return o};
 const put=(k,x,y,z,o={})=>{const g=G[k];if(!g)return null;const m=(o.skin?SkeletonUtils.clone(g.scene):g.scene.clone(true));
  m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;
@@ -507,8 +522,8 @@ const shadowGeo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 
 /* ================= character instances ================= */
 let DB=null;
-const idb=()=>new Promise(r=>{try{const q=indexedDB.open('chibiRace',1);q.onupgradeneeded=()=>q.result.createObjectStore('vrm');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
-const dbAll=()=>new Promise(r=>{if(!DB)return r([]);try{const t=DB.transaction('vrm').objectStore('vrm');const out=[];const c=t.openCursor();c.onsuccess=()=>{const cu=c.result;if(cu){out.push(cu.value);cu.continue()}else r(out)};c.onerror=()=>r(out)}catch(e){r([])}});
+const idb=()=>new Promise(r=>{setTimeout(()=>r(null),2500);try{const q=indexedDB.open('chibiRace',1);q.onupgradeneeded=()=>q.result.createObjectStore('vrm');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);q.onblocked=()=>r(null)}catch(e){r(null)}});
+const dbAll=()=>new Promise(r=>{if(!DB)return r([]);setTimeout(()=>r([]),2500);try{const t=DB.transaction('vrm').objectStore('vrm');const out=[];const c=t.openCursor();c.onsuccess=()=>{const cu=c.result;if(cu){out.push(cu.value);cu.continue()}else r(out)};c.onerror=()=>r(out)}catch(e){r([])}});
 const dbPut=v=>new Promise(r=>{if(!DB)return r();try{const t=DB.transaction('vrm','readwrite');t.objectStore('vrm').put(v,v.id);t.oncomplete=r;t.onerror=r}catch(e){r()}});
 const dbDel=id=>new Promise(r=>{if(!DB)return r();try{const t=DB.transaction('vrm','readwrite');t.objectStore('vrm').delete(id);t.oncomplete=r;t.onerror=r}catch(e){r()}});
 DB=await idb();
