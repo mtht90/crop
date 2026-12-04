@@ -60,7 +60,9 @@ button { font-family: inherit; cursor: pointer; }
   text-shadow: 0 3px 0 #000, 0 0 10px rgba(0,0,0,.6);
 }
 #judge.show { animation: judge .7s ease-out forwards; }
-#judge.nice { color: var(--yellow); font-size: 32px; }
+#judge.perfect { color: #ffe27a; font-size: 36px; text-shadow: 0 3px 0 #000, 0 0 16px #ffb000; }
+#judge.nice { color: #fff; font-size: 30px; }
+#judge.good { color: #b9f5c8; font-size: 26px; }
 #judge.early { color: #8fd3ff; }
 #judge.late { color: #ffa6a6; }
 @keyframes judge {
@@ -254,43 +256,72 @@ body.touch #keys { display: none; }
 #keys b { color: var(--yellow); margin-left: 6px; }
 
 /* ジャストタイミングの輪: 外の輪が縮んで、ボールの周りの輪に重なった瞬間に押す */
-#tring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; --c: #ff8a3d; --p: 0; --rot: 0deg; z-index: 1; opacity: var(--o, 1); }
-#tring > i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+#tring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; --c: #ff8a3d; --p: 0; --rot: 0deg; --w: 4px; z-index: 1; opacity: var(--o, 1); }
+#tring > i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); box-sizing: border-box; }
 /* ボールのまわりのやわらかい光(近づくほど濃く) */
-#tring .halo { width: calc(var(--s0) * 1.9); height: calc(var(--s0) * 1.9); opacity: calc(.25 + var(--p) * .55);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 18%, transparent) 55%, transparent); }
-/* 合わせる輪: 細い二重線 + 4方向の目盛り */
-#tring .target { width: var(--s0); height: var(--s0); border: 2.5px solid #fff; opacity: .95;
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c) 80%, #000), 0 0 8px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
-#tring .target::after { content: ''; position: absolute; inset: -9px; border-radius: 50%;
-  background: repeating-conic-gradient(from -4deg, #fff 0 8deg, transparent 8deg 90deg);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent);
-          mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent);
-  filter: drop-shadow(0 0 2px var(--c)); }
-/* 縮んでくる輪: 回りながら閉じる4つの弧 */
+#tring .halo { width: calc(var(--s0) * 1.5); height: calc(var(--s0) * 1.5); opacity: calc(.2 + var(--p) * .5);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 50%, transparent), color-mix(in srgb, var(--c) 15%, transparent) 60%, transparent); }
+/* 判定の帯: うすい帯 = グッド、金の細い帯 = ジャスト */
+#tring .zone { width: var(--go); height: var(--go); border: var(--gw) solid color-mix(in srgb, var(--c) 30%, transparent); opacity: calc(.35 + var(--p) * .65); }
+#tring .pzone { width: var(--po); height: var(--po); border: var(--pw) solid rgba(255, 214, 90, .55); opacity: calc(.4 + var(--p) * .6);
+  box-shadow: 0 0 6px rgba(255, 214, 90, .5); }
+/* 合わせる線 + 4方向の目盛り */
+#tring .target { width: var(--s0); height: var(--s0); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 6px color-mix(in srgb, var(--c) 80%, transparent); }
+#tring .target::after { content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  background: repeating-conic-gradient(from -3deg, #fff 0 6deg, transparent 6deg 90deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px), #000 calc(100% - 1px), transparent);
+          mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px), #000 calc(100% - 1px), transparent);
+  filter: drop-shadow(0 0 1px rgba(0,0,0,.8)); }
+/* 縮んでくる輪: 回りながら閉じる4つの弧。近づくほど太く */
 #tring .closer { width: var(--s); height: var(--s); transform: translate(-50%, -50%) rotate(var(--rot));
-  background: repeating-conic-gradient(var(--c) 0 62deg, transparent 62deg 90deg);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px), #000 99%, transparent);
-          mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px), #000 99%, transparent);
-  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 5px var(--c)); }
+  background: repeating-conic-gradient(var(--c) 0 64deg, transparent 64deg 90deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - 1px), #000 calc(100% - var(--w)), #000 99%, transparent);
+          mask: radial-gradient(closest-side, transparent calc(100% - var(--w) - 1px), #000 calc(100% - var(--w)), #000 99%, transparent);
+  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.85)) drop-shadow(0 0 5px var(--c)); }
 #tring .burst { width: var(--s0); height: var(--s0); opacity: 0; border: 3px solid #fff; }
 /* 押す人の目印 */
-#tring .lbl { position: absolute; left: 0; top: calc(var(--s0) / 2 + 12px); transform: translateX(-50%); white-space: nowrap;
-  display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 8px; border-radius: 999px;
-  background: rgba(14, 18, 30, .72); border: 1.5px solid var(--c); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+#tring .lbl { position: absolute; left: 0; top: calc(var(--go) / 2 + 10px); transform: translateX(-50%); white-space: nowrap;
+  display: flex; align-items: center; gap: 5px; padding: 2px 10px 2px 9px; border-radius: 999px;
+  background: rgba(14, 18, 30, .74); border: 1.5px solid var(--c); color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .04em;
   box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 #tring .lbl .nm { color: color-mix(in srgb, var(--c) 45%, #fff); }
 #tring .lbl kbd { font: inherit; font-size: 10px; padding: 0 5px; border-radius: 5px; background: var(--c); color: #141a26; }
 #tring .lbl kbd:empty { display: none; }
-/* ジャスト: 白く光ってはじける */
-#tring.nice .target { border-color: #fff; animation: tpop .22s ease-out;
-  box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c), 0 0 28px var(--c), inset 0 0 10px #fff; }
-#tring.nice .closer { background: #fff; }
-#tring.nice .halo { opacity: 1; background: radial-gradient(closest-side, rgba(255,255,255,.75), color-mix(in srgb, var(--c) 45%, transparent) 50%, transparent); }
-#tring.nice .burst { animation: tburst .38s ease-out forwards; }
-#tring.nice .lbl { background: var(--c); border-color: #fff; }
-#tring.nice .lbl .nm { color: #141a26; }
-#tring.nice .lbl kbd { background: #fff; }
-@keyframes tpop { 0% { transform: translate(-50%, -50%) scale(1.35); } 100% { transform: translate(-50%, -50%) scale(1); } }
-@keyframes tburst { 0% { opacity: .9; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); border-width: 1px; } }
-#tring.hit { --c: #ff8a3d; } #tring.set { --c: #5ef08a; } #tring.jump { --c: #4fb6ff; } #tring.spike { --c: #ff4a5a; } #tring.serve { --c: #ffd23f; } #tring.dive { --c: #c38bff; }
+/* 判定の帯に入ると、段階的に変わる */
+#tring.t-good .closer { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.85)) drop-shadow(0 0 9px var(--c)); }
+#tring.t-good .zone { border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+#tring.t-nice .closer { background: repeating-conic-gradient(#fff 0 64deg, transparent 64deg 90deg); filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 10px var(--c)); }
+#tring.t-nice .target { box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c); }
+#tring.t-nice .lbl { background: var(--c); border-color: #fff; }
+#tring.t-nice .lbl .nm { color: #141a26; }
+#tring.t-nice .lbl kbd { background: #fff; }
+#tring.t-perfect .closer { background: #ffe27a; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px #ffc93a); }
+#tring.t-perfect .target { border-color: #fff8d0; animation: tpop .2s ease-out; box-shadow: 0 0 0 3px #ffc93a, 0 0 18px #ffc93a, 0 0 36px #ffb000, inset 0 0 12px #fff; }
+#tring.t-perfect .pzone { border-color: rgba(255, 236, 150, .95); box-shadow: 0 0 14px #ffc93a; }
+#tring.t-perfect .halo { opacity: 1; background: radial-gradient(closest-side, rgba(255,248,210,.85), rgba(255,200,60,.45) 50%, transparent); }
+#tring.t-perfect .burst { border-color: #ffe27a; animation: tburst .32s ease-out forwards; }
+#tring.t-perfect .lbl { background: #ffc93a; border-color: #fff; }
+#tring.t-perfect .lbl .nm { color: #141a26; }
+#tring.t-perfect .lbl kbd { background: #fff; }
+@keyframes tpop { 0% { transform: translate(-50%, -50%) scale(1.3); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes tburst { 0% { opacity: .9; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); border-width: 1px; } }
+
+/* 打った瞬間: 判定に合わせてボールの所ではじける */
+#tres { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; --c: #fff; display: none; }
+#tres.show { display: block; }
+#tres i { position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; transform: translate(-50%, -50%) scale(.4); opacity: 0; border: 4px solid var(--c); box-sizing: border-box; }
+#tres b { position: absolute; left: 0; top: -46px; transform: translate(-50%, 0); white-space: nowrap; font-weight: 900; font-size: 20px; color: #fff; opacity: 0;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(0,0,0,.6); letter-spacing: .06em; }
+#tres.show i:nth-child(1) { animation: tres1 .42s ease-out forwards; }
+#tres.show i:nth-child(2) { animation: tres1 .55s .06s ease-out forwards; }
+#tres.good i { border-color: color-mix(in srgb, var(--c) 70%, #fff); }
+#tres.good i:nth-child(2) { display: none; }
+#tres.nice i { border-color: #fff; box-shadow: 0 0 12px var(--c); }
+#tres.early i, #tres.late i { border-color: rgba(200, 210, 230, .7); width: 40px; height: 40px; border-width: 2px; }
+#tres.early i:nth-child(2), #tres.late i:nth-child(2) { display: none; }
+#tres.perfect i { width: 90px; height: 90px; border-width: 6px; border-color: #ffe27a; box-shadow: 0 0 20px #ffc93a, inset 0 0 14px #ffc93a; }
+#tres.perfect i:nth-child(2) { border-color: #fff; border-width: 3px; }
+#tres.perfect b { animation: tresT .7s ease-out forwards; color: #ffe27a; font-size: 26px; }
+#tres.perfect b::after { content: 'JUST!'; }
+@keyframes tres1 { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.4); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+@keyframes tresT { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.2); } 70% { opacity: 1; transform: translate(-50%, -8px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -18px) scale(1); } }

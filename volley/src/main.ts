@@ -6,7 +6,7 @@ import { createWorld } from './world';
 import { Input } from './input';
 import { loadMotions } from './motion';
 import { Audio } from './audio';
-import { Game, SKILLS, type Grade, type AimKind } from './game';
+import { Game, SKILLS, WIN, WIN_SPIKE, type Grade, type AimKind } from './game';
 import { charFor, loadSave, writeSave, isOwned, reward, type CharDef } from './roster';
 import { loadVrmRig, mannequinRig, Animator, type Rig } from './rig';
 import { listSources, addLocal, removeLocal, loadBuffer, DUMMY, type CharSource } from './vrmStore';
@@ -375,7 +375,7 @@ const diveLabel = diveBtn.querySelector('b') as HTMLElement;
 const v3 = new THREE.Vector3();
 let judgeAt: THREE.Vector3 | null = null;
 let judgeUntil = 0;
-const JUDGE_TEXT: Record<Grade, string> = { early: '早い', nice: 'ナイス', late: '遅い' };
+const JUDGE_TEXT: Record<Grade, string> = { perfect: 'ジャスト!!', nice: 'ナイス', good: 'グッド', early: '早い', late: '遅い' };
 function judge(g: Grade, at: THREE.Vector3) {
   judgeEl.textContent = JUDGE_TEXT[g];
   judgeEl.className = '';
@@ -383,43 +383,70 @@ function judge(g: Grade, at: THREE.Vector3) {
   judgeEl.className = 'show ' + g;
   judgeAt = at.clone();
   judgeUntil = performance.now() + 700;
+  // ボールの所で、判定に合わせてはじける
+  if (game) {
+    const c = toScreen(game.ball.pos);
+    tres.style.left = `${c.x}px`;
+    tres.style.top = `${c.y}px`;
+    tres.style.setProperty('--c', tring.style.getPropertyValue('--c') || '#fff');
+    tres.className = '';
+    void tres.offsetWidth;
+    tres.className = 'show ' + g;
+  }
 }
 function toScreen(p: THREE.Vector3) {
   v3.copy(p).project(camera);
   return { x: (v3.x * 0.5 + 0.5) * window.innerWidth, y: (-v3.y * 0.5 + 0.5) * window.innerHeight };
 }
-// ジャストタイミングの輪
+// ジャストタイミングの輪: 外の輪が縮んで、真ん中の線に重なった瞬間が押しどき
 const tring = $('tring');
+const tres = $('tres');
 const camRight = new THREE.Vector3();
-const NICE_T = 0.06, RING_T = 0.75;
+const RING_T = 0.8;
 const tringName = tring.querySelector('.nm') as HTMLElement, tringKbd = tring.querySelector('kbd') as HTMLElement;
 let tringKey = '';
 const RING_LABEL: Record<string, [string, string]> = {
   hit: ['レシーブ', '左クリック'], set: ['トス', 'E'], jump: ['ジャンプ', 'Space'], spike: ['スパイク', '左クリック'], serve: ['サーブ', '左クリック'], dive: ['ダイブ', '左クリック'],
 };
+const RING_C: Record<string, string> = { hit: '#ff8a3d', set: '#5ef08a', jump: '#4fb6ff', spike: '#ff4a5a', serve: '#ffd23f', dive: '#c38bff' };
 function updateTimingRing() {
   const tm = game && !paused ? game.timing() : null;
-  if (!tm || tm.t > RING_T || tm.t < -0.1) { tring.style.display = 'none'; return; }
+  const w = tm?.kind === 'spike' ? WIN_SPIKE : WIN;
+  if (!tm || tm.t > RING_T || tm.t < -w.good - 0.06) { tring.style.display = 'none'; return; }
   const b = game!.ball.pos;
   const c = toScreen(b);
   // ボールの見かけの半径(px)
   camRight.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.11).add(b);
   const e = toScreen(camRight);
   const r = Math.max(5, Math.hypot(e.x - c.x, e.y - c.y));
-  const s0 = r * 2 + 14;
+  const s0 = Math.max(60, r * 2 + 38);
+  const R = Math.max(200, s0 * 3.2);
+  // 時間 → 輪の大きさ(遅れた側は半分の速さで内へ)
+  const sz = (t: number) => s0 + (t >= 0 ? t / RING_T : t / RING_T * 0.5) * R;
+  const size = Math.max(8, sz(tm.t));
   const k = Math.max(0, tm.t) / RING_T;
-  const size = s0 + k * Math.max(110, s0 * 3);
   tring.style.display = 'block';
   tring.style.left = `${c.x}px`;
   tring.style.top = `${c.y}px`;
+  tring.style.setProperty('--c', RING_C[tm.kind]);
   tring.style.setProperty('--s0', `${s0}px`);
   tring.style.setProperty('--s', `${size}px`);
+  tring.style.setProperty('--w', `${(4 + (1 - k) * 4).toFixed(1)}px`);
+  // 判定の帯: グッド / ナイス / ジャストの幅を、輪の上に見せる
+  const band = (lim: number, name: string) => {
+    const o = sz(lim), i = sz(-lim);
+    tring.style.setProperty(`--${name}o`, `${o.toFixed(1)}px`);
+    tring.style.setProperty(`--${name}w`, `${((o - i) / 2).toFixed(1)}px`);
+  };
+  band(w.good, 'g'); band(w.perfect, 'p');
   const fadeIn = Math.min(1, (RING_T - Math.max(0, tm.t)) / 0.12);
-  const fadeOut = tm.t < -NICE_T ? Math.max(0, 1 - (-tm.t - NICE_T) / 0.05) : 1;
+  const fadeOut = tm.t < -w.good ? Math.max(0, 1 - (-tm.t - w.good) / 0.06) : 1;
   tring.style.setProperty('--o', (fadeIn * fadeOut).toFixed(3));
   tring.style.setProperty('--p', (1 - k).toFixed(3));
-  tring.style.setProperty('--rot', `${(k * 160).toFixed(1)}deg`);
-  const cls = tm.kind + (Math.abs(tm.t) <= NICE_T ? ' nice' : '');
+  tring.style.setProperty('--rot', `${(k * 200).toFixed(1)}deg`);
+  const a = Math.abs(tm.t);
+  const tier = tm.kind === 'dive' ? (a <= 0.12 ? ' t-nice' : '') : a <= w.perfect ? ' t-perfect' : a <= w.nice ? ' t-nice' : a <= w.good ? ' t-good' : '';
+  const cls = tm.kind + tier;
   if (tring.className !== cls) tring.className = cls;
   const key = tm.kind + (input.touchMode ? 't' : 'k');
   if (key !== tringKey) {

@@ -41,7 +41,11 @@ export interface Ctl {
 }
 
 type Kind = 'bump' | 'set' | 'spike' | 'over';
-export type Grade = 'early' | 'nice' | 'late';
+export type Grade = 'perfect' | 'nice' | 'good' | 'early' | 'late';
+// タイミングの判定の幅(秒): 輪が閉じる瞬間からのずれ
+export const WIN = { perfect: 0.03, nice: 0.075, good: 0.13 };
+export const WIN_SPIKE = { perfect: 0.035, nice: 0.08, good: 0.14 };
+const isGood = (g: Grade) => g === 'perfect' || g === 'nice';
 type Play = 'quick' | 'open' | 'back' | 'feint';
 const PLAY_NAME: Record<Play, string> = { quick: 'クイック', open: 'オープン', back: 'バック', feint: 'フェイント' };
 type Role = 'none' | 'setter' | 'approach' | 'block' | 'back' | 'cover' | 'base';
@@ -113,6 +117,9 @@ class HumanState {
   spikeHold: number | null = null; // 空中でスパイクのため
   spikeCommit: number | null = null; // 少し早く離した → 一番近づいた所で打つ
   swung = false;
+  spikeErr: number | null = null; // スパイクを離した時の、一番近づく瞬間とのずれ(+ 早い)
+  passT: number | null = null; // ボールが手の一番近くを過ぎた時刻
+  errHit: number | null = null; errSet: number | null = null; // 押した時の、輪が閉じる瞬間とのずれ(+ 早い)
   armHit = -99; pressHit = -99;
   armSet = -99; pressSet = -99; setHold = 0;
   touchCD = -99;
@@ -154,6 +161,7 @@ export class Game {
   // 3タッチの出来
   chain: number[] = [];
   chainNice: boolean[] = [];
+  goldSet = false; // ジャストのトスを上げた
   log: string[] = [];
   // 自分
   human: Player;
@@ -255,7 +263,7 @@ export class Game {
     this.lastTeam = st;
     this.lastToucher = null;
     this.chain = [];
-    this.chainNice = [];
+    this.chainNice = []; this.goldSet = false;
     this.ball.spin = 0;
     this.ctl.clear();
     this.holdBall();
@@ -301,7 +309,7 @@ export class Game {
     this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * sq, !fault || Math.abs(tx) > 9));
     s.anim.playUpper('throw', { at: 0.2, speed: 1.4, end: 0.8 });
     this.hitSound(q, true);
-    this.impact(s.team, 0.4 + 0.4 * q, 0.04);
+    this.impact(s.team, 0.4 + 0.4 * q, 0.02);
     this.serveDone(s);
   }
 
@@ -392,7 +400,7 @@ export class Game {
     }
     if (team === 0) {
       this.chain = [];
-      this.chainNice = [];
+      this.chainNice = []; this.goldSet = false;
     }
   }
 
@@ -473,7 +481,7 @@ export class Game {
       if (play === 'quick') p.roleTarget.z = clamp(p.roleTarget.z, -1.6, 1.6);
       setter.role = 'none';
       this.hitSound(q * 0.6, false);
-      this.impact(p.team, 0.2 + 0.2 * q, 0.015);
+      this.impact(p.team, 0.2 + 0.2 * q, 0);
     } else if (kind === 'set') {
       // トス → アタッカーへ
       const atk = this.mate(p);
@@ -510,7 +518,7 @@ export class Game {
       if (pr && !this.isHuman(atk)) atk.jumpAt = this.now + pr.t - atk.apexT - rand(0, 0.04);
       this.setupBlock((1 - p.team) as 0 | 1, pr?.p.z ?? tz, play);
       if (p.team === 1 && play !== 'open') this.ev.popup(`相手: ${PLAY_NAME[play]}`, 'ok');
-      this.impact(p.team, 0.2 + 0.15 * q, 0.015);
+      this.impact(p.team, 0.2 + 0.15 * q, 0);
     } else if (kind === 'spike') {
       const g = this.findGap(1 - p.team, 1.5, 8.3);
       let tx = g.x, tz = g.z;
@@ -535,7 +543,7 @@ export class Game {
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
       this.blockPenalty = 0;
-      this.impact(p.team, feint ? 0.25 : 0.55 + 0.45 * q, feint ? 0.02 : 0.05);
+      this.impact(p.team, feint ? 0.25 : 0.55 + 0.45 * q, feint ? 0 : 0.035);
       if (!feint) this.fx.resetTrail();
       if (p.team === 1 && q > 0.85 && !feint) this.ev.popup('スパイク!', 'bad');
     } else {
@@ -549,7 +557,7 @@ export class Game {
       this.attacker = null;
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
-      this.impact(p.team, 0.2, 0.015);
+      this.impact(p.team, 0.2, 0);
     }
   }
 
@@ -803,6 +811,8 @@ export class Game {
       } else if ((this.diveChance()?.t ?? 9) < 0.42) {
         this.humanDive();
       } else {
+        const tm = this.timing();
+        hs.errHit = tm && (tm.kind === 'hit' || tm.kind === 'serve') ? tm.t : null;
         hs.armHit = this.now + ARM;
         hs.pressHit = this.now;
         h.act('bump', 0.3);
@@ -816,6 +826,8 @@ export class Game {
 
     // E: トス(長押しで低く速いトス)
     if (pSet && !busy) {
+      const tm = this.timing();
+      hs.errSet = tm && tm.kind === 'set' ? tm.t : null;
       hs.armSet = this.now + ARM + 0.04;
       hs.pressSet = this.now;
       hs.setHold = 0;
@@ -844,7 +856,7 @@ export class Game {
     this.jump(h, height);
     hs.swung = false;
     hs.spikeCommit = null;
-    hs.lastD = 99;
+    hs.lastD = 99; hs.passT = null; hs.spikeErr = null;
     // 地上から押しっぱなしなら、そのままスパイクのため
     if (this.ctl.held('hit')) hs.spikeHold = 0.1;
   }
@@ -880,9 +892,13 @@ export class Game {
     hs.spikeHold = null;
     if (hs.swung) return;
     const d = h.hand(this.tmp).distanceTo(this.ball.pos);
-    if (d <= SPIKE_REACH + 0.05 && this.canHumanTouch()) { this.humanSpike(hold); return; }
     const cl = this.closest(h);
-    if (cl.d < SPIKE_REACH && cl.t <= 0.13 && this.canHumanTouch()) { hs.spikeCommit = hold; return; } // 少し早い → 来たら打つ
+    if (d <= SPIKE_REACH + 0.05 && this.canHumanTouch()) {
+      const err = cl.t > 0 ? cl.t : -(this.now - (hs.passT ?? this.now));
+      this.humanSpike(hold, err);
+      return;
+    }
+    if (cl.d < SPIKE_REACH && cl.t <= 0.13 && this.canHumanTouch()) { hs.spikeCommit = hold; hs.spikeErr = cl.t; return; } // 少し早い → 来たら打つ
     // 空振り
     hs.swung = true;
     h.act('spikeHit', 0.35);
@@ -951,12 +967,15 @@ export class Game {
       const hd = h.hand(this.tmp).distanceTo(b.pos);
       const nearing = hd < hs.lastD - 0.0005;
       hs.lastD = hd;
+      if (nearing) hs.passT = null; else if (hs.passT === null) hs.passT = this.now;
       const want = hs.spikeCommit !== null || (hs.spikeHold !== null && hs.spikeHold > 0.06);
       if (want && hd < SPIKE_REACH && !nearing) {
         const hold = hs.spikeCommit ?? hs.spikeHold ?? 0.3;
+        const err = hs.spikeCommit !== null ? hs.spikeErr : null;
         hs.spikeHold = null;
         hs.spikeCommit = null;
-        this.humanSpike(Math.max(hold, 0.13));
+        hs.spikeErr = null;
+        this.humanSpike(Math.max(hold, 0.13), err);
         return;
       }
     }
@@ -974,7 +993,7 @@ export class Game {
     // サーブ(立って打つ)
     if (this.phase === 'toss') {
       if (hs.armHit > this.now && !h.airborne && d <= 1.1 && y > 1.4 && y < 3.1 && (y <= 2.35 || !closing) && b.vel.y < 0.8) {
-        const g = this.gradePress(hs.pressHit, y, 2.35);
+        const g = this.gradePress(hs.pressHit, y, 2.35, hs.errHit);
         this.humanServe(g.grade, g.q * (1 - 0.25 * (d / 1.1) ** 2));
       }
       return;
@@ -982,24 +1001,34 @@ export class Game {
 
     // トス(空中でも打てる)
     if (hs.armSet > this.now && d <= 0.95 + (h.pv.set ?? 0) && y > 1.3 && y < 2.85 && (y <= 2.15 || !closing)) {
-      const g = this.gradePress(hs.pressSet, y, 2.15);
+      const g = this.gradePress(hs.pressSet, y, 2.15, hs.errSet);
       this.humanPass('set', g.grade, g.q * (1 - 0.3 * (d / 0.95) ** 2), false);
       return;
     }
     // レシーブ
     const reach = 1.05 + (h.pv.dig ?? 0);
     if (!h.airborne && hs.armHit > this.now && d <= reach && y > 0.12 && y < 1.65 && (y <= PASS_H || !closing)) {
-      const g = this.gradePress(hs.pressHit, y, PASS_H);
+      const g = this.gradePress(hs.pressHit, y, PASS_H, hs.errHit);
       this.humanPass('bump', g.grade, g.q * (1 - 0.35 * (d / reach) ** 2), false);
     }
   }
 
-  // 押した時刻とボールの高さから、早い / ナイス / 遅い
-  private gradePress(pressT: number, y: number, ideal: number) {
+  // ずれ(秒, + 早い)から判定。ジャストは威力・精度にボーナス
+  private gradeErr(err: number, w = WIN): { grade: Grade; q: number } {
+    const a = Math.abs(err);
+    if (a <= w.perfect) return { grade: 'perfect', q: 1 };
+    if (a <= w.nice) return { grade: 'nice', q: 0.97 - (a - w.perfect) * 1.2 };
+    if (a <= w.good) return { grade: 'good', q: 0.88 - (a - w.nice) * 1.6 };
+    return { grade: err > 0 ? 'early' : 'late', q: clamp(0.76 - (a - w.good) * 1.5, 0.45, 0.76) };
+  }
+
+  // 押した時のずれ(わかれば)と、当たった高さから判定
+  private gradePress(pressT: number, y: number, ideal: number, err: number | null) {
+    if (y < ideal - 0.26) return { grade: 'late' as Grade, q: clamp(1 - (ideal - y) * 0.7, 0.35, 0.76) };
+    if (err !== null) return this.gradeErr(err);
     const lead = this.now - pressT;
-    if (y < ideal - 0.26) return { grade: 'late' as Grade, q: clamp(1 - (ideal - y) * 0.7, 0.35, 0.82) };
-    if (lead > 0.14) return { grade: 'early' as Grade, q: clamp(1 - (lead - 0.14) * 1.6, 0.55, 0.85) };
-    return { grade: 'nice' as Grade, q: 1 };
+    if (lead > 0.14) return { grade: 'early' as Grade, q: clamp(1 - (lead - 0.14) * 1.6, 0.55, 0.8) };
+    return { grade: 'good' as Grade, q: 0.88 };
   }
 
   // 自分のレシーブ・トス
@@ -1016,8 +1045,9 @@ export class Game {
     const v = new THREE.Vector3();
     const s = -1;
     const over = aim.x > 0.3; // 相手コートを狙った → そのまま返す
+    const just = grade === 'perfect';
     if (kind === 'bump') {
-      const e = (1 - q) * 1.7 + Math.max(0, incoming - 12) * 0.07 * (1 - (h.pv.dig ?? 0));
+      const e = just ? 0 : (1 - q) * 1.7 + Math.max(0, incoming - 12) * 0.07 * (1 - (h.pv.dig ?? 0));
       if (over) {
         arcTo(b.pos, aim.x + rand(-e, e), 0, aim.z + rand(-e, e), 4.2 + rand(-0.4, 0.4) * e, v);
       } else {
@@ -1030,7 +1060,8 @@ export class Game {
       this.hitSound(q * 0.7, false);
     } else {
       const quick = this.ctl.held('set') && hs.setHold >= 0.18;
-      const e = (1 - q) * 1.1 * (1 - (h.pv.set ?? 0));
+      const e = just ? 0 : (1 - q) * 1.1 * (1 - (h.pv.set ?? 0));
+      if (just && !over) this.goldSet = true; // ジャストのトス → 味方のスパイクが最高の質に
       if (over) {
         arcTo(b.pos, aim.x + rand(-e, e), 0, aim.z + rand(-e, e), Math.max(b.pos.y + 0.5, NET_H + 0.9), v);
       } else {
@@ -1045,8 +1076,8 @@ export class Game {
     }
     b.vel.copy(v);
     this.chain.push(q);
-    this.chainNice.push(grade === 'nice');
-    this.impact(0, 0.2 + 0.25 * q, grade === 'nice' ? 0.035 : 0.015, false, true);
+    this.chainNice.push(isGood(grade));
+    this.impact(0, 0.2 + 0.25 * q + (just ? 0.2 : 0), just ? 0.07 : 0, just, true);
     this.afterHumanTouch();
   }
 
@@ -1059,25 +1090,33 @@ export class Game {
     let tx = Math.max(aim.x, 1.0), tz = aim.z;
     const e = (1 - q) * 1.5;
     tx += rand(-e, e); tz += rand(-e, e);
-    const vh = 9.5 + 4 * q + (h.pv.serve ?? 0) * 4;
+    const just = grade === 'perfect';
+    const vh = 9.5 + 4 * q + (h.pv.serve ?? 0) * 4 + (just ? 3 : 0);
     b.vel.copy(this.solveClear(b.pos, tx, tz, vh, true));
     h.anim.playUpper('throw', { at: 0.2, speed: 1.4, end: 0.8 });
-    this.hitSound(q * 0.8, true);
-    this.impact(0, 0.35 + 0.3 * q, 0.04, false, true);
+    this.hitSound(q * 0.8, true, just);
+    this.impact(0, 0.35 + 0.3 * q + (just ? 0.3 : 0), just ? 0.09 : 0.015, just, true);
+    if (just) this.ev.popup('ジャストサーブ!', 'perfect');
     this.serveDone(h);
   }
 
   // 自分のスパイク(ジャンプサーブも)
-  private humanSpike(hold: number) {
+  private humanSpike(hold: number, err: number | null = null) {
     const h = this.human, hs = this.hs, b = this.ball;
     const serving = this.phase === 'toss';
     if (!this.countTouch(h)) return;
     hs.swung = true;
     hs.touchCD = this.now + 0.35;
     // 跳んだ高さのどこで打ったか: 上がっている途中 = 早い、落ちながら = 遅い
+    // 離した瞬間のずれで判定(押しっぱなしの自動打ちはナイスまで)。跳んだ頂点から外れて打つと落ちる
     const vy = h.vel.y;
-    const grade: Grade = vy > 1.3 ? 'early' : vy < -1.9 ? 'late' : 'nice';
-    const tq = grade === 'nice' ? 1 : 0.78;
+    let gq = err !== null ? this.gradeErr(err, WIN_SPIKE) : { grade: 'nice' as Grade, q: 0.95 };
+    if (vy > 1.3 || vy < -1.9) {
+      const off: Grade = vy > 0 ? 'early' : 'late';
+      gq = isGood(gq.grade) || gq.grade === 'good' ? { grade: off, q: Math.min(gq.q, 0.78) } : gq;
+    }
+    const grade = gq.grade;
+    const tq = gq.q;
     const hq = clamp((b.pos.y - NET_H) / 0.6, 0.25, 1); // ネットより上で打つほど強い
     const q = clamp(tq * (0.55 + 0.45 * hq), 0.2, 1);
     this.judge(h, grade);
@@ -1086,7 +1125,9 @@ export class Game {
     if (aim.x < 1.0) aim.x = 1.0 + Math.max(0, aim.x) * 0.2; // 自分のコートは狙えない
     const tip = hold < 0.12 && !serving;
     const v = new THREE.Vector3();
-    const perfect = !serving && grade === 'nice' && this.chainNice.length >= 2 && this.chainNice.every(Boolean);
+    const just = grade === 'perfect';
+    const chainPerfect = !serving && isGood(grade) && this.chainNice.length >= 2 && this.chainNice.every(Boolean);
+    const perfect = just || chainPerfect;
     if (tip) {
       // 軽く押しただけ → ブロックの裏へフェイント
       const tx = clamp(aim.x, 1.0, 3.2), tz = clamp(aim.z, -4.2, 4.2);
@@ -1095,12 +1136,13 @@ export class Game {
       this.ev.popup('フェイント', 'good');
       this.audio.play('bump', 0.6, 1.3);
       h.act('spikeHit', 0.3);
-      this.impact(0, 0.25, 0.02, false, true);
+      this.impact(0, 0.25, 0, false, true);
     } else {
       const power = Math.min(1, hold / 0.45);
       let vh = 9 + 10 * power * (0.55 + 0.45 * hq) + (h.pv.power ?? 0) * 5;
       if (this.ctl.move.y > 0.5) vh += 2; // 前を押しながら → 強打
-      if (perfect) vh *= 1.15;
+      if (just) vh *= 1.25;
+      if (chainPerfect) vh *= 1.1;
       const e = (1 - q) * 1.2;
       let tx = aim.x + rand(-e, e), tz = aim.z + rand(-e, e) * 0.7;
       // 左右を押しながら → 曲がる球(狙いがずれないよう、曲がる分を先に戻しておく)
@@ -1115,10 +1157,12 @@ export class Game {
       b.spin = spin;
       h.act('spikeHit', 0.4);
       this.hitSound(q * (0.6 + 0.4 * power), true, perfect);
-      const st = 0.45 + 0.4 * power * q + (perfect ? 0.3 : 0);
-      this.impact(0, st, 0.05 + 0.05 * power + (perfect ? 0.05 : 0), perfect, true);
+      const st = 0.45 + 0.4 * power * q + (just ? 0.45 : chainPerfect ? 0.3 : 0);
+      this.impact(0, st, 0.025 + 0.03 * power + (just ? 0.11 : perfect ? 0.05 : 0), perfect, true);
       this.fx.resetTrail();
-      if (perfect) { this.ev.popup('パーフェクト スパイク!!', 'perfect'); this.zoom = 1; }
+      if (just && chainPerfect) { this.ev.popup('パーフェクト ジャストミート!!', 'perfect'); this.zoom = 1; }
+      else if (just) { this.ev.popup(serving ? 'ジャストサーブ!!' : 'ジャストミート!!', 'perfect'); this.zoom = 1; }
+      else if (chainPerfect) { this.ev.popup('パーフェクト スパイク!!', 'perfect'); this.zoom = 1; }
       else if (spin) this.ev.popup(spin > 0 ? 'カーブ →' : '← カーブ', 'ok');
     }
     h.anim.playUpper('throw', { at: tip ? 0.3 : 0.22, speed: tip ? 1 : 1.5, end: 0.8 });
@@ -1216,7 +1260,9 @@ export class Game {
     next.y -= p.vel.y / 240;
     const closing = next.distanceTo(hand) < d - 0.0005;
     if (d > 0.85 || closing) return;
-    this.hit(p, 'spike', rand(p.skill.spikeQ[0], p.skill.spikeQ[1]));
+    const gold = p.team === 0 && this.goldSet;
+    this.goldSet = false;
+    this.hit(p, 'spike', gold ? 1 : rand(p.skill.spikeQ[0], p.skill.spikeQ[1]));
   }
 
   // 跳ばなかった・早すぎて着地した → まだ触れるならレシーブでつなぐ(CPU)
@@ -1668,8 +1714,9 @@ export class Game {
       return;
     }
     if (me && (this.hs.diveT > 0 || this.hs.lieT > 0)) {
-      an.play('idle', { fade: 0.1 });
-      an.setPose('dive', 'full', 20);
+      an.legYaw = 0;
+      if (this.diveVis(p) < 1) { an.play('crouch', { fade: 0.25 }); an.setPose('getup', 'full', 9); }
+      else { an.play('idle', { fade: 0.12 }); an.setPose('dive', 'full', 14); }
       return;
     }
     if (p.airborne) {
@@ -1708,7 +1755,12 @@ export class Game {
     }
     // ラリー中
     if (acting && p.actMask === 'full') {
-      if (p.actPose === 'dive') { an.play('idle', { fade: 0.1 }); an.legYaw = 0; }
+      if (p.actPose === 'dive') {
+        an.legYaw = 0;
+        if (this.diveVis(p) < 1) { an.play('crouch', { fade: 0.25 }); an.setPose('getup', 'full', 9); }
+        else { an.play('idle', { fade: 0.12 }); an.setPose('dive', 'full', 14); }
+        return;
+      }
       an.setPose(p.actPose, 'full', 18);
       return;
     }
@@ -1727,6 +1779,18 @@ export class Game {
 
   updateFx(realDt: number, cam: THREE.Camera) {
     this.fx.update(realDt, cam, this.ball.pos, this.phase === 'rally' ? this.ball.vel.length() : 0);
+  }
+
+  // 飛びつきの見た目: 1 = 寝ている / 飛んでいる、0→1 の途中 = 起き上がり中
+  private diveVis(p: Player) {
+    if (this.isHuman(p)) {
+      const hs = this.hs;
+      if (hs.diveT > 0) return 1;
+      if (hs.lieT > 0) return Math.min(1, hs.lieT / 0.42);
+      return 0;
+    }
+    if (p.actPose === 'dive' && p.actT > 0) return Math.min(1, p.actT / 0.38);
+    return 0;
   }
 
   // 体のどこかが床より下に来たら、体ごと持ち上げる(飛びつき・しゃがみでめり込まないように)
@@ -1764,10 +1828,11 @@ export class Game {
       p.rig.root.position.set(p.pos.x, p.pos.y, p.pos.z);
       p.rig.root.rotation.y = p.facing;
       // 飛びつき: 体ごと前へ倒す
-      const diving = p.actPose === 'dive' && p.actT > 0;
+      const dv = this.diveVis(p);
+      const ss = dv * dv * (3 - 2 * dv);
       p.rig.root.rotation.x = 0;
-      p.rig.body.rotation.x += ((diving ? 1.42 : p.leanF) - p.rig.body.rotation.x) * (1 - Math.exp(-12 * dt));
-      p.rig.body.rotation.z = diving ? 0 : -p.leanS;
+      p.rig.body.rotation.x += (p.leanF + (1.42 - p.leanF) * ss - p.rig.body.rotation.x) * (1 - Math.exp(-(dv >= 1 ? 9 : 14) * dt));
+      p.rig.body.rotation.z = -p.leanS * (1 - ss);
       p.anim.update(dt);
       this.keepAboveFloor(p);
       p.rig.vrm?.update(dt);
