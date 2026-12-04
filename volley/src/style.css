@@ -254,10 +254,43 @@ body.touch #keys { display: none; }
 #keys b { color: var(--yellow); margin-left: 6px; }
 
 /* ジャストタイミングの輪: 外の輪が縮んで、ボールの周りの輪に重なった瞬間に押す */
-#tring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; --c: #ff8a3d; z-index: 1; }
-#tring i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
-#tring .target { width: var(--s0); height: var(--s0); border: 2px solid color-mix(in srgb, var(--c) 70%, #fff); opacity: .75; box-shadow: 0 0 4px rgba(0,0,0,.5); }
-#tring .closer { width: var(--s); height: var(--s); border: 3px solid var(--c); box-shadow: 0 0 6px rgba(0,0,0,.45), inset 0 0 6px rgba(0,0,0,.25); opacity: var(--o, 1); }
-#tring.nice .target { border-color: #fff; opacity: 1; box-shadow: 0 0 12px var(--c), 0 0 22px var(--c); }
-#tring.nice .closer { border-color: #fff; box-shadow: 0 0 14px var(--c); }
-#tring.hit { --c: #ff8a3d; } #tring.set { --c: #7dff9a; } #tring.jump { --c: #5fc0ff; } #tring.spike { --c: #ff4a3a; } #tring.serve { --c: #ffd23f; }
+#tring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; --c: #ff8a3d; --p: 0; --rot: 0deg; z-index: 1; opacity: var(--o, 1); }
+#tring > i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+/* ボールのまわりのやわらかい光(近づくほど濃く) */
+#tring .halo { width: calc(var(--s0) * 1.9); height: calc(var(--s0) * 1.9); opacity: calc(.25 + var(--p) * .55);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), color-mix(in srgb, var(--c) 18%, transparent) 55%, transparent); }
+/* 合わせる輪: 細い二重線 + 4方向の目盛り */
+#tring .target { width: var(--s0); height: var(--s0); border: 2.5px solid #fff; opacity: .95;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c) 80%, #000), 0 0 8px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
+#tring .target::after { content: ''; position: absolute; inset: -9px; border-radius: 50%;
+  background: repeating-conic-gradient(from -4deg, #fff 0 8deg, transparent 8deg 90deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent);
+          mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent);
+  filter: drop-shadow(0 0 2px var(--c)); }
+/* 縮んでくる輪: 回りながら閉じる4つの弧 */
+#tring .closer { width: var(--s); height: var(--s); transform: translate(-50%, -50%) rotate(var(--rot));
+  background: repeating-conic-gradient(var(--c) 0 62deg, transparent 62deg 90deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px), #000 99%, transparent);
+          mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px), #000 99%, transparent);
+  filter: drop-shadow(0 0 1.5px rgba(0,0,0,.8)) drop-shadow(0 0 5px var(--c)); }
+#tring .burst { width: var(--s0); height: var(--s0); opacity: 0; border: 3px solid #fff; }
+/* 押す人の目印 */
+#tring .lbl { position: absolute; left: 0; top: calc(var(--s0) / 2 + 12px); transform: translateX(-50%); white-space: nowrap;
+  display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 8px; border-radius: 999px;
+  background: rgba(14, 18, 30, .72); border: 1.5px solid var(--c); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+#tring .lbl .nm { color: color-mix(in srgb, var(--c) 45%, #fff); }
+#tring .lbl kbd { font: inherit; font-size: 10px; padding: 0 5px; border-radius: 5px; background: var(--c); color: #141a26; }
+#tring .lbl kbd:empty { display: none; }
+/* ジャスト: 白く光ってはじける */
+#tring.nice .target { border-color: #fff; animation: tpop .22s ease-out;
+  box-shadow: 0 0 0 2px var(--c), 0 0 14px var(--c), 0 0 28px var(--c), inset 0 0 10px #fff; }
+#tring.nice .closer { background: #fff; }
+#tring.nice .halo { opacity: 1; background: radial-gradient(closest-side, rgba(255,255,255,.75), color-mix(in srgb, var(--c) 45%, transparent) 50%, transparent); }
+#tring.nice .burst { animation: tburst .38s ease-out forwards; }
+#tring.nice .lbl { background: var(--c); border-color: #fff; }
+#tring.nice .lbl .nm { color: #141a26; }
+#tring.nice .lbl kbd { background: #fff; }
+@keyframes tpop { 0% { transform: translate(-50%, -50%) scale(1.35); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes tburst { 0% { opacity: .9; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); border-width: 1px; } }
+#tring.hit { --c: #ff8a3d; } #tring.set { --c: #5ef08a; } #tring.jump { --c: #4fb6ff; } #tring.spike { --c: #ff4a5a; } #tring.serve { --c: #ffd23f; }

@@ -392,6 +392,11 @@ function toScreen(p: THREE.Vector3) {
 const tring = $('tring');
 const camRight = new THREE.Vector3();
 const NICE_T = 0.06, RING_T = 0.75;
+const tringName = tring.querySelector('.nm') as HTMLElement, tringKbd = tring.querySelector('kbd') as HTMLElement;
+let tringKey = '';
+const RING_LABEL: Record<string, [string, string]> = {
+  hit: ['レシーブ', '左クリック'], set: ['トス', 'E'], jump: ['ジャンプ', 'Space'], spike: ['スパイク', '左クリック'], serve: ['サーブ', '左クリック'],
+};
 function updateTimingRing() {
   const tm = game && !paused ? game.timing() : null;
   if (!tm || tm.t > RING_T || tm.t < -0.1) { tring.style.display = 'none'; return; }
@@ -409,8 +414,20 @@ function updateTimingRing() {
   tring.style.top = `${c.y}px`;
   tring.style.setProperty('--s0', `${s0}px`);
   tring.style.setProperty('--s', `${size}px`);
-  tring.style.setProperty('--o', String(Math.min(1, 0.35 + (1 - k) * 0.9)));
-  tring.className = tm.kind + (Math.abs(tm.t) <= NICE_T ? ' nice' : '');
+  const fadeIn = Math.min(1, (RING_T - Math.max(0, tm.t)) / 0.12);
+  const fadeOut = tm.t < -NICE_T ? Math.max(0, 1 - (-tm.t - NICE_T) / 0.05) : 1;
+  tring.style.setProperty('--o', (fadeIn * fadeOut).toFixed(3));
+  tring.style.setProperty('--p', (1 - k).toFixed(3));
+  tring.style.setProperty('--rot', `${(k * 160).toFixed(1)}deg`);
+  const cls = tm.kind + (Math.abs(tm.t) <= NICE_T ? ' nice' : '');
+  if (tring.className !== cls) tring.className = cls;
+  const key = tm.kind + (input.touchMode ? 't' : 'k');
+  if (key !== tringKey) {
+    tringKey = key;
+    const L = RING_LABEL[tm.kind];
+    tringName.textContent = L[0];
+    tringKbd.textContent = input.touchMode ? '' : L[1];
+  }
 }
 let lastHit = '', lastDive = '';
 function updateHud() {
