@@ -369,8 +369,9 @@ const judgeEl = $('judge');
 const chargeEl = $('charge');
 const stamEl = $('stam');
 const stamBar = stamEl.querySelector('i') as HTMLElement;
-const hitLabel = $('bHit').querySelector('b') as HTMLElement;
-const diveLabel = $('bDive').querySelector('b') as HTMLElement;
+const hitBtn = $('bHit'), diveBtn = $('bDive');
+const hitLabel = hitBtn.querySelector('b') as HTMLElement;
+const diveLabel = diveBtn.querySelector('b') as HTMLElement;
 const v3 = new THREE.Vector3();
 let judgeAt: THREE.Vector3 | null = null;
 let judgeUntil = 0;
@@ -413,8 +414,17 @@ function updateHud() {
     chargeEl.className = ch.kind === 'spike' ? 'spike' : ch.bam ? 'bam' : '';
   } else chargeEl.style.display = 'none';
   const lb = game.labels();
-  if (lb.hit !== lastHit) { lastHit = lb.hit; hitLabel.textContent = lb.hit; }
-  if (lb.dive !== lastDive) { lastDive = lb.dive; diveLabel.textContent = lb.dive; }
+  if (lb.hit !== lastHit) {
+    lastHit = lb.hit;
+    hitLabel.textContent = lb.hit;
+    hitBtn.classList.toggle('spike', lb.hit === 'スパイク');
+    hitBtn.classList.toggle('serve', lb.hit === 'サーブ');
+  }
+  if (lb.dive !== lastDive) { lastDive = lb.dive; diveLabel.textContent = lb.dive; diveBtn.classList.toggle('block', lb.dive === 'ブロック'); }
+  // ボールが届く所にあるとき、押すボタンを光らせる
+  const rd = game.readyHint();
+  hitBtn.classList.toggle('ready', rd === 'hit');
+  $('bSet').classList.toggle('ready', rd === 'set');
 }
 
 // ---------- ループ ----------

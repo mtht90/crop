@@ -68,10 +68,12 @@ VRMが1つもないときは、仮キャラ(色つきの人形)で遊べます�
 | 拍手 | [Applause in a large hall](https://opengameart.org/content/applause-in-a-large-hall-or-church) | CC0 |
 | 歓声 | [Crowd shouting/speaking ambience](https://opengameart.org/content/crowd-shoutingspeaking-ambience) | CC0 |
 | ホイッスル | [Steam whistle](https://opengameart.org/content/steam-whistle) | CC0 |
+| ボタン・スティック・一部アイコン | [Mobile Controls](https://kenney.nl/assets/mobile-controls)(Kenney、[OpenGameArt](https://opengameart.org/content/onscreen-controls-8-styles)) | CC0 |
+| アクションのアイコン(ボール・パンチ・手・跳ぶ人) | [game-icons.net](https://game-icons.net/)(Delapouite、Lorc) | CC BY 3.0 |
 | フォント M PLUS Rounded 1c | [@fontsource](https://fontsource.org/fonts/m-plus-rounded-1c) | SIL OFL |
 | 3D / VRM | [three.js](https://threejs.org/)、[@pixiv/three-vrm](https://github.com/pixiv/three-vrm) | MIT |
 
-音声は mp3 に変換、画像は縮小して `public/assets/` に入れています。
+音声は mp3 に変換、画像は縮小して `public/assets/` に入れています。UI の SVG は `src/ui/`(出典は `src/ui/CREDITS.txt`)。
 
 ## 開発
 

@@ -117,10 +117,13 @@ const UPPER = new Set([
   'spine', 'chest', 'upperChest', 'neck', 'head', 'leftShoulder', 'rightShoulder',
   'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand',
 ]);
+const LOWER = new Set(['hips', 'leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes', 'rightUpperLeg', 'rightLowerLeg', 'rightFoot', 'rightToes']);
 const ARMS = new Set(['leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand', 'leftShoulder', 'rightShoulder']);
 export type Mask = 'full' | 'upper' | 'arms';
 
 interface Layer { clip: Clip; t: number; loop: boolean; speed: number }
+interface UpperLayer { clip: Clip; t: number; speed: number; w: number; target: number; end: number }
+const yAxis = new THREE.Vector3(0, 1, 0);
 
 // モーション(クリップ)を下地に、バレーの動き(手続きポーズ)を上から重ねる
 export class Animator {
@@ -142,8 +145,16 @@ export class Animator {
   private q3 = new THREE.Quaternion();
   drop = 0; // 外から足す腰の上下
   hipsY = 0;
+  // 下半身だけ進む方向へひねる(横・後ろへ動くとき。上半身は前を向いたまま)
+  legYaw = 0;
+  private legYawCur = 0;
+  // 上半身だけに重ねるクリップ(スパイクの腕の振りなど)
+  private upper: UpperLayer | null = null;
+  private aworld = new Map<string, THREE.Quaternion>();
+  private q4 = new THREE.Quaternion();
+  private qy = new THREE.Quaternion();
   constructor(public rig: Rig) {
-    for (const b of MOTION_BONES) this.world.set(b, new THREE.Quaternion());
+    for (const b of MOTION_BONES) { this.world.set(b, new THREE.Quaternion()); this.aworld.set(b, new THREE.Quaternion()); }
     // 無いボーンの親は、さらに上の親にする
     this.chain = MOTION_BONES.map((b) => {
       let par = MOTION_PARENT[b];
@@ -172,6 +183,19 @@ export class Animator {
     this.cur = { clip, t: o.at ?? 0, loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
     void loop;
   }
+
+  // 上半身にクリップを重ねる。speed 0 なら その時刻の姿勢で止める(構え)
+  playUpper(name: ClipName, o: { at?: number; speed?: number; end?: number } = {}) {
+    const clip = getClip(name);
+    if (!clip) return;
+    const keep = this.upper && this.upper.clip === clip;
+    const w = keep ? this.upper!.w : this.upper?.w ?? 0;
+    this.upper = { clip, t: o.at ?? (keep ? this.upper!.t : 0), speed: o.speed ?? 1, w, target: 1, end: o.end ?? clip.dur };
+  }
+  stopUpper() { if (this.upper) this.upper.target = 0; }
+  // 止めて構えているだけのクリップは外す(振っている最中は最後まで)
+  stopUpperIfHeld() { if (this.upper && this.upper.speed === 0) this.upper.target = 0; }
+  get upperActive() { return !!this.upper && this.upper.w > 0.05; }
 
   // ポーズを重ねる(null で外す)。rate が大きいほど速く切り替わる
   setPose(name: PoseName | null, mask: Mask = 'upper', rate = 14, weight = 1) {
@@ -211,6 +235,27 @@ export class Animator {
     let hy = this.cur ? sampleHips(this.cur.clip, this.cur.t, this.cur.loop) : 0;
     if (this.prev) hy = sampleHips(this.prev.clip, this.prev.t, this.prev.loop) * (1 - f) + hy * f;
 
+    // 下半身のひねり(ワールド回転に、縦軸まわりの回転を前から掛ける)
+    this.legYawCur += (this.legYaw - this.legYawCur) * (1 - Math.exp(-10 * dt));
+    if (Math.abs(this.legYawCur) > 0.001) {
+      this.qy.setFromAxisAngle(yAxis, this.legYawCur);
+      for (const b of LOWER) this.world.get(b)!.premultiply(this.qy);
+    }
+    // 上半身のクリップ
+    const U = this.upper;
+    let uw = 0;
+    if (U) {
+      U.t += dt * U.speed;
+      if (U.speed > 0 && U.t >= U.end) U.target = 0;
+      U.t = Math.min(U.t, U.clip.dur);
+      U.w += (U.target - U.w) * (1 - Math.exp(-(U.target > U.w ? 22 : 9) * dt));
+      if (U.target === 0 && U.w < 0.01) this.upper = null;
+      else {
+        uw = smooth(Math.min(1, U.w));
+        for (const b of MOTION_BONES) if (!sampleWorld(U.clip, b, U.t, false, this.aworld.get(b)!)) this.aworld.get(b)!.identity();
+      }
+    }
+
     this.poseW += (this.poseTarget - this.poseW) * (1 - Math.exp(-this.poseRate * dt));
     let pw = this.poseW;
     let pose = this.pose;
@@ -227,8 +272,15 @@ export class Animator {
       const par = this.chain[i];
       const local = this.q3.copy(this.world.get(b)!);
       if (par) local.premultiply(this.q2.copy(this.world.get(par)!).invert());
-      // ポーズを重ねる
-      if (pose && pw > 0.001 && inMask(b, this.mask)) {
+      const up = UPPER.has(b);
+      if (uw > 0 && up) {
+        const la = this.q4.copy(this.aworld.get(b)!);
+        if (par) la.premultiply(this.q2.copy(this.aworld.get(par)!).invert());
+        local.slerp(la, uw);
+      }
+      // ポーズを重ねる(上半身のクリップ中は、その分だけ弱める)
+      const pwb = up ? pw * (1 - uw) : pw;
+      if (pose && pwb > 0.001 && inMask(b, this.mask)) {
         const e = pose.rot[b as BoneName];
         tmpE.set(e?.[0] ?? 0, e?.[1] ?? 0, e?.[2] ?? 0, 'XYZ');
         tmpQ.setFromEuler(tmpE);
@@ -237,7 +289,7 @@ export class Animator {
         let pc = this.poseCur.get(b);
         if (!pc) { pc = tmpQ.clone(); this.poseCur.set(b, pc); }
         pc.slerp(tmpQ, 1 - Math.exp(-this.poseRate * 1.2 * dt));
-        local.slerp(pc, pw);
+        local.slerp(pc, pwb);
       }
       if (rig.vrm0) { local.x = -local.x; local.z = -local.z; }
       bone.quaternion.copy(local);
