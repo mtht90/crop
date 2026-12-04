@@ -2673,7 +2673,7 @@ class GLTFParser {
 
 		}
 
-		if ( typeof createImageBitmap === 'undefined' || ( isSafari && safariVersion < 17 ) || ( isFirefox && firefoxVersion < 98 ) ) {
+		if ( true ) { // [chibi-race patch] always use <img> (TextureLoader): fetch() of blob:/data: is blocked by the artifact CSP
 
 			this.textureLoader = new TextureLoader( this.options.manager );
 
@@ -3103,6 +3103,25 @@ class GLTFParser {
 		}
 
 		const options = this.options;
+
+		// [chibi-race patch] decode data: URIs in-page; fetch() of data: is blocked by the artifact CSP
+		if ( typeof bufferDef.uri === 'string' && bufferDef.uri.startsWith( 'data:' ) ) {
+
+			try {
+
+				const b64 = bufferDef.uri.slice( bufferDef.uri.indexOf( ',' ) + 1 );
+				const bin = atob( b64 );
+				const out = new Uint8Array( bin.length );
+				for ( let i = 0; i < bin.length; i ++ ) out[ i ] = bin.charCodeAt( i );
+				return Promise.resolve( out.buffer );
+
+			} catch ( e ) {
+
+				return Promise.reject( e );
+
+			}
+
+		}
 
 		return new Promise( function ( resolve, reject ) {
 

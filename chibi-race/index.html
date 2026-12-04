@@ -395,7 +395,9 @@ bootP('コースを組み立て中…',.05);
 const NEED=Object.keys(MAN);const G={};let done=0;
 await Promise.all(NEED.map(k=>withTO(loader.loadAsync('assets/'+MAN[k]),25000,k).catch(()=>withTO(loader.loadAsync('assets/'+MAN[k]),25000,k)).then(g=>{G[k]=g;bootP('コースを組み立て中…',++done/NEED.length*.9)}).catch(e=>console.warn(k,e))));
 const shadowize=(o,cast=true,recv=true)=>{o.traverse(m=>{if(m.isMesh){m.castShadow=cast;m.receiveShadow=recv}});return o};
-const put=(k,x,y,z,o={})=>{const g=G[k];if(!g)return null;const m=(o.skin?SkeletonUtils.clone(g.scene):g.scene.clone(true));
+const FB_MAT=new THREE.MeshLambertMaterial({color:0x9fb8cc});
+const fallbackG=k=>{const m=/(\d+)x(\d+)x(\d+)/.exec(k);const [w,d,h]=m?[+m[1],+m[2],+m[3]]:[1,1,1];const geo=new THREE.BoxGeometry(w,h,d);geo.translate(0,h/2,0);const sc=new THREE.Group();if(/platform|pillar|tile|railing/.test(k))sc.add(new THREE.Mesh(geo,FB_MAT));return {scene:sc}};
+const put=(k,x,y,z,o={})=>{const g=G[k]||(G[k]=fallbackG(k));const m=(o.skin?SkeletonUtils.clone(g.scene):g.scene.clone(true));
  m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;
  if(o.s!=null){typeof o.s==='number'?m.scale.setScalar(o.s):m.scale.set(...o.s)}
  shadowize(m,o.cast!==false,true);(o.parent||scene).add(m);return m};
