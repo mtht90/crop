@@ -23,7 +23,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.3;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 120);
@@ -304,6 +304,11 @@ function updateCamera(dt: number) {
   camPos.lerp(wantPos, 1 - Math.exp(-5 * dt));
   camLook.lerp(wantLook, 1 - Math.exp(-6 * dt));
   camera.position.copy(camPos);
+  // 手持ちカメラのような、ごく小さな揺れ(ラリーが盛り上がると少し大きく)
+  const t = performance.now() / 1000, ex = 1 + (game?.excite ?? 0) * 0.8;
+  camera.position.x += Math.sin(t * 0.71) * 0.05 * ex;
+  camera.position.y += Math.sin(t * 0.93 + 1.3) * 0.035 * ex;
+  camera.position.z += Math.sin(t * 0.57 + 2.1) * 0.06 * ex;
   const sh = game?.shake ?? 0;
   if (sh > 0) {
     camera.position.x += (Math.random() - 0.5) * sh * 0.5;
@@ -311,6 +316,7 @@ function updateCamera(dt: number) {
     camera.position.z += (Math.random() - 0.5) * sh;
   }
   camera.lookAt(camLook);
+  camera.rotation.z += Math.sin(t * 0.43) * 0.004 * ex;
 }
 
 // ---------- 狙い(マウスが指す床の位置)と、その印 ----------
@@ -420,6 +426,8 @@ function loop(now: number) {
   if (!world) return;
   if (game && !paused) game.update(dt);
   if (game) game.updateFx(paused ? 0 : dt, camera);
+  world.updateCrowd(paused ? 0 : dt, game?.excite ?? 0, game?.cheer ?? 0);
+  if (game) audio.crowdLevel(game.excite, game.cheer);
   if (!(import.meta.env.DEV && (window as unknown as { __camLock?: boolean }).__camLock)) updateCamera(dt);
   updateAim();
   updateHud();

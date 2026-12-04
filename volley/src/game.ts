@@ -21,9 +21,9 @@ export interface Skill {
   blockProb: number; serveFault: number; hitProb: number; reach: number;
 }
 export const SKILLS: Record<'easy' | 'normal' | 'hard' | 'mate', Skill> = {
-  easy: { react: 0.38, speed: 4.8, passErr: 1.5, spikeQ: [0.25, 0.65], blockProb: 0.25, serveFault: 0.12, hitProb: 0.8, reach: 0.85 },
-  normal: { react: 0.25, speed: 5.5, passErr: 1.0, spikeQ: [0.4, 0.85], blockProb: 0.35, serveFault: 0.07, hitProb: 0.9, reach: 0.95 },
-  hard: { react: 0.1, speed: 6.6, passErr: 0.5, spikeQ: [0.65, 1.0], blockProb: 0.6, serveFault: 0.03, hitProb: 0.97, reach: 1.15 },
+  easy: { react: 0.3, speed: 5.2, passErr: 1.2, spikeQ: [0.35, 0.75], blockProb: 0.3, serveFault: 0.09, hitProb: 0.86, reach: 0.95 },
+  normal: { react: 0.19, speed: 5.9, passErr: 0.8, spikeQ: [0.5, 0.92], blockProb: 0.45, serveFault: 0.06, hitProb: 0.93, reach: 1.05 },
+  hard: { react: 0.07, speed: 7.0, passErr: 0.35, spikeQ: [0.75, 1.0], blockProb: 0.68, serveFault: 0.025, hitProb: 0.985, reach: 1.25 },
   mate: { react: 0.12, speed: 6.2, passErr: 0.45, spikeQ: [0.55, 0.95], blockProb: 0.5, serveFault: 0.04, hitProb: 0.97, reach: 1.1 },
 };
 
@@ -159,6 +159,10 @@ export class Game {
   timeScale = 1;
   shake = 0;
   zoom = 0;
+  // 観客の盛り上がり(0..1)と、得点の瞬間の歓声
+  excite = 0;
+  cheer = 0;
+  private rallyLen = 0;
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
   private aimV = new THREE.Vector3();
@@ -576,6 +580,8 @@ export class Game {
   private impact(team: 0 | 1, strength: number, stop: number, perfect = false, mine = false) {
     this.hitstop = Math.max(this.hitstop, stop);
     this.shake = Math.max(this.shake, strength * (mine ? 0.32 : 0.18));
+    this.excite = Math.min(1, this.excite + strength * 0.06);
+    if (perfect) this.cheer = Math.max(this.cheer, 0.6);
     const color = perfect ? 0xffd24a : team === 0 ? 0x5ad1ff : 0xff6a5a;
     this.fx.burst(this.ball.pos, strength, color);
     if (mine) vibrate(Math.round(8 + strength * 30));
@@ -594,6 +600,8 @@ export class Game {
     }
     this.phase = 'dead';
     this.phaseT = 0;
+    this.cheer = Math.min(1, 0.55 + this.rallyLen * 0.08 + this.excite * 0.3);
+    this.rallyLen = 0;
     this.score[winner]++;
     this.winnerCache = winner;
     this.audio.play('whistle', 0.5);
@@ -879,6 +887,8 @@ export class Game {
     const lieDone = hs.lieLen - hs.lieT;
     if ((hs.diveT > 0 || (hs.lieT > 0 && lieDone < 0.25)) && d <= 1.35 && b.pos.y > 0.06 && b.pos.y < 1.35 && this.phase === 'rally') {
       this.humanPass('bump', 'nice', rand(0.55, 0.8) * (1 - 0.3 * (d / 1.35)), true);
+      this.excite = Math.min(1, this.excite + 0.2);
+      this.cheer = Math.max(this.cheer, 0.35);
       return;
     }
     if (hs.diveT > 0 || hs.lieT > 0) return;
@@ -1148,6 +1158,8 @@ export class Game {
     realDt = Math.min(realDt, 1 / 20);
     this.shake = Math.max(0, this.shake - realDt * 1.6);
     this.zoom = Math.max(0, this.zoom - realDt * 1.2);
+    this.cheer = Math.max(0, this.cheer - realDt * 0.4);
+    this.excite = Math.max(0, this.excite - realDt * (this.phase === 'rally' ? 0.03 : 0.12));
     let dt = realDt;
     if (this.hitstop > 0) {
       this.hitstop -= realDt;
@@ -1242,6 +1254,8 @@ export class Game {
           this.endRally((1 - this.lastTeam) as 0 | 1, 'ネットの下!');
         }
         if (live && this.phase === 'rally') {
+          this.rallyLen++;
+          this.excite = Math.min(1, this.excite + 0.1);
           const t = (b.pos.x < 0 ? 0 : 1) as 0 | 1;
           if (!this.assign || this.assign.p.team !== t) {
             this.assignReceive(t);
@@ -1340,6 +1354,7 @@ export class Game {
       this.lastToucher = p;
       this.touches = 0;
       this.ev.popup('ブロック!', p.team === 0 ? 'perfect' : 'bad');
+      this.cheer = Math.max(this.cheer, 0.7);
       if (mine) this.judge(p, 'nice');
       this.audio.play('spike', 0.9, 0.8);
       this.assignReceive((1 - p.team) as 0 | 1);

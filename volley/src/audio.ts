@@ -8,6 +8,7 @@ export class Audio {
   private bufs = new Map<Sfx, AudioBuffer>();
   private master: GainNode | null = null;
   private crowdSrc: AudioBufferSourceNode | null = null;
+  private crowdGain: GainNode | null = null;
   muted = false;
 
   async unlock() {
@@ -53,13 +54,23 @@ export class Audio {
       s.buffer = b;
       s.loop = true;
       const g = this.ctx.createGain();
-      g.gain.value = 0.18;
+      g.gain.value = 0.14;
       s.connect(g).connect(this.master);
       s.start();
       this.crowdSrc = s;
+      this.crowdGain = g;
     } else if (!on && this.crowdSrc) {
       this.crowdSrc.stop();
       this.crowdSrc = null;
+      this.crowdGain = null;
     }
+  }
+
+  // 盛り上がりに合わせて歓声の大きさを変える(なめらかに)
+  crowdLevel(excite: number, cheer: number) {
+    if (!this.ctx || !this.crowdGain || !this.crowdSrc) return;
+    const v = 0.12 + excite * 0.28 + cheer * 0.35;
+    this.crowdGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.25);
+    this.crowdSrc.playbackRate.setTargetAtTime(1 + cheer * 0.06, this.ctx.currentTime, 0.3);
   }
 }

@@ -12,6 +12,7 @@ export interface World {
   netMesh: THREE.Mesh;
   rings: [THREE.Mesh, THREE.Mesh];
   arrow: THREE.Mesh;
+  updateCrowd(dt: number, excite: number, cheer: number): void;
 }
 
 function lineTexture(): THREE.CanvasTexture {
@@ -61,8 +62,8 @@ function ballTexture(): THREE.CanvasTexture {
 
 export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World> {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1d2433);
-  scene.fog = new THREE.Fog(0x1d2433, 30, 70);
+  scene.background = new THREE.Color(0x3a4258);
+  scene.fog = new THREE.Fog(0x3a4258, 34, 80);
   const texLoader = new THREE.TextureLoader();
   const load = (p: string) => texLoader.loadAsync(BASE + p);
 
@@ -76,13 +77,13 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
   gym.colorSpace = THREE.SRGBColorSpace;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(gym).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.85;
   gym.dispose();
   pmrem.dispose();
 
   // ライト
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x6b5a48, 1.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8a7560, 1.75));
+  const sun = new THREE.DirectionalLight(0xfff8ee, 2.7);
   sun.position.set(-6, 18, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -90,6 +91,12 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
   sc.left = -13; sc.right = 13; sc.top = 9; sc.bottom = -9; sc.near = 1; sc.far = 40;
   sun.shadow.bias = -0.0008;
   scene.add(sun);
+  // 体育館の照明(コートの上を明るく)
+  for (const x of [-7, 7]) {
+    const pl = new THREE.PointLight(0xfff3dd, 60, 26, 1.6);
+    pl.position.set(x, 11, 0);
+    scene.add(pl);
+  }
 
   // 床(フロア材は Poly Haven laminate_floor_02)
   floorDiff.colorSpace = THREE.SRGBColorSpace;
@@ -173,7 +180,7 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
   }
 
   // 体育館の壁・観客席(シンプルな箱)
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.9 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xd4cec2, roughness: 0.9 });
   const wallZ = new THREE.Mesh(new THREE.BoxGeometry(46, 14, 0.5), wallMat);
   wallZ.position.set(0, 7, 15);
   scene.add(wallZ);
@@ -186,7 +193,7 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
   const wallX2 = wallX.clone();
   wallX2.position.x = -22;
   scene.add(wallX2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(46, 30), new THREE.MeshStandardMaterial({ color: 0x3a4050 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(46, 30), new THREE.MeshStandardMaterial({ color: 0x9aa0ad }));
   ceil.rotation.x = Math.PI / 2;
   ceil.position.y = 14;
   scene.add(ceil);
@@ -198,7 +205,7 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
     scene.add(lamp);
   }
   // 観客席(段)と観客(色つきの小さな箱)
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x48506a, roughness: 0.8 });
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x5a6384, roughness: 0.8 });
   const crowdCols = [0xe85d5d, 0x5d9be8, 0xf2c14e, 0x6cc070, 0xffffff, 0xb07ad8, 0x333333];
   const crowdGeo = new THREE.BoxGeometry(0.36, 0.5, 0.26);
   const crowd = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), 600);
@@ -230,6 +237,29 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
     heads.setMatrixAt(i, new THREE.Matrix4().makeTranslation(hp.x, hp.y + 0.4, hp.z));
   }
   scene.add(heads);
+  // 観客の動き: ふだんは小さく揺れ、盛り上がると跳ねる
+  const base: { x: number; y: number; z: number; ph: number; k: number }[] = [];
+  for (let i = 0; i < ci; i++) {
+    crowd.getMatrixAt(i, mtx);
+    hp.setFromMatrixPosition(mtx);
+    base.push({ x: hp.x, y: hp.y, z: hp.z, ph: Math.random() * Math.PI * 2, k: 0.6 + Math.random() * 0.8 });
+  }
+  let ct = 0;
+  const updateCrowd = (dt: number, excite: number, cheer: number) => {
+    ct += dt;
+    for (let i = 0; i < ci; i++) {
+      const b = base[i];
+      const sway = Math.sin(ct * 1.3 * b.k + b.ph) * 0.02 * (1 + excite * 2);
+      const hop = cheer * b.k * Math.max(0, Math.sin(ct * 8 * b.k + b.ph)) * 0.32;
+      const lean = Math.sin(ct * 2.2 + b.ph) * 0.04 * excite;
+      mtx.makeTranslation(b.x + lean, b.y + sway + hop, b.z);
+      crowd.setMatrixAt(i, mtx);
+      mtx.makeTranslation(b.x + lean * 1.4, b.y + 0.4 + sway + hop, b.z);
+      heads.setMatrixAt(i, mtx);
+    }
+    crowd.instanceMatrix.needsUpdate = true;
+    heads.instanceMatrix.needsUpdate = true;
+  };
   // 横断幕
   const banner = (z: number, text: string, color: string) => {
     const c = document.createElement('canvas');
@@ -291,5 +321,5 @@ export async function createWorld(renderer: THREE.WebGLRenderer): Promise<World>
   arrow.rotation.x = Math.PI;
   scene.add(arrow);
 
-  return { scene, ball, ballShadow, landing, netMesh, rings, arrow };
+  return { scene, ball, ballShadow, landing, netMesh, rings, arrow, updateCrowd };
 }
