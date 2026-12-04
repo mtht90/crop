@@ -51,5 +51,15 @@
 "kk_flag_A_green": "kk/flag_A_green.json",
 "kk_hoop_yellow": "kk/hoop_yellow.json",
 "kk_diamond_blue": "kk/diamond_blue.json",
-"kk_heart_red": "kk/heart_red.json"
+"kk_heart_red": "kk/heart_red.json",
+"kn_crate": "kn/crate.json",
+"kn_crate-strong": "kn/crate-strong.json",
+"kn_block-moving": "kn/block-moving.json",
+"kn_trap-spikes-large": "kn/trap-spikes-large.json",
+"kn_conveyor-belt": "kn/conveyor-belt.json",
+"kn_barrel": "kn/barrel.json",
+"qt_Cannon": "qt/Cannon.json",
+"qt_Cannonball": "qt/Cannonball.json",
+"qt_SpikyBall": "qt/SpikyBall.json",
+"qt_Bouncer": "qt/Bouncer.json"
 }

@@ -242,7 +242,7 @@ ol.res li.me{background:#fff1b8!important;box-shadow:inset 0 0 0 2px #ffc400}
   <li>スマホ：画面の左側をドラッグで移動、右下のボタンでジャンプ。長押しすると高く跳べます。</li>
   <li>PC：WASD か矢印キーで移動、スペースでジャンプ。</li>
   <li>落ちても、最後に通ったチェックポイントから復活します。</li>
-  <li>コースは3つ（にじいろ大通り ★ / くねくね雲の峠 ★★ / ぐるぐる天空 ★★★）。キャラ選択画面のボタンで選べます。</li><li>くねくね曲がる道でも、上（前）に進めばコースに沿って走れます。</li><li>「わかれみち」では左右どちらのルートを選んでもOK。ほそみち↔ベルトコンベア、くずれる床↔ノコギリ、のぼり階段↔大玉ロードなど、得意な方を選ぼう。</li><li>だんだん下りやダイブでは思い切って飛び降りよう。</li><li>ジャンプ台は踏むと大ジャンプ。ほそみちは足場から足場へジャンプで渡ります。</li>
+  <li>コースは3つ（にじいろ大通り ★ / くねくね雲の峠 ★★ / ぐるぐる天空 ★★★）。キャラ選択画面のボタンで選べます。</li><li>くねくね曲がる道でも、上（前）に進めばコースに沿って走れます。</li><li>「わかれみち」では左右どちらのルートを選んでもOK。ほそみち↔ベルトコンベア、くずれる床↔ノコギリ、のぼり階段↔大玉ロードなど、得意な方を選ぼう。</li><li>だんだん下りやダイブでは思い切って飛び降りよう。</li><li>いれかわり床は赤と青が交互に消えるよ。木箱の壁はこわれる箱をさがして体当たり！大砲・トゲ床・ふりこ鉄球はタイミングを見て進もう。</li><li>ジャンプ台は踏むと大ジャンプ。ほそみちは足場から足場へジャンプで渡ります。</li>
   <li>くずれる床は乗ると少しして落ちます。止まらずに走り抜けましょう。</li>
  </ul>
  <div class="row"><button class="go" data-close>OK</button></div>
@@ -463,6 +463,7 @@ const pp=(size,c,x,z,top)=>{const b=plat(size,c,x,z,top);pillarUnder(x,z,top);re
 const cols=['blue','yellow','red','green'];
 const CP=[],movers=[],sweepers=[],saws=[],balls=[],tiles=[],rollers=[],ramps=[],SECT=[],spinners=[],mills=[],balloons=[];
 const MOVZ=[],BALLZ=[],BEAMS=[],LANEZ=[],CONV=[],FORKZ=[],EDGEZ=[],YS=[];
+const BLINK=[],CRATES=[],CRATEZ=[],CANNONS=[],CBALLS=[],PENDS=[],LIFTS=[],SPIKES=[],BOUNZ=[];
 const yAt=z=>{let y=0;for(const q of YS){if(q[0]<z)break;y=q[1]}return y};
 const sect=(z,name)=>SECT.push({z,name});
 let FINISH_Z=-150,START_Z=4.5,Z=0,Y=0;
@@ -473,7 +474,7 @@ const LN={
   for(let i=0;i<4;i++){const x=ox+xs[i];addBox(put(`kk_platform_4x4x1_${cols[(i+1)%4]}`,x,y-1,z-2,{s:[.45,1,1]}));pillarUnder(x,z-2,y,.45);list.push({x,z0:z,z1:z-4});z-=5.3}
   BEAMS.push({z0,z1:z+1.3,list,xr:[ox-3.8,ox+3.8]});
   addBox(put('kk_platform_arrow_4x4x1_yellow',ox,y-1,z0-22.4,{ry:Math.PI,s:[1.5,1,.85]}),'boost');pillarUnder(ox,z0-22.4,y)},
- conv(ox,z0,y){for(let i=0;i<6;i++){const z=z0-2-i*4;const b=addBox(tint(put('kk_platform_arrow_4x4x1_yellow',ox,y-1,z,{s:[1.5,1,1]}),0x9a8cff),'conv');CONV.push(b);if(i%2)pillarUnder(ox,z,y)}},
+ conv(ox,z0,y){for(let i=0;i<6;i++){const z=z0-2-i*4;const b=addBox(put('kn_conveyor-belt',ox,y-1,z,{s:[6,1/.35,4]}),'conv');CONV.push(b);if(i%2)pillarUnder(ox,z,y)}},
  tiles(ox,z0,y){for(let i=0;i<10;i++)for(let j=0;j<2;j++){const x=ox-1.2+j*2.4,z=z0-1.2-i*2.4;const c=['Blue','Yellow','Red'][(i+j)%3];
    const m=put('mg_tileLow_team'+c,x,y-1,z,{s:[1.15,1,1.15]});const b=addBox(m,'tile');const t={m,b,x,z,y0:y-1,st:0,t:0,y:0,vy:0};b.tile=t;tiles.push(t)}},
  saw(ox,z0,y){for(const d of[3,9,15,21])pp('6x6x1',d===9||d===21?'red':'blue',ox,z0-d,y);
@@ -502,6 +503,44 @@ const SEC={
   addBox(put('kk_pillar_2x2x4',0,Y,Z-15,{s:[.8,.9,.8]}),'wall');
   const s2=new THREE.Group();s2.position.set(0,Y+.05,Z-15);course.add(s2);put('mg_swiperDouble_teamBlue',0,0,0,{parent:s2,s:[1.2,.55,2.05]});
   sweepers.push({g:s2,len:6.1,y0:Y,y1:Y+.95,w:.42,speed:-1.15*v,double:true});Z-=20},
+ blink(rows=6){sect(Z,'いれかわり床');for(const x of[-3,3])pp('6x6x1','blue',x,Z-3,Y);Z-=6;
+  for(let i=0;i<rows;i++){const c=i%2,z=Z-1.5-i*3;const list=[];
+   for(const x of[-4,0,4]){const m=put(`kk_platform_4x4x1_${c?'blue':'red'}`,x,Y-1,z,{s:[1,1,.75]});list.push({m,b:addBox(m)})}
+   BLINK.push({c,list,z0:z+1.5,z1:z-1.5,on:true})}
+  Z-=rows*3;for(const x of[-3,3])pp('6x6x1','green',x,Z-3,Y);CP.push({z:Z-1.5,y:Y,x:0,w:2.5});Z-=6},
+ crates(){sect(Z,'はずれ木箱をさがせ！');
+  for(const d of[3,9,15,21,27])for(const x of[-3,3])pp('6x6x1',d===27?'green':'blue',x,Z-d,Y);CP.push({z:Z-1.5,y:Y,x:0,w:2.5});
+  for(const d of[7,14,21]){const z=Z-d,xs=[-4.8,-2.4,0,2.4,4.8],fake=new Set();while(fake.size<2)fake.add(Math.floor(rnd()*5));const row={z,xs,list:[]};
+   xs.forEach((x,i)=>{const f=fake.has(i);const m=put(f?'kn_crate':'kn_crate-strong',x,Y,z,{s:f?4.8:4});const b=addBox(m,'wall',{crate:f,row});
+    row.list.push({b,m,x,f,t:0});if(f)CRATES.push({b,m,x,y:Y,z,t:0,vy:0,vx:0})});CRATEZ.push(row)}
+  Z-=30},
+ cannon(){sect(Z,'大砲ゾーン');
+  for(const d of[3,9,15,21,27])for(const x of[-3,3])pp('6x6x1',d%2?'yellow':'blue',x,Z-d,Y);CP.push({z:Z-1.5,y:Y,x:0,w:2.5});
+  [[6,-1],[11,1],[16,-1],[21,1],[25.5,-1]].forEach(([d,sd],i)=>{const x=sd*9.2,z=Z-d;pp('4x4x1','red',x,z,Y-.4);
+   const m=put('qt_Cannon',x,Y-.4+.75,z,{s:.8,ry:sd<0?0:Math.PI});CANNONS.push({m,x,y:Y+.85,z,sd,t:1+i*.55+rnd()*.8,s0:.8})});
+  Z-=30},
+ spikes(rows=6){sect(Z,'トゲトゲ床');for(const x of[-3,3])pp('6x6x1','blue',x,Z-3,Y);Z-=6;
+  for(let i=0;i<rows;i+=2)for(const x of[-3,3])pp('6x6x1','yellow',x,Z-3-i*3,Y);
+  for(let i=0;i<rows;i++){const z=Z-1.5-i*3,list=[];for(const x of[-4.5,-1.5,1.5,4.5])list.push(put('kn_trap-spikes-large',x,Y-.75,z,{s:[3.9,3,3.9]}));
+   SPIKES.push({z0:z+1.5,z1:z-1.5,list,ph:i*.22,y:Y,h:0})}
+  Z-=rows*3;for(const x of[-3,3])pp('6x6x1','green',x,Z-3,Y);CP.push({z:Z-1.5,y:Y,x:0,w:2.5});Z-=6},
+ pendulum(){sect(Z,'ふりこ鉄球');
+  for(const d of[3,9,15,21,27])for(const x of[-3,3])pp('6x6x1',d%2?'red':'blue',x,Z-d,Y);CP.push({z:Z-1.5,y:Y,x:0,w:2.5});
+  const cg=new THREE.CylinderGeometry(.07,.07,1,6);cg.translate(0,-.5,0);const cm=new THREE.MeshLambertMaterial({color:0x6b6f7a});
+  for(const[d,ph]of[[8,0],[15,2.1],[22,4.2]]){const z=Z-d,py=Y+7.4,L=6.3;
+   for(const x of[-7.2,7.2])put('kk_pillar_2x2x8',x,Y-.2,z,{s:[.55,1,.55]});put('kk_pillar_2x2x8',-7.6,py+.2,z,{rz:-Math.PI/2,s:[.5,1.9,.5]});
+   const g=new THREE.Group();g.position.set(0,py,z);course.add(g);const ch=new THREE.Mesh(cg,cm);ch.scale.y=L;ch.castShadow=true;g.add(ch);
+   put('qt_SpikyBall',0,-L,0,{parent:g,s:2.1});warpObj(g);PENDS.push({g,z,py,L,ph:ph+rnd(),amp:.78,sp:2.15,r:1.25,x:0,y:0})}
+  Z-=30},
+ lift(n=4){sect(Z,'エレベーター');
+  for(let i=0;i<n;i++){const z=Z-2-i*5.6,base=Y+.9*(i+1);const m=put('kn_block-moving',0,base-.6,z,{s:[6,2,4]});const b=addBox(m);
+   LIFTS.push({m,b,base,amp:1.25,ph:i*1.5+rnd(),sp:1.7,h:.6})}
+  Z-=n*5.6+.4;Y+=.9*(n+1);for(const x of[-3,3])pp('6x6x1','green',x,Z-3,Y);CP.push({z:Z-2,y:Y,x:0,w:2.5});Z-=6},
+ bounce(n=4){sect(Z,'トランポリン島');const list=[];
+  for(let i=0;i<n;i++){const x=i%2?2:-2,z=Z-4.5-i*7.5,top=Y+1+1.5*i;pp('6x6x1',cols[i%4],x,z,top);
+   put('qt_Bouncer',x,top-.7,z,{s:[2.6,.5,2.6],skin:true});boxes.push({min:new THREE.Vector3(x-2.85,top-.9,z-2.85),max:new THREE.Vector3(x+2.85,top+.27,z+2.85),kind:'spring',tramp:1,dx:0,dz:0,off:false});list.push({x,zc:z})}
+  BOUNZ.push({z0:Z,z1:Z-4.5-n*7.5,list});
+  Z=Z-1.5-n*7.5;Y+=1+1.5*(n-1);for(const d of[3,9])for(const x of[-3,3])pp('6x6x1','yellow',x,Z-d,Y);CP.push({z:Z-4,y:Y,x:0,w:2.5});Z-=12},
  tiles(rows=6){sect(Z,'くずれる床');const z0=Z-1.4;
   for(let i=0;i<rows;i++)for(let j=0;j<4;j++){const x=-3.6+j*2.4,z=z0-i*2.4;const c=['Blue','Yellow','Red'][(i+j)%3];
    const m=put('mg_tileLow_team'+c,x,Y-1,z,{s:[1.15,1,1.15]});const b=addBox(m,'tile');const t={m,b,x,z,y0:Y-1,st:0,t:0,y:0,vy:0};b.tile=t;tiles.push(t)}
@@ -510,8 +549,9 @@ const SEC={
   for(let i=0;i<n;i++){const z=Z-2.1-i*4.4,c=cols[i%4];const m=put(`kk_platform_4x4x1_${c}`,0,Y-1,z);const b=addBox(m,'floor');
    movers.push({m,b,amp:i%2?2.6:2.2,ph:i*1.3+rnd()*2,sp:.8+i*.07,x0:0})}
   Z-=4.4*n-.2;MOVZ.push([z0,Z])},
- ramp(h=2){sect(Z,h>2?'トゲローラー大坂':'トゲローラー坂');
-  const RP={x0:-4,x1:4,zb:Z-2,zt:Z-14,yb:Y,yt:Y+h,kind:'ramp',dx:0,dz:0,roll:true,rt:rnd()*2};RP.y=z=>RP.yb+(RP.zb-z)/(RP.zb-RP.zt)*(RP.yt-RP.yb);ramps.push(RP);
+ barrelRamp(h=2){SEC.ramp(h,1)},
+ ramp(h=2,barrel=0){sect(Z,barrel?'たる転がり坂':h>2?'トゲローラー大坂':'トゲローラー坂');
+  const RP={x0:-4,x1:4,zb:Z-2,zt:Z-14,yb:Y,yt:Y+h,kind:'ramp',dx:0,dz:0,roll:true,rt:rnd()*2,barrel};RP.y=z=>RP.yb+(RP.zb-z)/(RP.zb-RP.zt)*(RP.yt-RP.yb);ramps.push(RP);
   put('kk_platform_slope_6x6x4_green',0,Y-h/3,Z-8,{s:[8/6,h/3,2]});for(const d of[3.9,11.9])pillarUnder(0,Z-d,Y-h*.35,1.3);Z-=14;Y+=h},
  down(h=2){sect(Z,'くだり坂');
   const RP={x0:-4,x1:4,zb:Z,zt:Z-12,yb:Y,yt:Y-h,kind:'ramp',dx:0,dz:0,roll:false};RP.y=z=>RP.yb+(RP.zb-z)/(RP.zb-RP.zt)*(RP.yt-RP.yb);ramps.push(RP);
@@ -559,19 +599,20 @@ const SEC={
 };
 const COURSES=[
  {name:'にじいろ大通り',lv:1,seed:7,
-  secs:['start','jump','pad','fork:1','pad','tiles:6','pad','ramp','pad:yellow','drop:2','pad','sweep','pad','fork:3','pad','movers:4','pad:green','stairs:4','pad','dive','boost','pad','finish'],
+  secs:['start','jump','pad','fork:1','pad','tiles:6','pad','crates','pad','ramp','pad:yellow','drop:2','pad','sweep','pad','blink:6','pad','fork:3','pad','movers:4','pad:green','stairs:4','pad','dive','boost','pad','finish'],
   path:[[34,0,0],[55,45,4],[30,0,0],[70,-75,-6],[35,0,0],[60,55,5],[40,0,0],[50,-30,-3],[2000,0,0]]},
  {name:'くねくね雲の峠',lv:2,seed:21,
-  secs:['start','pad','spring','pad','stairs:5','pad','fork:2','pad','ramp:3','pad:yellow','beam:6','pad','spring','pad','tiles:8','pad:green','fork:1','pad','drop:3','pad','sweep','pad','dive','pad','movers:5','pad:yellow','down:3','pad:green','sawBall','pad','boost','pad:red','finish'],
+  secs:['start','pad','spring','pad','lift:4','pad','fork:2','pad','barrelRamp:3','pad:yellow','beam:6','pad','spikes:6','pad','cannon','pad:green','fork:1','pad','drop:3','pad','pendulum','pad','dive','pad','movers:5','pad:yellow','down:3','pad:green','crates','pad','finish'],
   path:[[24,0,0],[60,-80,3],[20,0,0],[75,100,6],[20,0,0],[70,-95,-4],[25,0,0],[65,90,-6],[25,0,0],[55,-60,2],[2000,0,0]]},
  {name:'ぐるぐる天空',lv:3,seed:43,
-  secs:['start','jump','pad','ramp:3','pad:yellow','fork:3','pad','sweep','pad','tiles:7','pad:green','spring','pad','fork:2','pad','dive','pad','sawBall','pad','movers:5','pad:yellow','stairs:6','pad','fork:1','pad','beam:7','pad','drop:3','pad','down:2','pad:green','tiles:5','pad','boost','pad:red','finish'],
+  secs:['start','jump','pad','ramp:3','pad:yellow','fork:3','pad','sweep','pad','bounce:4','pad','tiles:7','pad:green','fork:2','pad','cannon','pad','dive','pad','sawBall','pad','blink:8','pad','stairs:6','pad','fork:1','pad','pendulum','pad','spikes:8','pad','beam:7','pad','drop:3','pad','lift:4','pad','down:2','pad:green','finish'],
   path:[[26,0,0],[95,135,5],[25,0,0],[110,-160,-7],[25,0,0],[105,150,6],[30,0,0],[80,-90,-4],[2000,0,0]]},
 ];
 let CUR=0;
 function clearCourse(){
  for(const c of[...course.children])course.remove(c);for(const c of[...decoW.children])decoW.remove(c);
- for(const a of[boxes,CP,movers,sweepers,saws,balls,tiles,rollers,ramps,SECT,spinners,mills,balloons,MOVZ,BALLZ,BEAMS,LANEZ])a.length=0;CONV.length=FORKZ.length=EDGEZ.length=YS.length=0}
+ for(const a of[boxes,CP,movers,sweepers,saws,balls,tiles,rollers,ramps,SECT,spinners,mills,balloons,MOVZ,BALLZ,BEAMS,LANEZ])a.length=0;CONV.length=FORKZ.length=EDGEZ.length=YS.length=0;
+ for(const a of[BLINK,CRATES,CRATEZ,CANNONS,CBALLS,PENDS,LIFTS,SPIKES,BOUNZ])a.length=0}
 function buildCourse(i){
  CUR=i;const C=COURSES[i];clearCourse();setPath(C.path);
  let s=C.seed;rnd=()=>(s=s*16807%2147483647)/2147483647;
@@ -742,8 +783,11 @@ function moveAxis(r,ax,d){
  for(const b of boxes){if(!overlap(r.pos,b))continue;
   if(ax==='y'){if(d<=0||r.pos.y-d>=b.max.y-.02){r.pos.y=b.max.y;if(r.vel.y<=0){r.vel.y=0;r.ground=b}}else{r.pos.y=b.min.y-H;r.vel.y=Math.min(0,r.vel.y)}}
   else{if(b.max.y-r.pos.y<=.36&&r.vel.y<=0&&b.kind!=='wall'){r.pos.y=b.max.y;continue}
+   if(b.crate){breakCrate(b,r);continue}
    const lo=b.min[ax]-R,hi=b.max[ax]+R;r.pos[ax]=(d>0||(d===0&&r.pos[ax]<(lo+hi)/2))?lo:hi;r.vel[ax]=0}}
 }
+function breakCrate(b,r){const c=CRATES.find(q=>q.b===b);if(!c||b.off)return;b.off=true;c.t=0;c.vy=7;c.vx=(c.x-r.pos.x)*2;r.vel.z*=.5;
+ FX.stars(c.x,c.y+1.2,c.z,10,0xffc070);FX.puff(c.x,c.y+.5,c.z,8,0xd9a066,.5);if(near(r))Snd.fx('crack')}
 function rampAt(x,z){for(const m of ramps)if(x>m.x0-R&&x<m.x1+R&&z<m.zb&&z>m.zt)return m;return null}
 function groundBelow(x,z,y){let top=-1e9,hit=null;
  for(const b of boxes){if(b.off||b.kind==='wall')continue;if(x>b.min.x-.05&&x<b.max.x+.05&&z>b.min.z-.05&&z<b.max.z+.05&&b.max.y<=y+.15&&b.max.y>top){top=b.max.y;hit=b}}
@@ -760,7 +804,7 @@ function stepRacer(r,dt,ix,iz,jump,held){
  if(r.stun>0)r.stun-=dt;if(r.inv>0)r.inv-=dt;
  const ctl=r.stun<=0&&(state==='race'||state==='done')&&!r.finished;
  let tx=ctl?ix:0,tz=ctl?iz:0;
- const sp=SPEED*(r.isPlayer?1:r.ai.skill)*(r.boost>0?1.65:1);
+ let sp=SPEED*(r.isPlayer?1:r.ai.skill)*(r.boost>0?1.65:1);if(r.tramp>0){r.tramp-=dt;sp=Math.max(sp,8)}
  const acc=r.ground?16:6.5;
  r.vel.x+=(tx*sp-r.vel.x)*Math.min(1,acc*dt);
  if(r.boost>0){r.boost-=dt;r.vel.z=Math.min(r.vel.z,-sp*.95);if(Math.random()<dt*30)FX.add(r.pos.x+rand(-.3,.3),r.pos.y+rand(.2,1),r.pos.z+.4,{vz:4,life:.3,s0:.25,s1:.05,c:0x7ff0ff})}
@@ -779,7 +823,7 @@ function stepRacer(r,dt,ix,iz,jump,held){
  if(r.ground&&!wasG){r.airT>.35&&(FX.ring(r.pos.x,r.pos.y,r.pos.z,8),r.isPlayer&&Snd.fx('land'));if(r.airT>.2&&!r.isPlayer)0}
  r.airT=r.ground?0:r.airT+dt;
  if(r.ground){const k=r.ground.kind;
-  if(k==='spring'){r.vel.y=17.5;r.ground=null;r.coy=0;FX.stars(r.pos.x,r.pos.y+.2,r.pos.z,6,0xfff27a);if(r.isPlayer){vib(25);Snd.fx('spring')}else if(near(r))Snd.fx('spring')}
+  if(k==='spring'){r.vel.y=17.5;if(r.ground.tramp)r.tramp=1.3;r.ground=null;r.coy=0;FX.stars(r.pos.x,r.pos.y+.2,r.pos.z,6,0xfff27a);if(r.isPlayer){vib(25);Snd.fx('spring')}else if(near(r))Snd.fx('spring')}
   else if(k==='boost'){if(r.boost<=0&&r.isPlayer)Snd.fx('boost');r.boost=.9}
   else if(k==='tile'){const t=r.ground.tile;if(t.st===0){t.st=1;t.t=0;if(near(r))Snd.fx('crack')}}
   r.dust-=dt*Math.hypot(r.vel.x,r.vel.z);if(r.dust<0){r.dust=1.4;FX.puff(r.pos.x,r.pos.y,r.pos.z,1,0xffffff,.22)}}
@@ -789,6 +833,9 @@ function stepRacer(r,dt,ix,iz,jump,held){
   for(const sgn of s.double?[1,-1]:[1]){const ux=Math.sin(a)*sgn,uz=Math.cos(a)*sgn;const t=dx*ux+dz*uz;if(t<0||t>s.len)continue;
    const px=dx-ux*t,pz=dz-uz*t;if(Math.hypot(px,pz)<s.w+R){const tang=Math.sign(s.speed);const f=4.5+Math.abs(s.speed)*t*.7;knock(r,uz*tang*f,5.5,-ux*tang*f,.55)}}}
  for(const s of saws){const c=s.g.position;if(Math.abs(r.pos.z-c.z)<.55&&Math.hypot(r.pos.x-c.x,(r.pos.y+H/2)-c.y)<s.r+R*.6)knock(r,Math.sign(r.pos.x-c.x||1)*5,9,7,.8)}
+ for(const sp of SPIKES)if(sp.h>.45&&r.ground&&r.pos.z<sp.z0&&r.pos.z>sp.z1&&Math.abs(r.pos.y-sp.y)<.3)knock(r,rand(-2,2),9.5,4,.7);
+ for(const c of CBALLS){if(Math.abs(r.pos.z-c.m.position.z)<c.r+R&&Math.abs(r.pos.x-c.m.position.x)<c.r+R&&r.pos.y<c.m.position.y+c.r&&r.pos.y+H>c.m.position.y-c.r)knock(r,c.v*.75,7,0,.75)}
+ for(const p of PENDS){const dx=r.pos.x-p.x,dy=r.pos.y+H/2-p.y,dz=r.pos.z-p.z;if(Math.abs(dz)<p.r+R&&Math.hypot(dx,dy)<p.r+R*.7)knock(r,Math.sign(dx||1)*7+p.vx*.6,7,3,.8)}
  for(const b of balls){if(b.p.z>b.end)continue;const d=Math.hypot(r.pos.x-b.p.x,r.pos.z-b.p.z);if(d<b.r+R&&r.pos.y<b.p.y+b.r&&r.pos.y+H>b.p.y-b.r){const nx=(r.pos.x-b.p.x)/(d||1),nz=(r.pos.z-b.p.z)/(d||1);knock(r,nx*6,7,Math.max(nz*6,4)+b.v,.7)}}
  for(const o of rollers){if(o.falling)continue;if(Math.abs(r.pos.z-o.z)<o.r+R*.8&&r.pos.x>o.x0-R&&r.pos.x<o.x1+R&&r.pos.y<o.y+o.r*.75&&r.pos.y+H>o.y-o.r)knock(r,rand(-1,1),7.5,7,.7)}
  for(const o of racers){if(o===r||o.mode!=='race')continue;const dx=r.pos.x-o.pos.x,dz=r.pos.z-o.pos.z,d=Math.hypot(dx,dz);if(d>0&&d<R*2&&Math.abs(r.pos.y-o.pos.y)<H){const p=(R*2-d)/2;r.pos.x+=dx/d*p;r.pos.z+=dz/d*p}}
@@ -810,7 +857,8 @@ function respawn(r){const c=CP[r.cp];r.pos.set((c.x||0)+rand(-c.w,c.w),c.y+.6,c.
 const inZ=(z,a,b)=>z<a&&z>b;
 function aiInput(r,dt){
  const a=r.ai;let ix=0,iz=-1,j=false;const z=r.pos.z;
- if(!r.ground)return[clamp((a.lane-r.pos.x)*.45,-1,1),-1,false];
+ const bz=BOUNZ.find(q=>inZ(z,q.z0,q.z1));if(bz){if(a.bz!==bz){a.bz=bz;a.bi=0;a.bl=0}if(r.vel.y>14){if(!a.bl){a.bi++;a.bl=1}}else a.bl=0;a.lane=a.bi<bz.list.length?bz.list[a.bi].x:0}
+ if(!r.ground)return[clamp((a.lane-r.pos.x)*(bz?.9:.45),-1,1),-1,false];
  const fk=FORKZ.find(q=>inZ(z,q.z0,q.z1));if(fk&&a.fk!==fk){a.fk=fk;a.fo=fk.oxs[Math.random()<.5?0:1];a.lane=a.fo}
  if(Math.random()<dt*.25)a.lane=fk?a.fo+rand(-1.5,1.5):rand(-4,4);
  const movZ=MOVZ.some(m=>inZ(z,m[0]+.3,m[1]));
@@ -821,6 +869,15 @@ function aiInput(r,dt){
  const lz=LANEZ.find(q=>inZ(z,q.z0,q.z1));if(lz)a.lane=lz.xs.reduce((b,x)=>Math.abs(x-r.pos.x)<Math.abs(b-r.pos.x)?x:b);
  if(ramps.some(m=>m.roll&&inZ(z,m.zb+1.5,m.zt-1))){for(const o of rollers){if(o.falling)continue;const dz=z-o.z;
    if(dz>0&&dz<5&&r.pos.x>o.x0-.6&&r.pos.x<o.x1+.6){if(o.x1-o.x0<5){a.lane=o.x0<0?2.4:-2.4}else if(dz<1.9+a.skill*.2&&dz>1.05&&Math.random()<a.skill+.1)j=true;else if(dz<1)iz=.6}}}
+ // crates: try a column, switch when blocked
+ const cw=CRATEZ.find(q=>z-q.z>.4&&z-q.z<4.5);if(cw){if(a.cw!==cw){a.cw=cw;a.tried=[];const op=cw.list.filter(e=>e.b.off);
+   a.cx=op.length?op[0].x:(Math.random()<a.skill*.55?cw.list.filter(e=>e.f)[0].x:cw.xs[Math.floor(Math.random()*5)]);a.cst=0}
+  a.lane=a.cx;const op=cw.list.find(e=>e.b.off&&Math.abs(e.x-r.pos.x)<5);if(op)a.lane=a.cx=op.x;
+  if(z-cw.z<2.3&&Math.abs(r.vel.z)<1.2){a.cst+=dt;if(a.cst>.35){a.tried.push(a.cx);if(a.tried.length>=5)a.tried=[a.cx];const nx=cw.xs.filter(x=>!a.tried.includes(x)).sort((p,q)=>Math.abs(p-r.pos.x)-Math.abs(q-r.pos.x))[0];a.cx=nx??0;a.cst=0}}}
+ for(const sp of SPIKES){const dz=z-sp.z0;if(dz>-.2&&dz<1.6&&(sp.h>.2||sp.warn))iz=.25;if(r.pos.z<sp.z0&&r.pos.z>sp.z1&&sp.warn)iz=-1}
+ for(const c of CBALLS){const dz=z-c.m.position.z,dx=c.m.position.x-r.pos.x;if(Math.sign(dx)===-Math.sign(c.v)&&Math.abs(dx)<8){if(dz>.9&&dz<2.8)iz=.2;else if(Math.abs(dz)<.9&&Math.abs(dx)<3.2)j=true}}
+ for(const p of PENDS){const dz=z-p.z;if(dz>.4&&dz<3.2&&Math.abs(p.x-r.pos.x)<3)iz=.15}
+ for(const q of BLINK){if(z-q.z0>-.1&&z-q.z0<1.8&&!q.on)iz=0}
  if(fk)a.lane=clamp(a.lane,a.fo-2.2,a.fo+2.2);
  ix=clamp((a.lane-r.pos.x)*.6,-1,1);
  const y=r.pos.y;let ah=probe(r.pos.x,z-1.1,y);
@@ -983,20 +1040,30 @@ $('#credB').addEventListener('click',()=>$('#cred').classList.add('on'));
 for(const p of document.querySelectorAll('.panel'))p.addEventListener('click',e=>{if(e.target===p&&p.id!=='pause'||e.target.closest('[data-close]'))p.classList.remove('on')});
 $('#credList').innerHTML=CHARS.map(c=>`<li>${esc(c.name)} — ${esc(c.author)}（<a href="${esc(c.url)}" target="_blank" rel="noopener">VRoid Hub</a>）${c.nc?' · 非営利での利用':''}${c.nomod?' · 改変なしで同梱':''}</li>`).join('')
  +'<li>SD赤ポニティちゃん：この作品はユニティちゃんライセンス条項の元に提供されています。© Unity Technologies Japan/UCL</li>'
- +'<li>コース素材：KayKit（Kay Lousberg）、Kenney、Quaternius（いずれも CC0）</li><li>UI素材：pzuh「Free Bubble Game Button Pack」（CC0）</li><li>VRMの表示：three.js、@pixiv/three-vrm（MIT）</li><li>BGM・効果音はこのページ内で合成しています。</li>';
+ +'<li>コース素材：KayKit（Kay Lousberg）、Kenney Platformer Kit、Quaternius Ultimate Platformer Pack ほか（いずれも CC0）</li><li>UI素材：pzuh「Free Bubble Game Button Pack」（CC0）</li><li>VRMの表示：three.js、@pixiv/three-vrm（MIT）</li><li>BGM・効果音はこのページ内で合成しています。</li>';
 
 /* ================= loop ================= */
 const camPos=new THREE.Vector3(0,7,START_Z+14),camLook=new THREE.Vector3(0,1,-4);
 let last=performance.now(),ballT=0,rollT=0,simT=0,fpsAcc=0,fpsN=0,lowQ=0;
 const V3=new THREE.Vector3(),V4=new THREE.Vector3(),V5=new THREE.Vector3();
 function spawnRoller(RP){const half=Math.random()<.45;const x0=half?(Math.random()<.5?-4:0):-4,x1=half?x0+4:4;
- const g=new THREE.Group(),spin=new THREE.Group(),wrap=new THREE.Group();wrap.rotation.z=Math.PI/2;spin.add(wrap);g.add(spin);const w=x1-x0;const m=put('mg_spikeRoller',0,-w/2,0,{parent:wrap,s:[.8,w/2,.8]});
+ const g=new THREE.Group(),spin=new THREE.Group(),wrap=new THREE.Group();wrap.rotation.z=Math.PI/2;spin.add(wrap);g.add(spin);const w=x1-x0;const m=RP.barrel?put('kn_barrel',0,-w/2,0,{parent:wrap,s:[3.1,w/.48,3.1]}):put('mg_spikeRoller',0,-w/2,0,{parent:wrap,s:[.8,w/2,.8]});
  g.position.set((x0+x1)/2,RP.yt+.8,RP.zt+.5);course.add(g);rollers.push({g,rp:RP,m:spin,x0,x1,z:g.position.z,y:g.position.y,r:.8,v:rand(4.6,5.6),falling:false,vy:0})}
 function update(dt){
  const t=(simT+=dt);
  for(const s of sweepers)s.g.rotation.y+=s.speed*dt;
  for(const m of movers){const ox=m.m.position.x;m.m.position.x=m.x0+Math.sin(t*m.sp+m.ph)*m.amp;const d=m.m.position.x-ox;m.b.min.x+=d;m.b.max.x+=d;m.b.dx=d}
  for(const b of CONV)b.dz=3.2*dt;
+ for(const q of BLINK){const ph=(t/3+q.c*.5)%1,on=ph<.7,warn=on&&ph>.56;
+  for(const e of q.list){e.b.off=!on;const tg=on?1:.05;e.m.scale.y+= (tg-e.m.scale.y)*Math.min(1,dt*14);e.m.visible=e.m.scale.y>.08;e.m.position.y=e.b.min.y+(warn?Math.sin(t*50)*.05:0)}q.on=on}
+ for(const c of CRATES){if(!c.b.off)continue;c.t+=dt;if(c.t<1.2){c.vy-=25*dt;c.m.position.y+=c.vy*dt;c.m.position.x+=c.vx*dt;c.m.rotation.x+=dt*5}
+  else if(c.t<5){c.m.visible=false}else{c.m.visible=true;c.m.position.set(c.x,c.y,c.z);c.m.rotation.x=0;c.m.scale.setScalar(4.8*Math.min(1,(c.t-5)*4));if(c.t>5.25){c.b.off=false;c.m.scale.setScalar(4.8)}}}
+ for(const k of CANNONS){k.t-=dt;k.m.scale.setScalar(k.s0*(k.t<.35&&k.t>0?1+Math.sin(t*40)*.06:1));
+  if(k.t<0&&(state==='race'||state==='done')){k.t=2.4+Math.random()*1.2;const m=put('qt_Cannonball',k.x-k.sd*1.6,k.y,k.z,{s:1.15});CBALLS.push({m,v:-k.sd*10,r:.65});FX.puff(k.x-k.sd*1.8,k.y,k.z,6,0xdddddd,.5);if(player&&Math.abs(player.pos.z-k.z)<14)Snd.fx('jump')}}
+ for(let i=CBALLS.length-1;i>=0;i--){const c=CBALLS[i];c.m.position.x+=c.v*dt;c.m.rotation.z-=c.v*dt;if(Math.abs(c.m.position.x)>12){c.m.removeFromParent();CBALLS.splice(i,1)}}
+ for(const p of PENDS){const a=Math.sin(t*p.sp+p.ph)*p.amp;p.g.rotation.z=a;const nx=Math.sin(a)*p.L;p.vx=(nx-p.x)/Math.max(dt,1e-3);p.x=nx;p.y=p.py-Math.cos(a)*p.L}
+ for(const l of LIFTS){const y=l.base+Math.sin(t*l.sp+l.ph)*l.amp;const d=y-l.b.max.y;l.b.min.y+=d;l.b.max.y+=d;l.m.position.y=y-l.h}
+ for(const sp of SPIKES){const ph=((t*.5-sp.ph)%1+1)%1,u=ph<.12?ph/.12:ph<.45?1:ph<.55?1-(ph-.45)/.1:0;sp.h=u;sp.warn=ph>.9;for(const m of sp.list)m.position.y=sp.y-.75+u*.75+(sp.warn?Math.sin(t*60)*.03:0)}
  for(const s of saws){s.g.position.x=(s.x0||0)+Math.sin(t*1.3+s.ph)*s.amp;s.s.rotation.z-=dt*9}
  for(const b of mills)b.rotation.z+=dt*1.2;
  for(const s of spinners)s.rotation.y+=dt*.8;
@@ -1087,7 +1154,7 @@ function updateCamera(dt){
  scene.userData.sky.position.copy(camera.position);
  sun.position.set(V5.x+12,V5.y+24,V5.z+10);sun.target.position.copy(V5);
 }
-let AUTO=false;if(new URLSearchParams(location.search).has('dev'))window.__g={get racers(){return racers},get state(){return state},get simT(){return simT},get clock(){return clock},update,setAuto(v){AUTO=v},get tiles(){return tiles},get rollers(){return rollers},setCourse(i){buildCourse(i);renderCourses()},get FINISH_Z(){return FINISH_Z},get CP(){return CP},renderer,scene,camera,THREE,set endT(v){endT=v}};
+let AUTO=false;if(new URLSearchParams(location.search).has('dev'))window.__g={get racers(){return racers},get state(){return state},get simT(){return simT},get clock(){return clock},update,setAuto(v){AUTO=v},get tiles(){return tiles},get rollers(){return rollers},setCourse(i){buildCourse(i);renderCourses()},G,get FINISH_Z(){return FINISH_Z},get CP(){return CP},get boxes(){return boxes},get SECT(){return SECT},renderer,scene,camera,THREE,set endT(v){endT=v}};
 bootP('準備完了！',1);
 $('#boot').remove();
 toSelect();
