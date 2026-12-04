@@ -17,11 +17,19 @@
       <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name" id="oppName">あいて</span></div>
     </div>
     <button id="pauseBtn" aria-label="一時停止">II</button>
-    <div id="ring"></div>
+    <div id="touchLayer"></div>
     <div id="judge"></div>
     <div id="popups"></div>
-    <div id="plays"></div>
-    <button id="act" class="idle" aria-label="アクション"><span id="swipe"></span><b id="actLabel">レシーブ</b><small class="pcKey">Space</small></button>
+    <div id="charge"><i></i></div>
+    <div id="stam"><span>スタミナ</span><i></i></div>
+    <div id="stick"><div id="knob"></div></div>
+    <div id="btns">
+      <button id="bHit" class="ab big" aria-label="レシーブ・スパイク"><b>レシーブ</b><small class="pcKey">左クリック</small></button>
+      <button id="bJump" class="ab" aria-label="ジャンプ"><b>ジャンプ</b><small class="pcKey">Space</small></button>
+      <button id="bSet" class="ab" aria-label="トス"><b>トス</b><small class="pcKey">E</small></button>
+      <button id="bDive" class="ab" aria-label="ダイブ・ブロック"><b>ダイブ</b><small class="pcKey">右クリック</small></button>
+    </div>
+    <div id="keys"><b>WASD</b> 移動 <b>Ctrl</b> ダッシュ <b>マウス</b> 狙い <b>左クリック</b> レシーブ/スパイク <b>E</b> トス <b>Space</b> ジャンプ <b>右クリック</b> ダイブ/ブロック</div>
   </div>
 
   <div id="title" class="screen">
@@ -45,13 +53,15 @@
       <details class="help">
         <summary>あそびかた</summary>
         <ul>
-          <li>操作はボタン1つ(スマホは右下のボタン、PCは<b>Space</b>)。選手は自動でボールの所へ動き、操作する選手も自動で切り替わります(足元の光る輪)。</li>
-          <li><b>レシーブ</b>はボールが腕に来た瞬間、<b>トス</b>は頭の上に落ちてきた瞬間に押す。「早い / ナイス / 遅い」が出ます。</li>
-          <li><b>スパイク</b>:トスに合わせて1回押して<b>ジャンプ</b>、空中でボールが手の所に来た瞬間にもう1回押して打つ。</li>
-          <li>打つ向き:スマホはボタンから左右に短くスワイプして離す。PCは押した瞬間の ←/→。何もしなければ正面。</li>
-          <li>レシーブ・トス・スパイクが全部ナイスなら、球が速いパーフェクトスパイクになります。</li>
-          <li>相手が打つときは、ネット前の選手で<b>ブロック</b>。打球がネットを越える瞬間に手が出ていれば止められます。早く跳びすぎると抜かれます。</li>
-          <li>攻撃の作戦(クイック/オープン/バック/フェイント)は、こちらにボールが来たときに画面上のボタンで選べます。</li>
+          <li>自分の選手(足元の光る輪)を自分で動かします。味方は自動で、2人で3回以内に返します。</li>
+          <li><b>PC</b>:WASD で移動、Ctrl か W の2度押しでダッシュ(スタミナを使う)。打つ向きは<b>マウスの指す所</b>(床の印)。</li>
+          <li><b>レシーブ</b>:ボールが腕の所に来る瞬間に左クリック。<b>トス</b>:頭の上に落ちてくる瞬間に E(押したままだと低く速いトス)。</li>
+          <li><b>スパイク</b>:Space を押して(長押しでため)離すとジャンプ。空中で左クリックを押してため、ボールが手の所に来た瞬間に離す(押しっぱなしなら一番近い所で自動で打つ)。軽く押すだけならフェイント。W を押しながら強打、A/D で曲がる球。</li>
+          <li><b>大ジャンプ</b>:スタミナ満タンのとき、ジャンプのためが緑の間に離すと、スタミナを全部使って高く跳ぶ。</li>
+          <li><b>ダイブ</b>:地上で右クリックすると落下点へ飛びつく(スタミナを使う。足りないと起き上がりが遅い)。<b>ブロック</b>:ネット前で跳んで右クリックを押したまま。</li>
+          <li><b>サーブ</b>:左クリックでトス、落ちてくる所でもう一度左クリック。走ってジャンプして空中で打てばジャンプサーブ。</li>
+          <li><b>スマホ(横持ち)</b>:左半分を触ると移動スティック(端まで倒すとダッシュ)。右の空いた所をなぞると攻撃の狙いが動く。右下のボタンでアクション。</li>
+          <li>同じ人の2回連続、4回目のタッチは反則です。</li>
         </ul>
       </details>
       <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / モーション: Universal Animation Library by Quaternius (CC0) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / フォント: M PLUS Rounded 1c (OFL)</p>

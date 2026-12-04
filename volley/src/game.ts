@@ -1,7 +1,8 @@
 // 試合の進行・ボール・選手AI・プレイヤー操作
 //
-// 操作はボタン1つ。ラリー中は次にボールを触る選手へ操作が自動で移り、選手は自動で落下点へ寄る。
-// 押した瞬間にタイミングを判定して「早い / ナイス / 遅い」を出す。少しずれてもラリーは続く。
+// 自分の選手(players[0])は自分で動かす。味方(players[1])と相手2人はAI。
+// 移動・ジャンプ(ため)・レシーブ・トス・スパイク(ため)・飛びつき・ブロックを自分で入力し、
+// 打つ方向は狙いの印(PCはマウス、スマホはなぞり)で決める。
 import * as THREE from 'three';
 import {
   COURT, NET_H, BALL_R, G, PG, JUMP_H, REACH, WIN_POINTS,
@@ -10,7 +11,7 @@ import {
 import { Animator, type PoseName, type Mask, type Rig } from './rig';
 import type { ClipName } from './motion';
 import type { World } from './world';
-import type { Input } from './input';
+import type { Btn } from './input';
 import type { Audio } from './audio';
 import type { Passive } from './roster';
 import { Fx } from './fx';
@@ -20,35 +21,46 @@ export interface Skill {
   blockProb: number; serveFault: number; hitProb: number; reach: number;
 }
 export const SKILLS: Record<'easy' | 'normal' | 'hard' | 'mate', Skill> = {
-  easy: { react: 0.38, speed: 4.8, passErr: 1.5, spikeQ: [0.25, 0.65], blockProb: 0.3, serveFault: 0.12, hitProb: 0.8, reach: 0.85 },
-  normal: { react: 0.25, speed: 5.5, passErr: 1.0, spikeQ: [0.4, 0.85], blockProb: 0.4, serveFault: 0.07, hitProb: 0.9, reach: 0.95 },
-  hard: { react: 0.1, speed: 6.6, passErr: 0.5, spikeQ: [0.65, 1.0], blockProb: 0.7, serveFault: 0.03, hitProb: 0.97, reach: 1.15 },
-  mate: { react: 0.16, speed: 6.0, passErr: 0.55, spikeQ: [0.5, 0.9], blockProb: 0.55, serveFault: 0.05, hitProb: 0.96, reach: 1.05 },
+  easy: { react: 0.38, speed: 4.8, passErr: 1.5, spikeQ: [0.25, 0.65], blockProb: 0.25, serveFault: 0.12, hitProb: 0.8, reach: 0.85 },
+  normal: { react: 0.25, speed: 5.5, passErr: 1.0, spikeQ: [0.4, 0.85], blockProb: 0.35, serveFault: 0.07, hitProb: 0.9, reach: 0.95 },
+  hard: { react: 0.1, speed: 6.6, passErr: 0.5, spikeQ: [0.65, 1.0], blockProb: 0.6, serveFault: 0.03, hitProb: 0.97, reach: 1.15 },
+  mate: { react: 0.12, speed: 6.2, passErr: 0.45, spikeQ: [0.55, 0.95], blockProb: 0.5, serveFault: 0.04, hitProb: 0.97, reach: 1.1 },
 };
+
+// 操作の入力(人の Input と、開発用の自動操作が同じ形を持つ)
+export interface Ctl {
+  move: { x: number; y: number };
+  sprint: boolean;
+  touchMode: boolean;
+  poll(): void;
+  pressed(k: Btn): boolean;
+  released(k: Btn): boolean;
+  held(k: Btn): boolean;
+  takeAimDelta(): { x: number; y: number };
+  clear(): void;
+}
 
 type Kind = 'bump' | 'set' | 'spike' | 'over';
 export type Grade = 'early' | 'nice' | 'late';
-export type Play = 'quick' | 'open' | 'back' | 'feint';
-export const PLAYS: { id: Play; name: string; desc: string }[] = [
-  { id: 'quick', name: 'クイック', desc: '低く速いトス。ブロックが間に合いにくい' },
-  { id: 'open', name: 'オープン', desc: '高いトスで、しっかり打ち込む' },
-  { id: 'back', name: 'バック', desc: '後ろから打つ。ブロックの上を越えやすい' },
-  { id: 'feint', name: 'フェイント', desc: 'ブロックの裏にふわっと落とす' },
-];
+type Play = 'quick' | 'open' | 'back' | 'feint';
+const PLAY_NAME: Record<Play, string> = { quick: 'クイック', open: 'オープン', back: 'バック', feint: 'フェイント' };
 type Role = 'none' | 'setter' | 'approach' | 'block' | 'back' | 'cover' | 'base';
-const SPIKE_H = REACH + 0.85 - 0.08;
+const SPIKE_H = REACH + JUMP_H - 0.08;
 const PASS_H = 0.95; // レシーブ: 腕に当たる高さ
 const SET_H = 2.05; // トス: 頭の上
-const SERVE_H = 2.55; // サーブを打つ高さ
-const NICE = 0.085; // ナイスの幅(秒)
-const EARLY_MAX = 0.6; // これより早い押しは数えない
-const LATE_MAX = 0.3;
+const SERVE_H = 2.55; // CPUがサーブを打つ高さ
+
+// 人の操作の数値
+const RUN = 5.2, SPRINT = 7.4;
+const STAM_RUN = 0.25, STAM_REGEN = 0.18, DIVE_COST = 0.4;
+const CHARGE_FULL = 0.55; // ジャンプのため(秒)
+const BAM_FROM = 0.72, BAM_TO = 0.95; // この間で離すと大ジャンプ(スタミナ満タンのとき)
+const ARM = 0.34; // 押してから当たりを待つ時間
+const SPIKE_REACH = 0.88;
 
 function vibrate(ms: number) {
   try { navigator.vibrate?.(ms); } catch { /* 使えない端末 */ }
 }
-
-interface Commit { kind: Kind; q: number; grade: Grade }
 
 class Player {
   pos = new THREE.Vector3(); // x,z は床、y はジャンプの高さ
@@ -59,11 +71,7 @@ class Player {
   roleTarget = new THREE.Vector3();
   reactUntil = 0;
   jumpAt: number | null = null;
-  // 人の入力
-  commit: Commit | null = null; // 早めに押した → ボールが来たら当てる
-  crossT = -99; // ボールが打点を過ぎた時刻(遅れて押したとき用)
-  jumpGrade: Grade | null = null;
-  minD = 99; minT = -99; // 空中でボールに一番近づいた距離と時刻
+  minD = 99;
   // 動き
   actPose: PoseName | null = null;
   actMask: Mask = 'upper';
@@ -82,17 +90,30 @@ class Player {
     this.ring = ring;
   }
   get side() { return side(this.team); }
+  // スパイクで手が届く位置(体の少し前)
   hand(out = new THREE.Vector3()) {
-    // スパイクで手が届く位置(体の少し前)
-    return out.set(this.pos.x - this.side * 0.2, this.pos.y + REACH, this.pos.z);
+    return out.set(this.pos.x + Math.sin(this.facing) * 0.2, this.pos.y + REACH, this.pos.z + Math.cos(this.facing) * 0.2);
   }
-  get spikeH() {
-    return SPIKE_H + (this.pv.jump ?? 0);
-  }
+  get spikeH() { return SPIKE_H + (this.pv.jump ?? 0); }
   act(p: PoseName, t: number, mask: Mask = 'upper') { this.actPose = p; this.actT = t; this.actMask = mask; }
 }
 
-export interface Prompt { t: number | null; at: THREE.Vector3 | null; good: boolean }
+// 自分の選手の、入力まわりの状態
+class HumanState {
+  stamina = 1;
+  charge: number | null = null; // ジャンプのため
+  spikeHold: number | null = null; // 空中でスパイクのため
+  spikeCommit: number | null = null; // 少し早く離した → 一番近づいた所で打つ
+  swung = false;
+  armHit = -99; pressHit = -99;
+  armSet = -99; pressSet = -99; setHold = 0;
+  touchCD = -99;
+  diveT = 0; lieT = 0; lieLen = 0;
+  sprinting = false;
+  blockHeld = false;
+  lastD = 99;
+}
+
 export interface GameEvents {
   popup(text: string, cls?: string): void;
   judge(g: Grade, at: THREE.Vector3): void;
@@ -101,11 +122,11 @@ export interface GameEvents {
 }
 
 type Phase = 'intro' | 'serve' | 'toss' | 'rally' | 'dead' | 'over';
-interface PendingShot { p: Player; kind: 'spike' | 'serve'; q: number; until: number; dir: number | null; perfect: boolean }
+export type AimKind = 'bump' | 'set' | 'spike' | 'serve';
 
 export class Game {
   players: Player[] = [];
-  ball = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), prevY: 0 };
+  ball = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), prevY: 0, spin: 0 };
   phase: Phase = 'intro';
   phaseT = 0;
   now = 0;
@@ -119,38 +140,42 @@ export class Game {
   lastKind: Kind | 'serve' | 'block' = 'serve';
   assign: { p: Player; kind: Kind; h: number } | null = null;
   blockedThisFlight = false;
-  controlled: Player;
-  nextControl: Player | null = null; // 相手のスパイクがネットを越えたら操作を移す先
   attacker: Player | null = null; // 今スパイクを打とうとしている選手
   tossHitDone = false;
-  prompt: Prompt | null = null;
-  actionLabel: string | null = null; // ボタンの表示
-  humanPlay: Play = 'open';
   curPlay: [Play, Play] = ['open', 'open'];
-  playWindow = false;
-  // 3タッチの出来(レシーブ・トス)
+  // 3タッチの出来
   chain: number[] = [];
   chainNice: boolean[] = [];
   log: string[] = [];
+  // 自分
+  human: Player;
+  hs = new HumanState();
+  pointerAim: THREE.Vector3 | null = null; // PC: マウスが指す床の位置(main が入れる)
+  aimAttack = new THREE.Vector3(6, 0, 0); // スマホ: 攻撃の狙い(なぞって動かす)
+  ctl: Ctl;
   // 手ごたえ
   fx: Fx;
   hitstop = 0;
   timeScale = 1;
   shake = 0;
-  zoom = 0; // 自分のスパイクで少し寄る
-  private pending: PendingShot | null = null;
+  zoom = 0;
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
+  private aimV = new THREE.Vector3();
+  private winnerCache: 0 | 1 = 0;
+  private reassignT = 0;
+  private wantToss = false;
 
   constructor(
     private world: World,
     rigs: Rig[],
     oppSkill: Skill,
     passives: Passive[],
-    private input: Input,
+    input: Ctl,
     private audio: Audio,
     private ev: GameEvents,
   ) {
+    this.ctl = input;
     rigs.forEach((rig, i) => {
       const team = (i < 2 ? 0 : 1) as 0 | 1;
       const ring = world.rings[team].clone();
@@ -162,8 +187,8 @@ export class Game {
       if (rig.vrm?.lookAt) rig.vrm.lookAt.target = world.ball;
       this.players.push(p);
     });
+    this.human = this.players[0];
     this.fx = new Fx(world.scene);
-    this.controlled = this.players[0];
     this.setupServe(true);
     this.phase = 'intro';
     this.phaseT = 0;
@@ -180,7 +205,7 @@ export class Game {
 
   team(t: number) { return this.players.filter((p) => p.team === t); }
   mate(p: Player) { return this.players.find((q) => q.team === p.team && q !== p)!; }
-  isHuman(p: Player) { return p === this.controlled && p.team === 0; }
+  isHuman(p: Player) { return p === this.human; }
 
   // ---------------- サーブ ----------------
   private setupServe(first = false) {
@@ -205,23 +230,22 @@ export class Game {
       p.roleTarget.copy(p.pos);
       p.facing = p.side < 0 ? Math.PI / 2 : -Math.PI / 2;
       p.actT = 0;
-      p.commit = null;
-      p.crossT = -99;
-      p.jumpGrade = null;
     }
+    const keepStam = this.hs.stamina;
+    this.hs = new HumanState();
+    this.hs.stamina = Math.max(keepStam, 0.6);
     this.server = server;
     this.assign = null;
     this.attacker = null;
-    this.nextControl = null;
     this.touches = 0;
     this.blockedThisFlight = false;
     this.tossHitDone = false;
     this.lastTeam = st;
+    this.lastToucher = null;
     this.chain = [];
     this.chainNice = [];
-    this.pending = null;
-    this.controlled = st === 0 ? server : this.team(0)[0];
-    this.input.clear();
+    this.ball.spin = 0;
+    this.ctl.clear();
     this.holdBall();
     this.phase = 'serve';
     this.phaseT = 0;
@@ -236,45 +260,46 @@ export class Game {
 
   private toss() {
     const s = this.server!;
-    this.ball.pos.set(s.pos.x - s.side * 0.3, 1.5, s.pos.z + 0.1);
-    this.ball.vel.set(-s.side * 0.25, 5.3, 0);
+    const human = this.isHuman(s);
+    this.ball.pos.set(s.pos.x - s.side * (human ? 0.45 : 0.3), 1.5, s.pos.z + 0.1);
+    // 自分のトスは少し前へ(走り込んでジャンプサーブも打てる)
+    this.ball.vel.set(-s.side * (human ? 0.35 : 0.25), human ? 5.6 : 5.3, 0);
     this.phase = 'toss';
     this.phaseT = 0;
-    s.act('serveToss', 1.2);
+    s.act('serveToss', 1.0);
     this.audio.play('set', 0.35, 1.3);
   }
 
-  private serveHit(q: number, dir: number | null, perfect = false) {
+  // CPU のサーブ
+  private serveHit(q: number) {
     const s = this.server!;
     const rs = -s.side;
-    const human = this.isHuman(s);
-    let tx: number, tz: number;
-    if (human) {
-      tx = rs * (6.2 + q * 1.6);
-      tz = dir ? dir * 3.3 : clamp(s.pos.z * 0.5, -2, 2);
-    } else {
-      const g = this.findGap(1 - s.team, 3.5, 8.2);
-      tx = g.x; tz = g.z;
-    }
+    const g = this.findGap(1 - s.team, 3.5, 8.2);
+    let tx = g.x, tz = g.z;
     const err = (1 - q) * 1.4;
     tx += rand(-err, err);
     tz += rand(-err, err);
     let fault = false;
-    if (!human && Math.random() < s.skill.serveFault) fault = true;
+    if (Math.random() < s.skill.serveFault) fault = true;
     if (fault) {
       if (Math.random() < 0.5) tx = rs * rand(9.6, 11);
       else tx = rs * 1.0;
     }
     const sq = clamp(q + (s.pv.serve ?? 0), 0, 1.2);
-    this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * sq * (perfect ? 1.1 : 1), !fault || Math.abs(tx) > 9));
+    this.ball.vel.copy(this.solveClear(this.ball.pos, tx, tz, 9.5 + 5.5 * sq, !fault || Math.abs(tx) > 9));
     s.act('spikeHit', 0.45);
     this.hitSound(q, true);
-    this.impact(s.team, 0.4 + 0.4 * q, human ? 0.06 : 0.04, human && q > 0.9);
+    this.impact(s.team, 0.4 + 0.4 * q, 0.04);
+    this.serveDone(s);
+  }
+
+  private serveDone(s: Player) {
     this.lastTeam = s.team;
     this.lastToucher = s;
     this.lastKind = 'serve';
     this.touches = 0;
     this.blockedThisFlight = false;
+    this.tossHitDone = true;
     this.phase = 'rally';
     this.phaseT = 0;
     this.assignReceive((1 - s.team) as 0 | 1);
@@ -307,11 +332,23 @@ export class Game {
   }
 
   // ---------------- 役割の割り当て ----------------
-  private predict(h: number) {
+  predict(h: number) {
     const b = this.ball;
     const t = timeToHeight(b.pos.y, b.vel.y, h);
     if (t === null) return null;
     return { t, p: posAt(b.pos, b.vel, t, new THREE.Vector3()) };
+  }
+
+  // 自分のチームで、どちらが拾うか(人が近ければ人に任せ、味方は手を出さない)
+  private pickTeam0Receiver(at: THREE.Vector3, current: Player | null) {
+    const h = this.human, m = this.mate(h);
+    const dh = Math.hypot(h.pos.x - at.x, h.pos.z - at.z);
+    const dm = Math.hypot(m.pos.x - at.x, m.pos.z - at.z) + (m.airborne || m.role === 'block' ? 4 : 0);
+    const humanBusy = h.airborne || this.hs.lieT > 0;
+    const bias = current === m ? -0.4 : current === h ? 0.4 : 0; // 行ったり来たりしない
+    if (humanBusy) return m;
+    if (dm + 0.8 + bias < dh || (dh > 3 + bias && dm < dh)) return m;
+    return h;
   }
 
   private assignReceive(team: 0 | 1, react = true) {
@@ -319,11 +356,14 @@ export class Game {
     const ps = this.team(team);
     const at = pr?.p ?? this.ball.pos;
     let recv = ps[0];
-    let best = 1e9;
-    for (const p of ps) {
-      // ブロックで跳んでいる選手ではなく、後ろの選手が拾う
-      const d = Math.hypot(p.pos.x - at.x, p.pos.z - at.z) + (p.role === 'block' || p.airborne ? 4 : 0);
-      if (d < best) { best = d; recv = p; }
+    if (team === 0) {
+      recv = this.pickTeam0Receiver(at, null);
+    } else {
+      let best = 1e9;
+      for (const p of ps) {
+        const d = Math.hypot(p.pos.x - at.x, p.pos.z - at.z) + (p.role === 'block' || p.airborne ? 4 : 0);
+        if (d < best) { best = d; recv = p; }
+      }
     }
     this.assign = { p: recv, kind: 'bump', h: PASS_H };
     const other = this.mate(recv);
@@ -336,17 +376,32 @@ export class Game {
     recv.role = 'none';
     for (const p of ps) {
       if (!p.airborne) p.jumpAt = null;
-      p.commit = null;
-      p.crossT = -99;
-      if (react) p.reactUntil = this.now + p.skill.react * (team === 0 && p === recv ? 0 : 1);
+      if (react) p.reactUntil = this.now + p.skill.react;
     }
     if (team === 0) {
-      this.playWindow = true;
       this.chain = [];
       this.chainNice = [];
-      // 相手のスパイク中はブロックの操作を残し、ネットを越えたら切り替える
-      if (blocking && this.controlled === other) this.nextControl = recv;
-      else this.controlled = recv;
+    }
+  }
+
+  // 相手の球が飛んでくる間、人と味方のどちらが拾うかを見直す
+  private refreshTeam0Receive(dt: number) {
+    const a = this.assign;
+    if (!a || a.p.team !== 0 || a.kind !== 'bump' || this.phase !== 'rally') return;
+    if (this.lastTeam === 0 && this.lastKind !== 'block') return;
+    this.reassignT -= dt;
+    if (this.reassignT > 0) return;
+    this.reassignT = 0.1;
+    const pr = this.predict(PASS_H);
+    if (!pr || pr.t < 0.4) return;
+    const r = this.pickTeam0Receiver(pr.p, a.p);
+    if (r === a.p) return;
+    const other = this.mate(r);
+    this.assign = { p: r, kind: 'bump', h: PASS_H };
+    r.role = 'none';
+    if (!(other.role === 'block' && other.airborne)) {
+      other.role = 'setter';
+      other.roleTarget.set(-1.0, 0, 0.4);
     }
   }
 
@@ -361,8 +416,8 @@ export class Game {
     if (Math.sign(a.roleTarget.z) === Math.sign(b.roleTarget.z)) b.roleTarget.z *= -1;
   }
 
-  // ---------------- 打つ ----------------
-  private hit(p: Player, kind: Kind, q: number, dive = false, dir: number | null = null, perfect = false) {
+  // ---------------- CPU が打つ ----------------
+  private hit(p: Player, kind: Kind, q: number, dive = false) {
     if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} hit p${p.id} ${kind} q=${q.toFixed(2)} y=${this.ball.pos.y.toFixed(2)}`);
     const b = this.ball;
     const s = p.side;
@@ -371,9 +426,7 @@ export class Game {
     this.lastTeam = p.team;
     this.lastToucher = p;
     this.blockedThisFlight = false;
-    p.commit = null;
-    p.crossT = -99;
-    const human = this.isHuman(p);
+    b.spin = 0;
     const incoming = Math.hypot(b.vel.x, b.vel.z);
     const v = new THREE.Vector3();
 
@@ -381,99 +434,88 @@ export class Game {
     if (kind === 'set' && this.touches >= 3) kind = 'over';
 
     if (kind === 'bump') {
-      // レシーブ → セッターの位置へ。うまいほど正確
-      const e = (1 - q) * 2.0 * (human ? 1 : p.skill.passErr) + Math.max(0, incoming - 13) * 0.06;
+      // レシーブ → セッターの位置へ(人がセッターなら、人の前のネット寄り)
+      const setter = this.mate(p);
+      const e = (1 - q) * 2.0 * p.skill.passErr + Math.max(0, incoming - 13) * 0.06;
       let tx = s * 1.1 + rand(-e, e) * 0.8, tz = 0.4 + rand(-e, e);
+      if (this.isHuman(setter)) {
+        tx = s * 1.6 + rand(-e, e) * 0.6;
+        tz = clamp(setter.pos.z, -2.6, 2.6) * 0.7 + rand(-e, e);
+      }
       if (q < 0.25 && Math.random() < 0.35) { tx = s * rand(2, 7); tz = rand(-5, 5); } // はじいた
       tx = s > 0 ? Math.max(tx, 0.4) : Math.min(tx, -0.4);
       arcTo(b.pos, tx, SET_H, tz, 4.3 + rand(-0.3, 0.3) * (1 - q), v);
       p.act(dive ? 'dive' : 'bump', dive ? 0.9 : 0.5, dive ? 'full' : 'upper');
-      this.ball.vel.copy(v);
+      b.vel.copy(v);
       this.lastKind = 'bump';
-      if (p.team === 0) { this.chain.push(q); this.chainNice.push(q >= 0.99); }
-      const setter = this.mate(p);
+      if (p.team === 0) { this.chain.push(q); this.chainNice.push(q >= 0.8); }
       this.assign = { p: setter, kind: 'set', h: SET_H };
       const pr = this.predict(SET_H);
       if (!pr || pr.p.y < SET_H - 0.1) this.assign.h = PASS_H;
-      setter.reactUntil = this.now + (p.team === 0 ? 0 : setter.skill.react * 0.5);
-      setter.commit = null;
-      setter.crossT = -99;
-      const play = p.team === 0 ? this.humanPlay : this.aiPlay();
+      setter.reactUntil = this.now + setter.skill.react * 0.5;
+      const play = p.team === 0 ? 'open' : this.aiPlay();
       this.curPlay[p.team] = play;
       p.role = 'approach';
       p.roleTarget.set(s * (play === 'back' ? 4.8 : play === 'quick' ? 2.4 : 3.8), 0, clamp(p.pos.z, -3, 3));
       if (Math.abs(p.roleTarget.z) < 1.2) p.roleTarget.z = p.pos.z >= 0 ? 2.2 : -2.2;
       if (play === 'quick') p.roleTarget.z = clamp(p.roleTarget.z, -1.6, 1.6);
       setter.role = 'none';
-      if (p.team === 0) this.controlled = setter; // 次に触る選手へ
       this.hitSound(q * 0.6, false);
-      this.impact(p.team, 0.2 + 0.2 * q, human && q > 0.95 ? 0.045 : 0.02, human && q > 0.95);
+      this.impact(p.team, 0.2 + 0.2 * q, 0.015);
     } else if (kind === 'set') {
-      // トス → アタッカーへ。レシーブとトスがうまいほど、いつも同じ読みやすい球になる
+      // トス → アタッカーへ
       const atk = this.mate(p);
       const play = this.curPlay[p.team];
-      let qq = q;
-      if (p.team === 0) {
-        const qr = this.chain[0] ?? 0.6;
-        qq = clamp(q * 0.6 + qr * 0.4, 0, 1);
-        this.chain.push(q);
-        this.chainNice.push(q >= 0.99);
+      const e = (1 - q) * 1.5 * p.skill.passErr * (1 - (p.pv.set ?? 0));
+      let tz: number, tx: number, apex: number;
+      if (this.isHuman(atk)) {
+        // 人へのトス: 人の前のネット寄りへ、いつも同じ高さで(タイミングを読みやすく)
+        tz = clamp(atk.pos.z, -3.4, 3.4) + rand(-e, e) * 0.6;
+        tx = s * (1.3 + rand(0, e * 0.4));
+        apex = 4.6 + rand(-1, 1) * e * 0.4;
+        if (p.team === 0) { this.chain.push(q); this.chainNice.push(q >= 0.75); }
+      } else {
+        tz = clamp(atk.role === 'approach' ? atk.roleTarget.z : atk.pos.z, -3.4, 3.4) + rand(-e, e);
+        tx = s * (0.9 + rand(0, e * 0.6));
+        apex = 4.7 + rand(-1, 1) * e * 0.7;
+        if (play === 'quick') { tx = s * (0.8 + rand(0, e * 0.4)); tz = clamp(tz, -1.8, 1.8); apex = atk.spikeH + 0.45 + rand(0, e * 0.4); }
+        if (play === 'back') { tx = s * (3.7 + rand(0, e * 0.5)); apex = 4.5 + rand(-1, 1) * e * 0.6; }
       }
-      const e = (1 - qq) * 1.5 * (p.team === 0 ? 1 : p.skill.passErr) * (1 - (p.pv.set ?? 0));
-      let tz = clamp(atk.role === 'approach' ? atk.roleTarget.z : atk.pos.z, -3.4, 3.4) + rand(-e, e);
-      let tx = s * (0.9 + rand(0, e * 0.6));
-      // 乱れたトスは高さもばらつく(タイミングが読みにくい)
-      let apex = 4.7 + rand(-1, 1) * e * 0.7;
-      if (play === 'quick') { tx = s * (0.8 + rand(0, e * 0.4)); tz = clamp(tz, -1.8, 1.8); apex = atk.spikeH + 0.45 + rand(0, e * 0.4); }
-      if (play === 'back') { tx = s * (3.7 + rand(0, e * 0.5)); apex = 4.5 + rand(-1, 1) * e * 0.6; }
       arcTo(b.pos, tx, atk.spikeH, tz, apex, v);
       p.act('set', 0.5);
       this.audio.play('set', 0.7 + 0.3 * q, 0.95 + 0.1 * q);
-      this.ball.vel.copy(v);
+      b.vel.copy(v);
       this.lastKind = 'set';
       this.assign = { p: atk, kind: 'spike', h: atk.spikeH };
-      this.playWindow = false;
       this.attacker = atk;
       atk.role = 'none';
       atk.spikeDone = false;
       atk.reactUntil = this.now;
-      atk.jumpGrade = null;
       atk.minD = 99;
-      atk.commit = null;
       p.role = 'cover';
       p.roleTarget.set(s * 3.5, 0, -Math.sign(tz || 1) * 1.5);
       const pr = this.predict(atk.spikeH);
-      if (pr && atk.team !== 0) atk.jumpAt = this.now + pr.t - atk.apexT - rand(0, 0.04);
-      if (atk.team === 0) this.controlled = atk;
+      if (pr && !this.isHuman(atk)) atk.jumpAt = this.now + pr.t - atk.apexT - rand(0, 0.04);
       this.setupBlock((1 - p.team) as 0 | 1, pr?.p.z ?? tz, play);
-      if (p.team === 1) this.ev.popup(`相手: ${PLAYS.find((x) => x.id === play)!.name}`, 'ok');
-      this.impact(p.team, 0.2 + 0.15 * q, human && q > 0.95 ? 0.04 : 0.015, human && q > 0.95);
+      if (p.team === 1 && play !== 'open') this.ev.popup(`相手: ${PLAY_NAME[play]}`, 'ok');
+      this.impact(p.team, 0.2 + 0.15 * q, 0.015);
     } else if (kind === 'spike') {
-      const rs = -s;
-      let tx: number, tz: number;
-      if (p.team === 0) {
-        // 方向なし → 正面、左右 → 打ち分け(画面の右 = +z)
-        tx = rs * (5.4 + q * 2.4);
-        tz = dir ? clamp(dir * 3.5 + p.pos.z * 0.15, -4, 4) : clamp(p.pos.z, -3.6, 3.6);
-      } else {
-        const g = this.findGap(1 - p.team, 1.5, 8.3);
-        tx = g.x; tz = g.z;
-      }
+      const g = this.findGap(1 - p.team, 1.5, 8.3);
+      let tx = g.x, tz = g.z;
       const e = (1 - q) * 1.4;
       tx += rand(-e, e); tz += rand(-e, e) * 0.7;
       const low = b.pos.y < NET_H + 0.2;
-      let pw = clamp(q + (p.pv.power ?? 0), 0, 1.25);
-      if (perfect) pw *= 1.25;
-      if (this.curPlay[p.team] === 'feint') {
-        const fz = p.team === 0 && dir ? dir * 3 : rand(-3.5, 3.5);
-        arcTo(b.pos, rs * rand(1.0, 2.4), 0, fz, Math.max(b.pos.y, NET_H) + 0.8, v);
+      const pw = clamp(q + (p.pv.power ?? 0), 0, 1.25);
+      const feint = this.curPlay[p.team] === 'feint';
+      if (feint) {
+        arcTo(b.pos, -s * rand(1.0, 2.4), 0, rand(-3.5, 3.5), Math.max(b.pos.y, NET_H) + 0.8, v);
         this.ev.popup('フェイント!', p.team === 0 ? 'good' : 'bad');
         this.audio.play('bump', 0.6, 1.3);
       } else {
         v.copy(this.solveClear(b.pos, tx, tz, 10.5 + 7.5 * pw, !low && q > 0.25));
-        this.hitSound(q, true, perfect);
+        this.hitSound(q, true);
       }
-      this.ball.vel.copy(v);
+      b.vel.copy(v);
       p.act('spikeHit', 0.4);
       p.spikeDone = true;
       this.lastKind = 'spike';
@@ -481,25 +523,21 @@ export class Game {
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
       this.blockPenalty = 0;
-      const feint = this.curPlay[p.team] === 'feint';
-      this.impact(p.team, feint ? 0.25 : 0.55 + 0.45 * q + (perfect ? 0.3 : 0), feint ? 0.03 : p.team === 0 ? 0.1 + (perfect ? 0.06 : 0) : 0.06, perfect || (p.team === 0 && q > 0.95));
+      this.impact(p.team, feint ? 0.25 : 0.55 + 0.45 * q, feint ? 0.02 : 0.05);
       if (!feint) this.fx.resetTrail();
-      if (perfect) {
-        this.ev.popup('パーフェクト スパイク!!', 'perfect');
-        this.zoom = 1;
-      } else if (p.team === 1 && q > 0.85 && !feint) this.ev.popup('スパイク!', 'bad');
+      if (p.team === 1 && q > 0.85 && !feint) this.ev.popup('スパイク!', 'bad');
     } else {
       // つなぐだけ(相手コートへ返す)
       const g = this.findGap(1 - p.team, 4, 8);
       arcTo(b.pos, g.x, 0, g.z + rand(-1, 1) * (1 - q), 4.3, v);
-      this.ball.vel.copy(v);
+      b.vel.copy(v);
       p.act(b.pos.y > 1.6 ? 'set' : 'bump', 0.45);
       this.audio.play('bump', 0.8);
       this.lastKind = 'over';
       this.attacker = null;
       this.assignReceive((1 - p.team) as 0 | 1);
       this.sendCover(p.team);
-      this.impact(p.team, 0.2, 0.02);
+      this.impact(p.team, 0.2, 0.015);
     }
   }
 
@@ -516,7 +554,7 @@ export class Game {
 
   private aiPlay(): Play {
     const r = Math.random();
-    return r < 0.25 ? 'quick' : r < 0.6 ? 'open' : r < 0.8 ? 'back' : 'feint';
+    return r < 0.25 ? 'quick' : r < 0.65 ? 'open' : r < 0.85 ? 'back' : 'feint';
   }
 
   blockPenalty = 0;
@@ -529,21 +567,18 @@ export class Game {
     blocker.role = 'block';
     blocker.roleTarget.set(s * 0.55, 0, clamp(z, -4, 4));
     blocker.jumpAt = null;
-    blocker.jumpGrade = null;
     back.role = 'back';
     back.roleTarget.set(s * 5.8, 0, -clamp(z, -3, 3) * 0.4);
-    if (team === 0) { this.controlled = blocker; this.nextControl = null; }
     if (team !== 0) blocker.reactUntil = this.now + blocker.skill.react * 0.6 + (play === 'quick' ? 0.25 : 0);
   }
 
   // 当たった瞬間の手ごたえ(止め・ゆれ・光・振動)
-  private impact(team: 0 | 1, strength: number, stop: number, perfect = false) {
-    const human = team === 0;
+  private impact(team: 0 | 1, strength: number, stop: number, perfect = false, mine = false) {
     this.hitstop = Math.max(this.hitstop, stop);
-    this.shake = Math.max(this.shake, strength * (human ? 0.3 : 0.2));
+    this.shake = Math.max(this.shake, strength * (mine ? 0.32 : 0.18));
     const color = perfect ? 0xffd24a : team === 0 ? 0x5ad1ff : 0xff6a5a;
     this.fx.burst(this.ball.pos, strength, color);
-    if (human) vibrate(Math.round(8 + strength * 30));
+    if (mine) vibrate(Math.round(8 + strength * 30));
   }
 
   private judge(p: Player, g: Grade) {
@@ -553,7 +588,10 @@ export class Game {
   // ---------------- ラリーの終わり ----------------
   private endRally(winner: 0 | 1, reason: string) {
     if (this.phase === 'dead' || this.phase === 'over') return;
-    if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} END winner=${winner} ${reason}`);
+    if (import.meta.env.DEV) {
+      const a = this.assign;
+      this.log.push(`${this.now.toFixed(1)} END winner=${winner} ${reason} assign=${a ? 'p' + a.p.id + ':' + a.kind : '-'} touches=${this.touches} last=p${this.lastToucher?.id}:${this.lastKind} ball=${this.ball.pos.x.toFixed(1)},${this.ball.pos.z.toFixed(1)}`);
+    }
     this.phase = 'dead';
     this.phaseT = 0;
     this.score[winner]++;
@@ -564,13 +602,9 @@ export class Game {
     this.ev.score(this.score, winner);
     this.assign = null;
     this.attacker = null;
-    this.nextControl = null;
-    this.playWindow = false;
-    this.pending = null;
     for (const p of this.players) {
       p.jumpAt = null;
       p.actT = 0;
-      p.commit = null;
       p.celebrate = Math.random() < 0.5 ? 'yes' : 'dance';
       this.expr(p, p.team === winner ? 'happy' : 'sad');
     }
@@ -587,194 +621,189 @@ export class Game {
     if (e !== 'neutral') em.setValue(e, 0.8);
   }
 
-  private winnerCache: 0 | 1 = 0;
+  // ================= 自分の操作 =================
+  // 今のタッチ数(自分のチームが何回触ったか)
+  private ourTouches() {
+    return this.lastTeam === 0 && this.lastKind !== 'serve' && this.lastKind !== 'block' ? this.touches : 0;
+  }
 
-  // ---------------- 人の操作 ----------------
-  // いま押すと何をするか(ボタンの表示)
-  private context(): 'serveToss' | 'serveHit' | 'bump' | 'set' | 'over' | 'jump' | 'spike' | 'block' | null {
-    const c = this.controlled;
-    if (c.team !== 0) return null;
-    if (this.phase === 'serve' && this.server === c) return 'serveToss';
-    if (this.phase === 'toss' && this.server === c && !this.tossHitDone) return 'serveHit';
-    if (this.phase !== 'rally') return null;
-    const a = this.assign;
-    if (a && a.p === c) {
-      if (a.kind === 'spike') {
-        if (c.spikeDone) return null;
-        if (c.airborne) return 'spike';
-        return c.landT > 0 ? null : 'jump';
-      }
-      return a.kind === 'set' ? 'set' : a.kind === 'over' ? 'over' : 'bump';
+  // 狙い: PC はマウス、スマホは場面に合わせた所(攻撃は aimAttack)
+  aimFor(kind: AimKind, out = this.aimV) {
+    if (this.pointerAim) {
+      out.copy(this.pointerAim);
+      out.x = clamp(out.x, -11, 12);
+      out.z = clamp(out.z, -6.5, 6.5);
+      return out;
     }
-    if (c.role === 'block' && !c.airborne && this.ball.pos.x * c.side < 0.4) return 'block';
+    const m = this.mate(this.human);
+    const t = this.ourTouches();
+    if (kind === 'bump') {
+      if (t === 0) return out.set(-1.3, 0, clamp(m.pos.z * 0.4, -1.5, 1.5));
+      if (t === 1) return out.set(-1.6, 0, clamp(m.pos.z, -3, 3));
+    }
+    if (kind === 'set' && t <= 1) return out.set(-1.5, 0, clamp(m.pos.z, -3.2, 3.2));
+    return out.copy(this.aimAttack);
+  }
+
+  // 今の場面の狙いの種類(印の表示用)
+  aimKindNow(): AimKind {
+    const h = this.human;
+    if (this.server === h && (this.phase === 'serve' || this.phase === 'toss')) return 'serve';
+    if (h.airborne) return 'spike';
+    if (this.hs.armSet > this.now) return 'set';
+    return 'bump';
+  }
+
+  // ボタンの表示(スマホ)
+  labels() {
+    const h = this.human;
+    const serving = this.server === h && (this.phase === 'serve' || this.phase === 'toss');
+    return {
+      hit: serving && !h.airborne ? 'サーブ' : h.airborne ? 'スパイク' : 'レシーブ',
+      dive: h.airborne ? 'ブロック' : 'ダイブ',
+    };
+  }
+
+  // ジャンプ・スパイクのため(表示用)
+  chargeInfo(): { v: number; bam: boolean; kind: 'jump' | 'spike' } | null {
+    const hs = this.hs;
+    if (hs.charge !== null) {
+      const bamOk = hs.stamina >= 0.98;
+      return { v: Math.min(1, hs.charge / CHARGE_FULL), bam: bamOk && hs.charge >= BAM_FROM && hs.charge <= BAM_TO, kind: 'jump' };
+    }
+    if (hs.spikeHold !== null) return { v: Math.min(1, hs.spikeHold / 0.45), bam: false, kind: 'spike' };
     return null;
   }
 
-  private handleInput() {
-    const press = this.input.takePress();
-    const ctx = this.context();
-    if (!press || !ctx) return;
-    const c = this.controlled;
-    switch (ctx) {
-      case 'serveToss':
-        if (this.phaseT > 0.4) this.toss();
-        return;
-      case 'serveHit': {
-        const tc = timeToHeight(this.ball.pos.y, this.ball.vel.y, SERVE_H);
-        const off = tc !== null ? -tc : this.ball.vel.y < 0 ? (SERVE_H - this.ball.pos.y) / Math.max(1, -this.ball.vel.y) : -1;
-        if (off < -0.8) return; // 上がっている最中の早押しは数えない
-        const g = this.grade(off);
-        this.judge(c, g);
-        this.tossHitDone = true;
-        const q = this.quality(off);
-        this.startShot({ p: c, kind: 'serve', q, until: 0, dir: press.dir, perfect: g === 'nice' });
-        return;
-      }
-      case 'bump': case 'set': case 'over':
-        this.pressPass(c, ctx);
-        return;
-      case 'jump': {
-        const pr = this.predict(c.spikeH);
-        // ボールが打点に来る瞬間に、ジャンプの頂点が来るのが理想
-        const off = pr ? -(pr.t - c.apexT) : 0.25;
-        const g = this.grade(off, 0.09);
-        c.jumpGrade = g;
-        this.judge(c, g);
-        if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(2)} JUMP off=${off.toFixed(2)} prt=${pr?.t.toFixed(2)} ball=${this.ball.pos.y.toFixed(2)} d=${Math.hypot(this.ball.pos.x - c.pos.x, this.ball.pos.z - c.pos.z).toFixed(2)}`);
-        this.jump(c);
-        return;
-      }
-      case 'spike':
-        this.pressSpike(c, press.dir);
-        return;
-      case 'block': {
-        const off = -(this.blockCrossTime() - c.apexT);
-        const g = this.grade(off, 0.1);
-        c.jumpGrade = g;
-        this.judge(c, g);
-        this.jump(c);
-        return;
-      }
+  // 毎フレーム: 入力を読む
+  private handleInput(realDt: number) {
+    const c = this.ctl;
+    c.poll();
+    const h = this.human, hs = this.hs;
+    // スマホ: なぞった量で攻撃の狙いを動かす(画面の右 = +z、画面の上 = 奥)
+    const d = c.takeAimDelta();
+    if (d.x || d.y) {
+      this.aimAttack.x = clamp(this.aimAttack.x - d.y * 0.028, 1.2, 9.6);
+      this.aimAttack.z = clamp(this.aimAttack.z + d.x * 0.028, -4.4, 4.4);
     }
-  }
-
-  private grade(off: number, nice = NICE): Grade {
-    return Math.abs(off) <= nice ? 'nice' : off < 0 ? 'early' : 'late';
-  }
-  // ずれ(秒) → 出来(0.3..1)
-  private quality(off: number, nice = NICE) {
-    const a = Math.abs(off);
-    if (a <= nice) return 1;
-    return clamp(1 - (a - nice) / (off < 0 ? 0.55 : 0.32), 0.3, 0.88);
-  }
-
-  // レシーブ・トス: ボールが打点に来る瞬間がベスト
-  private pressPass(c: Player, kind: 'bump' | 'set' | 'over') {
-    if (c.commit) return;
-    const a = this.assign!;
-    const b = this.ball;
-    const h = a.h;
-    let off: number;
-    const tc = b.vel.y < 0 || b.pos.y > h ? timeToHeight(b.pos.y, b.vel.y, h) : null;
-    if (tc !== null && b.pos.y >= h - 0.02) {
-      if (tc > EARLY_MAX) return; // 早すぎ(まだ遠い)
-      off = -tc;
-    } else {
-      off = c.crossT > 0 ? this.now - c.crossT : 0;
-      if (off > LATE_MAX || b.pos.y < 0.3) return;
-    }
-    const g = this.grade(off);
-    const q = this.quality(off);
-    this.judge(c, g);
-    const k: Kind = kind;
-    if (off < -0.02) {
-      // 早め → 構えて、ボールが来たら当てる
-      c.commit = { kind: k, q, grade: g };
-      c.act(k === 'set' || (k === 'over' && h > 1.5) ? 'set' : 'bump', clamp(-off + 0.25, 0.3, 0.9));
-    } else {
-      this.tryContact(c, k, q);
-    }
-  }
-
-  private tryContact(p: Player, kind: Kind, q: number) {
-    const b = this.ball;
-    const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-    const reach = 1.5 + (p.pv.dig ?? 0);
-    if (b.pos.y < 0.22) return;
-    if (d > reach + 0.9) {
-      this.ev.popup('とどかない!', 'bad');
-      p.commit = null;
+    const pHit = c.pressed('hit'), pSet = c.pressed('set'), pJump = c.pressed('jump'), pDive = c.pressed('dive');
+    c.released('hit'); c.released('set'); c.released('jump'); c.released('dive');
+    if (this.phase === 'intro' || this.phase === 'dead' || this.phase === 'over') {
+      hs.charge = null;
+      hs.spikeHold = null;
       return;
     }
-    const dive = d > reach;
-    if (dive) {
-      // 飛びついて拾う
-      p.facing = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-      p.vel.x = (b.pos.x - p.pos.x) * 3;
-      p.vel.z = (b.pos.z - p.pos.z) * 3;
-    }
-    this.hit(p, kind, q * (dive ? 0.6 : 1), dive);
-  }
+    const busy = hs.diveT > 0 || hs.lieT > 0;
+    const serving = this.server === h && this.phase === 'serve';
 
-  private aiContact(p: Player, kind: Kind) {
-    const b = this.ball;
-    const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
-    if (this.touches === 0 || this.lastTeam !== p.team) {
-      const land = this.predict(0.1);
-      if (land && (Math.abs(land.p.x) > COURT.halfLen + 0.4 || Math.abs(land.p.z) > COURT.halfWid + 0.4) && Math.random() < 0.85) return;
-    }
-    const r = p.skill.reach + (p.pv.dig ?? 0);
-    if (d <= r) {
-      if (Math.random() < p.skill.hitProb) this.hit(p, kind, rand(0.45, 1) * (1 - 0.3 * (d / r)));
-    } else if (d <= r + 1.0 && Math.random() < 0.55) {
-      this.hit(p, kind, rand(0.2, 0.5), true);
-    }
-  }
-
-  private jump(p: Player) {
-    if (p.airborne) return;
-    p.airborne = true;
-    p.pos.y = 0.001;
-    p.vel.y = p.jumpV;
-    p.jumpAt = null;
-    p.minD = 99;
-    p.minT = -99;
-    this.audio.play('thud', 0.25, 1.6);
-  }
-
-  // スパイクの2回目: 空中でボールが打点に来た瞬間がベスト
-  private pressSpike(c: Player, dir: number | null) {
-    if (c.commit || this.pending) return;
-    const dNow = c.hand(this.tmp).distanceTo(this.ball.pos);
-    const { d: best, t: bestT } = this.closest(c);
-    let off: number;
-    if (bestT > 0 && best < 0.95) {
-      off = -bestT;
-    } else if (dNow < 1.1 && c.minT > 0) {
-      off = this.now - c.minT;
-      if (off > 0.22) return;
-    } else {
-      // 空振り
-      c.act('spikeHit', 0.3);
-      this.judge(c, bestT > 0 ? 'early' : 'late');
+    // サーブのトス
+    if (serving) {
+      if (pHit) this.wantToss = true;
+      if (this.wantToss && this.phaseT > 0.3) { this.wantToss = false; this.toss(); }
       return;
     }
-    const g = this.grade(off, 0.065);
-    this.judge(c, g);
-    if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(2)} SPK off=${off.toFixed(2)} best=${best.toFixed(2)} dNow=${dNow.toFixed(2)} py=${c.pos.y.toFixed(2)} vy=${c.vel.y.toFixed(2)} by=${this.ball.pos.y.toFixed(2)}`);
-    // 打点の高さ(ネットより上ほど強く打てる)
-    const hq = clamp((this.ball.pos.y - NET_H) / 0.7, 0.35, 1);
-    const jq = c.jumpGrade === 'nice' ? 1 : 0.9;
-    const q = clamp(this.quality(off, 0.065) * (0.55 + 0.45 * hq) * jq, 0.2, 1);
-    const perfect = g === 'nice' && this.chainNice.length >= 2 && this.chainNice.every(Boolean);
-    if (off < -0.02) {
-      c.commit = { kind: 'spike', q, grade: g };
-      this.pendingDir = dir;
-      this.pendingPerfect = perfect;
-    } else {
-      this.startShot({ p: c, kind: 'spike', q, until: 0, dir, perfect });
+    this.wantToss = false;
+
+    // ジャンプ(押してため、離して跳ぶ)
+    if (pJump && !h.airborne && !busy && h.landT <= 0.12) hs.charge = 0;
+    if (hs.charge !== null) {
+      if (busy || h.airborne) hs.charge = null;
+      else if (c.held('jump')) hs.charge += realDt;
+      else { this.humanJump(hs.charge); hs.charge = null; }
     }
+
+    // 左クリック: 地上ならレシーブ(サーブ)、空中ならスパイクのため
+    if (pHit && !busy) {
+      if (h.airborne) {
+        if (!hs.swung && hs.spikeHold === null) hs.spikeHold = 0;
+      } else {
+        hs.armHit = this.now + ARM;
+        hs.pressHit = this.now;
+        h.act('bump', 0.3);
+      }
+    }
+    if (hs.spikeHold !== null) {
+      if (!h.airborne || hs.swung) hs.spikeHold = null;
+      else if (c.held('hit')) hs.spikeHold += realDt;
+      else this.releaseSpike();
+    }
+
+    // E: トス(長押しで低く速いトス)
+    if (pSet && !busy) {
+      hs.armSet = this.now + ARM + 0.04;
+      hs.pressSet = this.now;
+      hs.setHold = 0;
+      h.act('set', 0.35);
+    }
+    if (c.held('set')) hs.setHold += realDt; else hs.setHold = 0;
+
+    // 右クリック: 地上なら飛びつき、空中ならブロック
+    if (pDive && !h.airborne && !busy && this.phase === 'rally') this.humanDive();
+    hs.blockHeld = h.airborne && c.held('dive');
   }
+
+  private humanJump(charge: number) {
+    const h = this.human, hs = this.hs;
+    const k = Math.min(1, charge / CHARGE_FULL);
+    let height = 0.6 + 0.35 * k + (h.pv.jump ?? 0);
+    if (charge >= BAM_FROM && charge <= BAM_TO && hs.stamina >= 0.98) {
+      // 大ジャンプ: スタミナを全部使う
+      height = 1.32 + (h.pv.jump ?? 0);
+      hs.stamina = 0;
+      this.ev.popup('BAM!', 'perfect');
+      this.fx.burst(this.tmp.set(h.pos.x, 0.1, h.pos.z), 0.6, 0x7dff9a);
+      this.audio.play('thud', 0.6, 0.8);
+      vibrate(25);
+    }
+    this.jump(h, height);
+    hs.swung = false;
+    hs.spikeCommit = null;
+    hs.lastD = 99;
+    // 地上から押しっぱなしなら、そのままスパイクのため
+    if (this.ctl.held('hit')) hs.spikeHold = 0.1;
+  }
+
+  private humanDive() {
+    const h = this.human, hs = this.hs;
+    const tired = hs.stamina < DIVE_COST;
+    hs.stamina = Math.max(0, hs.stamina - DIVE_COST);
+    // 落下点へ向かって飛ぶ(落下点が遠い・無いときは移動の向き)
+    let dx = 0, dz = 0;
+    const pr = this.predict(0.45);
+    if (pr && pr.p.x < 0.3 && Math.hypot(pr.p.x - h.pos.x, pr.p.z - h.pos.z) < 4.5) {
+      dx = pr.p.x - h.pos.x; dz = pr.p.z - h.pos.z;
+    } else {
+      dx = this.ctl.move.y; dz = this.ctl.move.x;
+      if (Math.hypot(dx, dz) < 0.1) { dx = Math.sin(h.facing); dz = Math.cos(h.facing); }
+    }
+    const len = Math.hypot(dx, dz) || 1;
+    const dist = clamp(len, 1.2, 2.6);
+    hs.diveT = 0.36;
+    hs.lieLen = hs.lieT = tired ? 2.0 : 0.6;
+    h.vel.set((dx / len) * dist / 0.36, 0, (dz / len) * dist / 0.36);
+    h.facing = Math.atan2(dx, dz);
+    h.act('dive', hs.diveT + hs.lieT, 'full');
+    this.audio.play('thud', 0.35, 1.2);
+    if (tired) this.ev.popup('つかれた…', 'bad');
+  }
+
+  // 空中でボタンを離した
+  private releaseSpike() {
+    const h = this.human, hs = this.hs;
+    const hold = hs.spikeHold ?? 0;
+    hs.spikeHold = null;
+    if (hs.swung) return;
+    const d = h.hand(this.tmp).distanceTo(this.ball.pos);
+    if (d <= SPIKE_REACH + 0.05 && this.canHumanTouch()) { this.humanSpike(hold); return; }
+    const cl = this.closest(h);
+    if (cl.d < SPIKE_REACH && cl.t <= 0.13 && this.canHumanTouch()) { hs.spikeCommit = hold; return; } // 少し早い → 来たら打つ
+    // 空振り
+    hs.swung = true;
+    h.act('spikeHit', 0.35);
+    this.audio.play('bump', 0.25, 1.8);
+    this.judge(h, cl.t > 0 && cl.d < 1.6 ? 'early' : 'late');
+  }
+
   // 空中の選手の手と、ボールが一番近づく時刻と距離(この先 0.4 秒)
   private closest(c: Player) {
     const hand = c.hand(this.tmp2);
@@ -789,60 +818,307 @@ export class Game {
     }
     return { d: best, t: bestT };
   }
-  private pendingDir: number | null = null;
-  private pendingPerfect = false;
 
-  // 打つ瞬間に一瞬止めて、スマホは指を離したときの向きで打つ
-  private startShot(s: PendingShot) {
-    s.until = this.now + 0.2;
-    this.pending = s;
-    s.p.act('spikeHit', 0.4);
-    if (s.dir !== null || !this.input.held) this.resolveShot();
+  private canHumanTouch() {
+    const b = this.ball;
+    if (this.phase !== 'rally' && this.phase !== 'toss') return false;
+    if (this.phase === 'toss' && this.server !== this.human) return false;
+    if (this.now < this.hs.touchCD) return false;
+    if (b.pos.x > 0.4) return false; // 相手コートの球は触れない
+    return true;
   }
 
-  private resolveShot() {
-    const s = this.pending;
-    if (!s) return;
-    this.pending = null;
-    const dir = s.dir ?? (this.input.held ? this.input.swipeDir() : this.input.releaseDir ?? 0);
-    if (s.kind === 'serve') this.serveHit(s.q, dir, s.perfect);
-    else this.hit(s.p, 'spike', s.q, false, dir, s.perfect);
-  }
-
-  // 相手の打球がネットを越えるまでの時間(ブロックの目安)
-  private blockCrossTime() {
-    const at = this.attacker;
-    if (at && at.team === 1) {
-      const toApex = at.airborne ? Math.max(0, (at.vel.y) / PG) : at.jumpAt !== null ? Math.max(0, at.jumpAt - this.now) + at.apexT : null;
-      if (toApex !== null) return toApex + Math.abs(at.pos.x) / 16 + 0.02;
-      const pr = this.predict(at.spikeH);
-      if (pr) return pr.t + 0.1;
+  // タッチの数え方(同じ人の2回連続・4回目は反則)
+  private countTouch(p: Player) {
+    if (this.phase === 'toss') return true;
+    const same = this.lastTeam === p.team && this.lastKind !== 'serve' && this.lastKind !== 'block';
+    if (same && this.lastToucher === p) {
+      this.endRally((1 - p.team) as 0 | 1, 'ドリブル(2回連続)');
+      return false;
     }
-    return 0.5;
+    const n = same ? this.touches + 1 : 1;
+    if (n > 3) {
+      this.endRally((1 - p.team) as 0 | 1, 'フォアヒット(4回)');
+      return false;
+    }
+    this.touches = n;
+    this.lastTeam = p.team;
+    this.lastToucher = p;
+    this.blockedThisFlight = false;
+    this.ball.spin = 0;
+    return true;
   }
 
-  // パス・トス: ボールが高さ h を下向きに通る瞬間
+  // ボールが当たる範囲に入ったら打つ(物理の小さいステップごと)
+  private humanContact() {
+    const h = this.human, hs = this.hs, b = this.ball;
+    if (!this.canHumanTouch()) return;
+    const dx = b.pos.x - h.pos.x, dz = b.pos.z - h.pos.z;
+    const d = Math.hypot(dx, dz);
+    const y = b.pos.y - h.pos.y;
+    // 横から速く来る球は一番近づいた所で、上から落ちてくる球は打点の高さで当てる
+    const hsp = Math.hypot(b.vel.x, b.vel.z);
+    const closing = !(hsp > 3 && d > 0.12 && dx * (b.vel.x - h.vel.x) + dz * (b.vel.z - h.vel.z) >= 0);
+
+    // 空中: スパイク(押しっぱなし・少し早く離した → 一番近づいた所で自動で打つ)
+    if (h.airborne && !hs.swung) {
+      const hd = h.hand(this.tmp).distanceTo(b.pos);
+      const nearing = hd < hs.lastD - 0.0005;
+      hs.lastD = hd;
+      const want = hs.spikeCommit !== null || (hs.spikeHold !== null && hs.spikeHold > 0.06);
+      if (want && hd < SPIKE_REACH && !nearing) {
+        const hold = hs.spikeCommit ?? hs.spikeHold ?? 0.3;
+        hs.spikeHold = null;
+        hs.spikeCommit = null;
+        this.humanSpike(Math.max(hold, 0.13));
+        return;
+      }
+    }
+
+    // 飛びつき中: 近くの低い球を拾う
+    const lieDone = hs.lieLen - hs.lieT;
+    if ((hs.diveT > 0 || (hs.lieT > 0 && lieDone < 0.25)) && d <= 1.35 && b.pos.y > 0.06 && b.pos.y < 1.35 && this.phase === 'rally') {
+      this.humanPass('bump', 'nice', rand(0.55, 0.8) * (1 - 0.3 * (d / 1.35)), true);
+      return;
+    }
+    if (hs.diveT > 0 || hs.lieT > 0) return;
+
+    // サーブ(立って打つ)
+    if (this.phase === 'toss') {
+      if (hs.armHit > this.now && !h.airborne && d <= 1.1 && y > 1.4 && y < 3.1 && (y <= 2.35 || !closing) && b.vel.y < 0.8) {
+        const g = this.gradePress(hs.pressHit, y, 2.35);
+        this.humanServe(g.grade, g.q * (1 - 0.25 * (d / 1.1) ** 2));
+      }
+      return;
+    }
+
+    // トス(空中でも打てる)
+    if (hs.armSet > this.now && d <= 0.95 + (h.pv.set ?? 0) && y > 1.3 && y < 2.85 && (y <= 2.15 || !closing)) {
+      const g = this.gradePress(hs.pressSet, y, 2.15);
+      this.humanPass('set', g.grade, g.q * (1 - 0.3 * (d / 0.95) ** 2), false);
+      return;
+    }
+    // レシーブ
+    const reach = 1.05 + (h.pv.dig ?? 0);
+    if (!h.airborne && hs.armHit > this.now && d <= reach && y > 0.12 && y < 1.65 && (y <= PASS_H || !closing)) {
+      const g = this.gradePress(hs.pressHit, y, PASS_H);
+      this.humanPass('bump', g.grade, g.q * (1 - 0.35 * (d / reach) ** 2), false);
+    }
+  }
+
+  // 押した時刻とボールの高さから、早い / ナイス / 遅い
+  private gradePress(pressT: number, y: number, ideal: number) {
+    const lead = this.now - pressT;
+    if (y < ideal - 0.26) return { grade: 'late' as Grade, q: clamp(1 - (ideal - y) * 0.7, 0.35, 0.82) };
+    if (lead > 0.14) return { grade: 'early' as Grade, q: clamp(1 - (lead - 0.14) * 1.6, 0.55, 0.85) };
+    return { grade: 'nice' as Grade, q: 1 };
+  }
+
+  // 自分のレシーブ・トス
+  private humanPass(kind: 'bump' | 'set', grade: Grade, q: number, dive: boolean) {
+    const h = this.human, hs = this.hs, b = this.ball;
+    const aimKind: AimKind = kind;
+    const aim = this.aimFor(aimKind).clone(); // 数える前に(タッチ数で既定の狙いが変わる)
+    if (!this.countTouch(h)) return;
+    hs.touchCD = this.now + 0.35;
+    hs.armHit = hs.armSet = -99;
+    this.judge(h, grade);
+    if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} H ${kind} ${grade} q=${q.toFixed(2)} y=${b.pos.y.toFixed(2)} dive=${dive}`);
+    const incoming = Math.hypot(b.vel.x, b.vel.z);
+    const v = new THREE.Vector3();
+    const s = -1;
+    const over = aim.x > 0.3; // 相手コートを狙った → そのまま返す
+    if (kind === 'bump') {
+      const e = (1 - q) * 1.7 + Math.max(0, incoming - 12) * 0.07 * (1 - (h.pv.dig ?? 0));
+      if (over) {
+        arcTo(b.pos, aim.x + rand(-e, e), 0, aim.z + rand(-e, e), 4.2 + rand(-0.4, 0.4) * e, v);
+      } else {
+        const tx = Math.min(aim.x + rand(-e, e) * 0.7, s * 0.4);
+        arcTo(b.pos, tx, SET_H, aim.z + rand(-e, e), 4.1 + rand(-0.5, 0.5) * e, v);
+      }
+      if (q < 0.4 && Math.random() < 0.3) { v.x += rand(-2, 2); v.z += rand(-2, 2); } // はじいた
+      h.act(dive ? 'dive' : 'bump', dive ? Math.max(h.actT, 0.5) : 0.45, dive ? 'full' : 'upper');
+      this.lastKind = 'bump';
+      this.hitSound(q * 0.7, false);
+    } else {
+      const quick = this.ctl.held('set') && hs.setHold >= 0.18;
+      const e = (1 - q) * 1.1 * (1 - (h.pv.set ?? 0));
+      if (over) {
+        arcTo(b.pos, aim.x + rand(-e, e), 0, aim.z + rand(-e, e), Math.max(b.pos.y + 0.5, NET_H + 0.9), v);
+      } else {
+        const tx = Math.min(aim.x + rand(-e, e) * 0.5, s * 0.5);
+        const apex = (quick ? 3.4 : 4.7) + rand(-1, 1) * e * 0.5;
+        arcTo(b.pos, tx, 2.9, aim.z + rand(-e, e) * 0.7, apex, v);
+      }
+      h.act('set', 0.45);
+      this.lastKind = 'set';
+      this.audio.play('set', 0.7 + 0.3 * q, 0.95 + 0.1 * q + (quick ? 0.1 : 0));
+      if (quick) this.ev.popup('クイックトス', 'ok');
+    }
+    b.vel.copy(v);
+    this.chain.push(q);
+    this.chainNice.push(grade === 'nice');
+    this.impact(0, 0.2 + 0.25 * q, grade === 'nice' ? 0.035 : 0.015, false, true);
+    this.afterHumanTouch();
+  }
+
+  // 立って打つサーブ
+  private humanServe(grade: Grade, q: number) {
+    const h = this.human, b = this.ball;
+    this.hs.armHit = -99;
+    this.judge(h, grade);
+    const aim = this.aimFor('serve');
+    let tx = Math.max(aim.x, 1.0), tz = aim.z;
+    const e = (1 - q) * 1.5;
+    tx += rand(-e, e); tz += rand(-e, e);
+    const vh = 9.5 + 4 * q + (h.pv.serve ?? 0) * 4;
+    b.vel.copy(this.solveClear(b.pos, tx, tz, vh, true));
+    h.act('spikeHit', 0.4);
+    this.hitSound(q * 0.8, true);
+    this.impact(0, 0.35 + 0.3 * q, 0.04, false, true);
+    this.serveDone(h);
+  }
+
+  // 自分のスパイク(ジャンプサーブも)
+  private humanSpike(hold: number) {
+    const h = this.human, hs = this.hs, b = this.ball;
+    const serving = this.phase === 'toss';
+    if (!this.countTouch(h)) return;
+    hs.swung = true;
+    hs.touchCD = this.now + 0.35;
+    // 跳んだ高さのどこで打ったか: 上がっている途中 = 早い、落ちながら = 遅い
+    const vy = h.vel.y;
+    const grade: Grade = vy > 1.3 ? 'early' : vy < -1.9 ? 'late' : 'nice';
+    const tq = grade === 'nice' ? 1 : 0.78;
+    const hq = clamp((b.pos.y - NET_H) / 0.6, 0.25, 1); // ネットより上で打つほど強い
+    const q = clamp(tq * (0.55 + 0.45 * hq), 0.2, 1);
+    this.judge(h, grade);
+    if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} H spike ${grade} hold=${hold.toFixed(2)} y=${b.pos.y.toFixed(2)} vy=${vy.toFixed(1)}`);
+    const aim = this.aimFor(serving ? 'serve' : 'spike').clone();
+    if (aim.x < 1.0) aim.x = 1.0 + Math.max(0, aim.x) * 0.2; // 自分のコートは狙えない
+    const tip = hold < 0.12 && !serving;
+    const v = new THREE.Vector3();
+    const perfect = !serving && grade === 'nice' && this.chainNice.length >= 2 && this.chainNice.every(Boolean);
+    if (tip) {
+      // 軽く押しただけ → ブロックの裏へフェイント
+      const tx = clamp(aim.x, 1.0, 3.2), tz = clamp(aim.z, -4.2, 4.2);
+      arcTo(b.pos, tx, 0, tz, Math.max(b.pos.y, NET_H) + 0.6, v);
+      b.vel.copy(v);
+      this.ev.popup('フェイント', 'good');
+      this.audio.play('bump', 0.6, 1.3);
+      h.act('spikeHit', 0.3);
+      this.impact(0, 0.25, 0.02, false, true);
+    } else {
+      const power = Math.min(1, hold / 0.45);
+      let vh = 9 + 10 * power * (0.55 + 0.45 * hq) + (h.pv.power ?? 0) * 5;
+      if (this.ctl.move.y > 0.5) vh += 2; // 前を押しながら → 強打
+      if (perfect) vh *= 1.15;
+      const e = (1 - q) * 1.2;
+      let tx = aim.x + rand(-e, e), tz = aim.z + rand(-e, e) * 0.7;
+      // 左右を押しながら → 曲がる球(狙いがずれないよう、曲がる分を先に戻しておく)
+      const spin = Math.abs(this.ctl.move.x) > 0.5 ? Math.sign(this.ctl.move.x) * 7 : 0;
+      if (spin) {
+        const T = Math.hypot(tx - b.pos.x, tz - b.pos.z) / vh;
+        tz -= 0.5 * spin * T * T;
+      }
+      const mustClear = b.pos.y > NET_H - 0.1;
+      v.copy(this.solveClear(b.pos, tx, tz, vh, mustClear));
+      b.vel.copy(v);
+      b.spin = spin;
+      h.act('spikeHit', 0.4);
+      this.hitSound(q * (0.6 + 0.4 * power), true, perfect);
+      const st = 0.45 + 0.4 * power * q + (perfect ? 0.3 : 0);
+      this.impact(0, st, 0.05 + 0.05 * power + (perfect ? 0.05 : 0), perfect, true);
+      this.fx.resetTrail();
+      if (perfect) { this.ev.popup('パーフェクト スパイク!!', 'perfect'); this.zoom = 1; }
+      else if (spin) this.ev.popup(spin > 0 ? 'カーブ →' : '← カーブ', 'ok');
+    }
+    if (serving) { this.serveDone(h); return; }
+    this.lastKind = 'spike';
+    this.attacker = null;
+    this.assignReceive(1);
+    this.sendCover(0);
+  }
+
+  // 自分が触ったあと: 味方が次に何をするか
+  private afterHumanTouch() {
+    const h = this.human, m = this.mate(h);
+    const land = this.predict(1.0);
+    const home = !!land && land.p.x < -0.1 && this.ball.vel.x < 6;
+    if (!home || this.touches >= 3) {
+      this.assign = null;
+      this.attacker = null;
+      if (!home) this.sendCover(0);
+      return;
+    }
+    m.reactUntil = this.now;
+    if (this.touches === 1) {
+      // 味方がトスを上げる → 自分が打つ
+      this.curPlay[0] = 'open';
+      const pr = this.predict(SET_H);
+      this.assign = { p: m, kind: 'set', h: pr ? SET_H : PASS_H };
+      m.role = 'none';
+    } else {
+      // 2回目は自分 → 味方が打つ
+      const pr = this.predict(m.spikeH);
+      if (pr && pr.t > 0.25) {
+        this.assign = { p: m, kind: 'spike', h: m.spikeH };
+        this.attacker = m;
+        m.spikeDone = false;
+        m.minD = 99;
+        m.role = 'none';
+        m.jumpAt = this.now + Math.max(0, pr.t - m.apexT - rand(0, 0.04));
+        this.setupBlock(1, pr.p.z, 'open');
+      } else {
+        this.assign = { p: m, kind: 'over', h: PASS_H };
+        m.role = 'none';
+      }
+    }
+  }
+
+  // ---------------- CPU の当たり判定 ----------------
+  private aiContact(p: Player, kind: Kind) {
+    const b = this.ball;
+    const d = Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z);
+    if (this.touches === 0 || this.lastTeam !== p.team) {
+      const land = this.predict(0.1);
+      if (land && (Math.abs(land.p.x) > COURT.halfLen + 0.4 || Math.abs(land.p.z) > COURT.halfWid + 0.4) && Math.random() < 0.85) return;
+    }
+    const r = p.skill.reach + (p.pv.dig ?? 0);
+    if (import.meta.env.DEV && d > r) this.log.push(`${this.now.toFixed(1)} AIMISS p${p.id} ${kind} d=${d.toFixed(2)} air=${p.airborne} role=${p.role}`);
+    if (d <= r) {
+      if (Math.random() < p.skill.hitProb) this.hit(p, kind, rand(0.45, 1) * (1 - 0.3 * (d / r)));
+    } else if (d <= r + 1.0 && Math.random() < 0.55) {
+      this.hit(p, kind, rand(0.2, 0.5), true);
+    }
+  }
+
+  private jump(p: Player, height?: number) {
+    if (p.airborne) return;
+    p.airborne = true;
+    p.pos.y = 0.001;
+    p.vel.y = height === undefined ? p.jumpV : Math.sqrt(2 * PG * height);
+    p.jumpAt = null;
+    p.minD = 99;
+    this.audio.play('thud', 0.25, 1.6);
+  }
+
+  // パス・トス: ボールが高さ h を下向きに通る瞬間(CPU)
   private checkPassContact(prevY: number) {
     const a = this.assign;
-    if (!a || this.phase !== 'rally') return;
-    if (a.kind === 'spike') return;
+    if (!a || this.phase !== 'rally' || a.kind === 'spike' || this.isHuman(a.p)) return;
     const p = a.p;
     const h = a.h;
     const b = this.ball;
     if (!(prevY > h && b.pos.y <= h && b.vel.y < 0)) return;
     if (Math.sign(b.pos.x) !== p.side && Math.abs(b.pos.x) > 0.3) return;
-    if (this.isHuman(p)) {
-      if (p.commit) this.tryContact(p, p.commit.kind, p.commit.q);
-      else p.crossT = this.now;
-    } else {
-      this.aiContact(p, a.kind);
-    }
+    this.aiContact(p, a.kind);
   }
 
-  // スパイク: 空中で手の近くにボールが来たら
+  // スパイク: 空中で手の近くにボールが来たら(CPU)
   private checkSpikeContact() {
     const a = this.assign;
-    if (!a || a.kind !== 'spike' || this.phase !== 'rally') return;
+    if (!a || a.kind !== 'spike' || this.phase !== 'rally' || this.isHuman(a.p)) return;
     const p = a.p;
     if (!p.airborne || p.spikeDone) return;
     const hand = p.hand(this.tmp);
@@ -850,21 +1126,21 @@ export class Game {
     const next = this.tmp2.copy(this.ball.pos).addScaledVector(this.ball.vel, 1 / 240);
     next.y -= p.vel.y / 240;
     const closing = next.distanceTo(hand) < d - 0.0005;
-    if (d < p.minD) { p.minD = d; p.minT = this.now; }
-    if (p.team === 0) {
-      if (p.commit && !closing && d < 1.0) {
-        const c = p.commit;
-        p.commit = null;
-        this.startShot({ p, kind: 'spike', q: c.q, until: 0, dir: this.pendingDir, perfect: this.pendingPerfect });
-      } else if (!p.commit && !closing && d < 0.75 && this.now - p.minT > 0.18) {
-        // 打てなかった → 体に当たって相手へ(ラリーは続く)
-        this.ev.popup('おしい!', 'ok');
-        this.hit(p, 'over', 0.3);
-      }
-      return;
-    }
     if (d > 0.85 || closing) return;
     this.hit(p, 'spike', rand(p.skill.spikeQ[0], p.skill.spikeQ[1]));
+  }
+
+  // 跳ばなかった・早すぎて着地した → まだ触れるならレシーブでつなぐ(CPU)
+  private checkMissedSpike() {
+    const a = this.assign;
+    if (!a || a.kind !== 'spike' || this.phase !== 'rally' || this.isHuman(a.p)) return;
+    const p = a.p;
+    if (p.airborne || p.spikeDone) return;
+    const b = this.ball;
+    if (b.vel.y < 0 && b.pos.y < p.spikeH - 0.5) {
+      this.assign = { p, kind: this.touches >= 2 ? 'over' : 'bump', h: PASS_H };
+      this.attacker = null;
+    }
   }
 
   // ---------------- 毎フレーム ----------------
@@ -872,39 +1148,24 @@ export class Game {
     realDt = Math.min(realDt, 1 / 20);
     this.shake = Math.max(0, this.shake - realDt * 1.6);
     this.zoom = Math.max(0, this.zoom - realDt * 1.2);
-    // 自分がスパイクで跳んでいる間は少しスロー
-    const c = this.controlled;
-    const a = this.assign;
-    const slow = this.phase === 'rally' && !!a && a.p === c && c.team === 0 && a.kind === 'spike' && c.airborne && !c.spikeDone;
-    const target = slow ? 0.55 : 1;
-    this.timeScale += (target - this.timeScale) * (1 - Math.exp(-(slow ? 14 : 6) * realDt));
-    let dt = realDt * this.timeScale;
-    if (this.pending) {
-      // 打つ瞬間で止めて、向きの入力を待つ
-      dt = realDt * 0.02;
-      this.hitstop = Math.max(this.hitstop, 0.04);
-      if (!this.input.held || this.now >= this.pending.until || (this.pendingWait += realDt) > 0.22) {
-        this.pendingWait = 0;
-        this.resolveShot();
-      }
-    } else if (this.hitstop > 0) {
+    let dt = realDt;
+    if (this.hitstop > 0) {
       this.hitstop -= realDt;
-      dt = realDt * 0.03;
+      dt = realDt * 0.05;
     }
     this.now += dt;
     this.phaseT += dt;
-    this.handleInput();
+    this.handleInput(realDt);
 
-    if (this.phase === 'intro' && this.phaseT > 1.6) {
+    if (this.phase === 'intro' && this.phaseT > 1.4) {
       this.phase = 'serve';
       this.phaseT = 0;
     }
     if (this.phase === 'serve') {
       this.holdBall();
-      if (this.server && this.server.team !== 0 && this.phaseT > 1.3) this.toss();
-      if (this.server && this.server.team === 0 && this.server !== this.controlled) this.controlled = this.server;
+      if (this.server && !this.isHuman(this.server) && this.phaseT > 1.3) this.toss();
     }
-    if (this.phase === 'dead' && this.phaseT > 2.6) {
+    if (this.phase === 'dead' && this.phaseT > 2.4) {
       const [s0, s1] = this.score;
       if ((s0 >= WIN_POINTS || s1 >= WIN_POINTS) && Math.abs(s0 - s1) >= 2) {
         this.phase = 'over';
@@ -916,13 +1177,12 @@ export class Game {
         this.ev.score(this.score, this.serveTeam);
       }
     }
+    this.refreshTeam0Receive(dt);
 
     this.updateBall(dt);
     this.updatePlayers(dt);
-    this.updatePrompt();
-    this.syncVisuals(dt, realDt);
+    this.syncVisuals(dt);
   }
-  private pendingWait = 0;
 
   private updateBall(dt: number) {
     if (this.phase === 'serve' || this.phase === 'intro') return;
@@ -930,20 +1190,24 @@ export class Game {
     const steps = 4;
     const h = dt / steps;
     for (let i = 0; i < steps; i++) {
-      if (this.pending) break;
       const prev = this.tmp.copy(b.pos);
       b.vel.y -= G * h;
+      b.vel.z += b.spin * h;
       b.pos.addScaledVector(b.vel, h);
       const live = this.phase === 'rally' || this.phase === 'toss';
 
       // サーブのトス
       if (this.phase === 'toss') {
         const s = this.server!;
-        if (!this.tossHitDone && prev.y > SERVE_H && b.pos.y <= SERVE_H && b.vel.y < 0 && s.team !== 0) {
-          this.tossHitDone = true;
-          this.serveHit(rand(0.5, 1), null);
+        if (!this.isHuman(s)) {
+          if (!this.tossHitDone && prev.y > SERVE_H && b.pos.y <= SERVE_H && b.vel.y < 0) {
+            this.tossHitDone = true;
+            this.serveHit(rand(0.5, 1));
+          }
+        } else {
+          this.humanContact();
         }
-        if (this.phase === 'toss' && b.pos.y < 1.0) {
+        if (this.phase === 'toss' && b.pos.y < (this.isHuman(s) ? 0.35 : 1.0)) {
           this.phase = 'rally';
           this.lastTeam = s.team;
           this.endRally((1 - s.team) as 0 | 1, 'サーブミス');
@@ -955,6 +1219,7 @@ export class Game {
       if (Math.sign(prev.x) !== Math.sign(b.pos.x) && prev.x !== 0) {
         const inside = Math.abs(b.pos.z) <= COURT.halfWid + 0.05;
         if (b.pos.y < NET_H + BALL_R && b.pos.y > NET_H - 1.05 && Math.abs(b.pos.z) < COURT.halfWid + 0.6) {
+          b.spin = 0;
           if (b.pos.y > NET_H - 0.05 && Math.abs(b.vel.x) > 3) {
             b.vel.x *= 0.45;
             b.vel.y = Math.abs(b.vel.y) * 0.3 + 1.2;
@@ -978,8 +1243,6 @@ export class Game {
         }
         if (live && this.phase === 'rally') {
           const t = (b.pos.x < 0 ? 0 : 1) as 0 | 1;
-          // ネットを越えた → 後ろの選手に操作を移す
-          if (t === 0 && this.nextControl) { this.controlled = this.nextControl; this.nextControl = null; }
           if (!this.assign || this.assign.p.team !== t) {
             this.assignReceive(t);
             this.touches = 0;
@@ -995,14 +1258,17 @@ export class Game {
         if (rt !== this.lastTeam) {
           for (const p of this.team(rt)) {
             if (!p.airborne || Math.abs(p.pos.x) > 1.3) continue;
+            const human = this.isHuman(p);
             const top = p.pos.y + REACH + 0.3, bottom = p.pos.y + 1.75;
-            if (b.pos.y < bottom || b.pos.y > top || Math.abs(b.pos.z - p.pos.z) > 0.55 + (p.pv.block ?? 0)) continue;
-            this.blockedThisFlight = true;
-            const human = p.team === 0 && (this.controlled === p || this.nextControl !== null);
+            const dz = Math.abs(b.pos.z - p.pos.z);
+            if (b.pos.y < bottom || b.pos.y > top || dz > 0.6 + (p.pv.block ?? 0)) continue;
             if (human) {
-              // 人のブロックは、手が出ていれば必ず触れる。タイミングがナイスならシャットアウト
-              this.doBlock(p, p.jumpGrade === 'nice' ? Math.random() < 0.6 : Math.random() < 0.2);
+              // 右クリック(ブロック)を押していれば手が出る。真ん中で止めるほどシャットアウトしやすい
+              if (!this.hs.blockHeld) continue;
+              this.blockedThisFlight = true;
+              this.doBlock(p, Math.random() < (dz < 0.3 ? 0.62 : 0.22));
             } else {
+              this.blockedThisFlight = true;
               const bp = p.skill.blockProb + (p.pv.block ?? 0) * 0.5 - this.blockPenalty;
               if (Math.random() > bp) continue;
               this.doBlock(p, Math.random() < 0.45);
@@ -1015,6 +1281,7 @@ export class Game {
       // 床
       if (b.pos.y <= BALL_R) {
         b.pos.y = BALL_R;
+        b.spin = 0;
         const spd = Math.abs(b.vel.y);
         b.vel.y = spd * 0.45;
         b.vel.x *= 0.7;
@@ -1023,7 +1290,7 @@ export class Game {
         if (live && this.phase === 'rally') {
           this.fx.floor(b.pos, 0xffffff);
           this.shake = Math.max(this.shake, Math.min(0.3, spd / 40));
-          this.hitstop = Math.max(this.hitstop, 0.06);
+          this.hitstop = Math.max(this.hitstop, 0.05);
           const inCourt = Math.abs(b.pos.x) <= COURT.halfLen + BALL_R && Math.abs(b.pos.z) <= COURT.halfWid + BALL_R;
           if (inCourt) {
             const loser = (b.pos.x < 0 ? 0 : 1) as 0 | 1;
@@ -1036,26 +1303,14 @@ export class Game {
       if (Math.abs(b.pos.x) > 21.5) { b.vel.x *= -0.5; b.pos.x = Math.sign(b.pos.x) * 21.5; }
       if (Math.abs(b.pos.z) > 14.5) { b.vel.z *= -0.5; b.pos.z = Math.sign(b.pos.z) * 14.5; }
 
-      this.checkPassContact(prev.y);
-      this.checkSpikeContact();
-      this.checkMissedSpike();
+      if (this.phase === 'rally') {
+        this.humanContact();
+        this.checkPassContact(prev.y);
+        this.checkSpikeContact();
+        this.checkMissedSpike();
+      }
     }
     this.ball.prevY = b.pos.y;
-  }
-
-  // 跳ばなかった・早すぎて着地した → まだ触れるならレシーブでつなぐ
-  private checkMissedSpike() {
-    const a = this.assign;
-    if (!a || a.kind !== 'spike' || this.phase !== 'rally') return;
-    const p = a.p;
-    if (p.airborne || p.spikeDone) return;
-    const b = this.ball;
-    if (b.vel.y < 0 && b.pos.y < p.spikeH - 0.5) {
-      this.assign = { p, kind: this.touches >= 2 ? 'over' : 'bump', h: PASS_H };
-      p.commit = null;
-      p.crossT = -99;
-      this.attacker = null;
-    }
   }
 
   private afterNet() {
@@ -1070,104 +1325,110 @@ export class Game {
     if (this.lastTeam !== t) { this.touches = 0; this.lastTeam = t; this.lastKind = 'over'; }
     this.assign = { p, kind: used >= 2 ? 'over' : 'bump', h: PASS_H };
     p.spikeDone = false;
-    p.commit = null;
-    p.crossT = -99;
-    if (t === 0) { this.controlled = p; this.nextControl = null; }
   }
 
   private doBlock(p: Player, stuff: boolean) {
     if (import.meta.env.DEV) this.log.push(`${this.now.toFixed(1)} BLOCK p${p.id} stuff=${stuff}`);
     const b = this.ball;
-    const human = p.team === 0;
+    const mine = this.isHuman(p);
+    b.spin = 0;
     if (stuff) {
       b.vel.set(-b.vel.x * 0.35, 1.2, b.vel.z * 0.3 + rand(-1, 1));
       b.pos.x = -p.side * 0.25;
       this.lastTeam = p.team;
       this.lastKind = 'block';
+      this.lastToucher = p;
       this.touches = 0;
-      this.ev.popup('ブロック!', human ? 'perfect' : 'bad');
+      this.ev.popup('ブロック!', p.team === 0 ? 'perfect' : 'bad');
+      if (mine) this.judge(p, 'nice');
       this.audio.play('spike', 0.9, 0.8);
-      this.nextControl = null;
       this.assignReceive((1 - p.team) as 0 | 1);
     } else {
       b.vel.set(p.side * rand(1.5, 3), rand(4.5, 6), rand(-1, 1));
       b.pos.x = p.side * 0.3;
       this.lastTeam = p.team;
       this.lastKind = 'block';
+      this.lastToucher = p;
       this.touches = 0;
       this.ev.popup('ワンタッチ!', 'ok');
       this.audio.play('bump', 0.7, 1.2);
-      this.nextControl = null;
       this.assignReceive(p.team, false);
       if (this.assign && this.assign.p === p) {
-        this.assign.p = this.mate(p);
-        if (p.team === 0) this.controlled = this.assign.p;
-        this.mate(p).role = 'none';
+        const m = this.mate(p);
+        this.assign.p = m;
+        m.role = 'none';
         p.role = 'setter';
         p.roleTarget.set(p.side * 1.0, 0, 0.4);
       }
-      if (p.team === 0) this.controlled = this.assign?.p ?? this.controlled;
     }
     p.act('block', 0.5);
-    this.impact(p.team, 0.9, 0.12, human && stuff);
+    this.impact(p.team, 0.9, 0.1, mine && stuff, mine);
   }
 
   private updatePlayers(dt: number) {
     const a = this.assign;
     for (const p of this.players) {
-      if (p.role === 'block' && p.team !== 0 && p.jumpAt === null && this.attacker && this.attacker.team !== p.team && this.attacker.airborne && !p.airborne) {
-        p.jumpAt = this.now + rand(0.0, 0.14);
-      }
-      // 自分のチームのブロッカーが操作対象でないとき(後ろの選手を操作中)は自動で跳ぶ
-      if (p.role === 'block' && p.team === 0 && p !== this.controlled && p.jumpAt === null && this.attacker?.team === 1 && this.attacker.airborne && !p.airborne) {
-        p.jumpAt = this.now + rand(0.0, 0.1);
+      if (this.isHuman(p)) continue;
+      if (p.role === 'block' && p.jumpAt === null && this.attacker && this.attacker.team !== p.team && this.attacker.airborne && !p.airborne) {
+        p.jumpAt = this.now + rand(0.0, p.team === 0 ? 0.1 : 0.14);
       }
     }
     for (const p of this.players) {
-      let tx = p.roleTarget.x, tz = p.roleTarget.z;
-      let canMove = this.phase === 'rally' && this.now >= p.reactUntil;
-      if (this.phase === 'rally' && a && a.p === p) {
-        let pr = a.kind === 'spike' ? this.predict(a.p.spikeH) : this.predict(a.h);
-        if (!pr) pr = this.predict(PASS_H) ?? this.predict(0.2);
-        if (pr) {
-          const back = a.kind === 'spike' ? 0.15 : 0.25;
-          tx = pr.p.x + p.side * back;
-          tz = pr.p.z;
-        }
-      } else if (p.role === 'block') {
-        const pr = this.attacker ? this.predict(this.attacker.spikeH) : null;
-        if (pr) tz = clamp(pr.p.z, -4.2, 4.2);
-        else if (this.attacker) tz = this.attacker.pos.z;
-        tx = p.side * 0.5;
-      }
-      if (this.phase === 'serve' || this.phase === 'intro' || this.phase === 'toss') canMove = false;
-
       const v = p.vel;
-      let wantX = 0, wantZ = 0;
-      const speed = (p.team === 0 ? 6.4 : p.skill.speed) * (p.pv.speed ?? 1);
-      if (canMove && p.actPose !== 'dive') {
-        const dx = tx - p.pos.x, dz = tz - p.pos.z;
-        const d = Math.hypot(dx, dz);
-        if (d > 0.04) {
-          const s = Math.min(speed, d * 5);
-          wantX = (dx / d) * s;
-          wantZ = (dz / d) * s;
-        }
-      }
-      const accel = p.airborne ? 3 : p.actT > 0 && p.actPose === 'dive' ? 2 : 26;
-      const k = 1 - Math.exp(-accel * dt);
-      v.x += (wantX - v.x) * k;
-      v.z += (wantZ - v.z) * k;
-      p.pos.x += v.x * dt;
-      p.pos.z += v.z * dt;
       const s = p.side;
-      if (this.phase !== 'serve' && this.phase !== 'toss') {
-        if (s < 0) p.pos.x = clamp(p.pos.x, -12, -0.3);
-        else p.pos.x = clamp(p.pos.x, 0.3, 12);
-      }
-      p.pos.z = clamp(p.pos.z, -7, 7);
+      if (this.isHuman(p)) {
+        this.moveHuman(dt);
+      } else {
+        let tx = p.roleTarget.x, tz = p.roleTarget.z;
+        let canMove = this.phase === 'rally' && this.now >= p.reactUntil;
+        if (this.phase === 'rally' && a && a.p === p) {
+          let pr = a.kind === 'spike' ? this.predict(a.p.spikeH) : this.predict(a.h);
+          if (!pr) pr = this.predict(PASS_H) ?? this.predict(0.2);
+          if (pr) {
+            const back = a.kind === 'spike' ? 0.15 : 0.25;
+            tx = pr.p.x + s * back;
+            tz = pr.p.z;
+          }
+        } else if (p.role === 'block') {
+          const pr = this.attacker ? this.predict(this.attacker.spikeH) : null;
+          if (pr) tz = clamp(pr.p.z, -4.2, 4.2);
+          else if (this.attacker) tz = this.attacker.pos.z;
+          tx = s * 0.5;
+        }
+        // 味方は自分とぶつからないよう、近すぎたら少しよける
+        if (p.team === 0 && !(a && a.p === p)) {
+          const h = this.human;
+          const dx = tx - h.pos.x, dz = tz - h.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 1.4) { tz += (dz >= 0 ? 1 : -1) * (1.4 - d); }
+        }
+        if (this.phase === 'serve' || this.phase === 'intro' || this.phase === 'toss') canMove = false;
 
-      if (p.jumpAt !== null && this.now >= p.jumpAt && !p.airborne) this.jump(p);
+        let wantX = 0, wantZ = 0;
+        const speed = p.skill.speed * (p.pv.speed ?? 1);
+        if (canMove && !(p.actPose === 'dive' && p.actT > 0)) {
+          const dx = tx - p.pos.x, dz = tz - p.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.04) {
+            const sp = Math.min(speed, d * 5);
+            wantX = (dx / d) * sp;
+            wantZ = (dz / d) * sp;
+          }
+        }
+        const accel = p.airborne ? 3 : p.actT > 0 && p.actPose === 'dive' ? 2 : 26;
+        const k = 1 - Math.exp(-accel * dt);
+        v.x += (wantX - v.x) * k;
+        v.z += (wantZ - v.z) * k;
+        p.pos.x += v.x * dt;
+        p.pos.z += v.z * dt;
+        if (this.phase !== 'serve' && this.phase !== 'toss') {
+          if (s < 0) p.pos.x = clamp(p.pos.x, -12, -0.3);
+          else p.pos.x = clamp(p.pos.x, 0.3, 12);
+        }
+        p.pos.z = clamp(p.pos.z, -7, 7);
+        if (p.jumpAt !== null && this.now >= p.jumpAt && !p.airborne) this.jump(p);
+      }
+
       if (p.airborne) {
         p.pos.y += v.y * dt;
         v.y -= PG * dt;
@@ -1175,27 +1436,94 @@ export class Game {
           p.pos.y = 0;
           v.y = 0;
           p.airborne = false;
-          p.landT = 0.32;
+          p.landT = 0.3;
           p.anim.play('jumpLand', { restart: true, fade: 0.06, speed: 1.6, at: 0.15 });
+          if (this.isHuman(p)) { this.hs.spikeHold = null; this.hs.spikeCommit = null; this.hs.blockHeld = false; }
         }
       }
       if (p.landT > 0) p.landT -= dt;
 
-      // 向き: 基本はネットの方、遠くへ走るときは進む方向
-      const hs = Math.hypot(v.x, v.z);
-      let face = s < 0 ? Math.PI / 2 : -Math.PI / 2;
-      if (hs > 3.2 && !p.airborne && p.actT <= 0) {
-        const runFace = Math.atan2(v.x, v.z);
-        const dot = Math.cos(runFace - face);
-        if (dot < 0.5) face = runFace;
+      const hsp = Math.hypot(v.x, v.z);
+      if (!this.isHuman(p)) {
+        // 向き: 基本はネットの方、遠くへ走るときは進む方向
+        let face = s < 0 ? Math.PI / 2 : -Math.PI / 2;
+        if (hsp > 3.2 && !p.airborne && p.actT <= 0) {
+          const runFace = Math.atan2(v.x, v.z);
+          if (Math.cos(runFace - face) < 0.5) face = runFace;
+        }
+        if (!(p.actPose === 'dive' && p.actT > 0)) this.turn(p, face, 10, dt);
       }
-      if (!(p.actPose === 'dive' && p.actT > 0)) {
-        let df = face - p.facing;
-        df = Math.atan2(Math.sin(df), Math.cos(df));
-        p.facing += df * (1 - Math.exp(-10 * dt));
-      }
-      this.animate(p, hs, dt);
+      this.animate(p, hsp, dt);
     }
+  }
+
+  private turn(p: Player, face: number, rate: number, dt: number) {
+    let df = face - p.facing;
+    df = Math.atan2(Math.sin(df), Math.cos(df));
+    p.facing += df * (1 - Math.exp(-rate * dt));
+  }
+
+  // 自分の選手を動かす(地上はきびきび、空中は勢いのまま)
+  private moveHuman(dt: number) {
+    const h = this.human, hs = this.hs, v = h.vel, c = this.ctl;
+    const ph = this.phase;
+    const frozen = ph === 'intro' || ph === 'dead' || ph === 'over';
+    hs.sprinting = false;
+    if (hs.diveT > 0) {
+      hs.diveT -= dt;
+      if (hs.diveT <= 0) { this.audio.play('thud', 0.45, 0.9); this.shake = Math.max(this.shake, 0.08); }
+    } else if (hs.lieT > 0) {
+      hs.lieT -= dt;
+      const k = 1 - Math.exp(-9 * dt);
+      v.x -= v.x * k;
+      v.z -= v.z * k;
+    } else {
+      const mv = c.move;
+      const len = Math.min(1, Math.hypot(mv.x, mv.y));
+      const canSprint = !frozen && c.sprint && hs.stamina > 0.02 && !h.airborne && len > 0.1;
+      hs.sprinting = canSprint;
+      let speed = (canSprint ? SPRINT : RUN) * (h.pv.speed ?? 1);
+      if (hs.charge !== null) speed *= 0.6;
+      if (h.landT > 0) speed *= 0.6;
+      if (frozen) speed = 0;
+      // 画面の奥(+y) = ネットの方(+x)、画面の右(+x) = +z
+      const wantX = len > 0.05 ? mv.y * speed : 0;
+      const wantZ = len > 0.05 ? mv.x * speed : 0;
+      const accel = h.airborne ? 1.5 : 18;
+      const k = 1 - Math.exp(-accel * dt);
+      v.x += (wantX - v.x) * k;
+      v.z += (wantZ - v.z) * k;
+    }
+    // スタミナ
+    if (hs.sprinting) hs.stamina = Math.max(0, hs.stamina - STAM_RUN * dt);
+    else if (hs.lieT <= 0 && hs.diveT <= 0) hs.stamina = Math.min(1, hs.stamina + STAM_REGEN * dt);
+
+    h.pos.x += v.x * dt;
+    h.pos.z += v.z * dt;
+    if (ph === 'serve' && this.server === h) {
+      h.pos.x = clamp(h.pos.x, -11.5, -9.3);
+      h.pos.z = clamp(h.pos.z, -4.3, 4.3);
+    } else {
+      h.pos.x = clamp(h.pos.x, -12, -0.3);
+    }
+    h.pos.z = clamp(h.pos.z, -7, 7);
+
+    // 向き: 狙いの方(ダッシュ中は進む方向)
+    if (hs.diveT > 0 || hs.lieT > 0) return;
+    const hsp = Math.hypot(v.x, v.z);
+    let face: number;
+    if (hs.sprinting && hsp > 2) face = Math.atan2(v.x, v.z);
+    else {
+      const aim = this.aimFor(this.aimKindNow(), this.tmp2);
+      const dx = aim.x - h.pos.x, dz = aim.z - h.pos.z;
+      face = Math.hypot(dx, dz) > 0.6 ? Math.atan2(dx, dz) : h.facing;
+      // 後ろ向きにはならない(打つときは前を向く)
+      const net = Math.PI / 2;
+      let df = Math.atan2(Math.sin(face - net), Math.cos(face - net));
+      df = clamp(df, -1.3, 1.3);
+      face = net + df;
+    }
+    this.turn(h, face, h.airborne ? 6 : 14, dt);
   }
 
   // 下地のモーションと、重ねるポーズを決める
@@ -1204,6 +1532,7 @@ export class Game {
     const a = this.assign;
     if (p.actT > 0) p.actT -= dt;
     const acting = p.actT > 0 && p.actPose;
+    const me = this.isHuman(p);
 
     if (this.phase === 'dead' || this.phase === 'over') {
       const won = this.phase === 'over' ? (this.score[0] > this.score[1] ? 0 : 1) === p.team : this.winnerCache === p.team;
@@ -1211,12 +1540,17 @@ export class Game {
       an.setPose(null);
       return;
     }
+    if (me && (this.hs.diveT > 0 || this.hs.lieT > 0)) {
+      an.play('crouch', { fade: 0.1 });
+      an.setPose('dive', 'full', 20);
+      return;
+    }
     if (p.airborne) {
-      const spiker = a && a.p === p && a.kind === 'spike';
-      an.play(spiker ? 'bigJumpLoop' : 'jumpLoop', { fade: 0.08 });
+      const spiker = me ? this.hs.spikeHold !== null || this.hs.spikeCommit !== null : a && a.p === p && a.kind === 'spike';
+      an.play(spiker || (me && p.vel.y > 5.5) ? 'bigJumpLoop' : 'jumpLoop', { fade: 0.08 });
       if (acting) an.setPose(p.actPose, 'upper', 22);
       else if (spiker && !p.spikeDone) an.setPose('spikeWind', 'upper', 16);
-      else if (p.role === 'block') an.setPose('block', 'upper', 18);
+      else if (me ? this.hs.blockHeld : p.role === 'block') an.setPose('block', 'upper', 18);
       else an.setPose('jump', 'arms', 12);
       return;
     }
@@ -1224,9 +1558,15 @@ export class Game {
       an.setPose(acting ? p.actPose : null, 'upper', 18);
       return;
     }
+    if (me && this.hs.charge !== null) {
+      an.play('crouch', { fade: 0.08, speed: 0.4 });
+      an.setPose('jump', 'arms', 10);
+      return;
+    }
     if (this.phase === 'serve' || this.phase === 'intro' || this.phase === 'toss') {
-      if (p === this.server) {
-        an.play('idle', { fade: 0.2 });
+      if (p === this.server || (me && hs > 1.4)) {
+        if (hs > 1.4) an.play('jog', { fade: 0.15, speed: clamp(hs / 3.6, 0.6, 1.4) });
+        else an.play('idle', { fade: 0.2 });
         if (acting) an.setPose(p.actPose, 'upper', 14);
         else an.setPose(null);
       } else {
@@ -1240,12 +1580,12 @@ export class Game {
       an.setPose(p.actPose, 'full', 18);
       return;
     }
-    if (hs > 4.2) an.play('sprint', { fade: 0.15, speed: clamp(hs / 6.5, 0.7, 1.3) });
+    if (hs > 5.8) an.play('sprint', { fade: 0.15, speed: clamp(hs / 6.5, 0.7, 1.3) });
     else if (hs > 1.4) an.play('jog', { fade: 0.15, speed: clamp(hs / 3.6, 0.6, 1.4) });
     else an.play('crouch', { fade: 0.2, speed: 0.6 });
     if (acting) {
       an.setPose(p.actPose, 'upper', 20);
-    } else if (a && a.p === p && a.kind !== 'spike' && (p.team === 1 || !this.isHuman(p))) {
+    } else if (!me && a && a.p === p && a.kind !== 'spike') {
       // CPU は打つ前に構える
       const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
       if (t !== null && t < 0.35) an.setPose(a.kind === 'set' && a.h > 1.5 ? 'set' : 'bump', 'upper', 14);
@@ -1255,43 +1595,11 @@ export class Game {
     }
   }
 
-  private updatePrompt() {
-    const c = this.controlled;
-    const b = this.ball;
-    this.prompt = null;
-    const ctx = this.pending ? null : this.context();
-    const labels: Record<string, string> = {
-      serveToss: 'サーブ', serveHit: 'サーブ', bump: 'レシーブ', set: 'トス', over: 'レシーブ', jump: 'ジャンプ', spike: 'スパイク', block: 'ブロック',
-    };
-    this.actionLabel = ctx ? labels[ctx] : null;
-    if (!ctx) return;
-    if (ctx === 'serveHit') {
-      const t = timeToHeight(b.pos.y, b.vel.y, SERVE_H);
-      this.prompt = { t, at: b.pos, good: t !== null && t < NICE };
-    } else if (ctx === 'bump' || ctx === 'set' || ctx === 'over') {
-      if (c.commit) return;
-      const t = timeToHeight(b.pos.y, b.vel.y, this.assign!.h);
-      if (t !== null && t < 1.6) this.prompt = { t, at: b.pos, good: t < NICE };
-    } else if (ctx === 'jump') {
-      const pr = this.predict(c.spikeH);
-      const t = pr ? pr.t - c.apexT : null;
-      this.prompt = { t, at: b.pos, good: t !== null && Math.abs(t) < 0.09 };
-    } else if (ctx === 'spike') {
-      if (c.commit) return;
-      const cl = this.closest(c);
-      const t = cl.d < 0.95 ? cl.t : null;
-      this.prompt = { t, at: b.pos, good: t !== null && t < 0.065 };
-    } else if (ctx === 'block') {
-      const t = this.blockCrossTime() - c.apexT;
-      this.prompt = { t, at: this.attacker ? this.attacker.hand(new THREE.Vector3()) : b.pos, good: Math.abs(t) < 0.1 };
-    }
-  }
-
   updateFx(realDt: number, cam: THREE.Camera) {
     this.fx.update(realDt, cam, this.ball.pos, this.phase === 'rally' ? this.ball.vel.length() : 0);
   }
 
-  private syncVisuals(dt: number, realDt: number) {
+  private syncVisuals(dt: number) {
     const w = this.world;
     w.ball.position.copy(this.ball.pos);
     w.ball.rotation.x += this.ball.vel.z * dt * 3;
@@ -1299,7 +1607,7 @@ export class Game {
     w.ballShadow.position.set(this.ball.pos.x, 0.006, this.ball.pos.z);
     const sh = clamp(1 - this.ball.pos.y / 12, 0.3, 1);
     w.ballShadow.scale.setScalar(sh);
-    const land = this.phase === 'rally' ? this.predict(0.1) : null;
+    const land = this.phase === 'rally' || this.phase === 'toss' ? this.predict(0.1) : null;
     w.landing.visible = !!land && this.ball.pos.y > 0.4;
     if (land) w.landing.position.set(land.p.x, 0.008, land.p.z);
     for (const p of this.players) {
@@ -1311,15 +1619,14 @@ export class Game {
       p.rig.body.rotation.x += ((diving ? 0.9 : 0) - p.rig.body.rotation.x) * (1 - Math.exp(-12 * dt));
       p.anim.update(dt);
       p.rig.vrm?.update(dt);
-      // 足元のマーカー: 操作中の選手だけ大きく光らせる
-      const me = p === this.controlled && p.team === 0;
+      // 足元のマーカー: 自分だけ大きく光らせる
+      const me = this.isHuman(p);
       p.ring.position.set(p.pos.x, 0.007, p.pos.z);
-      p.ring.visible = me || p.team === 1;
-      const pulse = me ? 1.15 + Math.sin(this.now * 8) * 0.08 : 0.75;
+      p.ring.visible = true;
+      const pulse = me ? 1.1 + Math.sin(this.now * 6) * 0.05 : 0.7;
       p.ring.scale.setScalar(pulse);
-      (p.ring.material as THREE.MeshBasicMaterial).opacity = me ? 0.95 : 0.35;
+      (p.ring.material as THREE.MeshBasicMaterial).opacity = me ? 0.95 : 0.3;
     }
     w.arrow.visible = false;
-    void realDt;
   }
 }
