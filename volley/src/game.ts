@@ -674,6 +674,41 @@ export class Game {
     };
   }
 
+  // ジャストタイミングまでの時間(ボールの周りの輪が縮んで重なる瞬間 = 押すとき)
+  timing(): { t: number; kind: 'hit' | 'set' | 'jump' | 'spike' | 'serve' } | null {
+    const h = this.human, b = this.ball, hs = this.hs;
+    if (this.now < hs.touchCD || hs.diveT > 0 || hs.lieT > 0) return null;
+    if (this.phase === 'toss' && this.server === h) {
+      if (h.airborne) {
+        if (hs.swung) return null;
+        const cl = this.closest(h);
+        return cl.d < 1.0 ? { t: cl.t, kind: 'spike' } : null;
+      }
+      const t = timeToHeight(b.pos.y, b.vel.y, 2.35);
+      return t !== null && t < 1.2 ? { t: t - 0.05, kind: 'serve' } : null;
+    }
+    if (this.phase !== 'rally' || b.pos.x > 0.4 && b.vel.x > 0) return null;
+    if (h.airborne) {
+      if (hs.swung) return null;
+      const cl = this.closest(h);
+      return cl.d < 1.0 ? { t: cl.t, kind: 'spike' } : null;
+    }
+    const near = (p: THREE.Vector3, r: number) => p.x < 0.35 && Math.hypot(p.x - h.pos.x, p.z - h.pos.z) < r;
+    // 自分が打つ番: ジャンプの踏み切り(頂点でボールに届く時刻から逆算)
+    if (this.attacker === h || (this.ourTouches() === 2 && this.lastToucher !== h)) {
+      const pr = this.predict(2.8);
+      if (pr && near(pr.p, 2.6)) {
+        const apexT = Math.sqrt(2 * PG * (0.6 + (h.pv.jump ?? 0))) / PG;
+        const t = pr.t - apexT;
+        if (t > -0.12) return { t, kind: 'jump' };
+      }
+    }
+    const setter = this.ourTouches() === 1 && this.lastToucher !== h;
+    const pr = this.predict(setter ? 2.15 : PASS_H);
+    if (!pr || !near(pr.p, 1.9)) return null;
+    return { t: pr.t - 0.05, kind: setter ? 'set' : 'hit' };
+  }
+
   // 今押せば当たりそうなボタン(スマホのボタンを光らせる)
   readyHint(): 'hit' | 'set' | null {
     const h = this.human, b = this.ball;

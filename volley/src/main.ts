@@ -388,6 +388,30 @@ function toScreen(p: THREE.Vector3) {
   v3.copy(p).project(camera);
   return { x: (v3.x * 0.5 + 0.5) * window.innerWidth, y: (-v3.y * 0.5 + 0.5) * window.innerHeight };
 }
+// ジャストタイミングの輪
+const tring = $('tring');
+const camRight = new THREE.Vector3();
+const NICE_T = 0.06, RING_T = 0.75;
+function updateTimingRing() {
+  const tm = game && !paused ? game.timing() : null;
+  if (!tm || tm.t > RING_T || tm.t < -0.1) { tring.style.display = 'none'; return; }
+  const b = game!.ball.pos;
+  const c = toScreen(b);
+  // ボールの見かけの半径(px)
+  camRight.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(0.11).add(b);
+  const e = toScreen(camRight);
+  const r = Math.max(5, Math.hypot(e.x - c.x, e.y - c.y));
+  const s0 = r * 2 + 14;
+  const k = Math.max(0, tm.t) / RING_T;
+  const size = s0 + k * Math.max(110, s0 * 3);
+  tring.style.display = 'block';
+  tring.style.left = `${c.x}px`;
+  tring.style.top = `${c.y}px`;
+  tring.style.setProperty('--s0', `${s0}px`);
+  tring.style.setProperty('--s', `${size}px`);
+  tring.style.setProperty('--o', String(Math.min(1, 0.35 + (1 - k) * 0.9)));
+  tring.className = tm.kind + (Math.abs(tm.t) <= NICE_T ? ' nice' : '');
+}
 let lastHit = '', lastDive = '';
 function updateHud() {
   if (judgeAt && performance.now() < judgeUntil) {
@@ -398,6 +422,7 @@ function updateHud() {
     judgeAt = null;
     judgeEl.className = '';
   }
+  updateTimingRing();
   if (!game) return;
   const st = game.hs.stamina;
   stamBar.style.width = `${Math.round(st * 100)}%`;

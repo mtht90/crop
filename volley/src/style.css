@@ -252,3 +252,12 @@ body.touch #keys { display: none; }
 #charge.spike { background: conic-gradient(#ff7a3f calc(var(--p) * 1turn), rgba(255,255,255,.18) 0); }
 #pauseBtn, #btns, #score { z-index: 2; }
 #keys b { color: var(--yellow); margin-left: 6px; }
+
+/* ジャストタイミングの輪: 外の輪が縮んで、ボールの周りの輪に重なった瞬間に押す */
+#tring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; display: none; --c: #ff8a3d; z-index: 1; }
+#tring i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+#tring .target { width: var(--s0); height: var(--s0); border: 2px solid color-mix(in srgb, var(--c) 70%, #fff); opacity: .75; box-shadow: 0 0 4px rgba(0,0,0,.5); }
+#tring .closer { width: var(--s); height: var(--s); border: 3px solid var(--c); box-shadow: 0 0 6px rgba(0,0,0,.45), inset 0 0 6px rgba(0,0,0,.25); opacity: var(--o, 1); }
+#tring.nice .target { border-color: #fff; opacity: 1; box-shadow: 0 0 12px var(--c), 0 0 22px var(--c); }
+#tring.nice .closer { border-color: #fff; box-shadow: 0 0 14px var(--c); }
+#tring.hit { --c: #ff8a3d; } #tring.set { --c: #7dff9a; } #tring.jump { --c: #5fc0ff; } #tring.spike { --c: #ff4a3a; } #tring.serve { --c: #ffd23f; }
