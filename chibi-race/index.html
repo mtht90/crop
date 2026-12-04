@@ -114,6 +114,76 @@ ol.res li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:n
 .cred{font-size:12px!important;color:#4b5b68;max-height:46vh;overflow:auto}
 .cred li{font-size:12px!important;line-height:1.5!important}
 @media (prefers-reduced-motion:reduce){.big.pop{animation:none}.banner{transition:none}}
+
+/* ===== UI skin: Bubble (pzuh "Free Bubble Game Button Pack", CC0) ===== */
+:root{--red:#e0352b;--redD:#9b1c1c;--org:#b36b00;--grn:#257a1a;--rim:#d5dde3}
+.pill{border:0 solid transparent}
+.go,.sbtn,.rank,.time,.banner,.box h2{border-style:solid!important;border-color:transparent!important;background:none!important;box-shadow:none!important}
+.go{border-width:0!important;border-image:url(ui/bGreen.png) 49% 24% fill/32px 36px;color:#fff;-webkit-text-stroke:5px var(--grn);paint-order:stroke fill;height:66px;border-radius:0;filter:drop-shadow(0 4px 2px rgba(0,40,0,.25));transition:transform .08s}
+.go:active{transform:translateY(3px) scale(.97)}
+.row .go{height:58px;border-image-width:29px 32px}
+.sbtn{border-width:0!important;border-image:url(ui/bYellow.png) 49% 24% fill/23px 26px;color:#fff;-webkit-text-stroke:4px var(--org);paint-order:stroke fill;height:46px;font-weight:900;filter:drop-shadow(0 3px 2px rgba(80,40,0,.25));transition:transform .08s}
+.sbtn:active{transform:translateY(2px) scale(.97)}
+#quitB,#backB{border-image-source:url(ui/bRed.png);-webkit-text-stroke-color:var(--redD)}
+.go:disabled{filter:grayscale(.7) brightness(1.05)}
+.go:focus-visible,.sbtn:focus-visible,.card:focus-visible,.ibtn:focus-visible,.rbtn:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:999px}
+/* panels */
+.who,.box,.rbox{background:linear-gradient(#fff,#eef3f7)!important;border:7px solid var(--rim)!important;border-radius:30px!important;box-shadow:inset 0 -7px 0 #dfe7ec,0 8px 0 rgba(50,70,95,.35)!important;color:#4a3a1a}
+.who h2{color:#6b4a12}
+.who p{color:#6f6a5c}
+.box{margin-top:30px}
+.box h2{display:block;width:fit-content;max-width:100%;margin:-50px auto 14px;padding:8px 38px 12px;border-width:0!important;border-image:url(ui/bRed.png) 49% 24% fill/27px 30px;color:#fff;-webkit-text-stroke:5px var(--redD);paint-order:stroke fill;font-size:24px;filter:drop-shadow(0 4px 2px rgba(80,0,0,.25))}
+.strip{background:rgba(255,255,255,.6)!important;border:5px solid var(--rim)!important;border-radius:24px!important}
+.card{border:0!important;border-radius:50%!important;background:url(ui/cYellow.png) center/100% 100% no-repeat!important;box-shadow:none!important;overflow:visible!important;transition:transform .12s}
+.card img{inset:11% 11% 13% 11%!important;width:78%!important;height:76%!important;border-radius:50%;background:#fff6d0}
+.card.on{background-image:url(ui/cRed.png)!important;transform:scale(1.08)}
+.card span{left:4%!important;right:4%!important;bottom:-2px!important;border-radius:99px;background:#fff!important;border:2px solid var(--rim);text-align:center;font-size:10px}
+.card .ld{border-radius:50%}
+.card.add{background:url(ui/cYellow.png) center/100% 100% no-repeat!important;color:#fff;-webkit-text-stroke:3px var(--org);paint-order:stroke fill;font-weight:900}
+/* round icon buttons */
+.minor{justify-content:center;gap:14px}
+.rbtn{width:58px;height:58px;padding:0;border:0;background:none;cursor:pointer;flex:none;transition:transform .08s;filter:drop-shadow(0 3px 2px rgba(0,0,0,.22))}
+.rbtn img{width:100%;height:100%;display:block;pointer-events:none}
+.rbtn:active{transform:scale(.92)}
+.rbtn.off img{filter:grayscale(1) brightness(.95)}
+.rbtn.off::after{content:"";position:absolute;left:50%;top:12%;width:6px;height:76%;margin-left:-3px;background:var(--red);border-radius:3px;transform:rotate(45deg);box-shadow:0 0 0 2px #fff}
+.rbtn{position:relative}
+#pauseB{width:58px;height:58px;border:0!important;background:none!important;box-shadow:none!important;border-radius:50%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+#pauseB img{width:100%;height:100%}
+#pauseB:active{transform:scale(.92)}
+.jump{width:118px!important;height:118px!important;border:0!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 5px 3px rgba(0,0,0,.25))}
+.jump img{width:100%;height:100%;display:block;pointer-events:none}
+.jump.on{transform:scale(.9)!important}
+.stick{background:rgba(255,255,255,.22)!important;border:5px solid rgba(255,255,255,.9)!important;box-shadow:0 0 0 3px rgba(213,221,227,.7)}
+.stick b{width:62px!important;height:62px!important;margin:-31px!important;background:url(ui/cYellow.png) center/100% 100% no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+/* HUD */
+.rank{border-width:0!important;border-image:url(ui/bYellow.png) 49% 24% fill/40px 44px;padding:8px 26px 14px;-webkit-text-stroke:6px var(--org)!important;text-shadow:none!important;font-size:clamp(34px,6.5vw,52px)!important;filter:drop-shadow(0 4px 2px rgba(80,40,0,.25))}
+.rank:empty{display:none}
+.rank small{-webkit-text-stroke-width:4px}
+.time{border-width:0!important;border-image:url(ui/bYellow.png) 49% 24% fill/21px 24px;padding:9px 18px 11px;-webkit-text-stroke:4px var(--org)!important;right:max(80px,calc(env(safe-area-inset-right) + 80px))!important;top:max(14px,env(safe-area-inset-top))!important;filter:drop-shadow(0 3px 2px rgba(80,40,0,.25))}
+.prog{height:16px!important;background:#fff!important;border:4px solid var(--rim)!important;box-shadow:0 3px 0 rgba(50,70,95,.3)}
+.prog::after{top:-8px!important;border-color:#fff!important;box-shadow:0 0 0 2px var(--rim)}
+.prog i{border:3px solid #fff!important;box-shadow:0 0 0 2px var(--rim)}
+.prog i.me{border:3px solid #fff!important;box-shadow:0 0 0 3px var(--red)!important}
+.banner{border-width:0!important;border-image:url(ui/bRed.png) 49% 24% fill/29px 32px;border-radius:0!important;padding:10px 34px 14px max(28px,env(safe-area-inset-left))!important;color:#fff;-webkit-text-stroke:5px var(--redD);paint-order:stroke fill;left:-10px!important;filter:drop-shadow(0 4px 2px rgba(80,0,0,.25))}
+.banner b{color:#ffe14d!important}
+.big{color:#ffd400!important;-webkit-text-stroke:8px var(--red)!important;text-shadow:0 8px 0 var(--redD)!important}
+.msg{-webkit-text-stroke:6px var(--red)!important;text-shadow:0 4px 0 var(--redD)!important}
+/* logo / boot / results */
+.logo,#boot h1{color:#ffd400!important;-webkit-text-stroke:7px var(--red)!important;text-shadow:0 6px 0 var(--redD)!important}
+.logo small{-webkit-text-stroke:4px var(--red)!important}
+.bar{border:4px solid var(--rim)!important;box-shadow:0 3px 0 rgba(50,70,95,.3)}
+.bar i{background:linear-gradient(#ffe36a,#ffb400)!important;box-shadow:inset 0 3px 0 rgba(255,255,255,.6)}
+#boot p,#wait p{-webkit-text-stroke:4px var(--org)!important}
+.rbig{color:#ffd400!important;-webkit-text-stroke:6px var(--red)!important;text-shadow:0 4px 0 var(--redD)}
+.rsub{color:#6b4a12}
+ol.res li{background:rgba(0,0,0,.04);margin-bottom:4px}
+ol.res li span:first-child{color:var(--org);font-size:18px;font-weight:900}
+ol.res li img,ol.res li .ph{border:3px solid #fff!important;box-shadow:0 0 0 2px var(--rim)}
+ol.res li.me{background:#fff1b8!important;box-shadow:inset 0 0 0 2px #ffc400}
+@media (max-aspect-ratio:1/1){ol.res li{margin-bottom:2px}}
+.row .go{min-width:150px;white-space:nowrap}.row .sbtn{white-space:nowrap}
+@media (max-width:600px){.rank{font-size:36px!important;padding:6px 18px 10px}.time{right:max(76px,calc(env(safe-area-inset-right) + 76px))!important}.prog{top:calc(max(10px,env(safe-area-inset-top)) + 72px)!important}}
 </style>
 </head>
 <body>
@@ -130,8 +200,8 @@ ol.res li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:n
  <div class="hint">移動：WASD / 矢印キー　ジャンプ：スペース（長押しで高く）</div>
 </div>
 <div class="stick" id="stick"><b></b></div>
-<button class="jump" id="jump" aria-label="ジャンプ">ジャンプ</button>
-<button class="ibtn" id="pauseB" aria-label="一時停止">Ⅱ</button>
+<button class="jump" id="jump" aria-label="ジャンプ"><img src="ui/jump.png" alt=""></button>
+<button class="ibtn" id="pauseB" aria-label="一時停止"><img src="ui/pauseR.png" alt=""></button>
 
 <div id="sel">
  <div class="drag" id="drag"></div>
@@ -140,7 +210,7 @@ ol.res li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:n
   <div class="who"><h2 id="wName">…</h2><p id="wInfo"></p></div>
   <div class="strip" id="strip"></div>
   <button class="go" id="goB">スタート！</button>
-  <div class="minor"><button class="sbtn" id="sndB">音：オン</button><button class="sbtn" id="credB">クレジット</button><button class="sbtn" id="helpB">遊び方</button></div>
+  <div class="minor"><button class="rbtn" id="sndB" aria-label="音：オン" title="音"><img src="ui/music.png" alt=""></button><button class="rbtn" id="helpB" aria-label="遊び方" title="遊び方"><img src="ui/help.png" alt=""></button><button class="rbtn" id="credB" aria-label="クレジット" title="クレジット"><img src="ui/info.png" alt=""></button></div>
  </div>
 </div>
 
@@ -764,7 +834,7 @@ $('#pauseB').addEventListener('click',()=>pause(true));
 $('#resumeB').addEventListener('click',()=>pause(false));
 $('#quitB').addEventListener('click',()=>{paused=false;$('#pause').classList.remove('on');toSelect()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='race'||state==='count'))pause(true)});
-const sndLabel=()=>{const t='音：'+(Snd.on?'オン':'オフ');$('#sndB').textContent=t;$('#snd2B').textContent=t};sndLabel();
+const sndLabel=()=>{const t='音：'+(Snd.on?'オン':'オフ');const b=$('#sndB');b.classList.toggle('off',!Snd.on);b.setAttribute('aria-label',t);$('#snd2B').textContent=t};sndLabel();
 for(const b of['#sndB','#snd2B'])$(b).addEventListener('click',()=>{Snd.init();Snd.toggle();sndLabel();if(Snd.on&&state==='sel')Snd.play('title')});
 $('#goB').addEventListener('click',async()=>{$('#goB').disabled=true;try{await startRace(true)}finally{$('#goB').disabled=false}});
 $('#againB').addEventListener('click',()=>{podium.visible=false;for(const r of podiumR)r.av.holder.removeFromParent();startRace(false)});
@@ -774,7 +844,7 @@ $('#credB').addEventListener('click',()=>$('#cred').classList.add('on'));
 for(const p of document.querySelectorAll('.panel'))p.addEventListener('click',e=>{if(e.target===p&&p.id!=='pause'||e.target.closest('[data-close]'))p.classList.remove('on')});
 $('#credList').innerHTML=CHARS.map(c=>`<li>${esc(c.name)} — ${esc(c.author)}（<a href="${esc(c.url)}" target="_blank" rel="noopener">VRoid Hub</a>）${c.nc?' · 非営利での利用':''}${c.nomod?' · 改変なしで同梱':''}</li>`).join('')
  +'<li>SD赤ポニティちゃん：この作品はユニティちゃんライセンス条項の元に提供されています。© Unity Technologies Japan/UCL</li>'
- +'<li>コース素材：KayKit（Kay Lousberg）、Kenney、Quaternius（いずれも CC0）</li><li>VRMの表示：three.js、@pixiv/three-vrm（MIT）</li><li>BGM・効果音はこのページ内で合成しています。</li>';
+ +'<li>コース素材：KayKit（Kay Lousberg）、Kenney、Quaternius（いずれも CC0）</li><li>UI素材：pzuh「Free Bubble Game Button Pack」（CC0）</li><li>VRMの表示：three.js、@pixiv/three-vrm（MIT）</li><li>BGM・効果音はこのページ内で合成しています。</li>';
 
 /* ================= loop ================= */
 const camPos=new THREE.Vector3(0,7,START_Z+14),camLook=new THREE.Vector3(0,1,-4);
