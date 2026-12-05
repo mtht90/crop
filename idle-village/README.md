@@ -31,7 +31,7 @@ AIのAPIキーがないときは、本能と習慣だけで暮らします(会�
 
 ## 公開(GitHub Pages)
 
-`.github/workflows/idle-village-pages.yml` が、`main` ブランチへのpushで自動的にビルドして GitHub Pages に公開します。
+`.github/workflows/pages.yml` が、`main` ブランチへのpushで自動的にビルドして GitHub Pages に公開します。
 Tiny Swords はビルドのたびに配布元から取得するので、リポジトリには入りません。
 
 初回だけ、リポジトリの **Settings → Pages → Build and deployment → Source** を「**GitHub Actions**」にしてください。

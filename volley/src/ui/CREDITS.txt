@@ -1,0 +1,2 @@
+gi_*.svg: game-icons.net (https://game-icons.net) — volleyball-ball, jump-across by Delapouite; punch-blast, hand by Lorc. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+その他の svg: Kenney "Mobile Controls" (https://kenney.nl) CC0 — KENNEY_LICENSE.txt

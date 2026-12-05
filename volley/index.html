@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d2433" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="スパイクスターズ" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>スパイクスターズ</title>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" hidden>
+    <div id="score">
+      <div class="team t0"><span class="name" id="myName">あなた</span><b id="s0">0</b><i id="sv0">●</i></div>
+      <div class="to">15点先取</div>
+      <div class="team t1"><i id="sv1">●</i><b id="s1">0</b><span class="name" id="oppName">あいて</span></div>
+    </div>
+    <button id="pauseBtn" aria-label="一時停止"><i class="ico"></i></button>
+    <div id="touchLayer"></div>
+    <div id="tring"><i class="halo"></i><i class="zone"></i><i class="pzone"></i><i class="target"></i><i class="closer"></i><i class="burst"></i><b class="lbl"><span class="nm"></span><kbd></kbd></b></div>
+    <div id="tres"><i></i><i></i><b></b></div>
+    <div id="judge"></div>
+    <div id="popups"></div>
+    <div id="charge"><i></i></div>
+    <div id="stam"><span>スタミナ</span><i></i></div>
+    <div id="stick"><div id="knob"></div></div>
+    <div id="btns">
+      <button id="bHit" class="ab big" aria-label="レシーブ・スパイク"><i class="ico"></i><b>レシーブ</b></button>
+      <button id="bJump" class="ab hex" aria-label="ジャンプ"><i class="ico"></i><b>ジャンプ</b></button>
+      <button id="bSet" class="ab" aria-label="トス"><i class="ico"></i><b>トス</b></button>
+      <button id="bDive" class="ab" aria-label="ダイブ・ブロック"><i class="ico"></i><b>ダイブ</b></button>
+    </div>
+    <div id="keys"><b>WASD</b> 移動 <b>Ctrl</b> ダッシュ <b>マウス</b> 狙い <b>左クリック</b> レシーブ/スパイク <b>E</b> トス <b>Space</b> ジャンプ <b>右クリック</b> ダイブ/ブロック(届かない球はレシーブで自動ダイブ)</div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="panel">
+      <h1>スパイク<span>スターズ</span></h1>
+      <p class="sub">2対2 インドアバレー</p>
+      <div class="row">
+        <label>強さ</label>
+        <div class="seg" id="diffSeg">
+          <button data-v="easy">よわい</button>
+          <button data-v="normal">ふつう</button>
+          <button data-v="hard">つよい</button>
+        </div>
+      </div>
+      <div class="row chars">
+        <label>あなたのチーム <span class="coins">🪙 <b class="coinNum">0</b></span></label>
+        <div id="teamCards" class="teamCards"></div>
+        <button id="collectBtn" class="ghost">キャラ図鑑・チーム編成</button>
+      </div>
+      <button id="startBtn" class="big">しあい開始</button>
+      <details class="help">
+        <summary>あそびかた</summary>
+        <ul>
+          <li>自分の選手(足元の光る輪)を自分で動かします。味方は自動で、2人で3回以内に返します。</li>
+          <li><b>PC</b>:WASD で移動、Ctrl か W の2度押しでダッシュ(スタミナを使う)。打つ向きは<b>マウスの指す所</b>(床の印)。</li>
+          <li><b>レシーブ</b>:ボールが腕の所に来る瞬間に左クリック。<b>トス</b>:頭の上に落ちてくる瞬間に E(押したままだと低く速いトス)。</li>
+          <li><b>スパイク</b>:Space を押して(長押しでため)離すとジャンプ。空中で左クリックを押してため、ボールが手の所に来た瞬間に離す(押しっぱなしなら一番近い所で自動で打つ)。軽く押すだけならフェイント。W を押しながら強打、A/D で曲がる球。</li>
+          <li><b>大ジャンプ</b>:スタミナ満タンのとき、ジャンプのためが緑の間に離すと、スタミナを全部使って高く跳ぶ。</li>
+          <li><b>ダイブ</b>:走っても届かない低い球は、<b>レシーブを押すだけで自動で飛びつく</b>(輪が紫になる)。右クリックでもいつでも落下点へ飛びつける(スタミナを使う。足りないと起き上がりが遅い)。<b>ブロック</b>:ネット前で跳んで右クリックを押したまま。</li>
+          <li><b>サーブ</b>:左クリックでトス、落ちてくる所でもう一度左クリック。走ってジャンプして空中で打てばジャンプサーブ。</li>
+          <li><b>スマホ(横持ち)</b>:左半分を触ると移動スティック(端まで倒すとダッシュ)。狙いは自動(レシーブ・トスは味方へ、スパイク・サーブは相手のいない所へ)。右下のボタンでアクション。</li>
+          <li><b>タイミングの輪</b>:ボールのまわりに輪が出て、外の輪が縮んで白い線と重なった瞬間が押しどき。ずれが小さいほど判定が上がる(早い/遅い → グッド → ナイス(白) → <b>ジャスト!!</b>(金))。ジャストはレシーブ・トスがぴったり狙い通り、サーブ・スパイクは威力が大きく上がる(スパイクは押しっぱなしの自動打ちだとナイスまで、ぴったりで離すとジャスト)。色が押すボタン:オレンジ=レシーブ、緑=トス、青=ジャンプ、赤=スパイク、黄=サーブ、紫=ダイブ。</li>
+          <li>同じ人の2回連続、4回目のタッチは反則です。</li>
+        </ul>
+      </details>
+      <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / モーション: Universal Animation Library by Quaternius (CC0) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / UI: Kenney「Mobile Controls」(CC0)・アイコン: game-icons.net の Delapouite / Lorc (CC BY 3.0) / フォント: M PLUS Rounded 1c (OFL)</p>
+    </div>
+  </div>
+
+  <div id="collection" class="screen" hidden>
+    <div class="panel wide">
+      <h2>キャラ図鑑</h2>
+      <p class="sub">🪙 <b class="coinNum">0</b> ・ チームに入れる2人をえらぶ</p>
+      <div id="cards" class="cards"></div>
+      <div class="vrmTools">
+        <label class="fileBtn">VRMを追加(この端末)<input id="vrmFile" type="file" accept=".vrm" multiple hidden /></label>
+        <button id="vrmDel" class="ghost">端末のVRMを削除</button>
+      </div>
+      <button id="collectBack" class="big">けってい</button>
+    </div>
+  </div>
+
+  <div id="rotate"><p>📱↻<br />スマホは横向きで遊んでね</p></div>
+
+  <div id="loading" class="screen" hidden><div class="panel"><p id="loadingText">読み込み中…</p></div></div>
+
+  <div id="pause" class="screen" hidden>
+    <div class="panel">
+      <h2>一時停止</h2>
+      <button id="muteBtn" class="ghost">音: ON</button>
+      <button id="resumeBtn" class="big">つづける</button>
+      <button id="quitBtn" class="ghost">タイトルへ</button>
+    </div>
+  </div>
+
+  <div id="result" class="screen" hidden>
+    <div class="panel">
+      <h2 id="resultTitle">勝利!</h2>
+      <p id="resultScore" class="bigScore">15 - 10</p>
+      <p id="resultCoins" class="sub"></p>
+      <button id="againBtn" class="big">もう一回</button>
+      <button id="toTitleBtn" class="ghost">タイトルへ</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
