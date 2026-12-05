@@ -1,6 +1,7 @@
 import '@fontsource/m-plus-rounded-1c/700.css';
 import '@fontsource/m-plus-rounded-1c/800.css';
 import './style.css';
+import { view, updateView } from './view';
 import * as THREE from 'three';
 import { createWorld } from './world';
 import { Input } from './input';
@@ -8,6 +9,7 @@ import { loadMotions } from './motion';
 import { Audio } from './audio';
 import { Game, SKILLS, WIN, WIN_SPIKE, type Grade, type AimKind } from './game';
 import { charFor, loadSave, writeSave, isOwned, reward, type CharDef } from './roster';
+import { ROAD, applyMatch, claimable, nextTier, tierOf, totalTrophies, trophiesOf, type Diff, type TrophyResult } from './trophies';
 import { loadVrmRig, mannequinRig, Animator, type Rig } from './rig';
 import { listSources, addLocal, removeLocal, loadBuffer, DUMMY, type CharSource } from './vrmStore';
 
@@ -67,11 +69,116 @@ function thumbHtml(c: CharDef) {
 function esc(t: string) {
   return t.replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 }
+function tierBadge(t: number) {
+  const r = tierOf(t);
+  return `<span class="tier" style="--tc:${r.color}">${r.name}</span>`;
+}
+function troHtml(id: string) {
+  const t = trophiesOf(save, id);
+  return `<span class="tro">🏆${t}</span>${tierBadge(t)}`;
+}
 function renderTeam() {
   $('teamCards').innerHTML = save.team.map((id) => {
     const c = byId(id) ?? charFor(DUMMY.id, '');
-    return `<div class="mini">${thumbHtml(c)}<div><b>${esc(c.name)}</b><small>${esc(c.passive.name)}</small></div></div>`;
+    return `<div class="mini">${thumbHtml(c)}<div><b>${esc(c.name)}</b><small>${troHtml(c.id)}</small></div></div>`;
   }).join('');
+  renderTrophyBar();
+}
+
+// ---------- トロフィー ----------
+function rewardHtml(i: number) {
+  const r = ROAD[i];
+  const c = r.char ? byId(r.char) : undefined;
+  if (c && !isOwned(save, c)) return `<span class="rw char">${thumbHtml(c)}<b>${esc(c.name)}</b></span>`;
+  return `<span class="rw">🪙<b>${r.coins}</b></span>`;
+}
+function renderTrophyBar() {
+  const tot = totalTrophies(save), prog = Math.max(tot, save.best);
+  $('totalTro').textContent = String(tot);
+  const ni = ROAD.findIndex((r) => r.at > prog);
+  const prevAt = ni > 0 ? ROAD[ni - 1].at : 0;
+  if (ni >= 0) {
+    $('roadFill').style.width = `${(100 * (prog - prevAt)) / (ROAD[ni].at - prevAt)}%`;
+    const r = ROAD[ni], c = r.char ? byId(r.char) : undefined;
+    $('roadNext').textContent = `次 🏆${r.at}:${c && !isOwned(save, c) ? c.name + ' 解放' : '🪙' + r.coins}`;
+  } else {
+    $('roadFill').style.width = '100%';
+    $('roadNext').textContent = 'ロード制覇!';
+  }
+  const n = claimable(save).length;
+  $('roadDot').hidden = n === 0;
+  $('roadDot').textContent = String(n);
+}
+function renderRoad() {
+  const prog = Math.max(totalTrophies(save), save.best);
+  $('roadTotal').textContent = String(totalTrophies(save));
+  const can = new Set(claimable(save));
+  $('roadList').innerHTML = ROAD.map((r, i) => {
+    const got = save.road.includes(i), reach = r.at <= prog;
+    const prevAt = i > 0 ? ROAD[i - 1].at : 0;
+    const fill = reach ? 100 : prog <= prevAt ? 0 : (100 * (prog - prevAt)) / (r.at - prevAt);
+    const st = got ? '<span class="done">受け取り済み ✓</span>'
+      : can.has(i) ? `<button data-claim="${i}">受け取る</button>`
+      : `<span class="lockd">あと 🏆${r.at - prog}</span>`;
+    return `<div class="step ${got ? 'got' : reach ? 'ready' : ''}"><div class="line"><i style="height:${fill}%"></i></div>
+      <span class="at">🏆${r.at}</span>${rewardHtml(i)}${st}</div>`;
+  }).join('');
+  renderCoins();
+  // いま進んでいる所が見えるように
+  const cur = $('roadList').querySelector('.step:not(.got)') as HTMLElement | null;
+  if (cur) cur.scrollIntoView({ block: 'center' });
+}
+function claim(i: number) {
+  if (!claimable(save).includes(i)) return;
+  const r = ROAD[i];
+  const c = r.char ? byId(r.char) : undefined;
+  save.road.push(i);
+  if (c && !isOwned(save, c)) {
+    save.owned.push(c.id);
+    popupTitle(`🎉 ${c.name} が仲間になった!`);
+  } else {
+    save.coins += r.coins;
+    popupTitle(`🪙 ${r.coins} コインをゲット!`);
+  }
+  audio.play('applause', 0.5);
+  writeSave(save);
+  renderRoad();
+  renderTeam();
+}
+$('roadList').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b?.dataset.claim) claim(Number(b.dataset.claim));
+});
+$('roadBtn').addEventListener('click', () => show('road'));
+$('roadBack').addEventListener('click', () => show('title'));
+$('resultRoad').addEventListener('click', () => show('road'));
+
+// 試合のあと: トロフィーの増減を数え上げて見せる
+function showTrophies(res: TrophyResult[], win: boolean) {
+  $('resultStreak').hidden = save.streak < 2;
+  $('resultStreak').textContent = `🔥 ${save.streak}連勝中!`;
+  $('resultTro').innerHTML = res.map((r) => {
+    const c = byId(r.id) ?? charFor(DUMMY.id, '');
+    const cls = r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'same';
+    const nt = nextTier(r.after);
+    return `<div class="troRow ${cls}">${thumbHtml(c)}<div class="tn"><b>${esc(c.name)}</b>${tierBadge(r.after)}
+      <small>${nt ? `${nt.name}まで あと🏆${nt.min - r.after}` : '最高ランク!'}</small></div>
+      <div class="tv"><span class="cnt" data-from="${r.before}" data-to="${r.after}">🏆${r.before}</span>
+      <em>${r.delta > 0 ? '+' + r.delta : r.delta < 0 ? String(r.delta) : win ? '±0' : '±0(まだ減らない)'}</em></div></div>`;
+  }).join('');
+  const t0 = performance.now();
+  const els = Array.from($('resultTro').querySelectorAll<HTMLElement>('.cnt'));
+  const step = (now: number) => {
+    const k = Math.min(1, (now - t0 - 350) / 900);
+    for (const el of els) {
+      const a = Number(el.dataset.from), b = Number(el.dataset.to);
+      el.textContent = `🏆${Math.round(a + (b - a) * Math.max(0, k))}`;
+    }
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  for (const r of res) if (r.tierUp) setTimeout(() => popupTitle(`⬆ ${byId(r.id)?.name ?? ''} が ${r.tierUp!.name} に昇格!`), 1400);
+  $('resultRoad').hidden = claimable(save).length === 0;
 }
 function renderCards() {
   $('cards').innerHTML = chars.map((c) => {
@@ -83,6 +190,7 @@ function renderCards() {
     return `<div class="card r${c.rarity} ${own ? '' : 'locked'} ${inTeam ? 'inTeam' : ''}">
       <div class="thumb">${thumbHtml(c)}${own ? '' : '<span class="lock">🔒</span>'}</div>
       <div class="info"><span class="stars">${stars(c.rarity)}</span><b>${esc(c.name)}</b><small>${esc(c.title)}</small>
+      <span class="troLine">${troHtml(c.id)}</span>
       <p class="pv"><b>${esc(c.passive.name)}</b> ${esc(c.passive.desc)}</p>
       <p class="lic">${esc(c.author)} / ${esc(c.license)}</p>${btn}</div></div>`;
   }).join('');
@@ -179,7 +287,9 @@ function popup(text: string, cls = '') {
 }
 
 function show(id: string) {
-  for (const s of ['title', 'collection', 'loading', 'pause', 'result']) $(s).hidden = s !== id;
+  for (const s of ['title', 'collection', 'road', 'loading', 'pause', 'result']) $(s).hidden = s !== id;
+  if (id === 'title') renderTeam();
+  if (id === 'road') renderRoad();
   $('hud').hidden = id !== 'hud' && id !== 'pause';
   input.enabled = id === 'hud';
 }
@@ -217,10 +327,12 @@ async function startMatch() {
           $('resultScore').textContent = `${s[0]} - ${s[1]}`;
           const got = reward(win, s[0]);
           save.coins += got;
+          const res = applyMatch(save, save.team, win, diff as Diff, s[0], s[1]);
           writeSave(save);
           renderCoins();
           $('resultCoins').textContent = `🪙 +${got}(合計 ${save.coins})`;
           show('result');
+          showTrophies(res, win);
         }, 2200);
       },
     });
@@ -273,7 +385,8 @@ const camPos = new THREE.Vector3(-14, 4.3, 0);
 const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
 let camReset = true;
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  updateView();
+  const w = view.w, h = view.h;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = camera.aspect < 1 ? 66 : camera.aspect < 1.5 ? 56 : 50;
@@ -397,7 +510,7 @@ function judge(g: Grade, at: THREE.Vector3) {
 }
 function toScreen(p: THREE.Vector3) {
   v3.copy(p).project(camera);
-  return { x: (v3.x * 0.5 + 0.5) * window.innerWidth, y: (-v3.y * 0.5 + 0.5) * window.innerHeight };
+  return { x: (v3.x * 0.5 + 0.5) * view.w, y: (-v3.y * 0.5 + 0.5) * view.h };
 }
 // ジャストタイミングの輪: 外の輪が縮んで、真ん中の線に重なった瞬間が押しどき
 const tring = $('tring');

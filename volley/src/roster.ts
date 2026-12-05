@@ -66,15 +66,27 @@ export function charFor(id: string, displayName: string): CharDef {
 }
 
 // ---------- セーブ(この端末のブラウザに保存) ----------
-export interface Save { coins: number; owned: string[]; team: string[] }
+export interface Save {
+  coins: number; owned: string[]; team: string[];
+  trophies: Record<string, number>; // キャラごとのトロフィー
+  road: number[]; // 受け取ったトロフィーロードの節目(番号)
+  best: number; // 合計トロフィーの最高(ロードはこれで進む)
+  streak: number; // 連勝
+}
 const KEY = 'spike-stars:save';
 
 export function loadSave(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '') as Save;
-    if (s && Array.isArray(s.owned)) return { coins: s.coins | 0, owned: s.owned, team: s.team ?? [] };
+    if (s && Array.isArray(s.owned)) {
+      return {
+        coins: s.coins | 0, owned: s.owned, team: s.team ?? [],
+        trophies: s.trophies && typeof s.trophies === 'object' ? s.trophies : {},
+        road: Array.isArray(s.road) ? s.road : [], best: s.best | 0, streak: s.streak | 0,
+      };
+    }
   } catch { /* はじめて */ }
-  return { coins: 0, owned: [], team: [] };
+  return { coins: 0, owned: [], team: [], trophies: {}, road: [], best: 0, streak: 0 };
 }
 
 export function writeSave(s: Save) {

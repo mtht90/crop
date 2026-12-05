@@ -3,6 +3,8 @@
 // PC:   WASD 移動 / Ctrl ダッシュ / マウスで狙う / 左クリック レシーブ・スパイク(空中で長押しでため)
 //       E トス(長押しで低く速いトス)/ Space ジャンプ(長押しでため)/ 右クリック 飛びつき・ブロック
 // スマホ(横持ち): 左で移動スティック、右のボタンで各アクション(狙いは自動)
+import { view, toView } from './view';
+
 export type Btn = 'hit' | 'set' | 'jump' | 'dive';
 
 interface BtnState { held: boolean; down: number; up: number; pressedAt: number }
@@ -42,33 +44,35 @@ export class Input {
       document.body.classList.add('touch');
       if (!this.enabled) return;
       for (const t of Array.from(e.changedTouches)) {
-        if (t.clientX < window.innerWidth * 0.45) {
+        const p = toView(t.clientX, t.clientY);
+        if (p.x < view.w * 0.45) {
           if (this.stickId !== null) continue;
           this.stickId = t.identifier;
-          this.stickOrigin = { x: t.clientX, y: t.clientY };
+          this.stickOrigin = { x: p.x, y: p.y };
           this.stickEl.style.display = 'block';
-          this.stickEl.style.left = `${t.clientX}px`;
-          this.stickEl.style.top = `${t.clientY}px`;
+          this.stickEl.style.left = `${p.x}px`;
+          this.stickEl.style.top = `${p.y}px`;
           this.knobEl.style.transform = 'translate(-50%,-50%)';
         } else if (this.aimId === null) {
           this.aimId = t.identifier;
-          this.aimLast = { x: t.clientX, y: t.clientY };
+          this.aimLast = { x: p.x, y: p.y };
         }
       }
     }, { passive: false });
     window.addEventListener('touchmove', (e) => {
       for (const t of Array.from(e.changedTouches)) {
+        const p = toView(t.clientX, t.clientY);
         if (t.identifier === this.stickId) {
-          let dx = t.clientX - this.stickOrigin.x, dy = t.clientY - this.stickOrigin.y;
+          let dx = p.x - this.stickOrigin.x, dy = p.y - this.stickOrigin.y;
           const d = Math.hypot(dx, dy), R = 56;
           if (d > R) { dx = (dx / d) * R; dy = (dy / d) * R; }
           this.stickMove = { x: dx / R, y: -dy / R };
           this.knobEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
           e.preventDefault();
         } else if (t.identifier === this.aimId) {
-          this.aimDelta.x += t.clientX - this.aimLast.x;
-          this.aimDelta.y += t.clientY - this.aimLast.y;
-          this.aimLast = { x: t.clientX, y: t.clientY };
+          this.aimDelta.x += p.x - this.aimLast.x;
+          this.aimDelta.y += p.y - this.aimLast.y;
+          this.aimLast = { x: p.x, y: p.y };
           e.preventDefault();
         }
       }
@@ -95,7 +99,7 @@ export class Input {
         this.press(k);
         // ボタンを押したまま指をずらしても狙える
         const t = e.changedTouches[0];
-        if (this.aimId === null) { this.aimId = t.identifier; this.aimLast = { x: t.clientX, y: t.clientY }; }
+        if (this.aimId === null) { this.aimId = t.identifier; this.aimLast = toView(t.clientX, t.clientY); }
       }, { passive: false });
       const up = (e: TouchEvent) => { e.preventDefault(); el.classList.remove('on'); this.release(k); };
       el.addEventListener('touchend', up, { passive: false });
@@ -105,7 +109,8 @@ export class Input {
     // ---- マウス ----
     layer.addEventListener('mousemove', (e) => {
       if (this.touchMode) return;
-      this.pointer = { x: (e.clientX / window.innerWidth) * 2 - 1, y: -(e.clientY / window.innerHeight) * 2 + 1 };
+      const p = toView(e.clientX, e.clientY);
+      this.pointer = { x: (p.x / view.w) * 2 - 1, y: -(p.y / view.h) * 2 + 1 };
     });
     layer.addEventListener('mousedown', (e) => {
       if (this.touchMode) return;

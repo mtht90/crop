@@ -52,6 +52,11 @@
           <button data-v="hard">つよい</button>
         </div>
       </div>
+      <button id="roadBtn" class="trophyBar" aria-label="トロフィーロード">
+        <span class="tIco">🏆</span><b id="totalTro">0</b>
+        <span class="tMid"><span class="tBar"><i id="roadFill"></i></span><small id="roadNext"></small></span>
+        <span class="tGo">ロード ▶</span><span class="dot" id="roadDot" hidden>!</span>
+      </button>
       <div class="row chars">
         <label>あなたのチーム <span class="coins">🪙 <b class="coinNum">0</b></span></label>
         <div id="teamCards" class="teamCards"></div>
@@ -68,9 +73,10 @@
           <li><b>大ジャンプ</b>:スタミナ満タンのとき、ジャンプのためが緑の間に離すと、スタミナを全部使って高く跳ぶ。</li>
           <li><b>ダイブ</b>:走っても届かない低い球は、<b>レシーブを押すだけで自動で飛びつく</b>(輪が紫になる)。右クリックでもいつでも落下点へ飛びつける(スタミナを使う。足りないと起き上がりが遅い)。<b>ブロック</b>:ネット前で跳んで右クリックを押したまま。</li>
           <li><b>サーブ</b>:左クリックでトス、落ちてくる所でもう一度左クリック。走ってジャンプして空中で打てばジャンプサーブ。</li>
-          <li><b>スマホ(横持ち)</b>:左半分を触ると移動スティック(端まで倒すとダッシュ)。狙いは自動(レシーブ・トスは味方へ、スパイク・サーブは相手のいない所へ)。右下のボタンでアクション。</li>
+          <li><b>スマホ</b>(横持ち。縦のままでも横向きで表示):左半分を触ると移動スティック(端まで倒すとダッシュ)。狙いは自動(レシーブ・トスは味方へ、スパイク・サーブは相手のいない所へ)。右下のボタンでアクション。</li>
           <li><b>タイミングの輪</b>:ボールのまわりに輪が出て、外の輪が縮んで白い線と重なった瞬間が押しどき。ずれが小さいほど判定が上がる(早い/遅い → グッド → ナイス(白) → <b>ジャスト!!</b>(金))。ジャストはレシーブ・トスがぴったり狙い通り、サーブ・スパイクは威力が大きく上がる(スパイクは押しっぱなしの自動打ちだとナイスまで、ぴったりで離すとジャスト)。色が押すボタン:オレンジ=レシーブ、緑=トス、青=ジャンプ、赤=スパイク、黄=サーブ、紫=ダイブ。</li>
           <li>同じ人の2回連続、4回目のタッチは反則です。</li>
+          <li><b>トロフィー</b>:勝つとチームの2人それぞれに貯まり、負けると減ります(つよいほど多くもらえる・連勝や圧勝でボーナス)。合計でトロフィーロードが進み、コインやキャラがもらえます。</li>
         </ul>
       </details>
       <p class="credit">素材: VRMキャラクター(プレイヤー持ち込み) / モーション: Universal Animation Library by Quaternius (CC0) / 床・HDRI: Poly Haven (CC0) / 効果音: OpenGameArt.org (CC0) / UI: Kenney「Mobile Controls」(CC0)・アイコン: game-icons.net の Delapouite / Lorc (CC BY 3.0) / フォント: M PLUS Rounded 1c (OFL)</p>
@@ -103,11 +109,24 @@
     </div>
   </div>
 
+  <div id="road" class="screen" hidden>
+    <div class="panel wide">
+      <h2>🏆 トロフィーロード</h2>
+      <p class="sub">合計 🏆 <b id="roadTotal">0</b> ・ 🪙 <b class="coinNum">0</b></p>
+      <div id="roadList" class="roadList"></div>
+      <p class="note">キャラごとにトロフィーが貯まります(勝つと増え、負けると減る)。合計でロードが進みます。</p>
+      <button id="roadBack" class="big">もどる</button>
+    </div>
+  </div>
+
   <div id="result" class="screen" hidden>
     <div class="panel">
       <h2 id="resultTitle">勝利!</h2>
       <p id="resultScore" class="bigScore">15 - 10</p>
+      <p id="resultStreak" class="streak" hidden></p>
+      <div id="resultTro" class="troList"></div>
       <p id="resultCoins" class="sub"></p>
+      <button id="resultRoad" class="ghost hot" hidden>🏆 ロードのごほうびを受け取る</button>
       <button id="againBtn" class="big">もう一回</button>
       <button id="toTitleBtn" class="ghost">タイトルへ</button>
     </div>
