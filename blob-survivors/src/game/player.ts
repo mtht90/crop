@@ -10,12 +10,17 @@ import { scene } from '../core/render';
  */
 type AtkKind = 'spell' | 'sword' | 'throw';
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
+const TORSO = /_C_(Spine|Chest|UpperChest|Neck|Head)\./;
+/** keep only (or drop) the torso tracks of an upper-body clip */
+function part(c: THREE.AnimationClip, torso: boolean, tag: string) {
+  return new THREE.AnimationClip(c.name + tag, c.duration, c.tracks.filter((t) => TORSO.test(t.name) === torso));
+}
 
 export class Player {
   vrm: VRM; root = new THREE.Group(); mx: THREE.AnimationMixer;
-  loco: Record<string, { lo: THREE.AnimationAction; up: THREE.AnimationAction }> = {};
+  loco: Record<string, { lo: THREE.AnimationAction; up: THREE.AnimationAction; tor: THREE.AnimationAction }> = {};
   atk: Record<AtkKind, THREE.AnimationAction>; hit: THREE.AnimationAction; full: Record<string, THREE.AnimationAction> = {};
-  vel = new THREE.Vector3(); prevVel = new THREE.Vector3(); speed = 0; yaw = 0; lean = 0; side = 0; turnRate = 0;
+  moveW = 0; vel = new THREE.Vector3(); prevVel = new THREE.Vector3(); speed = 0; yaw = 0; lean = 0; side = 0; turnRate = 0;
   atkW = 0; curAtk: THREE.AnimationAction | null = null; hitT = 0; blinkT = 2; blink = 0; face: Record<string, { v: number; t: number }> = {};
   aimPoint = new THREE.Object3D(); hasAim = false; fullAct: THREE.AnimationAction | null = null; fullW = 0; inv = 0; wand: THREE.Object3D | null = null;
   maxSpeed = 3.2;
@@ -25,14 +30,17 @@ export class Player {
     this.mx = new THREE.AnimationMixer(vrm.scene);
     const clip = (n: string) => { const c = assets.clips.find((x) => x.name === n); if (!c) throw new Error('clip ' + n); return c; };
     const A = (n: string, loop = true) => { const a = this.mx.clipAction(clip(n)); if (!loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } return a; };
+    const P = (n: string, torso: boolean, loop = true) => { const a = this.mx.clipAction(part(clip(n), torso, torso ? '#t' : '#a')); if (!loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } return a; };
+    // torso (spine..head) is driven by locomotion only, so attacks swing the arms over a stable core
     for (const n of ['Idle_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop']) {
-      this.loco[n] = { lo: A(n + ':lower'), up: A(n + ':upper') };
-      for (const a of [this.loco[n].lo, this.loco[n].up]) { a.play(); a.setEffectiveWeight(0); }
+      this.loco[n] = { lo: A(n + ':lower'), up: P(n + ':upper', false), tor: P(n + ':upper', true) };
+      for (const a of [this.loco[n].lo, this.loco[n].up, this.loco[n].tor]) { a.play(); a.setEffectiveWeight(0); }
     }
-    this.atk = { spell: A('Spell_Simple_Shoot:upper', false), sword: A('Sword_Regular_A:upper', false), throw: A('OverhandThrow:upper', false) };
+    this.atk = { spell: P('Spell_Simple_Shoot:upper', false, false), sword: P('Sword_Regular_A:upper', false, false), throw: P('OverhandThrow:upper', false, false) };
     this.hit = A('Hit_Knockback:upper', false);
     this.full = { death: A('Death01:all', false), dance: A('Dance_Loop:all'), idle: A('Idle_Loop:all'), chest: A('Chest_Open:all', false), yes: A('Yes:upper', false), cast: A('Spell_Simple_Idle_Loop:all'), roll: A('Roll:all', false) };
-    for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(1, j.settings.dragForce * 1.6 + 0.1); j.settings.stiffness *= 1.3; }
+    // firmer hair/skirt: more damping and stiffness so they settle instead of flopping
+    for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(0.85, j.settings.dragForce * 2 + 0.2); j.settings.stiffness *= 2.2; j.settings.gravityPower *= 0.6; }
     // a little star wand in her right hand
     try {
       const hand = vrm.humanoid.getRawBoneNode('rightHand');
@@ -80,21 +88,22 @@ export class Player {
     const s = this.speed / this.maxSpeed * 3.2;
     const wIdle = THREE.MathUtils.clamp(1 - s / 1.6, 0, 1), wSprint = THREE.MathUtils.clamp((s - 3.0) / 0.6, 0, 1), wJog = Math.max(0, 1 - wIdle - wSprint);
     const W: Record<string, number> = { Idle_Loop: wIdle, Jog_Fwd_Loop: wJog, Sprint_Loop: wSprint };
-    const jog = this.loco.Jog_Fwd_Loop; const k = THREE.MathUtils.clamp(this.speed / 2.8, 0.6, 1.5); jog.lo.timeScale = jog.up.timeScale = k;
-    const spr = this.loco.Sprint_Loop; spr.lo.timeScale = spr.up.timeScale = THREE.MathUtils.clamp(this.speed / 3.6, 0.8, 1.3);
+    const jog = this.loco.Jog_Fwd_Loop; const k = THREE.MathUtils.clamp(this.speed / 2.8, 0.75, 1.3); jog.lo.timeScale = jog.up.timeScale = jog.tor.timeScale = k;
+    const spr = this.loco.Sprint_Loop; spr.lo.timeScale = spr.up.timeScale = spr.tor.timeScale = THREE.MathUtils.clamp(this.speed / 3.6, 0.8, 1.3);
+    this.moveW = wJog + wSprint;
     if (this.curAtk) {
       const a = this.curAtk, t = a.time / a.getClip().duration; const tw = (!a.isRunning() || t > 0.85) ? 0 : 1;
       this.atkW += (tw - this.atkW) * (1 - Math.exp(-dt * 18));
       if (!a.isRunning() && this.atkW < 0.02) { a.stop(); this.curAtk = null; this.atkW = 0; } else a.setEffectiveWeight(this.atkW);
     }
-    this.hitT = Math.max(0, this.hitT - dt); const hw = Math.sin(Math.min(1, this.hitT / 0.45) * Math.PI) * 0.9;
+    this.hitT = Math.max(0, this.hitT - dt); const hw = Math.sin(Math.min(1, this.hitT / 0.45) * Math.PI) * 0.6;
     this.hit.setEffectiveWeight(hw); if (this.hitT <= 0 && this.hit.isRunning()) this.hit.stop();
     const fw = this.fullAct ? this.fullAct.getEffectiveWeight() : 0;
-    const upScale = (1 - Math.min(1, this.atkW + hw)) * (1 - fw);
-    for (const [n, a] of Object.entries(this.loco)) { a.lo.setEffectiveWeight(W[n] * (1 - fw)); a.up.setEffectiveWeight(W[n] * upScale); }
+    const upScale = (1 - Math.min(1, this.atkW + hw)) * (1 - fw), torScale = (1 - hw) * (1 - fw);
+    for (const [n, a] of Object.entries(this.loco)) { a.lo.setEffectiveWeight(W[n] * (1 - fw)); a.up.setEffectiveWeight(W[n] * upScale); a.tor.setEffectiveWeight(W[n] * torScale); }
     this.mx.update(dt);
     if (!this.fullAct) this.polish(dt);
-    else this.faceOnly(dt);
+    else { this.vrm.humanoid.getNormalizedBoneNode('spine')!.quaternion.identity(); this.faceOnly(dt); }
     this.vrm.update(dt);
     // invulnerability flicker
     this.inv = Math.max(0, this.inv - dt);
@@ -103,17 +112,23 @@ export class Player {
   private polish(dt: number) {
     const h = this.vrm.humanoid;
     for (const [b, sgn] of [['leftUpperArm', 1], ['rightUpperArm', -1]] as const) h.getNormalizedBoneNode(b)!.quaternion.premultiply(_q.setFromEuler(_e.set(0, 0, -sgn * 0.22)));
+    // stable core: cancel most of the jog clip's forward hunch, only a slight lean into acceleration and turns
     const acc = _v.copy(this.vel).sub(this.prevVel).divideScalar(Math.max(dt, 1e-4));
     const accF = acc.x * Math.sin(this.yaw) + acc.z * Math.cos(this.yaw);
-    this.lean += (THREE.MathUtils.clamp(this.speed * 0.045 + accF * 0.012, -0.12, 0.3) - this.lean) * (1 - Math.exp(-dt * 6));
-    this.side += (THREE.MathUtils.clamp(-this.turnRate * 0.35, -0.22, 0.22) - this.side) * (1 - Math.exp(-dt * 6));
-    h.getNormalizedBoneNode('spine')!.quaternion.premultiply(_q.setFromEuler(_e.set(this.lean, 0, this.side)));
+    this.lean += (THREE.MathUtils.clamp(accF * 0.006, -0.05, 0.06) - this.lean) * (1 - Math.exp(-dt * 5));
+    this.side += (THREE.MathUtils.clamp(-this.turnRate * 0.12, -0.07, 0.07) - this.side) * (1 - Math.exp(-dt * 5));
+    const up = this.moveW;
+    // NB: the baked clips never key the spine (constant identity), so the mixer doesn't rewrite it -> set, don't accumulate
+    h.getNormalizedBoneNode('spine')!.quaternion.identity().premultiply(_q.setFromEuler(_e.set(this.lean - 0.06 * up, 0, this.side)));
+    h.getNormalizedBoneNode('chest')?.quaternion.premultiply(_q.setFromEuler(_e.set(-0.05 * up, 0, 0)));
+    h.getNormalizedBoneNode('neck')!.quaternion.premultiply(_q.setFromEuler(_e.set(-0.06 * up, 0, 0)));
+    h.getNormalizedBoneNode('head')!.quaternion.premultiply(_q.setFromEuler(_e.set(-0.08 * up, 0, 0)));
     if (this.hasAim) {
       this.vrm.lookAt!.target = this.aimPoint;
       const local = this.root.worldToLocal(_v.copy(this.aimPoint.position));
       const yaw = THREE.MathUtils.clamp(Math.atan2(local.x, local.z), -0.9, 0.9);
-      h.getNormalizedBoneNode('neck')!.quaternion.premultiply(_q.setFromEuler(_e.set(0, yaw * 0.45, 0)));
-      h.getNormalizedBoneNode('upperChest')?.quaternion.premultiply(_q.setFromEuler(_e.set(0, yaw * 0.3 * (this.atkW > 0.2 ? 1.6 : 1), 0)));
+      h.getNormalizedBoneNode('neck')!.quaternion.premultiply(_q.setFromEuler(_e.set(0, yaw * 0.3, 0)));
+      h.getNormalizedBoneNode('upperChest')?.quaternion.premultiply(_q.setFromEuler(_e.set(0, yaw * 0.12, 0)));
     } else if (this.vrm.lookAt) this.vrm.lookAt.target = undefined;
     this.faceOnly(dt);
   }

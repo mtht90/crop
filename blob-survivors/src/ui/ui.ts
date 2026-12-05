@@ -36,7 +36,7 @@ function buildTitle() {
       <button class="btn ghost small" data-a="credits">クレジット</button>
       <div class="best" id="tbest"></div>
     </div></div>
-    <div class="foot">${isTouch ? '左スティックで移動・右スティックで狙う（はなすと自動）' : 'WASDで移動・マウスで狙う・攻撃は自動・Esc でポーズ'}</div>
+    <div class="foot">${isTouch ? '画面をドラッグで移動・攻撃とねらいは自動' : 'WASDで移動・攻撃とねらいは自動・Esc でポーズ'}</div>
   </div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('button')?.dataset.a; if (!a) return; click(); unlock(); resumeMusic();
@@ -56,7 +56,7 @@ export const isOnTitle = () => onTitle;
 const STARTERS: WeaponId[] = ['star', 'heart', 'slash', 'knife', 'bow', 'potion'];
 function buildStart() {
   const el = h(`<div id="start" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button>
-    <h2>さいしょの武器をえらぼう</h2><div class="wgrid"></div><div class="howto">${isTouch ? '左スティック：移動　右スティック：狙う' : 'WASD：移動　マウス：狙う　攻撃は自動　Esc：ポーズ'}</div></div></div>`);
+    <h2>さいしょの武器をえらぼう</h2><div class="wgrid"></div><div class="howto">${isTouch ? 'ドラッグ：移動　攻撃とねらいは自動' : 'WASD：移動　攻撃とねらいは自動　Esc：ポーズ'}</div></div></div>`);
   const grid = $('.wgrid', el);
   for (const id of STARTERS) { const d = W[id]; const c = h(`<button class="wcard" data-w="${id}">${img('w_' + id)}<b>${d.name}</b><small>${d.desc}</small></button>`); grid.appendChild(c); }
   el.addEventListener('click', (e) => {
@@ -72,7 +72,7 @@ function beginRun(w: WeaponId) {
   startRun(w); renderSlots();
 }
 function touchHint() {
-  const el = h(`<div class="touchhint"><span>◀ ここで移動</span><span>ここで狙う ▶</span></div>`); document.body.appendChild(el);
+  const el = h(`<div class="touchhint"><span>どこでもドラッグで移動 — 攻撃は自動！</span></div>`); document.body.appendChild(el);
   setTimeout(() => (el.style.opacity = '0'), 4000); setTimeout(() => el.remove(), 5200);
 }
 
@@ -262,7 +262,6 @@ function buildSettings() {
     <label>画質<div class="seg" data-k="quality"><button data-v="0">ひくい</button><button data-v="1">ふつう</button><button data-v="2">きれい</button></div></label>
     <label>画面のゆれ<button class="tog" data-k="shake"></button></label>
     <label>ダメージ数字<button class="tog" data-k="dmgNum"></button></label>
-    <label>自動で狙う${isTouch ? '（右スティックを離したとき常にON）' : ''}<button class="tog" data-k="autoAim"></button></label>
   </div></div></div>`);
   const sync = () => {
     el.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((r) => (r.value = String((settings as any)[r.dataset.k!])));

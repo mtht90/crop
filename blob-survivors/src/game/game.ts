@@ -202,7 +202,7 @@ function computeViewR() {
     _ray.setFromCamera(new THREE.Vector2(x, y), camera); const hit = _ray.ray.intersectPlane(_plane, _v);
     const d = hit ? Math.hypot(hit.x - G.player.pos.x, hit.z - G.player.pos.z) : 30; m = Math.max(m, Math.min(30, d));
   }
-  viewR = Math.max(10, m + 1.5);
+  viewR = THREE.MathUtils.clamp(m + 1.5, 10, 17); // low camera sees far up-screen: cap so spawns stay close
 }
 function spawnAt(name: string, ang?: number, rr?: number, o: any = {}) {
   const a = ang ?? R(0, 6.283); const r = rr ?? viewR + R(0, 3);
@@ -258,20 +258,26 @@ function director(dt: number) {
 }
 
 // ---------------------------------------------------------------- per-frame
-export function updateAim() {
-  const p = G.player.pos; let set = false;
-  const auto = settings.autoAim || (input.usingTouch && !input.aim.on);
-  if (input.aim.on) { // touch right stick / gamepad: camera looks down -z
-    G.aim.set(input.aim.x, 0, -input.aim.y).normalize(); set = true;
-  } else if (!auto && input.mouse.on && !isTouch) {
-    _ray.setFromCamera(new THREE.Vector2(input.mouse.x, input.mouse.y), camera);
-    if (_ray.ray.intersectPlane(_plane, _v)) { const d = _v.sub(p).setY(0); if (d.lengthSq() > 0.04) { G.aim.copy(d.normalize()); set = true; } }
-  }
-  if (!set) {
-    const j = enemies.nearest(p.x, p.z, 12);
-    if (j >= 0) G.aim.set(enemies.x[j] - p.x, 0, enemies.z[j] - p.z).normalize();
-    else if (G.player.vel.lengthSq() > 0.5) G.aim.copy(G.player.vel).setY(0).normalize();
-  }
+let aimTarget = -1;
+/** Fully automatic aim: lock the nearest enemy (sticky, so it doesn't flicker between two), turn smoothly. */
+export function updateAim(dt = 1 / 60) {
+  const p = G.player.pos;
+  let tgt = -1;
+  const j = enemies.nearest(p.x, p.z, 13);
+  if (aimTarget >= 0 && enemies.alive[aimTarget]) {
+    const dc = Math.hypot(enemies.x[aimTarget] - p.x, enemies.z[aimTarget] - p.z);
+    const dn = j >= 0 ? Math.hypot(enemies.x[j] - p.x, enemies.z[j] - p.z) : 1e9;
+    tgt = dc < 13 && dc < dn * 1.35 + 0.6 ? aimTarget : j;
+  } else tgt = j;
+  aimTarget = tgt;
+  let wx: number, wz: number;
+  if (tgt >= 0) { wx = enemies.x[tgt] - p.x; wz = enemies.z[tgt] - p.z; }
+  else if (G.player.vel.lengthSq() > 0.5) { wx = G.player.vel.x; wz = G.player.vel.z; }
+  else { wx = G.aim.x; wz = G.aim.z; }
+  const L = Math.hypot(wx, wz) || 1; wx /= L; wz /= L;
+  const k = 1 - Math.exp(-dt * 16);
+  G.aim.set(G.aim.x + (wx - G.aim.x) * k, 0, G.aim.z + (wz - G.aim.z) * k);
+  if (G.aim.lengthSq() < 1e-4) G.aim.set(wx, 0, wz); G.aim.normalize();
   G.player.hasAim = true; G.player.aimPoint.position.set(p.x + G.aim.x * 4, 1.0, p.z + G.aim.z * 4);
 }
 let aimRing: THREE.Mesh | null = null;
@@ -317,7 +323,7 @@ export function updateRun(rawDt: number) {
   for (let i = gtimers.length - 1; i >= 0; i--) { gtimers[i].t -= dt; if (gtimers[i].t <= 0) { const f = gtimers[i].fn; gtimers.splice(i, 1); f(); } }
   G.player.update(dt, wish, 1);
   const pp = { x: G.player.pos.x, z: G.player.pos.z }; collideObstacles(pp, 0.3); G.player.pos.x = pp.x; G.player.pos.z = pp.z;
-  updateAim(); updateAimRing();
+  updateAim(dt); updateAimRing();
   if (active || G.state === 'intro') updateWeapons(dt);
   enemies.update(G.state === 'dead' || G.state === 'win' ? dt * 0.3 : dt, G.player.pos.x, G.player.pos.z, G.real);
   if (active) {
@@ -359,19 +365,21 @@ function updateCamera(dt: number) {
   const p = G.player.pos; const asp = camera.aspect;
   const dist = asp < 0.8 ? 1.06 : asp < 1.2 ? 1.04 : 1; // portrait: pull back
   const boss = G.bossAlive > 0 ? 1.12 : 1;
-  const off = _v.set(0, 8.3, 7.5).multiplyScalar(dist * boss);
+  const off = _v.set(0, 3.9, 6.6).multiplyScalar(dist * boss); // lower, closer: ~30° pitch so she reads big
   let fx = p.x, fz = p.z;
   if (camFocus) { camFocus.t -= dt; const k = Math.min(1, camFocus.t / 0.4, (1.4 - camFocus.t) / 0.3); fx += (camFocus.x - p.x) * 0.55 * Math.max(0, k); fz += (camFocus.z - p.z) * 0.55 * Math.max(0, k); if (camFocus.t <= 0) camFocus = null; }
-  if (G.state === 'intro') { const k = Math.max(0, introT / 1.6); off.multiplyScalar(1 - k * 0.55); off.y -= k * 2.2; }
+  if (G.state === 'intro') { const k = Math.max(0, introT / 1.6); off.multiplyScalar(1 - k * 0.5); off.y -= k * 0.9; }
   if (G.state === 'dead' || G.state === 'win') off.multiplyScalar(0.62);
   // lead the camera a little toward the aim
-  fx += G.aim.x * 0.8; fz += G.aim.z * 0.8;
+  fx += G.aim.x * 0.5; fz += G.aim.z * 0.3;
   const want = new THREE.Vector3(fx, 0, fz).add(off);
-  camPos.lerp(want, 1 - Math.exp(-dt * 4.5)); camLook.lerp(new THREE.Vector3(fx, 0.6, fz), 1 - Math.exp(-dt * 6));
+  camPos.lerp(want, 1 - Math.exp(-dt * 4.5)); camLook.lerp(new THREE.Vector3(fx, 0.75, fz), 1 - Math.exp(-dt * 6));
   camera.position.copy(camPos);
   juice.shake = Math.max(0, juice.shake - dt * 1.4);
   if (juice.shake > 0) { const s = juice.shake * juice.shake * 1.2; camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s; camera.position.z += (Math.random() - 0.5) * s * 0.5; }
   camera.lookAt(camLook); setFadeFocus(camLook);
+  const dbg = (window as any).CAMDBG; // test hook: [dx, dy, dz, lookY] relative to the player
+  if (dbg) { camera.position.set(G.player.pos.x + dbg[0], dbg[1], G.player.pos.z + dbg[2]); camera.lookAt(G.player.pos.x, dbg[3], G.player.pos.z); }
 }
 export function setCameraTitle(t: number) {
   const p = G.player.pos; const a = Math.sin(t * 0.15) * 0.35;

@@ -48,7 +48,7 @@ export function initTouch(host: HTMLElement) {
   layer.addEventListener('touchstart', (e) => {
     if (!input.enabled) return; e.preventDefault(); input.usingTouch = true;
     for (const t of Array.from(e.changedTouches)) {
-      const side = t.clientX < window.innerWidth * 0.5 ? 'L' : 'R';
+      const side = 'L'; // the whole screen is a floating move stick (attacks + aiming are automatic)
       if (!sticks[side]) sticks[side] = mk(side, t.identifier, t.clientX, t.clientY);
     }
   }, opts);
@@ -82,7 +82,5 @@ export function pollInput() {
   }
   const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
   input.move.x = x; input.move.y = y;
-  if (sticks.R && Math.hypot(sticks.R.x, sticks.R.y) > 0.25) { input.aim.x = sticks.R.x; input.aim.y = sticks.R.y; input.aim.on = true; }
-  else if (gax || gay) { input.aim.x = gax; input.aim.y = gay; input.aim.on = true; }
-  else input.aim.on = false;
+  void gax; void gay; input.aim.on = false; // aiming is fully automatic
 }

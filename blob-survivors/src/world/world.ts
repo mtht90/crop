@@ -154,7 +154,7 @@ let mistK = 1;
 let fadeOverride: THREE.Vector3 | null = null;
 /** Point the camera looks at: trees between it and the camera dissolve. */
 export function setFadeFocus(v: THREE.Vector3 | null) { fadeOverride = v; }
-export function setWorldMode(play: boolean) { mistK = play ? 0.28 : 1; fog.density = play ? 0.019 : 0.034; hazePass.uniforms.veil.value = play ? 0.6 : 1; }
+export function setWorldMode(play: boolean) { mistK = play ? 0.28 : 1; fog.density = play ? 0.024 : 0.034; hazePass.uniforms.veil.value = play ? 0.6 : 1; }
 export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
   wind.value = t; uFocus.value.copy(fadeOverride ?? focus);
   const cx = Math.floor(focus.x / CH), cz = Math.floor(focus.z / CH);

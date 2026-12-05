@@ -12,13 +12,12 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ## Controls
 | | PC | Mobile |
 |---|---|---|
-| Move | WASD / arrow keys | Left half of the screen = floating stick |
-| Aim | Mouse | Right half of the screen = floating stick (auto-aims when released) |
-| Attack | Automatic | Automatic |
+| Move | WASD / arrow keys | Drag anywhere = floating stick |
+| Attack & aim | Fully automatic (locks onto the nearest enemy) | Fully automatic |
 | Pause | Esc / P | ⏸ button |
 | Level-up | Click or keys 1–4 | Tap |
 
-Gamepads are also supported: left stick moves, right stick aims, Start pauses.
+Gamepads are also supported: left stick moves, Start pauses.
 
 ## Game overview
 - **5-minute run**: mini-bosses at 1:00, 2:00, 3:00 and 4:00 (Yeti → Treant → Cyclops → Cthulhu); the final boss "Golden Dragon" appears at 5:00. Defeat it to clear the stage.
@@ -46,7 +45,7 @@ Gamepads are also supported: left stick moves, right stick aims, Start pauses.
 
 ## Technical notes
 - Three.js 0.180 + @pixiv/three-vrm, Vite, TypeScript. Everything is plain DOM UI with no framework.
-- **Protagonist**: VRoid AvatarSample_E (VRM). Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering, lean, aim (neck and chest) tracking, blinking and expressions.
+- **Protagonist**: VRoid AvatarSample_E (VRM). Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
 - **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
 - **Effects**: real flipbooks (Unity VFX image sequences) and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
 - **Look**: FogExp2 + UnrealBloom + a custom "soft pink haze" pass, with drifting mist and falling cherry petals. The scattered nature props are chunked instances; trees standing between the camera and the player dissolve with dithering.
