@@ -1,0 +1,108 @@
+/** Static game data: weapons, passives, enemies, meta upgrades. */
+export const RUN_TIME = 300; // 5 minutes
+export const MAX_WEAPONS = 6, MAX_PASSIVES = 6, WEAPON_MAX = 8, PASSIVE_MAX = 5;
+
+export type WeaponId = 'star' | 'heart' | 'thunder' | 'slash' | 'axe' | 'ice' | 'meteor' | 'book' | 'bow' | 'potion' | 'knife' | 'friend';
+export type PassiveId = 'ring' | 'necklace' | 'crown' | 'glove' | 'tome' | 'chalice' | 'pouch' | 'heartp' | 'key' | 'coin' | 'shield';
+
+export interface WeaponDef { id: WeaponId; name: string; evo: string; with: PassiveId; icon: string; tint?: number; desc: string; evoDesc: string; lv: string[] }
+export const WEAPONS: WeaponDef[] = [
+  { id: 'star', name: 'スターワンド', evo: '流れ星のワンド', with: 'crown', icon: 'Star', desc: 'いちばん近い敵へ、追いかける星を放つ。', evoDesc: '夜空から流れ星が次々と降りそそぐ。',
+    lv: ['星 +1', 'ダメージ +5', '星 +1', 'クールダウン -15%', '星 +1', 'ダメージ +8', '貫通 +1'] },
+  { id: 'heart', name: 'ハートオービット', evo: 'ラブリング', with: 'necklace', icon: 'Heart', desc: 'ハートが体のまわりをくるくる回って守る。', evoDesc: 'ハートの輪が広がり、脈打つ光が敵を焼く。',
+    lv: ['ハート +1', '範囲 +20%', 'ダメージ +4', 'ハート +1', '回転速度 +25%', 'ダメージ +6', 'ハート +1'] },
+  { id: 'thunder', name: 'いなずまの杖', evo: '雷神の杖', with: 'ring', icon: 'kk_staff', desc: '空から雷を落とし、近くの敵へ連鎖する。', evoDesc: '雷が雨のように降り、どこまでも連鎖する。',
+    lv: ['連鎖 +1', 'ダメージ +8', '落雷 +1', 'クールダウン -15%', '連鎖 +1', 'ダメージ +10', '落雷 +1'] },
+  { id: 'slash', name: 'くるりん斬り', evo: '桜吹雪斬り', with: 'glove', icon: 'kk_sword_1handed', desc: '360°まわる斬撃でまわりの敵をまとめて斬る。', evoDesc: '二段の回転斬りと桜吹雪が吹き荒れる。',
+    lv: ['範囲 +15%', 'ダメージ +6', 'クールダウン -12%', '範囲 +15%', 'ダメージ +8', '二連撃', 'ダメージ +10'] },
+  { id: 'axe', name: 'ブーメラン斧', evo: 'ツインブーメラン', with: 'shield', icon: 'kk_axe_1handed', desc: '狙った方向へ飛んで戻ってくる斧。どこまでも貫通。', evoDesc: '巨大な斧が二方向へ飛び、竜巻をまとって戻る。',
+    lv: ['斧 +1', 'ダメージ +6', '飛距離 +20%', '斧 +1', 'ダメージ +8', 'クールダウン -15%', '斧 +1'] },
+  { id: 'ice', name: 'アイスシャード', evo: 'ブリザード', with: 'chalice', icon: 'Snowflake1', desc: 'まわりの地面から氷柱が生え、砕けて敵を凍らせる。', evoDesc: '吹雪をまとい、氷柱が絶え間なく生え続ける。',
+    lv: ['氷柱 +2', 'ダメージ +5', '範囲 +15%', '氷柱 +2', '凍結時間 +50%', 'ダメージ +8', '氷柱 +3'] },
+  { id: 'meteor', name: 'クリスタルメテオ', evo: '星降る夜', with: 'tome', icon: 'crystal', tint: 0xc890ff, desc: '燃えるアメジストが落ち、爆発と衝撃波を起こす。', evoDesc: 'いくつものクリスタルが夜空から降りそそぐ。',
+    lv: ['ダメージ +15', '範囲 +15%', 'メテオ +1', 'クールダウン -15%', 'ダメージ +20', '範囲 +20%', 'メテオ +1'] },
+  { id: 'book', name: 'まほうの本', evo: '聖域', with: 'pouch', icon: 'Book1_Closed', desc: '光の粒をまとった本がまわりを飛びまわる。', evoDesc: '本が金色の聖域を描き、中の敵を弱らせる。',
+    lv: ['本 +1', 'ダメージ +5', '範囲 +15%', '本 +1', '速度 +20%', 'ダメージ +7', '本 +1'] },
+  { id: 'bow', name: 'ひかりの弓', evo: '矢の雨', with: 'pouch', icon: 'kk_arrow_bow', desc: '狙った方向へ扇状に光の矢を放つ。', evoDesc: '空から光の矢が雨のように降りそそぐ。',
+    lv: ['矢 +1', 'ダメージ +4', '貫通 +1', '矢 +1', 'クールダウン -15%', 'ダメージ +6', '矢 +2'] },
+  { id: 'potion', name: 'ポーションボム', evo: '泡の海', with: 'heartp', icon: 'potion', desc: '投げたビンが割れ、ダメージを与える水たまりになる。', evoDesc: '巨大な泡の海が広がり、はじける泡が敵を包む。',
+    lv: ['ビン +1', 'ダメージ +3', '範囲 +20%', '持続 +30%', 'ビン +1', 'ダメージ +5', '範囲 +20%'] },
+  { id: 'knife', name: 'なげナイフ', evo: '千本ナイフ', with: 'key', icon: 'kk_dagger', desc: '狙った方向へすばやくナイフを投げる。', evoDesc: '無数のナイフが嵐のように飛び続ける。',
+    lv: ['ナイフ +1', 'ダメージ +3', 'ナイフ +1', '貫通 +1', 'ナイフ +1', 'ダメージ +5', 'クールダウン -20%'] },
+  { id: 'friend', name: 'おともだち', evo: 'おともだち大集合', with: 'coin', icon: 'Ghost', desc: 'ふわふわのおばけ友だちが一緒に戦ってくれる。', evoDesc: 'おともだちが四人に増えて、星の魔法を連射する。',
+    lv: ['連射 +1', 'ダメージ +4', 'おともだち +1', '弾速 +25%', 'ダメージ +6', 'クールダウン -20%', 'おともだち +1'] },
+];
+export const W = Object.fromEntries(WEAPONS.map((w) => [w.id, w])) as Record<WeaponId, WeaponDef>;
+
+export interface PassiveDef { id: PassiveId; name: string; icon: string; desc: string; per: string }
+export const PASSIVES: PassiveDef[] = [
+  { id: 'ring', name: '指輪', icon: 'Ring1', desc: '攻撃力アップ', per: '攻撃力 +10%' },
+  { id: 'necklace', name: 'ネックレス', icon: 'Necklace1', desc: '攻撃範囲アップ', per: '範囲 +10%' },
+  { id: 'crown', name: '王冠', icon: 'Crown', desc: '経験値アップ', per: '経験値 +10%' },
+  { id: 'glove', name: 'グローブ', icon: 'Glove', desc: '攻撃スピードアップ', per: '攻撃・弾の速さ +10%' },
+  { id: 'tome', name: '魔導書', icon: 'kk_spellbook_open', desc: 'クールダウン短縮', per: 'クールダウン -8%' },
+  { id: 'chalice', name: '聖杯', icon: 'Chalice', desc: 'HP自然回復', per: '毎秒 +0.25 HP' },
+  { id: 'pouch', name: 'ポーチ', icon: 'Pouch', desc: '拾える範囲アップ', per: '回収範囲 +30%' },
+  { id: 'heartp', name: 'ハートのかけら', icon: 'Heart_Half', desc: '最大HPアップ', per: '最大HP +20' },
+  { id: 'key', name: 'カギ', icon: 'Key1', desc: '幸運アップ（会心・宝箱）', per: '幸運 +10%' },
+  { id: 'coin', name: 'コイン', icon: 'Coin', desc: 'コイン獲得アップ', per: 'コイン +20%' },
+  { id: 'shield', name: 'まもりの盾', icon: 'kk_shield_round', desc: '受けるダメージ軽減', per: '防御 +1' },
+];
+export const PS = Object.fromEntries(PASSIVES.map((p) => [p.id, p])) as Record<PassiveId, PassiveDef>;
+
+// ---------------------------------------------------------------- enemies
+export interface EnemyDef { name: string; hp: number; spd: number; dmg: number; h: number; xp: number; fly?: boolean; hop?: number; boss?: boolean; tint?: number }
+export const ENEMIES: Record<string, EnemyDef> = {
+  Mushroom: { name: 'Mushroom', hp: 9, spd: 1.25, dmg: 6, h: 0.72, xp: 1, hop: 1 },
+  Chicken: { name: 'Chicken', hp: 7, spd: 1.65, dmg: 5, h: 0.62, xp: 1, hop: 1 },
+  Pig: { name: 'Pig', hp: 14, spd: 1.2, dmg: 8, h: 0.7, xp: 1, hop: 1 },
+  Bee: { name: 'Bee', hp: 6, spd: 2.3, dmg: 5, h: 0.6, xp: 1, fly: true },
+  Penguin: { name: 'Penguin', hp: 16, spd: 1.45, dmg: 8, h: 0.75, xp: 2, hop: 1 },
+  Crab: { name: 'Crab', hp: 22, spd: 1.35, dmg: 9, h: 0.6, xp: 2 },
+  Cactus: { name: 'Cactus', hp: 26, spd: 1.2, dmg: 10, h: 0.85, xp: 2 },
+  Ghost: { name: 'Ghost', hp: 18, spd: 1.75, dmg: 8, h: 0.85, xp: 2, fly: true },
+  Bat: { name: 'Bat', hp: 10, spd: 2.8, dmg: 6, h: 0.55, xp: 1, fly: true },
+  Panda: { name: 'Panda', hp: 46, spd: 1.3, dmg: 12, h: 1.0, xp: 4 },
+  Alien: { name: 'Alien', hp: 34, spd: 1.7, dmg: 11, h: 0.85, xp: 3 },
+  Skull: { name: 'Skull', hp: 30, spd: 1.95, dmg: 12, h: 0.75, xp: 3 },
+  Deer: { name: 'Deer', hp: 40, spd: 2.15, dmg: 12, h: 1.05, xp: 3 },
+  GreenDemon: { name: 'GreenDemon', hp: 70, spd: 1.5, dmg: 15, h: 1.05, xp: 5 },
+  Alien_Tall: { name: 'Alien_Tall', hp: 62, spd: 1.85, dmg: 14, h: 1.25, xp: 5 },
+  Demon: { name: 'Demon', hp: 110, spd: 1.6, dmg: 18, h: 1.25, xp: 8 },
+  // bosses
+  Yeti: { name: 'Yeti', hp: 900, spd: 1.55, dmg: 18, h: 2.6, xp: 40, boss: true },
+  Tree: { name: 'Tree', hp: 1700, spd: 1.35, dmg: 22, h: 3.0, xp: 60, boss: true },
+  Cyclops: { name: 'Cyclops', hp: 2800, spd: 1.65, dmg: 24, h: 3.0, xp: 80, boss: true },
+  Cthulhu: { name: 'Cthulhu', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, fly: true },
+  YellowDragon: { name: 'YellowDragon', hp: 14000, spd: 1.45, dmg: 30, h: 4.2, xp: 0, boss: true, fly: true },
+};
+export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン' };
+/** Spawn table: [startSec, endSec, name, weight] */
+export const SPAWNS: [number, number, string, number][] = [
+  [0, 75, 'Mushroom', 5], [0, 90, 'Chicken', 4], [10, 110, 'Pig', 3], [30, 150, 'Bee', 3],
+  [60, 170, 'Penguin', 4], [70, 200, 'Crab', 3], [80, 210, 'Cactus', 3], [90, 230, 'Ghost', 3], [95, 300, 'Bat', 2],
+  [120, 260, 'Panda', 3], [125, 300, 'Alien', 3], [135, 300, 'Skull', 3], [150, 300, 'Deer', 3],
+  [180, 300, 'GreenDemon', 3], [195, 300, 'Alien_Tall', 3], [225, 300, 'Demon', 2],
+];
+export const MINIBOSS: [number, string][] = [[60, 'Yeti'], [120, 'Tree'], [180, 'Cyclops'], [240, 'Cthulhu']];
+export const FINAL_BOSS = 'YellowDragon';
+
+// ---------------------------------------------------------------- meta upgrades (permanent stats only)
+export interface MetaDef { id: string; name: string; icon: string; per: string; max: number; cost: number }
+export const META: MetaDef[] = [
+  { id: 'might', name: 'ちから', icon: 'Ring1', per: '攻撃力 +5%', max: 5, cost: 60 },
+  { id: 'hp', name: 'たいりょく', icon: 'Heart', per: '最大HP +10', max: 5, cost: 50 },
+  { id: 'armor', name: 'まもり', icon: 'kk_shield_round', per: '防御 +1', max: 3, cost: 90 },
+  { id: 'regen', name: 'いやし', icon: 'Chalice', per: '毎秒 +0.1 HP', max: 5, cost: 70 },
+  { id: 'speed', name: 'すばやさ', icon: 'Glove', per: '移動速度 +4%', max: 5, cost: 60 },
+  { id: 'cd', name: 'えいしょう', icon: 'kk_spellbook_open', per: 'クールダウン -3%', max: 5, cost: 80 },
+  { id: 'area', name: 'ひろがり', icon: 'Necklace1', per: '範囲 +4%', max: 5, cost: 70 },
+  { id: 'magnet', name: 'じりょく', icon: 'Pouch', per: '回収範囲 +12%', max: 5, cost: 40 },
+  { id: 'growth', name: 'せいちょう', icon: 'Crown', per: '経験値 +5%', max: 5, cost: 70 },
+  { id: 'luck', name: 'こううん', icon: 'Key1', per: '幸運 +5%', max: 5, cost: 60 },
+  { id: 'greed', name: 'よくばり', icon: 'Coin', per: 'コイン +10%', max: 5, cost: 50 },
+  { id: 'revive', name: 'ふっかつ', icon: 'Heart_Half', per: '1回だけ復活', max: 1, cost: 400 },
+];
+export const metaCost = (d: MetaDef, rank: number) => Math.round(d.cost * Math.pow(1.6, rank));
+
+export function xpToNext(level: number) { return Math.round(5 + level * 7 + Math.max(0, level - 15) * 6); }

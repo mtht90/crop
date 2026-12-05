@@ -1,0 +1,187 @@
+import * as THREE from 'three';
+import { scene, sun, renderer, fog, hazePass } from '../core/render';
+import { assets, bakeGeo } from '../core/assets';
+import { settings } from '../core/save';
+
+/** Infinite meadow: tiled soft ground, chunk-scattered instanced nature, drifting pink mist and petals. */
+const CH = 12;           // chunk size (m)
+const RAD = 3;           // chunks around the player
+const wind = { value: 0 };
+
+function groundTexture() {
+  const S = 512; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
+  g.fillStyle = '#a9dc8e'; g.fillRect(0, 0, S, S);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const blob = (x: number, y: number, r: number, col: string) => {
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+      const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+    }
+  };
+  for (let i = 0; i < 70; i++) blob(rnd() * S, rnd() * S, 40 + rnd() * 110, rnd() < 0.5 ? 'rgba(196,236,150,0.35)' : 'rgba(128,196,112,0.30)');
+  for (let i = 0; i < 26; i++) blob(rnd() * S, rnd() * S, 30 + rnd() * 70, 'rgba(255,214,226,0.22)');
+  for (let i = 0; i < 18; i++) blob(rnd() * S, rnd() * S, 20 + rnd() * 50, 'rgba(255,246,190,0.22)');
+  // fine grain
+  const id = g.getImageData(0, 0, S, S); const d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 10; d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.6; }
+  g.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+interface Kind { name: string; h: [number, number]; per: [number, number]; shadow: boolean; collide?: number; meshes: THREE.InstancedMesh[]; cap: number; tree?: boolean }
+const kinds: Kind[] = [];
+export const obstacles: { x: number; z: number; r: number }[] = [];
+let ground: THREE.Mesh; let lastCx = 1e9, lastCz = 1e9;
+const mist: THREE.Sprite[] = [];
+let petals: THREE.InstancedMesh; const petalData: { x: number; y: number; z: number; vx: number; vy: number; vz: number; ph: number; s: number }[] = [];
+
+function hash(x: number, z: number, k: number) { let h = (x * 374761393 + z * 668265263 + k * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+const uFocus = { value: new THREE.Vector3() };
+/** Wind sway for foliage + dithered fade for tall trees standing between the camera and the player. */
+function patchNature(mat: THREE.Material, amp: number, fade: boolean) {
+  if (!amp && !fade) return;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = wind; sh.uniforms.uFocus = uFocus;
+    sh.vertexShader = 'uniform float uWind;\nvarying vec3 vNW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23;
+      #else
+      float ph = 0.0;
+      #endif
+      float sw = sin(uWind * 1.6 + ph) * 0.6 + sin(uWind * 2.9 + ph * 1.7) * 0.4;
+      transformed.x += sw * ${amp.toFixed(3)} * max(0.0, transformed.y);
+      transformed.z += cos(uWind * 1.3 + ph) * ${(amp * 0.6).toFixed(3)} * max(0.0, transformed.y);`).replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef USE_INSTANCING
+      vNW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+      #else
+      vNW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      #endif`);
+    if (fade) sh.fragmentShader = 'uniform vec3 uFocus;\nvarying vec3 vNW;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      {
+        float ahead = vNW.z - uFocus.z;
+        float side = abs(vNW.x - uFocus.x);
+        float k = smoothstep(-0.5, 2.0, ahead) * smoothstep(0.5, 1.3, vNW.y) * (1.0 - smoothstep(5.0, 9.0, side)) * (1.0 - smoothstep(9.0, 14.0, ahead));
+        vec2 q = floor(mod(gl_FragCoord.xy, 4.0));
+        float b = mod(q.x * 8.0 + q.y * 4.0 + mod(q.x + q.y, 2.0) * 2.0 + q.y, 16.0) / 16.0;
+        float th = fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)) * 52.98) * 0.5 + b * 0.5;
+        if (th < k * 0.92) discard;
+      }`);
+  };
+  mat.customProgramCacheKey = () => 'nat' + amp + (fade ? 'f' : '');
+}
+
+export function initWorld() {
+  const tex = groundTexture(); tex.repeat.set(160 / 9, 160 / 9);
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshLambertMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
+
+  const def: [string, [number, number], [number, number], boolean, number?][] = [
+    ['CommonTree_1', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_2', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_3', [3.4, 4.4], [0, 1], true, 0.45], ['CommonTree_5', [3.6, 4.6], [0, 1], true, 0.45],
+    ['Pine_2', [4.2, 5.4], [0, 1], true, 0.4], ['Pine_3', [4.2, 5.4], [0, 1], true, 0.4], ['TwistedTree_1', [3.2, 4.0], [0, 1], true, 0.45], ['TwistedTree_2', [3.2, 4.0], [0, 1], true, 0.45],
+    ['Bush_Common', [0.7, 1.0], [0, 2], true], ['Bush_Common_Flowers', [0.7, 1.0], [0, 2], true],
+    ['Flower_3_Group', [0.32, 0.45], [1, 4], false], ['Flower_4_Group', [0.32, 0.45], [1, 4], false],
+    ['Grass_Common_Tall', [0.4, 0.6], [2, 6], false], ['Grass_Wispy_Tall', [0.4, 0.6], [2, 5], false], ['Clover_1', [0.16, 0.24], [1, 3], false], ['Clover_2', [0.16, 0.24], [1, 3], false],
+    ['Fern_1', [0.5, 0.7], [0, 2], false], ['Plant_1', [0.4, 0.6], [0, 2], false], ['Mushroom_Common', [0.35, 0.5], [0, 1], false], ['Mushroom_Laetiporus', [0.3, 0.45], [0, 1], false],
+    ['Rock_Medium_1', [0.6, 1.0], [0, 1], true, 0.5], ['Rock_Medium_2', [0.6, 1.0], [0, 1], true, 0.5], ['Rock_Medium_3', [0.6, 1.0], [0, 1], true, 0.5],
+    ['Pebble_Round_1', [0.12, 0.2], [0, 2], false], ['Pebble_Round_2', [0.12, 0.2], [0, 2], false],
+  ];
+  const nCh = (RAD * 2 + 1) ** 2;
+  for (const [name, h, per, shadow, collide] of def) {
+    const src = assets.nature[name]; if (!src) continue;
+    const parts = bakeGeo(src, 1, 'base'); const tree = h[0] > 3;
+    const cap = Math.ceil(nCh * per[1] * (tree ? 0.4 : 1)) + 4;
+    const meshes = parts.map(({ geo, mat }) => {
+      const m0 = (Array.isArray(mat) ? mat[0] : mat) as THREE.MeshStandardMaterial;
+      const m = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: m0.alphaTest || (m0.transparent ? 0.5 : 0), transparent: false, side: THREE.DoubleSide, color: m0.color });
+      patchNature(m, /Leaves|Grass|Flowers|Leaf/.test(m0.name) ? (tree ? 0.012 : 0.06) : 0, tree);
+      const im = new THREE.InstancedMesh(geo, m, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
+    });
+    kinds.push({ name, h, per, shadow, collide, meshes, cap, tree });
+  }
+  // mist
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,230,0.9)'); r.addColorStop(0.5, 'rgba(255,200,222,0.35)'); r.addColorStop(1, 'rgba(255,200,222,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const mt = new THREE.CanvasTexture(c);
+  for (let i = 0; i < 46; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, transparent: true, depthWrite: false, opacity: 0.2 + Math.random() * 0.14, fog: false }));
+    m.scale.set(5 + Math.random() * 5, 1.6 + Math.random(), 1); m.position.set((Math.random() - 0.5) * 36, 0.4 + Math.random() * 1.0, (Math.random() - 0.5) * 36);
+    m.userData.v = new THREE.Vector3(0.25 + Math.random() * 0.2, 0, 0.08 * (Math.random() - 0.5)); m.userData.o = m.material.opacity; m.renderOrder = 8; scene.add(m); mist.push(m);
+  }
+  // falling petals
+  const pg = assets.nature.Petal_1 ? bakeGeo(assets.nature.Petal_1, 0.09, 'mid')[0] : null;
+  if (pg) {
+    const pm = new THREE.MeshLambertMaterial({ map: ((pg.mat as any).map), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xffd6e6, emissive: 0xff9ec4, emissiveIntensity: 0.25 });
+    petals = new THREE.InstancedMesh(pg.geo, pm, 90); petals.frustumCulled = false; scene.add(petals);
+    for (let i = 0; i < 90; i++) petalData.push({ x: (Math.random() - 0.5) * 30, y: Math.random() * 8, z: (Math.random() - 0.5) * 30, vx: 0.5 + Math.random() * 0.4, vy: -(0.35 + Math.random() * 0.3), vz: (Math.random() - 0.5) * 0.3, ph: Math.random() * 6, s: 0.7 + Math.random() * 0.8 });
+  }
+}
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
+function rebuild(cx: number, cz: number) {
+  for (const k of kinds) for (const m of k.meshes) m.count = 0;
+  obstacles.length = 0;
+  for (let gx = cx - RAD; gx <= cx + RAD; gx++) for (let gz = cz - RAD; gz <= cz + RAD; gz++) {
+    const near0 = Math.abs(gx) <= 0 && Math.abs(gz) <= 0; // keep the spawn chunk clear of big props
+    let ki = 0;
+    for (const k of kinds) {
+      ki++;
+      let n = Math.floor(k.per[0] + hash(gx, gz, ki) * (k.per[1] - k.per[0] + 0.999));
+      if (k.tree) n = hash(gx, gz, ki * 7) < 0.12 ? 1 : 0; // trees: sparse
+      if (near0 && (k.tree || k.collide)) n = 0;
+      for (let i = 0; i < n; i++) {
+        const m0 = k.meshes[0]; if (m0.count >= k.cap) break;
+        let x = (gx + hash(gx, gz, ki * 31 + i * 7 + 1)) * CH, z = (gz + hash(gx, gz, ki * 17 + i * 13 + 2)) * CH;
+        // flowers & clover like to cluster
+        if (/Flower|Clover|Grass/.test(k.name) && i > 0) { x = (gx + 0.5) * CH + (hash(gx, gz, ki + i) - 0.5) * CH * 0.6; z = (gz + 0.5) * CH + (hash(gz, gx, ki + i) - 0.5) * CH * 0.6; }
+        const h = k.h[0] + hash(gx, gz, ki * 3 + i) * (k.h[1] - k.h[0]);
+        _q.setFromEuler(_e.set(0, hash(gx, gz, ki * 5 + i) * 6.283, 0)); _s.set(h, h, h); _m.compose(_p.set(x, 0, z), _q, _s);
+        for (const m of k.meshes) { m.setMatrixAt(m.count, _m); m.count++; }
+        if (k.collide) obstacles.push({ x, z, r: k.collide * (k.tree ? 1 : h) });
+      }
+    }
+  }
+  for (const k of kinds) for (const m of k.meshes) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+}
+
+let mistK = 1;
+/** title: a dreamy low-angle haze; in play the camera is high, so thin the fog and mist out. */
+let fadeOverride: THREE.Vector3 | null = null;
+/** Point the camera looks at: trees between it and the camera dissolve. */
+export function setFadeFocus(v: THREE.Vector3 | null) { fadeOverride = v; }
+export function setWorldMode(play: boolean) { mistK = play ? 0.28 : 1; fog.density = play ? 0.019 : 0.034; hazePass.uniforms.veil.value = play ? 0.6 : 1; }
+export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
+  wind.value = t; uFocus.value.copy(fadeOverride ?? focus);
+  const cx = Math.floor(focus.x / CH), cz = Math.floor(focus.z / CH);
+  if (cx !== lastCx || cz !== lastCz) { lastCx = cx; lastCz = cz; rebuild(cx, cz); }
+  // ground follows in whole texture tiles so the pattern never swims
+  const tile = 9; ground.position.set(Math.round(focus.x / tile) * tile, 0, Math.round(focus.z / tile) * tile);
+  sun.position.copy(focus).add(_p.set(6, 12, 8)); sun.target.position.copy(focus);
+  for (const m of mist) {
+    m.material.opacity = m.userData.o * mistK;
+    m.position.addScaledVector(m.userData.v, dt); const dx = m.position.x - focus.x, dz = m.position.z - focus.z;
+    if (dx > 18) m.position.x -= 36; if (dx < -18) m.position.x += 36; if (dz > 18) m.position.z -= 36; if (dz < -18) m.position.z += 36;
+  }
+  if (petals) {
+    const show = settings.quality > 0; petals.visible = show;
+    if (show) {
+      for (let i = 0; i < petalData.length; i++) {
+        const p = petalData[i]; p.ph += dt * 2.2; p.x += (p.vx + Math.sin(p.ph) * 0.4) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.cos(p.ph * 0.7) * 0.3) * dt;
+        if (p.y < 0.02) { p.y = (mistK < 1 ? 3.5 : 6) + Math.random() * 2.5; p.x = focus.x + (Math.random() - 0.5) * 30; p.z = focus.z + (Math.random() - 0.5) * 30; }
+        const dx = p.x - focus.x, dz = p.z - focus.z; if (dx > 15) p.x -= 30; if (dx < -15) p.x += 30; if (dz > 15) p.z -= 30; if (dz < -15) p.z += 30;
+        _q.setFromEuler(_e.set(p.ph * 1.3, p.ph * 0.6, Math.sin(p.ph) * 1.2)); _s.setScalar(p.s); _m.compose(_p.set(p.x, p.y, p.z), _q, _s); petals.setMatrixAt(i, _m);
+      }
+      petals.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
+export function resetWorld() { lastCx = lastCz = 1e9; }
+
+/** Push a circle out of tree trunks / rocks. */
+export function collideObstacles(p: { x: number; z: number }, r: number) {
+  for (const o of obstacles) {
+    const dx = p.x - o.x, dz = p.z - o.z, rr = r + o.r; const d2 = dx * dx + dz * dz;
+    if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2); p.x = o.x + (dx / d) * rr; p.z = o.z + (dz / d) * rr; }
+  }
+}

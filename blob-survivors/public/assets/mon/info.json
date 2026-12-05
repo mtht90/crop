@@ -1,0 +1,425 @@
+{
+ "Mushroom": {
+  "name": "Mushroom",
+  "clips": [
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Idle",
+  "dur": 2.5,
+  "tris": 868,
+  "verts": 574,
+  "aspect": [
+   0.9239686687832493,
+   0.9251530259630998
+  ]
+ },
+ "Chicken": {
+  "name": "Chicken",
+  "clips": [
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Idle",
+  "dur": 2.5,
+  "tris": 1040,
+  "verts": 687,
+  "aspect": [
+   1.397632079570592,
+   0.9576965924011459
+  ]
+ },
+ "Pig": {
+  "name": "Pig",
+  "clips": [
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Idle",
+  "dur": 2.5,
+  "tris": 1316,
+  "verts": 889,
+  "aspect": [
+   1.149586922098002,
+   1.1429535198254461
+  ]
+ },
+ "Bee": {
+  "name": "Bee",
+  "clips": [
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Flying",
+   "MonsterArmature|Death"
+  ],
+  "used": "MonsterArmature|Flying",
+  "dur": 1.125,
+  "tris": 1492,
+  "verts": 996,
+  "aspect": [
+   1.4753626366140509,
+   0.7829670918702629
+  ]
+ },
+ "Penguin": {
+  "name": "Penguin",
+  "clips": [
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Idle",
+  "dur": 2.5,
+  "tris": 1040,
+  "verts": 687,
+  "aspect": [
+   1.397632079570592,
+   0.9576965924011459
+  ]
+ },
+ "Crab": {
+  "name": "Crab",
+  "clips": [
+   "MonsterArmature|Yes",
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Walk",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|No",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Jump"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1820,
+  "verts": 1278,
+  "aspect": [
+   1.6382869382064917,
+   0.9043716864292082
+  ]
+ },
+ "Cactus": {
+  "name": "Cactus",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1500,
+  "verts": 1014,
+  "aspect": [
+   1.0641313771370309,
+   0.6556529586653339
+  ]
+ },
+ "Ghost": {
+  "name": "Ghost",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1000,
+  "verts": 672,
+  "aspect": [
+   1.038684705691803,
+   1.0463093643721588
+  ]
+ },
+ "Bat": {
+  "name": "Bat",
+  "clips": [
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Flying",
+   "MonsterArmature|Death"
+  ],
+  "used": "MonsterArmature|Flying",
+  "dur": 1.125,
+  "tris": 1200,
+  "verts": 810,
+  "aspect": [
+   1.8279778728284133,
+   0.8078482478490043
+  ]
+ },
+ "Panda": {
+  "name": "Panda",
+  "clips": [
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Death",
+   "MonsterArmature|Dance",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|No",
+   "MonsterArmature|Jump",
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Walk",
+   "MonsterArmature|Yes",
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1428,
+  "verts": 985,
+  "aspect": [
+   1.1148712211408216,
+   0.8974432923055545
+  ]
+ },
+ "Alien": {
+  "name": "Alien",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1720,
+  "verts": 1140,
+  "aspect": [
+   1.064225459561913,
+   0.6887507621907655
+  ]
+ },
+ "Skull": {
+  "name": "Skull",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 450,
+  "verts": 347,
+  "aspect": [
+   0.9424605557320102,
+   0.9450039137031908
+  ]
+ },
+ "Deer": {
+  "name": "Deer",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1180,
+  "verts": 823,
+  "aspect": [
+   0.9967585228627133,
+   0.7618336399925547
+  ]
+ },
+ "GreenDemon": {
+  "name": "GreenDemon",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1280,
+  "verts": 847,
+  "aspect": [
+   1.0369047370604816,
+   0.8723353990940361
+  ]
+ },
+ "Alien_Tall": {
+  "name": "Alien_Tall",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1592,
+  "verts": 1038,
+  "aspect": [
+   0.9628847837685326,
+   0.7470772790009977
+  ]
+ },
+ "Yeti": {
+  "name": "Yeti",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1292,
+  "verts": 910,
+  "aspect": [
+   1.0104624096125374,
+   0.8644296067232762
+  ]
+ },
+ "Cyclops": {
+  "name": "Cyclops",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 972,
+  "verts": 651,
+  "aspect": [
+   0.9815958412654409,
+   0.8832410015353108
+  ]
+ },
+ "Demon": {
+  "name": "Demon",
+  "clips": [
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Death",
+   "MonsterArmature|Dance",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|No",
+   "MonsterArmature|Jump",
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Walk",
+   "MonsterArmature|Yes",
+   "MonsterArmature|Idle"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1640,
+  "verts": 1120,
+  "aspect": [
+   1.2177746142691455,
+   0.8723352847314236
+  ]
+ },
+ "Cthulhu": {
+  "name": "Cthulhu",
+  "clips": [
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Flying"
+  ],
+  "used": "MonsterArmature|Flying",
+  "dur": 1.125,
+  "tris": 1576,
+  "verts": 1067,
+  "aspect": [
+   2.048975856022154,
+   0.9521016424053085
+  ]
+ },
+ "Tree": {
+  "name": "Tree",
+  "clips": [
+   "MonsterArmature|Bite_InPlace",
+   "MonsterArmature|Jump",
+   "MonsterArmature|No",
+   "MonsterArmature|Yes",
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Dance",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Idle",
+   "MonsterArmature|Death",
+   "MonsterArmature|Walk"
+  ],
+  "used": "MonsterArmature|Walk",
+  "dur": 0.5416666865348816,
+  "tris": 1368,
+  "verts": 1052,
+  "aspect": [
+   0.9878506032521642,
+   0.606773794826962
+  ]
+ },
+ "YellowDragon": {
+  "name": "YellowDragon",
+  "clips": [
+   "MonsterArmature|HitRecieve",
+   "MonsterArmature|Flying.001",
+   "MonsterArmature|Bite_Front.001",
+   "MonsterArmature|Flying.003",
+   "MonsterArmature|Bite_Front",
+   "MonsterArmature|Flying",
+   "MonsterArmature|Death",
+   "MonsterArmature|Flying.002"
+  ],
+  "used": "MonsterArmature|Flying.001",
+  "dur": 1.125,
+  "tris": 1592,
+  "verts": 1092,
+  "aspect": [
+   1.9468180716930188,
+   0.8603681099568212
+  ]
+ }
+}

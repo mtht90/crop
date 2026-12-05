@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
+import { loadSfx } from './audio';
+
+/** Asset loading. Everything under public/assets is third-party (see CREDITS). */
+const A = 'assets/';
+const gltfL = new GLTFLoader();
+const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
+const texL = new THREE.TextureLoader();
+
+export const MON_NAMES = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Yeti', 'Cyclops', 'Demon', 'Cthulhu', 'Tree', 'YellowDragon'] as const;
+export type MonName = (typeof MON_NAMES)[number];
+export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion'] as const;
+export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Bush_Common_Flowers', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
+export const FLIPBOOKS: Record<string, [number, number]> = {
+  Explosion02HD: [5, 5], 'Explosion01-light-nofire': [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4], Cloud02: [8, 8], WispySmoke02: [8, 8],
+  DiscSmoke01: [16, 4], Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
+};
+
+export const assets = {
+  vrm: null as unknown as VRM,
+  clips: [] as THREE.AnimationClip[],
+  mon: {} as Record<string, { geo: THREE.BufferGeometry; map: THREE.Texture; dur: number; aspect: [number, number] }>,
+  models: {} as Record<string, THREE.Object3D>,
+  books: [] as THREE.Object3D[],
+  nature: {} as Record<string, THREE.Object3D>,
+  fx: {} as Record<string, THREE.Texture>,
+  cells: {} as Record<string, number>,
+  potionTex: {} as Record<string, { map: THREE.Texture; emi: THREE.Texture }>,
+  potionNormal: null as unknown as THREE.Texture,
+};
+
+/** Some exporters write opacity 0 on opaque materials: harmless on screen, but it zeroes alpha in render targets. */
+function fixOpacity(root: THREE.Object3D) { root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.opacity < 1) m.opacity = 1; }); }
+const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+export async function loadAll(progress: (k: number, label: string) => void) {
+  const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
+  jobs.push({ w: 8, label: 'キャラクター', fn: async () => {
+    const g: GLTF = await vrmL.loadAsync(A + 'vrm/AvatarSample_E.vrm');
+    const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
+    vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    assets.vrm = vrm;
+  } });
+  jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
+    const j = await (await fetch(A + 'anim/vrm_e_clips.json')).json();
+    assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
+  } });
+  const info = { json: null as any };
+  jobs.push({ w: 0.2, label: 'モンスター', fn: async () => { info.json = await (await fetch(A + 'mon/info.json')).json(); } });
+  for (const n of MON_NAMES) jobs.push({ w: 0.4, label: 'モンスター', fn: async () => {
+    const g = await gltfL.loadAsync(`${A}mon/${n}.glb`); let mesh: THREE.Mesh | null = null; g.scene.traverse((o: any) => { if (o.isMesh && !mesh) mesh = o; });
+    const map = await tex(`${A}mon/tex/${n}.webp`);
+    const i = info.json?.[n];
+    assets.mon[n] = { geo: (mesh as unknown as THREE.Mesh).geometry, map, dur: i?.dur ?? 1, aspect: i?.aspect ?? [1, 1] };
+  } });
+  for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await gltfL.loadAsync(`${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
+  jobs.push({ w: 1, label: 'まほうの本', fn: async () => {
+    const g = await gltfL.loadAsync(A + 'books/book_encyclopedia_set_01.gltf');
+    assets.books = ['book03', 'book08', 'book14', 'book05', 'book11'].map((n) => g.scene.getObjectByName('book_encyclopedia_set_01_' + n)).filter(Boolean) as THREE.Object3D[];
+  } });
+  for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await gltfL.loadAsync(`${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
+  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
+  for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
+  jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {
+    const c = await tex(A + 'fx/ice_Color.webp'); c.wrapS = c.wrapT = THREE.RepeatWrapping; assets.fx.iceCol = c;
+    const nr = await tex(A + 'fx/ice_NormalGL.webp', false); nr.wrapS = nr.wrapT = THREE.RepeatWrapping; assets.fx.iceN = nr;
+  } });
+  for (const c of ['Red', 'Blue', 'Purple', 'Green']) jobs.push({ w: 0.2, label: 'ポーション', fn: async () => {
+    const map = await tex(`${A}potion/${c}.webp`); map.flipY = false; const emi = await tex(`${A}potion/${c}_E.webp`); emi.flipY = false; assets.potionTex[c] = { map, emi };
+  } });
+  jobs.push({ w: 0.2, label: 'ポーション', fn: async () => { const t = await tex(A + 'potion/normal.webp', false); t.flipY = false; assets.potionNormal = t; } });
+  jobs.push({ w: 3, label: 'サウンド', fn: async () => { await loadSfx(); } });
+
+  const total = jobs.reduce((s, j) => s + j.w, 0); let done = 0;
+  // limited concurrency so the progress bar moves smoothly and mobile doesn't choke
+  const queue = jobs.slice(); const N = 6;
+  await Promise.all(Array.from({ length: N }, async () => {
+    while (queue.length) {
+      const j = queue.shift()!;
+      try { await j.fn(); } catch (e) { console.error('asset failed', j.label, e); if (j.label === 'キャラクター' || j.label === 'アニメーション') throw e; }
+      done += j.w; progress(done / total, j.label);
+    }
+  }));
+}
+
+/** Extract one mesh's geometry from a model, baked to its world transform, centered on x/z with base at y=0, scaled to height h. */
+export function bakeGeo(root: THREE.Object3D, h = 1, center: 'base' | 'mid' = 'base') {
+  const out: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[] }[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse((m: any) => { if (m.isMesh) out.push({ geo: m.geometry.clone().applyMatrix4(m.matrixWorld), mat: m.material }); });
+  const box = new THREE.Box3(); for (const o of out) { o.geo.computeBoundingBox(); box.union(o.geo.boundingBox!); }
+  const c = box.getCenter(new THREE.Vector3()); const s = h / Math.max(1e-6, box.max.y - box.min.y);
+  for (const o of out) { o.geo.translate(-c.x, center === 'base' ? -box.min.y : -c.y, -c.z); o.geo.scale(s, s, s); o.geo.computeBoundingSphere(); }
+  return out;
+}
+
+/** Clone a model as a fresh object scaled to height h and centered. */
+export function modelClone(name: string, h = 1, center: 'base' | 'mid' = 'mid') {
+  const src = assets.models[name]; const g = new THREE.Group();
+  for (const { geo, mat } of bakeGeo(src, h, center)) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
+  return g;
+}

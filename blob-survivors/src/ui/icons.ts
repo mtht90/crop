@@ -1,0 +1,62 @@
+import * as THREE from 'three';
+import { renderer } from '../core/render';
+import { assets, bakeGeo } from '../core/assets';
+import { WEAPONS, PASSIVES, META } from '../game/data';
+
+/** Item icons are rendered from the same 3D models at load time (no extra image assets). */
+export const icons: Record<string, string> = {};
+
+export function buildIcons() {
+  const S = 192; const rt = new THREE.WebGLRenderTarget(S, S, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xffd0e0, 2.4));
+  const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(2, 3, 4); sc.add(key);
+  const rim = new THREE.DirectionalLight(0xffc0e0, 2.0); rim.position.set(-3, 1, -2); sc.add(rim);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  const buf = new Uint8Array(S * S * 4); const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!;
+  const out = document.createElement('canvas'); out.width = out.height = 128; const og = out.getContext('2d')!;
+  const prevClear = renderer.getClearColor(new THREE.Color()); const prevA = renderer.getClearAlpha();
+  const prevTM = renderer.toneMapping;
+
+  const shot = (name: string, build: () => THREE.Object3D, rot: [number, number, number] = [0.35, -0.6, 0]) => {
+    const o = build(); const pivot = new THREE.Group(); pivot.add(o); sc.add(pivot);
+    const box = new THREE.Box3().setFromObject(o); const c = box.getCenter(new THREE.Vector3()); o.position.sub(c);
+    pivot.rotation.set(...rot); pivot.updateMatrixWorld(true);
+    const sph = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
+    cam.position.set(0, 0, sph.radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.02); cam.lookAt(0, 0, 0);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam);
+    renderer.readRenderTargetPixels(rt, 0, 0, S, S, buf); renderer.setRenderTarget(null);
+    const img = g.createImageData(S, S);
+    for (let y = 0; y < S; y++) img.data.set(buf.subarray((S - 1 - y) * S * 4, (S - y) * S * 4), y * S * 4);
+    g.putImageData(img, 0, 0); og.clearRect(0, 0, 128, 128); og.drawImage(cv, 0, 0, 128, 128);
+    icons[name] = out.toDataURL('image/png');
+    sc.remove(pivot);
+  };
+  const model = (n: string, tint?: number, emi = 0) => () => {
+    const grp = new THREE.Group();
+    for (const { geo, mat } of bakeGeo(assets.models[n], 1, 'mid')) {
+      let m: any = mat;
+      if (tint != null) m = new THREE.MeshStandardMaterial({ color: tint, emissive: tint, emissiveIntensity: emi, roughness: 0.25, metalness: 0.2 });
+      grp.add(new THREE.Mesh(geo, m));
+    }
+    return grp;
+  };
+  renderer.toneMapping = THREE.NoToneMapping;
+  const W: Record<string, () => THREE.Object3D> = {
+    star: model('Star', 0xffd257, 0.25), heart: model('Heart', 0xff6fa5, 0.25), thunder: model('kk_staff'), slash: model('kk_sword_1handed'), axe: model('kk_axe_1handed'),
+    ice: model('Snowflake1', 0x9fe0ff, 0.35), meteor: model('crystal', 0xc890ff, 0.35), book: model('Book1_Closed'), bow: model('kk_arrow_bow'),
+    potion: () => { const grp = new THREE.Group(); const t = assets.potionTex.Red; for (const { geo } of bakeGeo(assets.models.potion, 1, 'mid')) grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t?.map ?? null, emissiveMap: t?.emi ?? null, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.3 }))); return grp; },
+    knife: model('kk_dagger'),
+    friend: () => { const m = assets.mon.Ghost; return new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffc0e0, emissiveIntensity: 0.4 })); },
+  };
+  const rotFor: Record<string, [number, number, number]> = { thunder: [0.2, 0.4, -0.7], slash: [0.2, 0.4, -0.75], axe: [0.2, 0.5, -0.5], bow: [0.2, 0.6, -0.4], knife: [0.2, 0.4, -0.75], friend: [0.25, 0.5, 0], heart: [0.2, 0.25, 0], star: [0.2, 0.3, 0], book: [0.5, -0.6, 0.2] };
+  for (const w of WEAPONS) shot('w_' + w.id, W[w.id], rotFor[w.id]);
+  for (const p of PASSIVES) shot('p_' + p.id, model(p.icon), p.icon === 'Glove' ? [0.3, 0.5, 0] : undefined);
+  for (const m of META) if (!icons['m_' + m.icon]) shot('m_' + m.icon, model(m.icon));
+  shot('heal', model('Heart', 0xff8fb0, 0.3), [0.2, 0.25, 0]);
+  shot('coins', model('Coin_Star', 0xffd257, 0.2), [0.2, 0.6, 0]);
+  shot('chest', model('Chest_Closed'), [0.35, -0.6, 0]);
+  shot('coin', model('Coin_Star', 0xffd257, 0.25), [0.15, 0.4, 0]);
+  shot('skull', () => { const m = assets.mon.Skull; return new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.map })); }, [0.2, 0.4, 0]);
+  renderer.toneMapping = prevTM; renderer.setClearColor(prevClear, prevA); rt.dispose();
+}
