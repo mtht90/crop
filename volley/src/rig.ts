@@ -52,6 +52,18 @@ export const POSES = {
     uArm: [0, -1.45, -0.45], lArm: [0, -0.05, 0], hand: [0, -0.2, 0],
     uLeg: [-0.7, 0, 0.1], lLeg: [1.1, 0, 0], foot: [-0.4, 0, 0],
   }),
+  // 高めの球(胸〜顔の高さ): 腕を前へまっすぐ、体を起こす
+  bumpHigh: build({
+    drop: 0.08, spine: [0.08, 0, 0], neck: [-0.4, 0, 0], head: [-0.25, 0, 0],
+    uArm: [0, -1.5, 0.05], lArm: [0, -0.05, 0], hand: [0, -0.15, 0],
+    uLeg: [-0.4, 0, 0.08], lLeg: [0.7, 0, 0], foot: [-0.3, 0, 0],
+  }),
+  // 低い球: 深く前へかがんで、腕を下へ
+  bumpLow: build({
+    drop: 0.22, spine: [0.55, 0, 0], neck: [-0.45, 0, 0], head: [-0.25, 0, 0],
+    uArm: [0, -1.3, -0.8], lArm: [0, -0.05, 0], hand: [0, -0.2, 0],
+    uLeg: [-0.85, 0, 0.12], lLeg: [1.3, 0, 0], foot: [-0.45, 0, 0],
+  }),
   set: build({
     drop: 0.05, spine: [-0.05, 0, 0], neck: [-0.35, 0, 0], head: [-0.25, 0, 0],
     uArm: [0, -0.9, 1.05], lArm: [0, -1.5, 0], hand: [0, 0, 0.6],
@@ -109,6 +121,8 @@ export const POSES = {
   }),
 } satisfies Record<string, Pose>;
 export type PoseName = keyof typeof POSES;
+// 構え(Animator.stance): 腰を少し落とし、ひざを曲げ、少し前かがみ
+const STANCE = build({ drop: 0.1, spine: [0.22, 0, 0], uLeg: [-0.5, 0, 0.1], lLeg: [0.85, 0, 0], foot: [-0.32, 0, 0] });
 
 export interface Rig {
   root: THREE.Group; // 位置と向きを外から動かす
@@ -157,6 +171,9 @@ export class Animator {
   private q2 = new THREE.Quaternion();
   private q3 = new THREE.Quaternion();
   drop = 0; // 外から足す腰の上下
+  // 構え(ひざを軽く曲げて少し前かがみ)。脚と背骨だけに、なめらかに重ねる(0〜1)
+  stance = 0;
+  private stanceW = 0;
   hipsY = 0;
   // 下半身だけ進む方向へひねる(横・後ろへ動くとき。上半身は前を向いたまま)
   legYaw = 0;
@@ -218,6 +235,8 @@ export class Animator {
   stopUpper() { if (this.upper) this.upper.target = 0; }
   // 止めて構えているだけのクリップは外す(振っている最中は最後まで)
   stopUpperIfHeld() { if (this.upper && this.upper.speed === 0) this.upper.target = 0; }
+  // 振りの当たる所(t)を過ぎていれば、振り終わりを待たずに外す(走り出したときなど)
+  fadeUpperAfter(t: number) { if (this.upper && this.upper.speed > 0 && this.upper.t > t) this.upper.target = 0; }
   get upperActive() { return !!this.upper && this.upper.w > 0.05; }
 
   // ポーズを重ねる(null で外す)。rate が大きいほど速く切り替わる
@@ -273,7 +292,8 @@ export class Animator {
     let uw = 0;
     if (U) {
       U.t += dt * U.speed;
-      if (U.speed > 0 && U.t >= U.end) U.target = 0;
+      // 振り終わったら外す(end がクリップより長くても、最後まで来たら終わり)
+      if (U.speed > 0 && U.t >= Math.min(U.end, U.clip.dur) - 1e-3) U.target = 0;
       U.t = Math.min(U.t, U.clip.dur);
       U.w += (U.target - U.w) * (1 - Math.exp(-(U.target > U.w ? 22 : 9) * dt));
       if (U.target === 0 && U.w < 0.01) this.upper = null;
@@ -284,6 +304,8 @@ export class Animator {
     }
 
     this.poseW += (this.poseTarget - this.poseW) * (1 - Math.exp(-this.poseRate * dt));
+    this.stanceW += (this.stance - this.stanceW) * (1 - Math.exp(-7 * dt));
+    const sw = smooth(Math.min(1, Math.max(0, this.stanceW)));
     let pw = this.poseW;
     let pose = this.pose;
     // モーションが読めなかったときは、手続きポーズだけで動かす
@@ -305,6 +327,13 @@ export class Animator {
         if (par) la.premultiply(this.q2.copy(this.aworld.get(par)!).invert());
         local.slerp(la, uw);
       }
+      // 構え(脚・背骨)
+      const se = STANCE.rot[b as BoneName];
+      if (sw > 0.001 && se && b !== 'hips') {
+        tmpE.set(se[0], se[1], se[2], 'XYZ');
+        tmpQ.setFromEuler(tmpE);
+        local.slerp(tmpQ, sw * (up ? 1 - uw : 1));
+      }
       // ポーズを重ねる(上半身のクリップ中は、その分だけ弱める)
       const pwb = up ? pw * (1 - uw) : pw;
       if (pose && pwb > 0.001 && inMask(b, this.mask)) {
@@ -322,7 +351,7 @@ export class Animator {
       bone.quaternion.copy(local);
     });
     const pdrop = pose && this.mask === 'full' ? pose.drop * pw : pose ? pose.drop * pw * 0.6 : 0;
-    this.hipsY = hy * 1.65 - pdrop - this.drop;
+    this.hipsY = hy * 1.65 - pdrop - this.drop - STANCE.drop * sw * (pose && this.mask === 'full' ? 1 - pw : 1);
     rig.body.position.y = this.hipsY;
   }
 }

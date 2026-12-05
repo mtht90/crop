@@ -3,6 +3,7 @@
 // 自分の選手(players[0])は自分で動かす。味方(players[1])と相手2人はAI。
 // 移動・ジャンプ(ため)・レシーブ・トス・スパイク(ため)・飛びつき・ブロックを自分で入力し、
 // 打つ方向は狙いの印(PCはマウス、スマホは自動)で決める。
+import { FootPlant } from './footik';
 import * as THREE from 'three';
 import {
   COURT, NET_H, BALL_R, G, PG, JUMP_H, REACH, WIN_POINTS,
@@ -56,6 +57,9 @@ const SERVE_H = 2.55; // CPUがサーブを打つ高さ
 
 // 人の操作の数値
 const RUN = 5.2, SPRINT = 7.4;
+const LOCO = new Set(['walk', 'jog', 'sprint']);
+// レシーブの腕: 球の高さで変える(顔の高さで腕が下を向いていると、顔で受けて見える)
+function bumpPose(y: number): PoseName { return y > 1.25 ? 'bumpHigh' : y < 0.7 ? 'bumpLow' : 'bump'; }
 // 骨の位置から床までに空けておく厚み(m): 頭・胸は体の厚みぶん
 const FLOOR_MARGIN: [string, number][] = [
   ['head', 0.15], ['neck', 0.12], ['chest', 0.13], ['spine', 0.13], ['hips', 0.13],
@@ -92,6 +96,9 @@ class Player {
   leanF = 0; leanS = 0; // 体の傾き(前後・左右)
   gait: 0 | 1 | 2 | 3 = 0; // 0 構え / 1 歩き / 2 小走り / 3 全力(境目で行ったり来たりしないよう、上げ下げで境目をずらす)
   back = false; // 後ろ向きに進んでいる
+  wantSp = 0; wantX = 0; wantZ = 0;
+  sideK = 0;
+  feet: FootPlant | null = null; // 出そうとしている速さ(足の運びを先に切り替える)
   lift = 0; // 床にめり込まないよう持ち上げている量(なめらかに)
   prevV = new THREE.Vector3();
   anim: Animator;
@@ -468,7 +475,7 @@ export class Game {
       if (q < 0.25 && Math.random() < 0.35) { tx = s * rand(2, 7); tz = rand(-5, 5); } // はじいた
       tx = s > 0 ? Math.max(tx, 0.4) : Math.min(tx, -0.4);
       arcTo(b.pos, tx, SET_H, tz, 4.3 + rand(-0.3, 0.3) * (1 - q), v);
-      p.act(dive ? 'dive' : 'bump', dive ? 0.9 : 0.5, dive ? 'full' : 'upper');
+      p.act(dive ? 'dive' : bumpPose(b.pos.y), dive ? 0.9 : 0.5, dive ? 'full' : 'upper');
       b.vel.copy(v);
       this.lastKind = 'bump';
       if (p.team === 0) { this.chain.push(q); this.chainNice.push(q >= 0.8); }
@@ -539,7 +546,7 @@ export class Game {
         this.hitSound(q, true);
       }
       b.vel.copy(v);
-      if (feint) p.act('spikeHit', 0.3); else p.anim.playUpper('throw', { at: 0.22, speed: 1.5, end: 0.8 });
+      if (feint) p.act('spikeHit', 0.3); else { p.actT = 0; p.actPose = null; p.anim.playUpper('throw', { at: 0.22, speed: 1.5, end: 0.8 }); }
       p.spikeDone = true;
       this.lastKind = 'spike';
       this.attacker = null;
@@ -554,7 +561,7 @@ export class Game {
       const g = this.findGap(1 - p.team, 4, 8);
       arcTo(b.pos, g.x, 0, g.z + rand(-1, 1) * (1 - q), 4.3, v);
       b.vel.copy(v);
-      p.act(b.pos.y > 1.6 ? 'set' : 'bump', 0.45);
+      p.act(b.pos.y > 1.6 ? 'set' : bumpPose(b.pos.y), 0.45);
       this.audio.play('bump', 0.8);
       this.lastKind = 'over';
       this.attacker = null;
@@ -765,10 +772,12 @@ export class Game {
     if (b.pos.x > 0.4 && b.vel.x > 0) return null;
     if (this.lastToucher === h && this.lastTeam === 0 && this.lastKind !== 'block' && this.lastKind !== 'serve') return null;
     const pr = this.predict(0.45);
-    if (!pr || pr.p.x > 0.3 || pr.t > 0.8) return null;
+    if (!pr || pr.p.x > 0.3 || pr.t > 1.0) return null;
     const d = Math.hypot(pr.p.x - h.pos.x, pr.p.z - h.pos.z);
     const reach = 1.05 + (h.pv.dig ?? 0);
-    if (d <= reach + 0.35 + 3.5 * Math.max(0, pr.t - 0.2) || d > 3.9) return null;
+    // 走って間に合う球はふつうに取る。間に合わない(走れる距離 + 腕の届く所 より遠い)なら飛びつく。最大 5m
+    const runCan = RUN * 0.75 * Math.max(0, pr.t - 0.25);
+    if (d <= reach + 0.15 + runCan || d > 5.0) return null;
     const m = this.mate(h);
     if (!m.airborne && Math.hypot(pr.p.x - m.pos.x, pr.p.z - m.pos.z) < Math.min(d, 1.3)) return null; // 味方が取れる
     return { t: pr.t - 0.3 };
@@ -837,14 +846,14 @@ export class Game {
     if (pHit && !busy) {
       if (h.airborne) {
         if (!hs.swung && hs.spikeHold === null) hs.spikeHold = 0;
-      } else if ((this.diveChance()?.t ?? 9) < 0.42) {
+      } else if ((this.diveChance()?.t ?? 9) < 0.6) {
         this.humanDive();
       } else {
         const tm = this.timing();
         hs.errHit = tm && (tm.kind === 'hit' || tm.kind === 'serve') ? tm.t : null;
         hs.armHit = this.now + ARM;
         hs.pressHit = this.now;
-        h.act('bump', 0.3);
+        h.act(bumpPose(this.ball.pos.y - 0.25), 0.3); // 押した少し後に来る高さで構える
       }
     }
     if (hs.spikeHold !== null) {
@@ -897,14 +906,14 @@ export class Game {
     // 落下点へ向かって飛ぶ(落下点が遠い・無いときは移動の向き)
     let dx = 0, dz = 0;
     const pr = this.predict(0.45);
-    if (pr && pr.p.x < 0.3 && Math.hypot(pr.p.x - h.pos.x, pr.p.z - h.pos.z) < 4.5) {
+    if (pr && pr.p.x < 0.3 && Math.hypot(pr.p.x - h.pos.x, pr.p.z - h.pos.z) < 5.5) {
       dx = pr.p.x - h.pos.x; dz = pr.p.z - h.pos.z;
     } else {
       dx = this.ctl.move.y; dz = this.ctl.move.x;
       if (Math.hypot(dx, dz) < 0.1) { dx = Math.sin(h.facing); dz = Math.cos(h.facing); }
     }
     const len = Math.hypot(dx, dz) || 1;
-    const dist = clamp(len, 1.2, 2.6);
+    const dist = clamp(len - 0.5, 1.2, 3.6); // 手が届けばいいので、少し手前まで
     hs.diveT = 0.36;
     hs.lieLen = hs.lieT = tired ? 2.0 : 0.6;
     h.vel.set((dx / len) * dist / 0.36, 0, (dz / len) * dist / 0.36);
@@ -1011,8 +1020,8 @@ export class Game {
 
     // 飛びつき中: 近くの低い球を拾う
     const lieDone = hs.lieLen - hs.lieT;
-    if ((hs.diveT > 0 || (hs.lieT > 0 && lieDone < 0.25)) && d <= 1.35 && b.pos.y > 0.06 && b.pos.y < 1.35 && this.phase === 'rally') {
-      this.humanPass('bump', 'nice', rand(0.55, 0.8) * (1 - 0.3 * (d / 1.35)), true);
+    if ((hs.diveT > 0 || (hs.lieT > 0 && lieDone < 0.25)) && d <= 1.6 && b.pos.y > 0.06 && b.pos.y < 1.45 && this.phase === 'rally') {
+      this.humanPass('bump', 'nice', rand(0.55, 0.8) * (1 - 0.3 * (d / 1.6)), true);
       this.excite = Math.min(1, this.excite + 0.2);
       this.cheer = Math.max(this.cheer, 0.35);
       return;
@@ -1084,7 +1093,7 @@ export class Game {
         arcTo(b.pos, tx, SET_H, aim.z + rand(-e, e), 4.1 + rand(-0.5, 0.5) * e, v);
       }
       if (q < 0.4 && Math.random() < 0.3) { v.x += rand(-2, 2); v.z += rand(-2, 2); } // はじいた
-      h.act(dive ? 'dive' : 'bump', dive ? Math.max(h.actT, 0.5) : 0.45, dive ? 'full' : 'upper');
+      h.act(dive ? 'dive' : bumpPose(b.pos.y), dive ? Math.max(h.actT, 0.5) : 0.45, dive ? 'full' : 'upper');
       this.lastKind = 'bump';
       this.hitSound(q * 0.7, false);
     } else {
@@ -1113,6 +1122,7 @@ export class Game {
   // 立って打つサーブ
   private humanServe(grade: Grade, q: number) {
     const h = this.human, b = this.ball;
+    h.actT = 0; h.actPose = null; // レシーブの構えを外して、振りだけにする
     this.hs.armHit = -99;
     this.judge(h, grade);
     const aim = this.aimFor('serve');
@@ -1591,6 +1601,7 @@ export class Game {
         const k = 1 - Math.exp(-accel * dt);
         v.x += (wantX - v.x) * k;
         v.z += (wantZ - v.z) * k;
+        p.wantSp = Math.hypot(wantX, wantZ); p.wantX = wantX; p.wantZ = wantZ;
         p.pos.x += v.x * dt;
         p.pos.z += v.z * dt;
         if (this.phase !== 'serve' && this.phase !== 'toss') {
@@ -1665,6 +1676,7 @@ export class Game {
       const k = 1 - Math.exp(-accel * dt);
       v.x += (wantX - v.x) * k;
       v.z += (wantZ - v.z) * k;
+      h.wantSp = Math.hypot(wantX, wantZ); h.wantX = wantX; h.wantZ = wantZ;
     }
     // スタミナ
     if (hs.sprinting) hs.stamina = Math.max(0, hs.stamina - STAM_RUN * dt);
@@ -1699,31 +1711,43 @@ export class Game {
   }
 
   // 走り・歩き: 進む向きに合わせて下半身をひねり、後ろへは逆再生(上半身は前を向いたまま)
+  // 足の運び: クリップごとの「速さ 1 で再生したときに足が床を蹴る速さ」(実測)。体の速さに合わせて再生速度を決め、足がすべらないように
+  private static STRIDE = { walk: 0.95, jog: 4.4, sprint: 4.0 };
   private locomotion(p: Player, hs: number) {
     const an = p.anim;
-    // 速さの段階: 上がるときと下がるときで境目を変える
-    const UP = [0.7, 1.9, 6.0], DOWN = [0.35, 1.35, 5.3];
+    // 速さの段階: 上がるときと下がるときで境目を変える。加速中は「出そうとしている速さ」で先に切り替える(1歩目から走る)
+    const UP = [0.6, 1.7, 5.9], DOWN = [0.3, 1.2, 5.2];
+    const gs = p.wantSp > hs ? Math.max(hs, Math.min(p.wantSp, hs + 2.5)) : hs;
+    const from = p.gait;
     let g = p.gait;
-    while (g < 3 && hs > UP[g]) g++;
-    while (g > 0 && hs < DOWN[g - 1]) g--;
+    while (g < 3 && gs > UP[g]) g++;
+    while (g > 0 && gs < DOWN[g - 1] && hs < DOWN[g - 1]) g--;
     p.gait = g as Player['gait'];
+    // 止まっているときから動き出すときは、早めに切り替える
+    const fade = from === 0 || g === 0 ? 0.14 : 0.2;
     if (g === 0) {
-      an.play('crouch', { fade: 0.3, speed: 0.6 });
+      an.play('idle', { fade: 0.22 });
       an.legYaw = 0;
       return;
     }
-    let a = Math.atan2(p.vel.x, p.vel.z) - p.facing;
-    a = Math.atan2(Math.sin(a), Math.cos(a));
-    if (p.back ? Math.abs(a) < 1.45 : Math.abs(a) > 1.9) p.back = !p.back;
+    // 進む向き(ほとんど止まっているときは、向きが定まらないので前のまま)
+    // 動き出しは「進もうとしている向き」で決める(速さがまだ無いと向きがぶれて、前後が途中で入れ替わる)
+    const useWant = hs < 1.2 && p.wantSp > 0.5;
+    if (hs > 0.7 || useWant) {
+      let a = (useWant ? Math.atan2(p.wantX, p.wantZ) : Math.atan2(p.vel.x, p.vel.z)) - p.facing;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      if (p.back ? Math.abs(a) < 1.45 : Math.abs(a) > 1.9) p.back = !p.back;
+      const yaw = p.back ? Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)) : a;
+      an.legYaw = clamp(yaw, -1.15, 1.15);
+      p.sideK = Math.abs(Math.sin(a));
+    }
     const back = p.back;
-    const yaw = back ? Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)) : a;
-    an.legYaw = clamp(yaw, -1.15, 1.15);
     const dir = back ? -1 : 1;
-    // 横向きに大きくひねるときは、少し歩幅を小さく(速く足を運ぶ)
-    const side = Math.abs(Math.sin(a));
-    if (g === 3 && !back) an.play('sprint', { fade: 0.25, speed: clamp(hs / 6.5, 0.7, 1.3) });
-    else if (g >= 2) an.play('jog', { fade: 0.25, speed: dir * clamp(hs / 3.6, 0.6, 1.5) * (1 + side * 0.15) });
-    else an.play('walk', { fade: 0.25, speed: dir * clamp(hs / 1.25, 0.5, 1.5) });
+    const v = Math.max(hs, 0.4);
+    const S = Game.STRIDE;
+    if (g === 3 && !back) an.play('sprint', { fade, speed: clamp(v / S.sprint, 0.9, 2.0) });
+    else if (g >= 2) an.play('jog', { fade, speed: dir * clamp(v / S.jog, 0.55, 1.6) });
+    else an.play('walk', { fade, speed: dir * clamp(v / S.walk, 0.55, 1.8) });
   }
 
   // 下地のモーションと、重ねるポーズを決める
@@ -1743,6 +1767,9 @@ export class Game {
     if (p.airborne || this.phase === 'dead' || this.phase === 'over') an.legYaw = 0;
     const a = this.assign;
     if (p.actT > 0) p.actT -= dt;
+    // 構え: 地上で止まっている・ゆっくりのときだけ(走る・跳ぶ・飛びつき・試合の外ではなし)
+    an.stance = !p.airborne && p.landT <= 0 && hs < 1.5 && this.phase !== 'dead' && this.phase !== 'over' && !(p === this.server && (this.phase === 'serve' || this.phase === 'toss'))
+      && !(p.actT > 0 && p.actMask === 'full') && this.diveVis(p) <= 0 && !(this.isHuman(p) && (this.hs.charge !== null)) ? 1 - hs / 1.5 : 0;
     const acting = p.actT > 0 && p.actPose;
     const me = this.isHuman(p);
 
@@ -1775,6 +1802,8 @@ export class Game {
       return;
     }
     an.stopUpperIfHeld();
+    // 打ち終わって走り出したら、振りの名残(前かがみ)をすぐ消す
+    if (hs > 1.2) an.fadeUpperAfter(0.45);
     if (me && this.hs.charge !== null) {
       an.play('crouch', { fade: 0.08, speed: 0.4 });
       an.setPose('jump', 'arms', 10);
@@ -1787,7 +1816,7 @@ export class Game {
         if (acting) an.setPose(p.actPose, 'upper', 14);
         else an.setPose(null);
       } else {
-        an.play('crouch', { fade: 0.3, speed: 0.6 });
+        an.play('idle', { fade: 0.3 });
         an.setPose('ready', 'arms', 8);
       }
       return;
@@ -1809,7 +1838,7 @@ export class Game {
     } else if (!me && a && a.p === p && a.kind !== 'spike') {
       // CPU は打つ前に構える
       const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
-      if (t !== null && t < 0.35) an.setPose(a.kind === 'set' && a.h > 1.5 ? 'set' : 'bump', 'upper', 14);
+      if (t !== null && t < 0.35) an.setPose(a.kind === 'set' && a.h > 1.5 ? 'set' : bumpPose(a.h), 'upper', 14);
       else an.setPose(p.gait >= 2 ? null : 'ready', 'arms', 8);
     } else {
       an.setPose(p.gait >= 2 ? null : 'ready', 'arms', 8);
@@ -1880,6 +1909,12 @@ export class Game {
       p.rig.body.rotation.z = -p.leanS * (1 - ss);
       p.anim.update(dt);
       this.keepAboveFloor(p);
+      // 走り・歩きで、床に着いた足をすべらせない
+      p.feet ??= new FootPlant(p.rig.bones);
+      const grounded = !p.airborne && dv <= 0 && p.landT <= 0 && this.phase !== 'dead' && this.phase !== 'over'
+        && !(p.actT > 0 && p.actMask === 'full') && LOCO.has(p.anim.clipName ?? '');
+      p.rig.root.updateMatrixWorld(true);
+      p.feet.update(grounded, dt);
       p.rig.vrm?.update(dt);
       // 足元のマーカー: 自分だけ大きく光らせる
       const me = this.isHuman(p);
