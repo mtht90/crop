@@ -1,7 +1,4 @@
-import '@fontsource/m-plus-rounded-1c/500.css';
-import '@fontsource/m-plus-rounded-1c/700.css';
-import '@fontsource/m-plus-rounded-1c/800.css';
-import '@fontsource/m-plus-rounded-1c/900.css';
+import './fonts/fonts.css';
 import './style.css';
 import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize } from './core/render';

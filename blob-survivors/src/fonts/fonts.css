@@ -1,0 +1,5 @@
+/* M PLUS Rounded 1c (SIL OFL 1.1), subset to the characters this game uses: regenerate with `npm run fonts`. */
+@font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 500; font-display: swap; src: url(./mplusr-500.woff2) format('woff2'); }
+@font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 700; font-display: swap; src: url(./mplusr-700.woff2) format('woff2'); }
+@font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 800; font-display: swap; src: url(./mplusr-800.woff2) format('woff2'); }
+@font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 900; font-display: swap; src: url(./mplusr-900.woff2) format('woff2'); }
