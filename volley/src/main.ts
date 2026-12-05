@@ -566,3 +566,8 @@ if (import.meta.env.DEV) {
     },
   });
 }
+
+// ホーム画面に追加したときに、オフラインでも遊べるようにする(本番だけ。埋め込み表示では使わない)
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}

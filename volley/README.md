@@ -76,6 +76,26 @@ VRMが1つもないときは、仮キャラ(色つきの人形)で遊べます�
 
 音声は mp3 に変換、画像は縮小して `public/assets/` に入れています。UI の SVG は `src/ui/`(出典は `src/ui/CREDITS.txt`)。
 
+## Cloudflare Pages で公開する(無料)
+
+Cloudflare のダッシュボードで GitHub のリポジトリをつなぐと、push のたびに自動でビルド・公開されます。
+
+1. Cloudflare にログイン →「Workers & Pages」→「作成」→「Pages」→「Git に接続」
+2. `mtht90/crop` を選ぶ
+3. ビルドの設定
+   - 本番ブランチ: `main`
+   - フレームワーク: なし(None)
+   - ビルドコマンド: `npm run build`
+   - ビルド出力ディレクトリ: `dist`
+   - ルートディレクトリ(詳細設定): `volley`
+4. 「保存してデプロイ」→ `https://<プロジェクト名>.pages.dev` で遊べる
+
+- Node のバージョンは `.node-version`(22)で指定済み
+- `public/_headers` … キャッシュの設定(名前に版が入るファイルは長く、ページ本体は毎回新しく)
+- `public/manifest.webmanifest`・`public/sw.js` … スマホの「ホーム画面に追加」でアプリのように全画面で起動し、一度遊べばオフラインでも動く
+  - `.vrm` や音など、名前に版が入らないファイルを差し替えたときは `sw.js` の `CACHE` の数字を上げる
+- `main` 以外のブランチに push すると、別の URL でお試し版(プレビュー)が作られる
+
 ## 開発
 
 ```bash
