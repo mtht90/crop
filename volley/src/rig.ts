@@ -150,6 +150,11 @@ export type Mask = 'full' | 'upper' | 'arms';
 interface Layer { clip: Clip; t: number; loop: boolean; speed: number }
 interface UpperLayer { clip: Clip; t: number; speed: number; w: number; target: number; end: number }
 const yAxis = new THREE.Vector3(0, 1, 0);
+// 歩き・小走り・全力を「足並みをそろえて」速さに応じて混ぜる、まとめのクリップ(印)
+const LOCO_CLIP = { name: 'loco', frames: 2, dur: 1, bones: new Map(), hipsY: new Float32Array(2) } as unknown as Clip;
+// 3 つのクリップの「左足が前から後ろへ動き始める所」をそろえる(1 周期 = 1)
+const LOCO_OFF = { walk: 0.07, jog: 0, sprint: 0.015 } as const;
+const LOCO_NAMES = ['walk', 'jog', 'sprint'] as const;
 
 // モーション(クリップ)を下地に、バレーの動き(手続きポーズ)を上から重ねる
 export class Animator {
@@ -189,6 +194,12 @@ export class Animator {
   private aworld = new Map<string, THREE.Quaternion>();
   private q4 = new THREE.Quaternion();
   private qy = new THREE.Quaternion();
+  private q5 = new THREE.Quaternion();
+  // 足並みをそろえた混ぜ合わせ(loco)
+  private lg = 0; // 0 止まる / 1 歩き / 2 小走り / 3 全力(間は混ぜる)
+  private lPhase = 0; // 何周目か(0〜1 をくり返す)
+  private lRate = 0; // 1 秒に何周
+  private idleT = 0;
   constructor(public rig: Rig) {
     for (const b of MOTION_BONES) { this.world.set(b, new THREE.Quaternion()); this.aworld.set(b, new THREE.Quaternion()); }
     // 無いボーンの親は、さらに上の親にする
@@ -205,7 +216,7 @@ export class Animator {
   get clipDone() { return !!this.cur && !this.cur.loop && this.cur.t >= this.cur.clip.dur; }
 
   play(name: ClipName, o: { loop?: boolean; fade?: number; speed?: number; restart?: boolean; at?: number } = {}) {
-    const clip = getClip(name);
+    const clip = (name as string) === 'loco' ? LOCO_CLIP : getClip(name);
     if (!clip) return;
     const loop = o.loop ?? name.endsWith('Loop') ?? false;
     // 同じクリップでも、再生の向きが逆になるとき(前→後ろ)は、なめらかに切り替える
@@ -229,9 +240,17 @@ export class Animator {
       this.fade = this.prev ? 0 : 1;
     }
     this.fadeDur = o.fade ?? 0.15;
-    this.cur = { clip, t: o.at ?? (flip ? oldT : 0), loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
+    this.cur = { clip, t: o.at ?? (flip ? oldT : 0), loop: o.loop ?? (clip === LOCO_CLIP || isLoop(name)), speed: o.speed ?? 1 };
     void loop;
   }
+
+  // 歩き・走り: g = 0(止まる)〜3(全力) の間を連続で混ぜる。rate = 1 秒に何周(後ろ向きはマイナス)
+  loco(g: number, rate: number, o: { fade?: number } = {}) {
+    this.lg = THREE.MathUtils.clamp(g, 0, 3);
+    this.lRate = rate;
+    this.play('loco' as ClipName, { fade: o.fade ?? 0.2 });
+  }
+  get inLoco() { return this.cur?.clip === LOCO_CLIP; }
 
   // 上半身にクリップを重ねる。speed 0 なら その時刻の姿勢で止める(構え)
   playUpper(name: ClipName, o: { at?: number; speed?: number; end?: number } = {}) {
@@ -263,6 +282,39 @@ export class Animator {
     this.poseRate = rate;
   }
 
+  // loco の中身: となり合う 2 つの走り(と止まり)を、足並みをそろえて混ぜる
+  private locoParts(): [ClipName, number, ClipName | null, number, number] {
+    const g = this.lg;
+    if (g <= 1) return ['walk', 1, null, 0, 1 - g]; // 最後 = 止まり(idle)の重み
+    const i = Math.min(1, Math.floor(g - 1));
+    return [LOCO_NAMES[i], 1 - (g - 1 - i), LOCO_NAMES[i + 1], g - 1 - i, 0];
+  }
+  private locoT(n: ClipName, c: Clip) {
+    return ((this.lPhase + LOCO_OFF[n as keyof typeof LOCO_OFF]) % 1) * c.dur;
+  }
+  private sampleL(L: Layer, b: string, out: THREE.Quaternion): boolean {
+    if (L.clip !== LOCO_CLIP) return sampleWorld(L.clip, b, L.t, L.loop, out);
+    const [na, wa, nb, wb, wi] = this.locoParts();
+    const ca = getClip(na);
+    if (!ca || !sampleWorld(ca, b, this.locoT(na, ca), true, out)) return false;
+    const cb = nb ? getClip(nb) : null;
+    if (cb && wb > 0.001 && sampleWorld(cb, b, this.locoT(nb!, cb), true, this.q5)) out.slerp(this.q5, wb / (wa + wb));
+    const ci = getClip('idle');
+    if (ci && wi > 0.001 && sampleWorld(ci, b, this.idleT, true, this.q5)) out.slerp(this.q5, wi);
+    return true;
+  }
+  private hipsL(L: Layer): number {
+    if (L.clip !== LOCO_CLIP) return sampleHips(L.clip, L.t, L.loop);
+    const [na, wa, nb, wb, wi] = this.locoParts();
+    const ca = getClip(na);
+    let h = ca ? sampleHips(ca, this.locoT(na, ca), true) : 0;
+    const cb = nb ? getClip(nb) : null;
+    if (cb && wb > 0.001) h = h * (wa / (wa + wb)) + sampleHips(cb, this.locoT(nb!, cb), true) * (wb / (wa + wb));
+    const ci = getClip('idle');
+    if (ci && wi > 0.001) h = h * (1 - wi) + sampleHips(ci, this.idleT, true) * wi;
+    return h;
+  }
+
   update(dt: number) {
     const rig = this.rig;
     // クリップを進める
@@ -276,17 +328,19 @@ export class Animator {
       if (this.fade >= 1) { this.prev = null; this.snap = null; }
     }
     const f = smooth(this.fade);
+    this.lPhase = (((this.lPhase + this.lRate * dt) % 1) + 1) % 1;
+    this.idleT += dt;
     // 各ボーンの「Tポーズからのワールド回転」
     for (const b of MOTION_BONES) {
       const w = this.world.get(b)!;
-      if (this.cur && sampleWorld(this.cur.clip, b, this.cur.t, this.cur.loop, w)) {
-        if (this.prev && sampleWorld(this.prev.clip, b, this.prev.t, this.prev.loop, this.q2)) w.slerpQuaternions(this.q2, w, f);
+      if (this.cur && this.sampleL(this.cur, b, w)) {
+        if (this.prev && this.sampleL(this.prev, b, this.q2)) w.slerpQuaternions(this.q2, w, f);
         else if (this.snap?.has(b)) w.slerpQuaternions(this.snap.get(b)!, w, f);
       } else w.identity();
       (this.shown.get(b) ?? this.shown.set(b, new THREE.Quaternion()).get(b)!).copy(w);
     }
-    let hy = this.cur ? sampleHips(this.cur.clip, this.cur.t, this.cur.loop) : 0;
-    if (this.prev) hy = sampleHips(this.prev.clip, this.prev.t, this.prev.loop) * (1 - f) + hy * f;
+    let hy = this.cur ? this.hipsL(this.cur) : 0;
+    if (this.prev) hy = this.hipsL(this.prev) * (1 - f) + hy * f;
     else if (this.snap) hy = this.snapHy * (1 - f) + hy * f;
     this.shownHy = hy;
 

@@ -57,7 +57,7 @@ const SERVE_H = 2.55; // CPUがサーブを打つ高さ
 
 // 人の操作の数値
 const RUN = 5.2, SPRINT = 7.4;
-const LOCO = new Set(['walk', 'jog', 'sprint']);
+const LOCO = new Set(['walk', 'jog', 'sprint', 'loco']);
 // レシーブの腕: 球の高さで変える(顔の高さで腕が下を向いていると、顔で受けて見える)
 function bumpPose(y: number): PoseName { return y > 1.25 ? 'bumpHigh' : y < 0.7 ? 'bumpLow' : 'bump'; }
 // 骨の位置から床までに空けておく厚み(m): 頭・胸は体の厚みぶん
@@ -100,6 +100,7 @@ class Player {
   sideK = 0;
   // 見た目の体の向き(facing からのずれ)。走るときは体ごと進む方向へ向け、胸から上は facing へひねり戻す
   bodyOff = 0; bodyOffT = 0; locoRel = 0; locoRelT = 0;
+  gf = 0; // 歩き〜全力の混ぜ具合(0〜3、なめらかに)
   visYaw: number | null = null; // 画面に出す体の向き(facing + bodyOff へ、回る速さに上限を付けて追う)
   feet: FootPlant | null = null; // 出そうとしている速さ(足の運びを先に切り替える)
   lift = 0; // 床にめり込まないよう持ち上げている量(なめらかに)
@@ -1717,7 +1718,6 @@ export class Game {
   // 足の運び: クリップごとの「速さ 1 で再生したときに足が床を蹴る速さ」(実測)。体の速さに合わせて再生速度を決め、足がすべらないように
   private static STRIDE = { walk: 0.95, jog: 4.4, sprint: 4.0 };
   private locomotion(p: Player, hs: number) {
-    const an = p.anim;
     // 速さの段階: 上がるときと下がるときで境目を変える。加速中は「出そうとしている速さ」で先に切り替える(1歩目から走る)
     const UP = [0.6, 1.7, 5.9], DOWN = [0.3, 1.2, 5.2];
     const gs = p.wantSp > hs ? Math.max(hs, Math.min(p.wantSp, hs + 2.5)) : hs;
@@ -1728,9 +1728,9 @@ export class Game {
     p.gait = g as Player['gait'];
     // 止まっているときから動き出すときは、早めに切り替える
     const fade = from === 0 || g === 0 ? 0.14 : 0.2;
-    if (g === 0) {
-      an.play('idle', { fade: 0.22 });
-      an.legYaw = 0;
+    if (g === 0 && p.gf < 0.05) {
+      p.bodyOffT = 0;
+      this.locoBlend(p, 0, 1, from === 0 ? 0.22 : fade);
       return;
     }
     // 進む向き(ほとんど止まっているときは、向きが定まらないので前のまま)
@@ -1749,17 +1749,32 @@ export class Game {
       p.locoRelT = rel;
       p.sideK = Math.abs(Math.sin(a));
     } else p.bodyOffT = p.locoRelT * (g >= 2 ? 1 : 0.45);
-    const back = p.back;
-    const dir = back ? -1 : 1;
-    const v = Math.max(hs, 0.4);
-    const S = Game.STRIDE;
-    if (g === 3 && !back) an.play('sprint', { fade, speed: clamp(v / S.sprint, 0.9, 2.0) });
-    else if (g >= 2) an.play('jog', { fade, speed: dir * clamp(v / S.jog, 0.55, 1.6) });
-    else an.play('walk', { fade, speed: dir * clamp(v / S.walk, 0.55, 1.8) });
+    // 速さ → 混ぜ具合(1 = 歩き、2 = 小走り、3 = 全力)。小走りは 3〜5.4 m/s の間ずっと
+    const v = gs;
+    let gt = v < 1 ? v : v < 3 ? 1 + (v - 1) / 2 : v < 5.4 ? 2 : v < 7 ? 2 + (v - 5.4) / 1.6 : 3;
+    if (g === 0 && hs < 0.3) gt = 0;
+    if (p.back) gt = Math.min(gt, 2);
+    this.locoBlend(p, gt, p.back ? -1 : 1, fade);
+  }
+
+  // 足並みをそろえた歩き・走りの混ぜ合わせ。回す速さは、体の速さと足の運びが合うように
+  private static DUR = { walk: 1.3333, jog: 0.9333, sprint: 0.6667 };
+  private locoBlend(p: Player, gt: number, dir: number, fade: number) {
+    const dt = this.lastAnimDt;
+    p.gf += (gt - p.gf) * (1 - Math.exp(-9 * dt));
+    if (Math.abs(gt - p.gf) < 0.002) p.gf = gt;
+    const v = Math.max(Math.hypot(p.vel.x, p.vel.z), 0.4);
+    const S = Game.STRIDE, D = Game.DUR;
+    const rw = clamp(v / S.walk, 0.55, 1.8) / D.walk, rj = clamp(v / S.jog, 0.55, 1.6) / D.jog, rs = clamp(v / S.sprint, 0.9, 2.0) / D.sprint;
+    const g = p.gf;
+    const rate = g <= 1 ? rw : g <= 2 ? rw + (rj - rw) * (g - 1) : rj + (rs - rj) * (g - 2);
+    p.anim.loco(g, rate * dir, { fade });
   }
 
   // 下地のモーションと、重ねるポーズを決める
+  private lastAnimDt = 1 / 60;
   private animate(p: Player, hs: number, dt: number) {
+    this.lastAnimDt = dt;
     p.bodyOffT = 0;
     this.animateBase(p, hs, dt);
     // 打つとき(構え・振り)は体ごと facing へ
