@@ -117,7 +117,7 @@ npm run dev      # スマホから同じWi-Fiで開ける(--host)
 npm run build    # dist/ に公開用ファイル
 ```
 
-`main` に push すると `.github/workflows/pages.yml` が GitHub Pages の `/volley/` に公開します。
+公開は Netlify だけ(`main` に push すると自動で更新)。GitHub Pages には出していません。
 
 ## 構成
 
