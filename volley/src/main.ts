@@ -200,7 +200,7 @@ async function startMatch() {
     $('oppName').textContent = `${lineup[2].name}・${lineup[3].name}`;
     $('myName').textContent = `${lineup[0].name}・${lineup[1].name}`;
     game?.dispose();
-    game = new Game(world, rigs, SKILLS[diff], lineup.map((c) => c.passive), input, audio, {
+    game = new Game(world, rigs, SKILLS[diff], SKILLS[diff === 'hard' ? 'mateHard' : 'mate'], lineup.map((c) => c.passive), input, audio, {
       popup,
       judge,
       score(s, serveTeam) {

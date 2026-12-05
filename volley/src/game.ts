@@ -21,11 +21,13 @@ export interface Skill {
   react: number; speed: number; passErr: number; spikeQ: [number, number];
   blockProb: number; serveFault: number; hitProb: number; reach: number;
 }
-export const SKILLS: Record<'easy' | 'normal' | 'hard' | 'mate', Skill> = {
+export const SKILLS: Record<'easy' | 'normal' | 'hard' | 'mate' | 'mateHard', Skill> = {
   easy: { react: 0.3, speed: 5.2, passErr: 1.2, spikeQ: [0.35, 0.75], blockProb: 0.3, serveFault: 0.09, hitProb: 0.86, reach: 0.95 },
   normal: { react: 0.19, speed: 5.9, passErr: 0.8, spikeQ: [0.5, 0.92], blockProb: 0.45, serveFault: 0.06, hitProb: 0.93, reach: 1.05 },
   hard: { react: 0.07, speed: 7.0, passErr: 0.35, spikeQ: [0.75, 1.0], blockProb: 0.68, serveFault: 0.025, hitProb: 0.985, reach: 1.25 },
   mate: { react: 0.12, speed: 6.2, passErr: 0.45, spikeQ: [0.55, 0.95], blockProb: 0.5, serveFault: 0.04, hitProb: 0.97, reach: 1.1 },
+  // 「つよい」のときの味方(相手と同じくらい)
+  mateHard: { react: 0.07, speed: 7.0, passErr: 0.3, spikeQ: [0.75, 1.0], blockProb: 0.66, serveFault: 0.025, hitProb: 0.985, reach: 1.25 },
 };
 
 // 操作の入力(人の Input と、開発用の自動操作が同じ形を持つ)
@@ -204,6 +206,7 @@ export class Game {
     private world: World,
     rigs: Rig[],
     oppSkill: Skill,
+    mateSkill: Skill,
     passives: Passive[],
     input: Ctl,
     private audio: Audio,
@@ -217,7 +220,7 @@ export class Game {
       ring.rotation.x = -Math.PI / 2;
       world.scene.add(ring);
       world.scene.add(rig.root);
-      const p = new Player(i, team, rig, team === 0 ? SKILLS.mate : oppSkill, ring, passives[i] ?? { name: '', desc: '' });
+      const p = new Player(i, team, rig, team === 0 ? mateSkill : oppSkill, ring, passives[i] ?? { name: '', desc: '' });
       if (rig.vrm?.lookAt) rig.vrm.lookAt.target = world.ball;
       this.players.push(p);
     });
