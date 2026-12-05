@@ -1,4 +1,4 @@
-# Cloudflare Pages の配信設定
+# 配信設定(Cloudflare Pages・Netlify 共通)
 # 名前に版が入るファイルは長くキャッシュ
 /assets/*.js
   Cache-Control: public, max-age=31536000, immutable

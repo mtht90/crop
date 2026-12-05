@@ -76,6 +76,18 @@ VRMが1つもないときは、仮キャラ(色つきの人形)で遊べます�
 
 音声は mp3 に変換、画像は縮小して `public/assets/` に入れています。UI の SVG は `src/ui/`(出典は `src/ui/CREDITS.txt`)。
 
+## Netlify で公開する(無料)
+
+リポジトリの一番上の `netlify.toml` に設定を書いてあるので、つなぐだけで自動でビルド・公開されます(push のたびに更新)。
+
+1. https://app.netlify.com に GitHub でログイン
+2.「Add new project」→「Import an existing project」→「GitHub」→ `mtht90/crop` を選ぶ
+3. 設定は `netlify.toml` から自動で入る(Base directory: `volley`、Build command: `npm run build`、Publish directory: `volley/dist`)。Branch to deploy は `main`
+4.「Deploy」→ `https://<サイト名>.netlify.app` で遊べる(サイト名は「Site configuration」→「Change site name」で変えられる)
+
+- `public/_headers` のキャッシュ設定、スマホの「ホーム画面に追加」は Netlify でもそのまま効く
+- `main` 以外のブランチや PR には、お試し版(Deploy Preview)の URL が作られる
+
 ## Cloudflare Pages で公開する(無料)
 
 Cloudflare のダッシュボードで GitHub のリポジトリをつなぐと、push のたびに自動でビルド・公開されます。
