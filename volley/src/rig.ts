@@ -122,7 +122,7 @@ export const POSES = {
 } satisfies Record<string, Pose>;
 export type PoseName = keyof typeof POSES;
 // 構え(Animator.stance): 腰を少し落とし、ひざを曲げ、少し前かがみ
-const STANCE = build({ drop: 0.1, spine: [0.22, 0, 0], uLeg: [-0.5, 0, 0.1], lLeg: [0.85, 0, 0], foot: [-0.32, 0, 0] });
+const STANCE = build({ drop: 0.07, spine: [0.16, 0, 0], uLeg: [-0.38, 0, 0.08], lLeg: [0.65, 0, 0], foot: [-0.26, 0, 0] });
 
 export interface Rig {
   root: THREE.Group; // 位置と向きを外から動かす
@@ -140,6 +140,10 @@ const UPPER = new Set([
   'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand',
 ]);
 const LOWER = new Set(['hips', 'leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes', 'rightUpperLeg', 'rightLowerLeg', 'rightFoot', 'rightToes']);
+const TWIST_K: Record<string, number> = {
+  spine: 0.3, chest: 0.6, upperChest: 0.8, neck: 0.9, head: 1,
+  leftShoulder: 0.8, rightShoulder: 0.8, leftUpperArm: 0.8, rightUpperArm: 0.8, leftLowerArm: 0.8, rightLowerArm: 0.8, leftHand: 0.8, rightHand: 0.8,
+};
 const ARMS = new Set(['leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand', 'leftShoulder', 'rightShoulder']);
 export type Mask = 'full' | 'upper' | 'arms';
 
@@ -178,6 +182,8 @@ export class Animator {
   // 下半身だけ進む方向へひねる(横・後ろへ動くとき。上半身は前を向いたまま)
   legYaw = 0;
   private legYawCur = 0;
+  // 胸から上だけ縦軸まわりにひねる(体は進む方向、顔と胸は前)。背骨から頭へ少しずつ
+  twist = 0;
   // 上半身だけに重ねるクリップ(スパイクの腕の振りなど)
   private upper: UpperLayer | null = null;
   private aworld = new Map<string, THREE.Quaternion>();
@@ -202,7 +208,10 @@ export class Animator {
     const clip = getClip(name);
     if (!clip) return;
     const loop = o.loop ?? name.endsWith('Loop') ?? false;
-    if (this.cur && this.cur.clip === clip && !o.restart) {
+    // 同じクリップでも、再生の向きが逆になるとき(前→後ろ)は、なめらかに切り替える
+    const flip = !!this.cur && this.cur.clip === clip && (o.speed ?? 1) * this.cur.speed < 0;
+    const oldT = this.cur?.t ?? 0;
+    if (this.cur && this.cur.clip === clip && !o.restart && !flip) {
       this.cur.speed = o.speed ?? 1;
       this.cur.loop = o.loop ?? this.cur.loop;
       return;
@@ -220,7 +229,7 @@ export class Animator {
       this.fade = this.prev ? 0 : 1;
     }
     this.fadeDur = o.fade ?? 0.15;
-    this.cur = { clip, t: o.at ?? 0, loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
+    this.cur = { clip, t: o.at ?? (flip ? oldT : 0), loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
     void loop;
   }
 
@@ -287,6 +296,14 @@ export class Animator {
       this.qy.setFromAxisAngle(yAxis, this.legYawCur);
       for (const b of LOWER) this.world.get(b)!.premultiply(this.qy);
     }
+    if (Math.abs(this.twist) > 0.001) {
+      for (const b of MOTION_BONES) {
+        const k = TWIST_K[b];
+        if (k === undefined) continue;
+        this.qy.setFromAxisAngle(yAxis, this.twist * k);
+        this.world.get(b)!.premultiply(this.qy);
+      }
+    }
     // 上半身のクリップ
     const U = this.upper;
     let uw = 0;
@@ -304,7 +321,7 @@ export class Animator {
     }
 
     this.poseW += (this.poseTarget - this.poseW) * (1 - Math.exp(-this.poseRate * dt));
-    this.stanceW += (this.stance - this.stanceW) * (1 - Math.exp(-7 * dt));
+    this.stanceW += (this.stance - this.stanceW) * (1 - Math.exp(-(this.stance > this.stanceW ? 6 : 4) * dt));
     const sw = smooth(Math.min(1, Math.max(0, this.stanceW)));
     let pw = this.poseW;
     let pose = this.pose;

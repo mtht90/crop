@@ -98,6 +98,9 @@ class Player {
   back = false; // 後ろ向きに進んでいる
   wantSp = 0; wantX = 0; wantZ = 0;
   sideK = 0;
+  // 見た目の体の向き(facing からのずれ)。走るときは体ごと進む方向へ向け、胸から上は facing へひねり戻す
+  bodyOff = 0; bodyOffT = 0; locoRel = 0; locoRelT = 0;
+  visYaw: number | null = null; // 画面に出す体の向き(facing + bodyOff へ、回る速さに上限を付けて追う)
   feet: FootPlant | null = null; // 出そうとしている速さ(足の運びを先に切り替える)
   lift = 0; // 床にめり込まないよう持ち上げている量(なめらかに)
   prevV = new THREE.Vector3();
@@ -1643,7 +1646,7 @@ export class Game {
   private turn(p: Player, face: number, rate: number, dt: number) {
     let df = face - p.facing;
     df = Math.atan2(Math.sin(df), Math.cos(df));
-    p.facing += df * (1 - Math.exp(-rate * dt));
+    p.facing += clamp(df * (1 - Math.exp(-rate * dt)), -14 * dt, 14 * dt); // 一瞬でくるっと回らない
   }
 
   // 自分の選手を動かす(地上はきびきび、空中は勢いのまま)
@@ -1736,11 +1739,16 @@ export class Game {
     if (hs > 0.7 || useWant) {
       let a = (useWant ? Math.atan2(p.wantX, p.wantZ) : Math.atan2(p.vel.x, p.vel.z)) - p.facing;
       a = Math.atan2(Math.sin(a), Math.cos(a));
-      if (p.back ? Math.abs(a) < 1.45 : Math.abs(a) > 1.9) p.back = !p.back;
-      const yaw = p.back ? Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)) : a;
-      an.legYaw = clamp(yaw, -1.15, 1.15);
+      // 後ろ歩き・後ろ走りは「ほぼ真後ろ」のときだけ(全力では後ろ向きにしない)
+      if (g === 3) p.back = false;
+      else if (p.back ? Math.abs(a) < 2.0 : Math.abs(a) > 2.45) p.back = !p.back;
+      const rel = p.back ? Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)) : a;
+      // 小走り以上: 体ごと進む方向へ向ける(脚はまっすぐ)。歩き: 体は半分だけ回し、残りは脚のひねり(横歩き)
+      const k = g >= 2 ? 1 : 0.45;
+      p.bodyOffT = rel * k;
+      p.locoRelT = rel;
       p.sideK = Math.abs(Math.sin(a));
-    }
+    } else p.bodyOffT = p.locoRelT * (g >= 2 ? 1 : 0.45);
     const back = p.back;
     const dir = back ? -1 : 1;
     const v = Math.max(hs, 0.4);
@@ -1752,11 +1760,36 @@ export class Game {
 
   // 下地のモーションと、重ねるポーズを決める
   private animate(p: Player, hs: number, dt: number) {
+    p.bodyOffT = 0;
+    this.animateBase(p, hs, dt);
+    // 打つとき(構え・振り)は体ごと facing へ
+    if (p.actT > 0 && p.actPose) p.bodyOffT = 0;
+    if (this.diveVis(p) > 0) { p.bodyOff = 0; p.bodyOffT = 0; p.locoRel = 0; }
+    // 脚(進む向き)が先に回り、体があとから付いてくる
+    // (回る速さには上限: 一瞬でくるっと回らないように)
+    const ease = (cur: number, to: number, rate: number, max: number) => cur + clamp((to - cur) * (1 - Math.exp(-rate * dt)), -max * dt, max * dt);
+    p.locoRel = ease(p.locoRel, p.locoRelT, 16, 16);
+    p.bodyOff = ease(p.bodyOff, p.bodyOffT, 11, 9);
+    // 見た目の向き: 打った瞬間などに facing がパッと変わっても、体はなめらかに回る
+    const want = p.facing + p.bodyOff;
+    if (p.visYaw === null || this.diveVis(p) > 0) p.visYaw = want;
+    else {
+      const d = Math.atan2(Math.sin(want - p.visYaw), Math.cos(want - p.visYaw));
+      p.visYaw += clamp(d * (1 - Math.exp(-16 * dt)), -11 * dt, 11 * dt);
+    }
+    const rel = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+    if (LOCO.has(p.anim.clipName ?? '')) p.anim.legYaw = clamp(rel(p.facing + p.locoRel - p.visYaw), -1.1, 1.1);
+    // 胸から上は facing の方へひねり戻す(見ている方・打つ方を向いたまま)
+    p.anim.twist = clamp(rel(p.facing - p.visYaw), -1.0, 1.0);
+  }
+
+  private animateBase(p: Player, hs: number, dt: number) {
     const an = p.anim;
     // 体の傾き: 速さと加速の向きへ少し
     const ax = (p.vel.x - p.prevV.x) / Math.max(dt, 1e-3), az = (p.vel.z - p.prevV.z) / Math.max(dt, 1e-3);
     p.prevV.copy(p.vel);
-    const fs = Math.sin(p.facing), fc = Math.cos(p.facing);
+    const vy = p.visYaw ?? p.facing;
+    const fs = Math.sin(vy), fc = Math.cos(vy);
     const vf = p.vel.x * fs + p.vel.z * fc, vs = p.vel.x * fc - p.vel.z * fs;
     const af = ax * fs + az * fc, as = ax * fc - az * fs;
     const grounded = !p.airborne && this.phase !== 'dead' && this.phase !== 'over';
@@ -1768,7 +1801,10 @@ export class Game {
     const a = this.assign;
     if (p.actT > 0) p.actT -= dt;
     // 構え: 地上で止まっている・ゆっくりのときだけ(走る・跳ぶ・飛びつき・試合の外ではなし)
-    an.stance = !p.airborne && p.landT <= 0 && hs < 1.5 && this.phase !== 'dead' && this.phase !== 'over' && !(p === this.server && (this.phase === 'serve' || this.phase === 'toss'))
+    // 構えるのは「ボールがこちらへ来る / こちらのコートにある」ときだけ(それ以外はふつうに立つ)
+    const sd = p.side, bx = this.ball.pos.x * sd, bvx = this.ball.vel.x * sd;
+    const incoming = (this.phase === 'rally' && (bx > -1 || bvx > 0)) || (this.phase === 'toss' && !!this.server && p.team !== this.server.team);
+    an.stance = incoming && !p.airborne && p.landT <= 0 && hs < 1.5
       && !(p.actT > 0 && p.actMask === 'full') && this.diveVis(p) <= 0 && !(this.isHuman(p) && (this.hs.charge !== null)) ? 1 - hs / 1.5 : 0;
     const acting = p.actT > 0 && p.actPose;
     const me = this.isHuman(p);
@@ -1838,6 +1874,7 @@ export class Game {
     } else if (!me && a && a.p === p && a.kind !== 'spike') {
       // CPU は打つ前に構える
       const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
+      if (t !== null && t < 0.35) p.bodyOffT = 0;
       if (t !== null && t < 0.35) an.setPose(a.kind === 'set' && a.h > 1.5 ? 'set' : bumpPose(a.h), 'upper', 14);
       else an.setPose(p.gait >= 2 ? null : 'ready', 'arms', 8);
     } else {
@@ -1900,7 +1937,7 @@ export class Game {
     if (land) w.landing.position.set(land.p.x, 0.008, land.p.z);
     for (const p of this.players) {
       p.rig.root.position.set(p.pos.x, p.pos.y, p.pos.z);
-      p.rig.root.rotation.y = p.facing;
+      p.rig.root.rotation.y = p.visYaw ?? p.facing;
       // 飛びつき: 体ごと前へ倒す
       const dv = this.diveVis(p);
       const ss = dv * dv * (3 - 2 * dv);
