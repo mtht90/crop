@@ -80,7 +80,7 @@ export function initWorld() {
   const def: [string, [number, number], [number, number], boolean, number?][] = [
     ['CommonTree_1', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_2', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_3', [3.4, 4.4], [0, 1], true, 0.45], ['CommonTree_5', [3.6, 4.6], [0, 1], true, 0.45],
     ['Pine_2', [4.2, 5.4], [0, 1], true, 0.4], ['Pine_3', [4.2, 5.4], [0, 1], true, 0.4], ['TwistedTree_1', [3.2, 4.0], [0, 1], true, 0.45], ['TwistedTree_2', [3.2, 4.0], [0, 1], true, 0.45],
-    ['Bush_Common', [0.7, 1.0], [0, 2], true], ['Bush_Common_Flowers', [0.7, 1.0], [0, 2], true],
+    ['Bush_Common', [0.7, 1.0], [0, 3], true],
     ['Flower_3_Group', [0.32, 0.45], [1, 4], false], ['Flower_4_Group', [0.32, 0.45], [1, 4], false],
     ['Grass_Common_Tall', [0.4, 0.6], [2, 6], false], ['Grass_Wispy_Tall', [0.4, 0.6], [2, 5], false], ['Clover_1', [0.16, 0.24], [1, 3], false], ['Clover_2', [0.16, 0.24], [1, 3], false],
     ['Fern_1', [0.5, 0.7], [0, 2], false], ['Plant_1', [0.4, 0.6], [0, 2], false], ['Mushroom_Common', [0.35, 0.5], [0, 1], false], ['Mushroom_Laetiporus', [0.3, 0.45], [0, 1], false],
@@ -88,13 +88,17 @@ export function initWorld() {
     ['Pebble_Round_1', [0.12, 0.2], [0, 2], false], ['Pebble_Round_2', [0.12, 0.2], [0, 2], false],
   ];
   const nCh = (RAD * 2 + 1) ** 2;
+  let greenLeaves: THREE.Texture | null = null;
+  assets.nature.CommonTree_1?.traverse((o: any) => { if (o.isMesh && !greenLeaves) for (const mm of [o.material].flat()) if (/Leaves/.test(mm.name) && mm.map) greenLeaves = mm.map; });
   for (const [name, h, per, shadow, collide] of def) {
     const src = assets.nature[name]; if (!src) continue;
     const parts = bakeGeo(src, 1, 'base'); const tree = h[0] > 3;
     const cap = Math.ceil(nCh * per[1] * (tree ? 0.4 : 1)) + 4;
     const meshes = parts.map(({ geo, mat }) => {
       const m0 = (Array.isArray(mat) ? mat[0] : mat) as THREE.MeshStandardMaterial;
-      const m = new THREE.MeshLambertMaterial({ map: m0.map, alphaTest: m0.alphaTest || (m0.transparent ? 0.5 : 0), transparent: false, side: THREE.DoubleSide, color: m0.color });
+      // the bush ships with autumn-red leaves: give it the fresh green canopy of the common trees
+      const map = name === 'Bush_Common' && /Leaves/.test(m0.name) ? (greenLeaves ?? m0.map) : m0.map;
+      const m = new THREE.MeshLambertMaterial({ map, alphaTest: m0.alphaTest || (m0.transparent ? 0.5 : 0), transparent: false, side: THREE.DoubleSide, color: m0.color });
       patchNature(m, /Leaves|Grass|Flowers|Leaf/.test(m0.name) ? (tree ? 0.012 : 0.06) : 0, tree);
       const im = new THREE.InstancedMesh(geo, m, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
     });

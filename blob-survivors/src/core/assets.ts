@@ -12,7 +12,7 @@ const texL = new THREE.TextureLoader();
 export const MON_NAMES = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Yeti', 'Cyclops', 'Demon', 'Cthulhu', 'Tree', 'YellowDragon'] as const;
 export type MonName = (typeof MON_NAMES)[number];
 export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion'] as const;
-export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Bush_Common_Flowers', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
+export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], 'Explosion01-light-nofire': [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4], Cloud02: [8, 8], WispySmoke02: [8, 8],
   DiscSmoke01: [16, 4], Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
@@ -33,12 +33,20 @@ export const assets = {
 
 /** Some exporters write opacity 0 on opaque materials: harmless on screen, but it zeroes alpha in render targets. */
 function fixOpacity(root: THREE.Object3D) { root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.opacity < 1) m.opacity = 1; }); }
+/** Artifact builds (VITE_PACKED=1) ship models as base64 JSON, since the host serves no .glb/.gltf/.vrm. */
+const PACKED = import.meta.env.VITE_PACKED === '1';
+async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
+  if (!PACKED) return loader.loadAsync(url);
+  const b64: string = await (await fetch(url + '.json')).json();
+  const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return loader.parseAsync(u8.buffer, url.slice(0, url.lastIndexOf('/') + 1));
+}
 const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 export async function loadAll(progress: (k: number, label: string) => void) {
   const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
   jobs.push({ w: 8, label: 'キャラクター', fn: async () => {
-    const g: GLTF = await vrmL.loadAsync(A + 'vrm/AvatarSample_E.vrm');
+    const g: GLTF = await loadGltf(vrmL, A + 'vrm/AvatarSample_E.vrm');
     const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
     vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     assets.vrm = vrm;
@@ -50,17 +58,17 @@ export async function loadAll(progress: (k: number, label: string) => void) {
   const info = { json: null as any };
   jobs.push({ w: 0.2, label: 'モンスター', fn: async () => { info.json = await (await fetch(A + 'mon/info.json')).json(); } });
   for (const n of MON_NAMES) jobs.push({ w: 0.4, label: 'モンスター', fn: async () => {
-    const g = await gltfL.loadAsync(`${A}mon/${n}.glb`); let mesh: THREE.Mesh | null = null; g.scene.traverse((o: any) => { if (o.isMesh && !mesh) mesh = o; });
+    const g = await loadGltf(gltfL, `${A}mon/${n}.glb`); let mesh: THREE.Mesh | null = null; g.scene.traverse((o: any) => { if (o.isMesh && !mesh) mesh = o; });
     const map = await tex(`${A}mon/tex/${n}.webp`);
     const i = info.json?.[n];
     assets.mon[n] = { geo: (mesh as unknown as THREE.Mesh).geometry, map, dur: i?.dur ?? 1, aspect: i?.aspect ?? [1, 1] };
   } });
-  for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await gltfL.loadAsync(`${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
+  for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
   jobs.push({ w: 1, label: 'まほうの本', fn: async () => {
-    const g = await gltfL.loadAsync(A + 'books/book_encyclopedia_set_01.gltf');
+    const g = await loadGltf(gltfL, A + 'books/book_encyclopedia_set_01.gltf');
     assets.books = ['book03', 'book08', 'book14', 'book05', 'book11'].map((n) => g.scene.getObjectByName('book_encyclopedia_set_01_' + n)).filter(Boolean) as THREE.Object3D[];
   } });
-  for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await gltfL.loadAsync(`${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
+  for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
   for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
   jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {

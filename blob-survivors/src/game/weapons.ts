@@ -406,7 +406,7 @@ class Meteor extends Weapon {
       g.position.copy(start).addScaledVector(dir, e); aura.x = g.position.x; aura.y = g.position.y; aura.z = g.position.z; cr.rotation.y += dt * 9;
       fb('FireBall01', _p.copy(g.position).addScaledVector(back, 0.3), R(0.9, 1.2) * (0.6 + k * 0.6) * s, { add: true, color: 0xff5ac8, opacity: 0.8, fps: 60, frames: 40, start: R(0, 10), vel: back.clone().multiplyScalar(2) });
       if (Math.random() < 0.6) fb('SmallFlame01', _p.copy(g.position).add(back), 0.9 * s, { add: true, color: 0xffc0ff, fps: 60, vel: back.clone().multiplyScalar(4).add(V(R(-0.5, 0.5), 0, R(-0.5, 0.5))) });
-      if (Math.random() < 0.35) fb('WispySmoke02', _p.copy(g.position).addScaledVector(back, 1.5), 1.4 * s, { bright: 2.1, color: 0x6a4a80, opacity: 0.35, fps: 30, frames: 40, grow: 1 });
+      if (Math.random() < 0.3) fb('WispySmoke02', _p.copy(g.position).addScaledVector(back, 1.5), 1.3 * s, { bright: 2.3, color: 0xc9a8e0, opacity: 0.22, fps: 30, frames: 40, grow: 1 });
       if (k >= 1) { scene.remove(g); stopFx(aura); this.impact(tgt, s); return true; }
       return false;
     });
@@ -415,10 +415,10 @@ class Meteor extends Weapon {
     const r = this.rad() * s; const k = r / 2.3;
     fb('Explosion02HD', _p.set(p.x, 1.15 * k, p.z), 3.8 * k, { bright: 1.35, fps: 30, color: 0xfff0f8 });
     fb('Explosion02HD', _p.set(p.x, 0.9 * k, p.z), 3.2 * k, { fps: 28, add: true, color: 0xc050ff, opacity: 0.3 });
-    fb('DiscSmoke01', _p.set(p.x, 0.35, p.z), 5.2 * k, { bright: 1.6, fps: 40, color: 0xe9cfe0, opacity: 0.8, grow: 0.5 });
+    fb('DiscSmoke01', _p.set(p.x, 0.35, p.z), 5.2 * k, { bright: 2.1, fps: 40, color: 0xf3dcec, opacity: 0.5, grow: 0.5 });
     decal(p, 3.2 * k, { ring: true, color: 0xffd6ff, add: true, life: 0.45, alpha: 1.6 });
     decal(p, 7.5 * k, { ring: true, color: 0xb070ff, add: true, life: 0.7, alpha: 0.9 });
-    decal(p, 3.4 * k, { color: 0x3a2433, grow: 0.06, life: 3, hold: 1.8, alpha: 0.6 });
+    decal(p, 3.4 * k, { color: 0x3a2433, grow: 0.06, life: 3, hold: 1.8, alpha: 0.38 });
     glint('f_nova', _p.set(p.x, 0.8, p.z), 2.6 * k, 0xd890ff, 0.25, { grow: 0.6 });
     flash(_p.set(p.x, 1.6, p.z), 0xff8ae0, 14, 0.4, 9);
     for (let n = 0; n < 10; n++) { const sc = R(0.07, 0.16); const a = R(0, 6.28); debris('amethyst', _p.set(p.x, 0.3, p.z), V(Math.cos(a) * R(2, 6), R(3, 7), Math.sin(a) * R(2, 6)), V(sc, sc * 1.8, sc), R(0.8, 1.3), { g: 18, spin: 15 }); }
