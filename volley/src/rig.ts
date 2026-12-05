@@ -137,6 +137,11 @@ const yAxis = new THREE.Vector3(0, 1, 0);
 export class Animator {
   private cur: Layer | null = null;
   private prev: Layer | null = null;
+  // 切り替えの途中でまた切り替えたときは、その時見えていた姿勢から移る(パッと飛ばない)
+  private snap: Map<string, THREE.Quaternion> | null = null;
+  private snapHy = 0;
+  private shown = new Map<string, THREE.Quaternion>();
+  private shownHy = 0;
   private fade = 1; // 0→1 で prev から cur へ
   private fadeDur = 0.15;
   // 重ねるポーズ
@@ -185,8 +190,18 @@ export class Animator {
       this.cur.loop = o.loop ?? this.cur.loop;
       return;
     }
-    this.prev = this.cur;
-    this.fade = this.prev ? 0 : 1;
+    if (this.cur && (this.prev || this.snap) && this.fade < 1) {
+      // 前の切り替えがまだ途中 → 今見えている混ざった姿勢を止め絵にして、そこから移る
+      if (!this.snap) this.snap = new Map();
+      for (const [b, q] of this.shown) (this.snap.get(b) ?? this.snap.set(b, new THREE.Quaternion()).get(b)!).copy(q);
+      this.snapHy = this.shownHy;
+      this.prev = null;
+      this.fade = 0;
+    } else {
+      this.snap = null;
+      this.prev = this.cur;
+      this.fade = this.prev ? 0 : 1;
+    }
     this.fadeDur = o.fade ?? 0.15;
     this.cur = { clip, t: o.at ?? 0, loop: o.loop ?? isLoop(name), speed: o.speed ?? 1 };
     void loop;
@@ -228,9 +243,9 @@ export class Animator {
       L.t += dt * L.speed;
       if (!L.loop) L.t = Math.min(L.t, L.clip.dur);
     }
-    if (this.prev) {
+    if (this.prev || this.snap) {
       this.fade = Math.min(1, this.fade + dt / Math.max(0.01, this.fadeDur));
-      if (this.fade >= 1) this.prev = null;
+      if (this.fade >= 1) { this.prev = null; this.snap = null; }
     }
     const f = smooth(this.fade);
     // 各ボーンの「Tポーズからのワールド回転」
@@ -238,10 +253,14 @@ export class Animator {
       const w = this.world.get(b)!;
       if (this.cur && sampleWorld(this.cur.clip, b, this.cur.t, this.cur.loop, w)) {
         if (this.prev && sampleWorld(this.prev.clip, b, this.prev.t, this.prev.loop, this.q2)) w.slerpQuaternions(this.q2, w, f);
+        else if (this.snap?.has(b)) w.slerpQuaternions(this.snap.get(b)!, w, f);
       } else w.identity();
+      (this.shown.get(b) ?? this.shown.set(b, new THREE.Quaternion()).get(b)!).copy(w);
     }
     let hy = this.cur ? sampleHips(this.cur.clip, this.cur.t, this.cur.loop) : 0;
     if (this.prev) hy = sampleHips(this.prev.clip, this.prev.t, this.prev.loop) * (1 - f) + hy * f;
+    else if (this.snap) hy = this.snapHy * (1 - f) + hy * f;
+    this.shownHy = hy;
 
     // 下半身のひねり(ワールド回転に、縦軸まわりの回転を前から掛ける)
     this.legYawCur += (this.legYaw - this.legYawCur) * (1 - Math.exp(-10 * dt));

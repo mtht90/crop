@@ -2,7 +2,7 @@
 //
 // PC:   WASD 移動 / Ctrl ダッシュ / マウスで狙う / 左クリック レシーブ・スパイク(空中で長押しでため)
 //       E トス(長押しで低く速いトス)/ Space ジャンプ(長押しでため)/ 右クリック 飛びつき・ブロック
-// スマホ(横持ち): 左で移動スティック、右の空いた所をなぞって狙い、右のボタンで各アクション
+// スマホ(横持ち): 左で移動スティック、右のボタンで各アクション(狙いは自動)
 export type Btn = 'hit' | 'set' | 'jump' | 'dive';
 
 interface BtnState { held: boolean; down: number; up: number; pressedAt: number }

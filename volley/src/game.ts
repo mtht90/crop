@@ -2,7 +2,7 @@
 //
 // 自分の選手(players[0])は自分で動かす。味方(players[1])と相手2人はAI。
 // 移動・ジャンプ(ため)・レシーブ・トス・スパイク(ため)・飛びつき・ブロックを自分で入力し、
-// 打つ方向は狙いの印(PCはマウス、スマホはなぞり)で決める。
+// 打つ方向は狙いの印(PCはマウス、スマホは自動)で決める。
 import * as THREE from 'three';
 import {
   COURT, NET_H, BALL_R, G, PG, JUMP_H, REACH, WIN_POINTS,
@@ -90,6 +90,9 @@ class Player {
   spikeDone = false;
   celebrate: ClipName = 'yes';
   leanF = 0; leanS = 0; // 体の傾き(前後・左右)
+  gait: 0 | 1 | 2 | 3 = 0; // 0 構え / 1 歩き / 2 小走り / 3 全力(境目で行ったり来たりしないよう、上げ下げで境目をずらす)
+  back = false; // 後ろ向きに進んでいる
+  lift = 0; // 床にめり込まないよう持ち上げている量(なめらかに)
   prevV = new THREE.Vector3();
   anim: Animator;
   ring: THREE.Mesh;
@@ -167,7 +170,7 @@ export class Game {
   human: Player;
   hs = new HumanState();
   pointerAim: THREE.Vector3 | null = null; // PC: マウスが指す床の位置(main が入れる)
-  aimAttack = new THREE.Vector3(6, 0, 0); // スマホ: 攻撃の狙い(なぞって動かす)
+  aimAttack = new THREE.Vector3(6, 0, 0); // スマホ: 攻撃の狙い(相手のいない所へ自動で動く)
   ctl: Ctl;
   // 手ごたえ
   fx: Fx;
@@ -669,6 +672,35 @@ export class Game {
     return out.copy(this.aimAttack);
   }
 
+  // スマホの自動の狙い: 相手コートで、相手2人から一番離れた所(奥・サイド寄りを少し好む)
+  private autoAimT = 0;
+  private autoGoal = new THREE.Vector3(6, 0, 0);
+  private updateAutoAim(dt: number) {
+    this.autoAimT -= dt;
+    if (this.autoAimT <= 0) {
+      this.autoAimT = 0.2;
+      const opp = this.players.filter((p) => p.team === 1);
+      let best = -1e9;
+      for (let x = 2; x <= 8.01; x += 1) {
+        for (let z = -4; z <= 4.01; z += 1) {
+          let dmin = 99;
+          for (const o of opp) {
+            // 動いている相手は、少し先の位置で考える
+            const ox = o.pos.x + o.vel.x * 0.3, oz = o.pos.z + o.vel.z * 0.3;
+            dmin = Math.min(dmin, Math.hypot(x - ox, z - oz));
+          }
+          const sc = Math.min(dmin, 4.5) + x * 0.06 + Math.abs(z) * 0.05
+            - Math.hypot(x - this.autoGoal.x, z - this.autoGoal.z) * 0.12; // ころころ変えない
+          if (sc > best) { best = sc; this.tmp.set(x, 0, z); }
+        }
+      }
+      this.autoGoal.copy(this.tmp);
+    }
+    const k = 1 - Math.exp(-5 * dt);
+    this.aimAttack.x += (this.autoGoal.x - this.aimAttack.x) * k;
+    this.aimAttack.z += (this.autoGoal.z - this.aimAttack.z) * k;
+  }
+
   // 今の場面の狙いの種類(印の表示用)
   aimKindNow(): AimKind {
     const h = this.human;
@@ -772,12 +804,9 @@ export class Game {
     const c = this.ctl;
     c.poll();
     const h = this.human, hs = this.hs;
-    // スマホ: なぞった量で攻撃の狙いを動かす(画面の右 = +z、画面の上 = 奥)
-    const d = c.takeAimDelta();
-    if (d.x || d.y) {
-      this.aimAttack.x = clamp(this.aimAttack.x - d.y * 0.028, 1.2, 9.6);
-      this.aimAttack.z = clamp(this.aimAttack.z + d.x * 0.028, -4.4, 4.4);
-    }
+    // スマホ: 攻撃の狙いは自動(相手のいない所へ)
+    c.takeAimDelta();
+    if (c.touchMode) this.updateAutoAim(realDt);
     const pHit = c.pressed('hit'), pSet = c.pressed('set'), pJump = c.pressed('jump'), pDive = c.pressed('dive');
     c.released('hit'); c.released('set'); c.released('jump'); c.released('dive');
     if (this.phase === 'intro' || this.phase === 'dead' || this.phase === 'over') {
@@ -1549,13 +1578,16 @@ export class Game {
         if (canMove && !(p.actPose === 'dive' && p.actT > 0)) {
           const dx = tx - p.pos.x, dz = tz - p.pos.z;
           const d = Math.hypot(dx, dz);
-          if (d > 0.04) {
-            const sp = Math.min(speed, d * 5);
+          // 止まっているときは、少しのずれでは動き出さない(ちょこちょこ動きを減らす)
+          const still = Math.hypot(v.x, v.z) < 0.4;
+          const dead = still ? (a && a.p === p ? 0.15 : 0.35) : 0.04;
+          if (d > dead) {
+            const sp = Math.min(speed, d * 4);
             wantX = (dx / d) * sp;
             wantZ = (dz / d) * sp;
           }
         }
-        const accel = p.airborne ? 3 : p.actT > 0 && p.actPose === 'dive' ? 2 : 26;
+        const accel = p.airborne ? 3 : p.actT > 0 && p.actPose === 'dive' ? 2 : 16;
         const k = 1 - Math.exp(-accel * dt);
         v.x += (wantX - v.x) * k;
         v.z += (wantZ - v.z) * k;
@@ -1669,22 +1701,29 @@ export class Game {
   // 走り・歩き: 進む向きに合わせて下半身をひねり、後ろへは逆再生(上半身は前を向いたまま)
   private locomotion(p: Player, hs: number) {
     const an = p.anim;
-    if (hs < 0.5) {
-      an.play('crouch', { fade: 0.2, speed: 0.6 });
+    // 速さの段階: 上がるときと下がるときで境目を変える
+    const UP = [0.7, 1.9, 6.0], DOWN = [0.35, 1.35, 5.3];
+    let g = p.gait;
+    while (g < 3 && hs > UP[g]) g++;
+    while (g > 0 && hs < DOWN[g - 1]) g--;
+    p.gait = g as Player['gait'];
+    if (g === 0) {
+      an.play('crouch', { fade: 0.3, speed: 0.6 });
       an.legYaw = 0;
       return;
     }
     let a = Math.atan2(p.vel.x, p.vel.z) - p.facing;
     a = Math.atan2(Math.sin(a), Math.cos(a));
-    const back = Math.abs(a) > 1.75;
+    if (p.back ? Math.abs(a) < 1.45 : Math.abs(a) > 1.9) p.back = !p.back;
+    const back = p.back;
     const yaw = back ? Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI)) : a;
     an.legYaw = clamp(yaw, -1.15, 1.15);
     const dir = back ? -1 : 1;
     // 横向きに大きくひねるときは、少し歩幅を小さく(速く足を運ぶ)
     const side = Math.abs(Math.sin(a));
-    if (hs > 5.8 && !back) an.play('sprint', { fade: 0.15, speed: clamp(hs / 6.5, 0.7, 1.3) });
-    else if (hs > 1.6) an.play('jog', { fade: 0.15, speed: dir * clamp(hs / 3.6, 0.6, 1.5) * (1 + side * 0.15) });
-    else an.play('walk', { fade: 0.18, speed: dir * clamp(hs / 1.25, 0.5, 1.5) });
+    if (g === 3 && !back) an.play('sprint', { fade: 0.25, speed: clamp(hs / 6.5, 0.7, 1.3) });
+    else if (g >= 2) an.play('jog', { fade: 0.25, speed: dir * clamp(hs / 3.6, 0.6, 1.5) * (1 + side * 0.15) });
+    else an.play('walk', { fade: 0.25, speed: dir * clamp(hs / 1.25, 0.5, 1.5) });
   }
 
   // 下地のモーションと、重ねるポーズを決める
@@ -1771,9 +1810,9 @@ export class Game {
       // CPU は打つ前に構える
       const t = timeToHeight(this.ball.pos.y, this.ball.vel.y, a.h);
       if (t !== null && t < 0.35) an.setPose(a.kind === 'set' && a.h > 1.5 ? 'set' : 'bump', 'upper', 14);
-      else an.setPose(hs > 1.4 ? null : 'ready', 'arms', 8);
+      else an.setPose(p.gait >= 2 ? null : 'ready', 'arms', 8);
     } else {
-      an.setPose(hs > 1.4 ? null : 'ready', 'arms', 8);
+      an.setPose(p.gait >= 2 ? null : 'ready', 'arms', 8);
     }
   }
 
@@ -1810,10 +1849,16 @@ export class Game {
       rig.body.position.y += Math.max(0, lift) + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 0.3;
       return;
     }
-    if (lift > 0.001) rig.body.position.y += lift;
+    // 急に上下しないよう、なめらかに(めり込みは最大 4cm まで)
+    const want = Math.max(0, lift);
+    p.lift += (want - p.lift) * (1 - Math.exp(-(want > p.lift ? 25 : 8) * this.lastDt));
+    p.lift = Math.max(p.lift, want - 0.04);
+    if (p.lift > 0.001) rig.body.position.y += p.lift;
   }
 
+  private lastDt = 1 / 60;
   private syncVisuals(dt: number) {
+    this.lastDt = dt;
     const w = this.world;
     w.ball.position.copy(this.ball.pos);
     w.ball.rotation.x += this.ball.vel.z * dt * 3;

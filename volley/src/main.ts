@@ -357,7 +357,8 @@ function updateAim() {
   const ph = game.phase;
   const kind = game.aimKindNow();
   const at = game.aimFor(kind, new THREE.Vector3());
-  reticle.visible = ph === 'serve' || ph === 'toss' || ph === 'rally';
+  // スマホは狙いが自動なので、床の印は出さない
+  reticle.visible = !input.touchMode && (ph === 'serve' || ph === 'toss' || ph === 'rally');
   reticle.position.set(at.x, 0.012, at.z);
   const k = 1 + Math.sin(performance.now() / 160) * 0.06;
   reticle.scale.setScalar(kind === 'spike' || kind === 'serve' ? 1.7 * k : k);
@@ -511,6 +512,27 @@ function loop(now: number) {
   updateAim();
   updateHud();
   renderer.render(world.scene, camera);
+  adaptQuality(now);
+}
+
+// 重い端末では、描く細かさを自動で下げてなめらかさを優先する(2秒ごとに平均を見る)
+let qFrames = 0, qStart = 0, pr = renderer.getPixelRatio();
+const PR_MIN = 0.85;
+function adaptQuality(now: number) {
+  if (!game || paused) { qFrames = 0; qStart = now; return; }
+  qFrames++;
+  if (now - qStart < 2000) return;
+  const fps = (qFrames * 1000) / (now - qStart);
+  qFrames = 0; qStart = now;
+  const maxPr = Math.min(window.devicePixelRatio, 1.75);
+  let np = pr;
+  if (fps < 50 && pr > PR_MIN) np = Math.max(PR_MIN, pr - 0.2);
+  else if (fps > 58 && pr < maxPr) np = Math.min(maxPr, pr + 0.1);
+  if (np !== pr) {
+    pr = np;
+    renderer.setPixelRatio(pr);
+    resize();
+  }
 }
 requestAnimationFrame(loop);
 
