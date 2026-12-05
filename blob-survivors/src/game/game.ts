@@ -357,7 +357,7 @@ function finishRun(win: boolean) {
 
 function updateCamera(dt: number) {
   const p = G.player.pos; const asp = camera.aspect;
-  const dist = asp < 0.8 ? 1.25 : asp < 1.2 ? 1.1 : 1; // portrait: pull back
+  const dist = asp < 0.8 ? 1.06 : asp < 1.2 ? 1.04 : 1; // portrait: pull back
   const boss = G.bossAlive > 0 ? 1.12 : 1;
   const off = _v.set(0, 8.3, 7.5).multiplyScalar(dist * boss);
   let fx = p.x, fz = p.z;
@@ -375,7 +375,9 @@ function updateCamera(dt: number) {
 }
 export function setCameraTitle(t: number) {
   const p = G.player.pos; const a = Math.sin(t * 0.15) * 0.35;
-  camera.position.set(p.x + Math.sin(a) * 4.6 + 1.0, 1.45, p.z + Math.cos(a) * 4.6); camera.lookAt(p.x + 1.0, 1.0, p.z); setFadeFocus(null);
+  if (camera.aspect < 1) { camera.position.set(p.x + Math.sin(a) * 5, 1.25, p.z + Math.cos(a) * 5); camera.lookAt(p.x, 0.38, p.z); }
+  else { camera.position.set(p.x + Math.sin(a) * 4.6 + 1.0, 1.45, p.z + Math.cos(a) * 4.6); camera.lookAt(p.x + 1.0, 1.0, p.z); }
+  setFadeFocus(null);
 }
 export { renderer };
 export const ENEMY_DEFS = ENEMIES;

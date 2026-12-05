@@ -28,7 +28,7 @@ export class Enemies {
   types: TypeR[] = []; byName: Record<string, TypeR> = {};
   hitCd = new Map<string, Float32Array>();
   // grid
-  private head = new Int32Array(4096); private next = new Int32Array(CAP); private gx0 = 0; private gz0 = 0; private gw = 64;
+  private head = new Int32Array(4096).fill(-1); private next = new Int32Array(CAP).fill(-1); private gx0 = 0; private gz0 = 0; private gw = 64;
   onDeath: (i: number) => void = () => {};
   ctrl: ((i: number, dt: number) => boolean) | null = null; // boss override: return true if handled movement
 
@@ -59,6 +59,7 @@ export class Enemies {
   reset() {
     this.alive.fill(0); this.n = 0; this.count = 0; this.free.length = 0; for (const a of this.hitCd.values()) a.fill(0);
     for (const t of this.types) t.mesh.count = 0;
+    this.head.fill(-1); this.next.fill(-1);
   }
   spawn(name: string, x: number, z: number, hpMul = 1, o: { elite?: boolean; boss?: boolean; scale?: number } = {}) {
     const t = this.byName[name]; if (!t) return -1;

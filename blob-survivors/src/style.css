@@ -57,7 +57,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 .best { font-size: 13px; color: var(--plum2); font-weight: 700; margin-top: 4px; text-align: center; }
 @media (max-aspect-ratio: 1/1) {
   #title .main { justify-content: center; align-items: flex-end; }
-  #title { background: linear-gradient(180deg, rgba(255,235,244,0) 40%, rgba(255,225,238,.75) 100%); }
+  #title { background: linear-gradient(180deg, rgba(255,235,244,.35) 0%, rgba(255,235,244,0) 30%, rgba(255,235,244,0) 50%, rgba(255,225,238,.75) 100%); }
+  #title .logo-wrap { position: absolute; left: 0; right: 0; top: calc(64px + var(--sat)); display: flex; justify-content: center; margin: 0; }
+  #title .logo { transform: scale(.82); }
+  #title .menu { gap: 11px; }
 }
 
 /* ---------- panels ---------- */
@@ -68,7 +71,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 .close { position: absolute; right: 14px; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #ffe3ee; font-size: 22px; font-weight: 900; color: var(--pink); }
 
 /* ---------- start weapon select ---------- */
-.wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.wgrid { display: grid; grid-template-columns: repeat(3, minmax(150px, 210px)); justify-content: center; gap: 12px; }
 .wcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 20px; background: #fff; box-shadow: 0 4px 0 #f6c3d8; transition: transform .12s; text-align: center; }
 .wcard:hover { transform: translateY(-3px) scale(1.03); }
 .wcard img { width: 72px; height: 72px; filter: drop-shadow(0 4px 6px rgba(160,40,100,.2)); }
@@ -219,7 +222,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
   .slot { width: 32px; height: 32px; border-radius: 10px; } .slot img { width: 27px; height: 27px; }
   .slot.p { width: 26px; height: 26px; } .slot.p img { width: 21px; height: 21px; }
   .panel { padding: 18px 14px; border-radius: 24px; }
-  .panel h2 { font-size: 24px; }
+  .panel h2 { font-size: 21px; padding: 0 34px; }
   #levelup h2 { font-size: 30px; }
   .cards { grid-template-columns: 1fr; gap: 10px; }
   .card { flex-direction: row; text-align: left; padding: 12px; gap: 12px; }

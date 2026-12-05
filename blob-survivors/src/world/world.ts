@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, sun, renderer, fog, hazePass } from '../core/render';
+import { scene, sun, renderer, fog, hazePass, camera } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 
@@ -170,7 +170,7 @@ export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
         const p = petalData[i]; p.ph += dt * 2.2; p.x += (p.vx + Math.sin(p.ph) * 0.4) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.cos(p.ph * 0.7) * 0.3) * dt;
         if (p.y < 0.02) { p.y = (mistK < 1 ? 3.5 : 6) + Math.random() * 2.5; p.x = focus.x + (Math.random() - 0.5) * 30; p.z = focus.z + (Math.random() - 0.5) * 30; }
         const dx = p.x - focus.x, dz = p.z - focus.z; if (dx > 15) p.x -= 30; if (dx < -15) p.x += 30; if (dz > 15) p.z -= 30; if (dz < -15) p.z += 30;
-        _q.setFromEuler(_e.set(p.ph * 1.3, p.ph * 0.6, Math.sin(p.ph) * 1.2)); _s.setScalar(p.s); _m.compose(_p.set(p.x, p.y, p.z), _q, _s); petals.setMatrixAt(i, _m);
+        _q.setFromEuler(_e.set(p.ph * 1.3, p.ph * 0.6, Math.sin(p.ph) * 1.2)); const cd = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); _s.setScalar(p.s * Math.min(1, Math.max(0, (cd - 2.2) / 2.5))); _m.compose(_p.set(p.x, p.y, p.z), _q, _s); petals.setMatrixAt(i, _m);
       }
       petals.instanceMatrix.needsUpdate = true;
     }
