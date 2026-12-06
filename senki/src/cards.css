@@ -13,15 +13,23 @@
 @keyframes sheen { from { background-position: 120% 0; } to { background-position: -130% 0; } }
 .tcard .cost { position: absolute; top: -0.3em; left: -0.3em; width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 900 1.25em/1 var(--ui); color: #fff; text-shadow: 0 0.08em 0.1em rgba(0, 30, 80, 0.8); background: radial-gradient(circle at 35% 30%, #9fe0ff, #2a7bd6 55%, #123f86); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.5)); }
 .tcard .lv { position: absolute; top: 0.45em; right: 0.5em; font-size: 0.85em; color: #ffe27a; text-shadow: 0 0 0.2em #000, 0 0 0.3em #000; letter-spacing: -0.08em; }
-.tcard .nm { position: absolute; left: 0.34em; right: 0.34em; bottom: 0.34em; padding: 1.1em 0.2em 0.25em; border-radius: 0 0 0.5em 0.5em; text-align: center; font: 700 0.95em/1.15 var(--ui); color: #fff8ea; text-shadow: 0 0.06em 0.12em #000; background: linear-gradient(transparent, rgba(15, 8, 4, 0.85) 45%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tcard.small .nm { font-size: 1.05em; padding-top: 1em; }
-.tcard .atk, .tcard .hp { position: absolute; bottom: -0.55em; width: 2.5em; height: 2.5em; display: grid; place-items: center; font: 900 1.35em/1 var(--ui); color: #fff; text-shadow: 0 0.08em 0.1em rgba(60, 20, 10, 0.8); }
-.tcard .atk { left: -0.45em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f0574a, #a3201b); border: 0.14em solid #fff8ea; box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.5); }
-.tcard .atk i { position: absolute; right: -0.45em; top: -0.45em; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; font: 700 0.62em/1 var(--ui); font-style: normal; background: #2b1d12; color: #fff; border: 0.1em solid #fff8ea; }
+.tcard .nm { position: absolute; left: 0.05em; right: 0.05em; bottom: 1.95em; height: 1.75em; display: grid; place-items: center; padding: 0 0.5em; background: linear-gradient(var(--fac, #6a4220), color-mix(in srgb, var(--fac, #6a4220) 55%, #120a05)); border-block: 0.12em solid var(--rim, #e0b884); box-shadow: 0 0.15em 0.35em rgba(0, 0, 0, 0.55); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
+.tcard .nm span { display: block; max-width: 100%; font: 700 min(0.98em, calc(8.6em / var(--nl))) / 1 var(--ui); color: #fff8ea; text-shadow: 0 0.08em 0.1em rgba(0, 0, 0, 0.9); white-space: nowrap; overflow: hidden; letter-spacing: -0.02em; }
+.tcard .art::before { content: ""; position: absolute; inset: auto 0 0; height: 30%; z-index: 1; background: linear-gradient(transparent, rgba(12, 6, 3, 0.92) 60%); pointer-events: none; }
+.tcard .rg { position: absolute; left: 50%; bottom: 0.55em; width: 0.95em; height: 0.95em; margin-left: -0.475em; transform: rotate(45deg); background: linear-gradient(135deg, #fff, var(--rim, #c9a06a) 45%, color-mix(in srgb, var(--rim, #c9a06a) 50%, #000)); box-shadow: 0 0 0 0.1em rgba(0, 0, 0, 0.6), 0 0 0.5em var(--rim, transparent); }
+.tcard { --rim: #d8a870; }
+.tcard.r-R { --rim: #dfe8f5; }
+.tcard.r-E { --rim: #ffd34a; }
+.tcard.r-L { --rim: #ff9be0; }
+.tcard.r-L .nm { border-image: linear-gradient(90deg, #ff8bd0, #ffd36b, #8bffb4, #7fc8ff, #c48bff) 1; }
+.tcard.small .nm span { font-size: min(1.1em, calc(9.4em / var(--nl))); }
+.tcard .atk, .tcard .hp { position: absolute; bottom: -0.4em; width: 2.3em; height: 2.3em; display: grid; place-items: center; z-index: 2; font: 900 1.3em/1 var(--ui); color: #fff; text-shadow: 0 0.08em 0.1em rgba(60, 20, 10, 0.8); }
+.tcard .atk { left: -0.35em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f0574a, #a3201b); border: 0.14em solid #fff8ea; box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.5); }
+.tcard .atk i { position: absolute; left: 1.85em; bottom: 0.2em; width: 1.35em; height: 1.35em; border-radius: 0.3em; display: grid; place-items: center; font: 700 0.6em/1 var(--ui); font-style: normal; background: #2b1d12; color: #fff; border: 0.1em solid rgba(255, 248, 234, 0.8); }
 .t-blade { --tc: #c9c3b6; } .t-pierce { --tc: #e6d28a; } .t-impact { --tc: #c48a56; } .t-fire { --tc: #ff7a2a; } .t-cold { --tc: #7fd3f0; } .t-arcane { --tc: #d9b3ff; }
 .tcard .atk[class*="t-"] i { background: color-mix(in srgb, var(--tc) 70%, #2b1d12); }
-.tcard .hp { right: -0.45em; }
-.tcard .hp::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 90C10 60 0 40 4 22 9 3 34-3 50 18 66-3 91 3 96 22c4 18-6 38-46 68z' fill='%23fff8ea'/%3E%3Cpath d='M50 82C16 56 8 40 11 25 15 10 35 6 50 25 65 6 85 10 89 25c3 15-5 31-39 57z' fill='%232f9a48'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0.1em 0.2em rgba(0, 0, 0, 0.5)); }
+.tcard .hp { right: -0.35em; }
+.tcard .hp::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 90C10 60 0 40 4 22 9 3 34-3 50 18 66-3 91 3 96 22c4 18-6 38-46 68z' fill='%23fff8ea'/%3E%3Cpath d='M50 82C16 56 8 40 11 25 15 10 35 6 50 25 65 6 85 10 89 25c3 15-5 31-39 57z' fill='%232f9a48'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0.1em 0.2em rgba(0, 0, 0, 0.5)); }
 .tcard .hp.hurt::before { filter: hue-rotate(-75deg) saturate(1.3); }
 .tcard .hp.poison::before { filter: hue-rotate(150deg); }
 .tcard .cnt { position: absolute; top: -0.5em; right: -0.5em; min-width: 2em; height: 2em; padding: 0 0.45em; border-radius: 1em; background: var(--wine); color: #fff; font: 900 1em/1.8em var(--ui); text-align: center; border: 0.14em solid #fff3d6; }
@@ -93,4 +101,15 @@
   .infocard .tcard { --w: 88px; }
   #info .atkrow .an { display: none; }
   .hcard .tcard { --w: 66px; }
+}
+
+/* 小さいカード(図鑑・編成・持ち駒)では名前と数字を相対的に大きく */
+.tcard { container-type: inline-size; }
+@container (max-width: 120px) {
+  .tcard .nm { height: 2.1em; bottom: 2.05em; padding: 0 0.3em; }
+  .tcard .nm span { font-size: min(1.32em, calc(10.6em / var(--nl))); letter-spacing: -0.04em; }
+  .tcard .atk, .tcard .hp { font-size: 1.5em; width: 2.15em; height: 2.15em; }
+  .tcard .atk i { display: none; }
+  .tcard .rg { display: none; }
+  .tcard .lv { font-size: 1em; }
 }

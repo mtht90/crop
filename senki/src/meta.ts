@@ -4,6 +4,7 @@ import { armyCards, autoArmy, canLead, factionPool, HAND_SLOTS, MAX_COPIES, pref
 import { abilityItems, attackLine, cardHtml, patternHtml, portrait, resChips } from "./card.ts";
 import { addXp, command, FREE_MS, grant, owned, ownedKinds, persist, rankName, resetSave, save, SHARD_COST, xpNeed } from "./save.ts";
 import * as Snd from "./audio.ts";
+import { chestSvg, coin, gem, playGacha, type ChestLook } from "./gacha.ts";
 import type { Level } from "./ai.ts";
 import type { BattleCfg } from "./main.ts";
 
@@ -83,11 +84,11 @@ function stageArmy(s: Stage): Army {
 
 // ───────── 宝箱 ─────────
 type ChestKind = "wood" | "silver" | "gold" | "faction";
-const CHESTS: Record<ChestKind, { name: string; price: number; n: number; w: Record<Rarity, number>; min: Rarity; img: string; desc: string }> = {
-  wood: { name: "木の宝箱", price: 120, n: 3, w: { C: 70, R: 25, E: 4.5, L: 0.5 }, min: "C", img: "chest", desc: "3 枚。手軽に戦力を補える" },
-  silver: { name: "銀の宝箱", price: 360, n: 5, w: { C: 50, R: 37, E: 11, L: 2 }, min: "R", img: "chest", desc: "5 枚。レア以上が 1 枚確定" },
-  gold: { name: "金の宝箱", price: 900, n: 6, w: { C: 28, R: 42, E: 24, L: 6 }, min: "E", img: "gold_chest", desc: "6 枚。エピック以上が 1 枚確定" },
-  faction: { name: "陣営の宝箱", price: 480, n: 5, w: { C: 48, R: 36, E: 13, L: 3 }, min: "R", img: "gold_chest", desc: "選んだ陣営のカードだけが 5 枚" },
+const CHESTS: Record<ChestKind, { name: string; price: number; n: number; w: Record<Rarity, number>; min: Rarity; desc: string }> = {
+  wood: { name: "木の宝箱", price: 120, n: 3, w: { C: 70, R: 25, E: 4.5, L: 0.5 }, min: "C", desc: "3 枚。手軽に戦力を補える" },
+  silver: { name: "銀の宝箱", price: 360, n: 5, w: { C: 50, R: 37, E: 11, L: 2 }, min: "R", desc: "5 枚。レア以上が 1 枚確定" },
+  gold: { name: "金の宝箱", price: 900, n: 6, w: { C: 28, R: 42, E: 24, L: 6 }, min: "E", desc: "6 枚。エピック以上が 1 枚確定" },
+  faction: { name: "陣営の宝箱", price: 480, n: 5, w: { C: 48, R: 36, E: 13, L: 3 }, min: "R", desc: "選んだ陣営のカードだけが 5 枚" },
 };
 const RORDER: Rarity[] = ["C", "R", "E", "L"];
 
@@ -127,8 +128,8 @@ function topbar(title: string, back = true) {
     <h2>${title}</h2>
     <div class="mstat rank" title="階級(勝つと上がり、指揮力が増える)"><b>${rankName()}</b><span class="xp"><i style="width:${(save.xp / need) * 100}%"></i></span></div>
     <div class="mstat cmd" title="指揮力: 部隊に使える合計コスト">指揮 <b>${command()}</b></div>
-    <div class="mstat gold" title="金貨"><img src="assets/items/gold_pile.png" alt="">${save.gold}</div>
-    <div class="mstat shard" title="魂片: 余ったカードから。カードを作れる">◆ ${save.shards}</div>
+    <div class="mstat gold" title="金貨">${coin}${save.gold}</div>
+    <div class="mstat shard" title="魂片: 余ったカードから。カードを作れる">${gem}${save.shards}</div>
   </div>`;
 }
 
@@ -201,11 +202,11 @@ function renderHome() {
       <p class="sub">机の上の小さな戦場。駒を集め、部隊を組み、敵の将を討て。</p>
     </div>
     <div class="home-grid">
-      <button class="hbtn big h-camp" data-go="campaign"><span class="ic">⚔</span><b>遠征</b><small>${next ? `次: ${CHAPTERS[next.chapter].name} ・ ${next.name}` : "全土を制覇した！"}</small></button>
-      <button class="hbtn h-vs" data-go="versus"><span class="ic">♜</span><b>対戦</b><small>好きな陣営と腕試し</small></button>
-      <button class="hbtn h-deck" data-go="deck"><span class="ic">▦</span><b>部隊編成</b><small>${esc(d.name)} ・ ${totalCost(d)}/${command()}</small></button>
-      <button class="hbtn h-codex" data-go="codex"><span class="ic">❖</span><b>図鑑</b><small>${ownedKinds()} / ${total} 種${Object.keys(save.fresh).length ? ` ・ <em>NEW ${Object.keys(save.fresh).length}</em>` : ""}</small></button>
-      <button class="hbtn h-chest${ready ? " ready" : ""}" data-go="chest"><span class="ic"><img src="assets/items/${ready ? "gold_chest" : "chest"}_closed.png" alt=""></span><b>宝箱</b><small>${ready ? "無料の宝箱が届いています！" : `次の無料まで ${fmtLeft(save.freeAt - Date.now())}`}</small></button>
+      <button class="hbtn big h-camp" data-go="campaign"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l21 21M27 35l8-8M31 31l7 7"/><path d="M39 9 18 30M13 27l8 8M17 31l-7 7"/><path d="M9 9h5l16 16M9 9v5l16 16" stroke-width="1.6" opacity=".6"/><circle cx="39.5" cy="39.5" r="2" fill="currentColor"/><circle cx="8.5" cy="39.5" r="2" fill="currentColor"/></svg></span><b>遠征</b><small>${next ? `次: ${CHAPTERS[next.chapter].name} ・ ${next.name}` : "全土を制覇した！"}</small></button>
+      <button class="hbtn h-vs" data-go="versus"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 5 40 11V24Q40 37 24 43 8 37 8 24V11Z"/><path d="M27 12 17 27h7l-3 10 11-15h-7z" fill="currentColor" stroke-width="1.5"/></svg></span><b>対戦</b><small>好きな陣営と腕試し</small></button>
+      <button class="hbtn h-deck" data-go="deck"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="7" y="12" width="20" height="28" rx="3" transform="rotate(-12 17 26)" opacity=".55"/><rect x="20" y="8" width="20" height="28" rx="3" transform="rotate(10 30 22)" fill="currentColor" fill-opacity=".18"/><path d="M27 18l4 2-1 4" stroke-width="2.4" stroke-linecap="round"/></svg></span><b>部隊編成</b><small>${esc(d.name)} ・ ${totalCost(d)}/${command()}</small></button>
+      <button class="hbtn h-codex" data-go="codex"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 13Q16 8 6 10V38Q16 36 24 40Q32 36 42 38V10Q32 8 24 13Z"/><path d="M24 13V40"/><path d="M11 17q6-1 9 1M11 23q6-1 9 1M28 18q3-2 9-1M28 24q3-2 9-1" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg></span><b>図鑑</b><small>${ownedKinds()} / ${total} 種${Object.keys(save.fresh).length ? ` ・ <em>NEW ${Object.keys(save.fresh).length}</em>` : ""}</small></button>
+      <button class="hbtn h-chest${ready ? " ready" : ""}" data-go="chest"><span class="ic">${chestSvg(ready ? "gold" : "wood", ready ? "peek" : "")}</span><b>宝箱</b><small>${ready ? "無料の宝箱が届いています！" : `次の無料まで ${fmtLeft(save.freeAt - Date.now())}`}</small></button>
     </div>
     <div class="home-foot">
       <div class="deckchip"><img src="${portrait(d.leader)}" alt=""><div><b>${esc(d.name)}</b><small>将: ${DEFS[d.leader].name}</small></div></div>
@@ -250,7 +251,7 @@ function renderCampaign(focus?: number) {
         <div class="sinfo"><span class="sn">${s.chapter + 1}-${(s.idx % 3) + 1}${s.boss ? " ・ 決戦" : ""}</span><b>${s.name}</b>
         <small>敵将 ${DEFS[L.leader].name} ・ 兵力 ${totalCost(L)} ・ ${LV_NAME[s.level]}</small>
         <span class="stars">${[1, 2, 3].map((k) => `<i class="${got !== undefined && got >= k ? "on" : ""}">★</i>`).join("")}</span></div>
-        <div class="reward">${got === undefined ? firstRewardHtml(s) : `<span class="g"><img src="assets/items/gold_pile.png" alt="">${s.gold}</span>`}</div>
+        <div class="reward">${got === undefined ? firstRewardHtml(s) : `<span class="g">${coin}${s.gold}</span>`}</div>
       </button>`;
     }).join("")}</div>
   </div>`;
@@ -263,7 +264,7 @@ const LV_NAME: Record<Level, string> = { easy: "やさしい", normal: "ふつ�
 
 function firstRewardHtml(s: Stage) {
   if (s.first.card) return `<span class="fr">初回 ${cardHtml(s.first.card, { small: true, noCost: true })}</span>`;
-  return `<span class="fr">初回 <img class="px" src="assets/items/${CHESTS[s.first.chest!].img}_closed.png" alt="">${CHESTS[s.first.chest!].name}</span>`;
+  return `<span class="fr">初回 <span class="mchest">${chestSvg(s.first.chest!)}</span>${CHESTS[s.first.chest!].name}</span>`;
 }
 
 function modal(html: string, cls = ""): HTMLElement {
@@ -294,7 +295,7 @@ function stageModal(s: Stage) {
   const m = modal(`<div class="stagehead f-${s.faction}"><img src="${portrait(foe.leader)}" alt=""><div><span class="sn">第${s.chapter + 1}章 ${CHAPTERS[s.chapter].name}</span><h3>${s.name}</h3>
     <p>敵将 <b>${DEFS[foe.leader].name}</b> 率いる${FACTION_NAME[s.faction]}。難しさ: ${LV_NAME[s.level]}</p></div></div>
     <div class="two"><div><h4>敵の布陣</h4>${armyPreview(foe, 1)}</div>
-    <div><h4>報酬</h4><ul class="rw"><li><img src="assets/items/gold_pile.png" alt=""> 金貨 ${s.gold}</li><li>経験 ${s.xp}</li>${save.cleared[s.id] === undefined ? `<li class="first">${firstRewardHtml(s)}</li>` : ""}</ul>
+    <div><h4>報酬</h4><ul class="rw"><li>${coin} 金貨 ${s.gold}</li><li>経験 ${s.xp}</li>${save.cleared[s.id] === undefined ? `<li class="first">${firstRewardHtml(s)}</li>` : ""}</ul>
     <h4>星の条件</h4><ul class="cond"><li>★ 勝利</li><li>★ 「待った」を使わない</li><li>★ 失う味方 2 体以下</li></ul></div></div>
     <div class="mydeck"><span>出陣する部隊: <b>${esc(me.name)}</b> (${totalCost(me)}/${command()})</span>${probs.length ? `<em class="warn">${probs.join(" / ")}</em>` : ""}
     <button class="ghost" data-go2="deck">編成する</button></div>
@@ -330,7 +331,7 @@ function stageResult(s: Stage, r: Res) {
     save.cleared[s.id] = Math.max(save.cleared[s.id] ?? 0, stars);
     save.gold += s.gold;
     save.wins++;
-    lines.push(`<li><img src="assets/items/gold_pile.png" alt=""> 金貨 +${s.gold}</li>`);
+    lines.push(`<li>${coin} 金貨 +${s.gold}</li>`);
     if (firstClear && s.first.card) {
       const sh = grant(s.first.card);
       lines.push(`<li class="card">${cardHtml(s.first.card, { small: true })}<span>「${DEFS[s.first.card].name}」が仲間になった！${sh ? `(魂片 +${sh})` : ""}</span></li>`);
@@ -408,7 +409,7 @@ function renderVersus() {
       persist();
       showResult({
         win, draw: r.winner === -1, r, stars: win ? 1 : 0,
-        lines: [`<li><img src="assets/items/gold_pile.png" alt=""> 金貨 +${gold}</li>`, `<li>経験 +${xp}${up ? ` <b class="up">階級が上がった！ 指揮力 ${command()}</b>` : ""}</li>`],
+        lines: [`<li>${coin} 金貨 +${gold}</li>`, `<li>経験 +${xp}${up ? ` <b class="up">階級が上がった！ 指揮力 ${command()}</b>` : ""}</li>`],
         buttons: [{ label: "もう一度", cls: "big", fn: () => (go("versus"), $("vsGo").click()) }, { label: "ホームへ", cls: "ghost", fn: () => go("home") }],
       });
     });
@@ -697,7 +698,7 @@ function cardDetail(t: string) {
   const m = modal(`<div class="detail">
     <div class="dl">${cardHtml(t, { count: n })}
       <div class="own">${n ? `所持 ${n} 枚` : "未所持"}</div>
-      ${n < MAX_COPIES ? `<button class="craft" ${save.shards >= craft ? "" : "disabled"}>◆ ${craft} で作る</button>` : `<div class="own max">上限まで所持</div>`}
+      ${n < MAX_COPIES ? `<button class="craft" ${save.shards >= craft ? "" : "disabled"}>${gem}${craft} で作る</button>` : `<div class="own max">上限まで所持</div>`}
     </div>
     <div class="dr">
       <div class="ribbon">${FACTION_NAME[d.faction]} · ${RARITY_NAME[d.rarity]} · Lv${d.level} · コスト ${d.cost}</div>
@@ -729,89 +730,90 @@ function cardDetail(t: string) {
 
 // ───────── 宝箱 ─────────
 let chestFaction: Faction = "kingdom";
+let chestTimer = 0;
+function oddsHtml(c: (typeof CHESTS)[ChestKind]) {
+  const tot = Object.values(c.w).reduce((a, b) => a + b);
+  const pct = (r: Rarity) => (c.w[r] / tot) * 100;
+  return `<div class="oddbar">${RORDER.map((r) => `<i class="r-${r}" style="flex:${pct(r)}"></i>`).join("")}</div>
+    <div class="odds">${RORDER.map((r) => `<span class="r-${r}"><em></em>${RARITY_NAME[r]} ${pct(r).toFixed(r === "L" ? 1 : 0)}%</span>`).join("")}</div>`;
+}
 function renderChest() {
   const ready = Date.now() >= save.freeAt;
+  const pityLeft = Math.max(1, 40 - save.pity);
   root().innerHTML = `${topbar("宝箱")}
   <div class="shop">
+    <div class="pity"><span>レジェンド確定まで あと <b>${pityLeft}</b> 枚</span><div class="pbar"><i style="width:${(save.pity / 40) * 100}%"></i></div><small>40 枚続けてレジェンドが出なかったら、次は必ずレジェンド</small></div>
     <div class="chestcard free${ready ? " ready" : ""}">
-      <img class="px" src="assets/items/chest_closed.png" alt="">
-      <b>無料の宝箱</b><small>${ready ? "受け取れます" : `あと ${fmtLeft(save.freeAt - Date.now())}`}</small>
-      <button class="big" id="cFree"${ready ? "" : " disabled"}>開ける</button>
+      <div class="cart idle-float">${chestSvg("free", ready ? "peek" : "")}</div>
+      <b>無料の宝箱</b><small>${CHESTS.wood.n} 枚。4 時間ごとに届く</small>
+      <div class="freeleft" id="cLeft">${ready ? "受け取れます！" : `あと ${fmtLeft(save.freeAt - Date.now())}`}</div>
+      <button class="buy free" id="cFree"${ready ? "" : " disabled"}>${ready ? "無料で開ける" : "準備中"}</button>
     </div>
     ${(Object.keys(CHESTS) as ChestKind[]).map((k) => {
       const c = CHESTS[k];
       return `<div class="chestcard c-${k}">
-        <img class="px" src="assets/items/${c.img}_closed.png" alt="">
+        ${k === "gold" ? `<span class="cribbon">おすすめ</span>` : ""}
+        <div class="cart idle-float">${chestSvg(k)}</div>
         <b>${c.name}</b><small>${c.desc}</small>
-        ${k === "faction" ? `<select id="cFac">${FACTIONS.map((f) => `<option value="${f}"${f === chestFaction ? " selected" : ""}>${FACTION_NAME[f]}</option>`).join("")}</select>` : ""}
-        <div class="odds">${RORDER.map((r) => `<span class="r-${r}">${RARITY_NAME[r]} ${((c.w[r] / Object.values(c.w).reduce((a, b) => a + b)) * 100).toFixed(r === "L" ? 1 : 0)}%</span>`).join("")}</div>
-        <button class="buy" data-buy="${k}"${save.gold >= c.price ? "" : " disabled"}><img src="assets/items/gold_pile.png" alt="">${c.price}</button>
+        ${k === "faction" ? `<div class="facpick">${FACTIONS.map((f) => `<button class="f-${f}${f === chestFaction ? " on" : ""}" data-cf="${f}" title="${FACTION_NAME[f]}"><img src="${portrait(topLeader(f))}" alt="${FACTION_NAME[f]}"></button>`).join("")}</div><div class="facname">${FACTION_NAME[chestFaction]}</div>` : ""}
+        ${oddsHtml(c)}
+        <button class="buy" data-buy="${k}"${save.gold >= c.price ? "" : " disabled"}>${coin}${c.price}</button>
       </div>`;
     }).join("")}
-    <p class="note">同じカードを ${MAX_COPIES} 枚より多く引くと、魂片(◆)に変わります。魂片は図鑑から好きなカードを作るのに使えます。40 回レジェンドが出ないと、次は必ずレジェンド。</p>
+    <p class="note">同じカードを ${MAX_COPIES} 枚より多く引くと魂片 ${gem} に変わります(コモン 5・レア 20・エピック 80・レジェンド 300)。魂片は図鑑で好きなカードを作るのに使えます。</p>
   </div>`;
   bindCommon(root());
-  $("cFac")?.addEventListener("change", (e) => (chestFaction = (e.target as HTMLSelectElement).value as Faction));
+  for (const b of root().querySelectorAll<HTMLElement>("[data-cf]"))
+    b.addEventListener("click", () => {
+      chestFaction = b.dataset.cf as Faction;
+      Snd.tick("click");
+      renderChest();
+    });
   $("cFree").addEventListener("click", () => {
     if (Date.now() < save.freeAt) return;
     save.freeAt = Date.now() + FREE_MS;
     persist();
-    openChest("wood");
+    openChest("wood", undefined, false, true);
   });
   for (const b of root().querySelectorAll<HTMLElement>("[data-buy]"))
-    b.addEventListener("click", () => {
-      const k = b.dataset.buy as ChestKind;
-      if (save.gold < CHESTS[k].price) return;
-      save.gold -= CHESTS[k].price;
-      persist();
-      openChest(k, k === "faction" ? chestFaction : undefined);
-    });
+    b.addEventListener("click", () => buyChest(b.dataset.buy as ChestKind));
+  clearInterval(chestTimer);
+  if (!ready)
+    chestTimer = window.setInterval(() => {
+      const el = document.getElementById("cLeft");
+      if (!el || screen !== "chest") return clearInterval(chestTimer);
+      if (Date.now() >= save.freeAt) return renderChest();
+      el.textContent = `あと ${fmtLeft(save.freeAt - Date.now())}`;
+    }, 15000);
 }
 
-/** 宝箱を開ける演出: 箱が揺れて開き、裏向きのカードを 1 枚ずつめくる。 */
-async function openChest(kind: ChestKind, faction?: Faction, fromResult = false) {
-  await Snd.unlockAudio();
+function buyChest(k: ChestKind) {
+  if (save.gold < CHESTS[k].price) return;
+  save.gold -= CHESTS[k].price;
+  persist();
+  void openChest(k, k === "faction" ? chestFaction : undefined);
+}
+
+/** 宝箱を開ける(演出は gacha.ts)。 */
+async function openChest(kind: ChestKind, faction?: Faction, fromResult = false, free = false) {
   const cards = drawChest(kind, faction);
-  const shards = cards.map((t) => ({ t, isNew: owned(t) === 0, sh: grant(t) }));
+  const pulls = cards.map((t) => ({ t, isNew: owned(t) === 0, sh: grant(t) }));
   save.opened++;
   persist();
   const c = CHESTS[kind];
-  const ov = document.createElement("div");
-  ov.className = `chestopen k-${kind}`;
-  ov.innerHTML = `<div class="rays"></div><img class="box px" src="assets/items/${c.img}_closed.png" alt=""><div class="cname">${c.name}${faction ? ` ・ ${FACTION_NAME[faction]}` : ""}</div>
-    <div class="reveal">${shards.map((x, i) => `<div class="flip r-${DEFS[x.t].rarity}" style="--i:${i}" data-i="${i}"><div class="in"><div class="back"><span>盤</span></div><div class="front">${cardHtml(x.t, { isNew: x.isNew })}${x.sh ? `<span class="shardnote">◆ +${x.sh}</span>` : ""}</div></div></div>`).join("")}</div>
-    <div class="cbtns"><button class="ghost" id="coAll">すべてめくる</button><button class="big" id="coDone" hidden>${fromResult ? "続ける" : "閉じる"}</button></div>`;
-  document.body.appendChild(ov);
-  const box = ov.querySelector(".box") as HTMLImageElement;
-  Snd.sfx("chest", 0.9);
-  await new Promise((r) => setTimeout(r, 900));
-  box.src = `assets/items/${c.img}_open.png`;
-  ov.classList.add("opened");
-  const best = Math.max(...cards.map((t) => RORDER.indexOf(DEFS[t].rarity)));
-  if (best >= 2) ov.classList.add(best === 3 ? "legend" : "epic");
-  Snd.sfx(best >= 2 ? "fanfare" : "gold", 0.8);
-  let left = cards.length;
-  const flip = (el: HTMLElement) => {
-    if (el.classList.contains("on")) return;
-    el.classList.add("on");
-    const r = DEFS[cards[+el.dataset.i!]].rarity;
-    Snd.sfx(r === "L" ? "fanfare" : r === "E" ? "magic" : r === "R" ? "holy" : "gold", r === "C" ? 0.4 : 0.7);
-    if (--left === 0) {
-      ($("coAll") as HTMLElement).hidden = true;
-      ($("coDone") as HTMLElement).hidden = false;
-    }
-  };
-  for (const el of ov.querySelectorAll<HTMLElement>(".flip")) el.addEventListener("click", () => flip(el));
-  $("coAll").addEventListener("click", async () => {
-    for (const el of ov.querySelectorAll<HTMLElement>(".flip:not(.on)")) {
-      flip(el);
-      await new Promise((r) => setTimeout(r, 160));
-    }
-  });
-  $("coDone").addEventListener("click", () => {
-    ov.remove();
-    if (fromResult) go("campaign");
-    else go(screen === "chest" ? "chest" : "home");
+  const look: ChestLook = free ? "free" : kind;
+  const canAgain = !fromResult && !free && save.gold >= c.price;
+  await playGacha({
+    look,
+    title: free ? "無料の宝箱" : c.name,
+    sub: faction ? FACTION_NAME[faction] : free ? "4 時間ごとの贈り物" : "宝箱",
+    pulls,
+    doneLabel: fromResult ? "続ける" : "閉じる",
+    again: canAgain ? { label: `もう一度 ${coin}${c.price}`, run: () => buyChest(kind) } : undefined,
+    onClose: () => {
+      if (fromResult) go("campaign");
+      else go(screen === "chest" ? "chest" : "home");
+    },
   });
 }
 

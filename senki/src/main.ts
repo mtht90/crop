@@ -2,6 +2,7 @@
 import "./style.css";
 import "./cards.css";
 import "./meta.css";
+import "./gacha.css";
 import * as THREE from "three";
 import { World } from "./scene.ts";
 import { ensureSheet, Piece, preloadSheets } from "./pieces.ts";

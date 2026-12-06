@@ -33,6 +33,13 @@ export interface CardOpts {
   isNew?: boolean;
 }
 
+/** 名前の見た目の長さ(全角 1、半角 0.55)。帯の文字の大きさを決める。 */
+function nameLen(n: string) {
+  let k = 0;
+  for (const ch of n) k += ch.charCodeAt(0) < 0x2000 ? 0.55 : 1;
+  return Math.max(4, Math.round(k * 10) / 10);
+}
+
 export function cardHtml(t: string, o: CardOpts = {}): string {
   const d = DEFS[t];
   const locked = o.count === 0;
@@ -43,7 +50,8 @@ export function cardHtml(t: string, o: CardOpts = {}): string {
   <div class="frame"><div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
   ${o.noCost ? "" : `<span class="cost" title="コスト">${d.cost}</span>`}
   <span class="lv">${d.level === 0 ? "☆" : stars}</span>
-  <span class="nm">${locked ? "？？？" : d.name}</span>
+  <span class="nm" style="--nl:${nameLen(locked ? "？？？" : d.name)}"><span>${locked ? "？？？" : d.name}</span></span>
+  <span class="rg" title="${RARITY_NAME[d.rarity]}"></span>
   <span class="atk${ty ? " t-" + ty : ""}">${mainAtk(t)}${ty ? `<i>${DMG_NAME[ty]}</i>` : ""}</span>
   <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}">${hp}</span>
   ${o.count && o.count > 1 ? `<span class="cnt">×${o.count}</span>` : ""}
