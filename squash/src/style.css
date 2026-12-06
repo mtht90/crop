@@ -1,0 +1,82 @@
+/*
+VOICE: 夜の室内アリーナ。速くて明るい対戦の手触り
+IDEA: ガラス張りのスカッシュコート。ネオンの線で区切られた箱
+PICTURE: 3Dの部屋そのもの(メニューの後ろでも球が跳ね回る)
+COLOUR and TYPE: 濃紺の地に、自分=水色 / 相手=オレンジ / 中立=白。見出し Dela Gothic One、本文 M PLUS 2
+LAYOUT: 画面いっぱいの3D、中央に照準、上に得点、左下に計器
+*/
+:root { --you: #35e0ff; --cpu: #ff7a2e; --gold: #ffe14d; --ink: #eef3ff; --bg: #04060c; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 16px/1.55 'M PLUS 2', system-ui, sans-serif; user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#score { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 22px;
+  padding: 6px 22px 8px; background: rgba(4, 7, 15, 0.6); border-radius: 16px; }
+#score > span:not(.mid) { display: grid; justify-items: center; }
+#score b { font: 44px/1 'Dela Gothic One', sans-serif; }
+#score small { font-size: 13px; opacity: 0.8; }
+#score .mid { font-size: 13px; opacity: 0.65; }
+.you b, h2.you { color: var(--you); }
+.cpu b, h2.cpu { color: var(--cpu); }
+
+#cross { position: absolute; left: 50%; top: 50%; }
+#cross i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; }
+#ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28); transition: transform 0.08s, border-color 0.08s; }
+#ring.ready { border-color: var(--you); transform: scale(0.8); }
+#ring.perfect { border-color: var(--gold); transform: scale(0.6); box-shadow: 0 0 12px var(--gold); }
+#ring.cd { opacity: 0.45; border-style: dashed; }
+#arrow { position: absolute; left: calc(50% - 12px); top: calc(50% - 11px); width: 24px; height: 22px; display: none;
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+
+#msg, #sub { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
+#msg { top: 26%; font: clamp(30px, 5vw, 52px)/1.1 'Dela Gothic One', sans-serif; }
+#sub { top: 60%; font-size: 20px; font-weight: 900; }
+#msg.show, #sub.show { animation: pop 0.25s ease-out forwards; }
+.show.you { color: var(--you); } .show.cpu { color: var(--cpu); }
+.show.perfect { color: var(--gold); } .show.dead { color: #c8d0e0; }
+@keyframes pop { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
+
+#meters { position: absolute; left: 18px; bottom: 16px; padding: 10px 14px; background: rgba(4, 7, 15, 0.6); border-radius: 12px; font-size: 14px; }
+#meters b { font: 22px 'Dela Gothic One', sans-serif; }
+.bar { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.bar em { width: 110px; height: 6px; background: rgba(255, 255, 255, 0.15); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--you); }
+#vig { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 160px 50px rgba(255, 70, 30, 0.9); }
+
+.ov { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; overflow-y: auto;
+  background: linear-gradient(180deg, rgba(4, 6, 12, 0.35), rgba(4, 6, 12, 0.78)); }
+.card { width: min(720px, 100%); padding: clamp(20px, 4vw, 40px); background: rgba(9, 13, 25, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 22px; backdrop-filter: blur(6px); }
+.card.small { width: min(380px, 100%); text-align: center; }
+h1 { margin: 0; font: clamp(36px, 7vw, 56px)/1.05 'Dela Gothic One', sans-serif; text-wrap: balance; }
+h2 { margin: 0 0 12px; font: 32px/1.1 'Dela Gothic One', sans-serif; }
+.vs { display: flex; height: 6px; width: 140px; margin: 14px 0 18px; border-radius: 3px; overflow: hidden; }
+.vs span:first-child { flex: 1; background: var(--you); } .vs span:last-child { flex: 1; background: var(--cpu); }
+.lead { font-size: 17px; margin: 0 0 12px; }
+.lead strong, .rules strong { color: #fff; }
+.rules { margin: 0 0 20px; padding-left: 1.1em; font-size: 15px; color: #c9d3ea; }
+.rules li { margin: 4px 0; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 2px; vertical-align: 0; }
+.dot.y { background: var(--you); } .dot.c { background: var(--cpu); } .dot.n { background: #f4f7ff; }
+.row { display: flex; align-items: center; gap: 14px; margin: 12px 0; flex-wrap: wrap; }
+.lbl { width: 6em; font-weight: 700; font-size: 15px; }
+.seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.15); }
+.seg button { min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--ink); font: 700 15px 'M PLUS 2', sans-serif; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--you); color: #04131a; }
+input[type='range'] { width: 200px; accent-color: var(--you); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.go, .ghost { display: block; width: 100%; min-height: 54px; margin-top: 16px; border-radius: 14px; cursor: pointer;
+  font: 22px 'Dela Gothic One', sans-serif; }
+.go { border: 0; background: var(--you); color: #04131a; box-shadow: 0 6px 24px rgba(53, 224, 255, 0.35); }
+.go:hover { filter: brightness(1.08); }
+.ghost { margin-top: 10px; min-height: 46px; font: 700 16px 'M PLUS 2', sans-serif; background: transparent; color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.2); }
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 20px 0 0; font-size: 14px; color: #c9d3ea; }
+.keys dt { font-weight: 700; color: #fff; }
+.keys dd { margin: 0; }
+.note { margin: 14px 0 0; font-size: 13px; color: #8f9bb8; }
+.big { font: 40px 'Dela Gothic One', sans-serif; margin: 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { #msg.show, #sub.show { animation: none; opacity: 1; } }

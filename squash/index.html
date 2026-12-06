@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>壁打ちデュエル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+2:wght@400;700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div id="score">
+    <span class="you"><b id="sYou">0</b><small>あなた</small></span>
+    <span class="mid">11点先取</span>
+    <span class="cpu"><b id="sCpu">0</b><small>CPU</small></span>
+  </div>
+  <div id="cross"><i></i><div id="ring"></div></div>
+  <div id="arrow"></div>
+  <div id="msg"></div>
+  <div id="sub"></div>
+  <div id="meters">
+    <div>球速 <b id="spd">0</b> km/h</div>
+    <div class="bar"><span>ダッシュ</span><em><i id="dash"></i></em></div>
+  </div>
+  <div id="vig"></div>
+</div>
+
+<section id="menu" class="ov">
+  <div class="card">
+    <h1>壁打ちデュエル</h1>
+    <div class="vs"><span></span><span></span></div>
+    <p class="lead">閉じた部屋で1対1。ラケットでボールを打ち返し、<strong>相手の体に当てたら得点</strong>。壁で跳ね返してから当てれば2点。11点先取。</p>
+    <ul class="rules">
+      <li><i class="dot y"></i>水色はあなたの球、<i class="dot c"></i>オレンジは相手の球、<i class="dot n"></i>白は誰のものでもない球(当たっても点にならない)</li>
+      <li>打ち返すたびに球は速くなる。ぎりぎりまで引きつけて打つと<strong>パーフェクト</strong>でさらに加速(照準の輪が黄色の時)</li>
+      <li>壁に5回当たるか、床で3回はねると白い球(デッド)に戻る</li>
+    </ul>
+    <div class="row">
+      <span class="lbl">相手の強さ</span>
+      <div class="seg" id="diff">
+        <button type="button" data-d="easy">よわい</button>
+        <button type="button" data-d="normal">ふつう</button>
+        <button type="button" data-d="hard">つよい</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl" for="sens">マウス感度</label>
+      <input id="sens" type="range" min="0.4" max="3" step="0.1" />
+      <output id="sensV">1.2</output>
+    </div>
+    <button type="button" id="start" class="go">スタート</button>
+    <dl class="keys">
+      <dt>WASD</dt><dd>移動</dd>
+      <dt>マウス</dt><dd>視点・狙い</dd>
+      <dt>左クリック</dt><dd>打つ(照準の先へ飛ぶ)</dd>
+      <dt>右クリック</dt><dd>変化球(D/Aを押しながらで右/左に曲がる、何も押さないと落ちる)</dd>
+      <dt>Space</dt><dd>ジャンプ</dd>
+      <dt>Shift</dt><dd>ダッシュ</dd>
+      <dt>Esc</dt><dd>一時停止</dd>
+    </dl>
+    <p class="note">PC(マウスとキーボード)向けの試作版です。</p>
+  </div>
+</section>
+
+<section id="pause" class="ov" hidden>
+  <div class="card small">
+    <h2>一時停止</h2>
+    <button type="button" id="resume" class="go">クリックで再開</button>
+    <button type="button" id="quit" class="ghost">メニューへ</button>
+  </div>
+</section>
+
+<section id="over" class="ov" hidden>
+  <div class="card small">
+    <h2 id="overTitle">あなたの勝ち!</h2>
+    <p id="overScore" class="big">11 − 0</p>
+    <button type="button" id="again" class="go">もう一度</button>
+    <button type="button" id="toMenu" class="ghost">メニューへ</button>
+  </div>
+</section>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
