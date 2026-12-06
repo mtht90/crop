@@ -26,6 +26,9 @@ const models = new Map<string, THREE.Group>();
 const textures = new Map<string, THREE.Texture>();
 const images = new Map<string, HTMLImageElement>();
 let env: THREE.Texture | null = null;
+let hdrTex: THREE.DataTexture | null = null;
+/** HDRI の元データ(別のレンダラーで環境光を作り直すとき用)。 */
+export const hdri = () => hdrTex;
 
 export const extUrl = (p: string) => asset(E + p);
 
@@ -126,7 +129,7 @@ export async function loadExt(renderer: THREE.WebGLRenderer, imagesToLoad: strin
     new HDRLoader().loadAsync(asset(`${W}hdri/reading_room.hdr`)).then((hdr) => {
       const pm = new THREE.PMREMGenerator(renderer);
       env = pm.fromEquirectangular(hdr).texture;
-      hdr.dispose();
+      hdrTex = hdr;
       pm.dispose();
       tick();
     }),

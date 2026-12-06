@@ -50,15 +50,18 @@ npm run dev
 - `src/cards.json` — 304 枚のカード(`scripts/build_cards.py` が生成)
 - `src/decks.ts` — 初期部隊、自動編成、コスト
 - `src/ai.ts`, `src/ai.worker.ts` — αβ探索の CPU(Web Worker で実行)
-- `src/scene.ts` — Three.js の机・盤・城・小物・演出
+- `src/scene.ts` — Three.js の机・盤・城・小物・演出(Poly Haven のモデル・Wesnoth の地形と投射物・Kenney の粒子)
+- `src/ext.ts`, `src/skin.ts`, `src/skin.css`, `src/chestart.ts` — 外部素材の読み込み、UI への当てはめ、宝箱の絵の生成
 - `src/pieces.ts` — 立ち絵の駒。1 倍のシートを実行時にチーム色・3 倍拡大・縁取りして使う
 - `src/card.ts`, `src/ui.ts` — カードの見た目、対局中の HUD と情報パネル
 - `src/meta.ts`, `src/save.ts` — ホーム・遠征・対戦・編成・図鑑・宝箱と記録
 - `src/main.ts` — 対局の進行と入力
 - `scripts/wml_units.py` — Wesnoth の WML(ユニット定義・マクロ・翻訳)を読む
 - `scripts/build_cards.py` — ユニットをカードの数値に変換し、画像・音を切り出す
+- `scripts/fetch_external.py` — Poly Haven・Kenney・Wesnoth の盤・小物・UI・効果音の素材を取得して加工する(要 `@gltf-transform/cli`)
 
 ## 素材とライセンス
 
-ユニット画像・肖像画・効果音・音楽・ユニットの説明文は [Battle for Wesnoth](https://www.wesnoth.org/) のもので、GPL v2 以降です。詳しくは [CREDITS.md](CREDITS.md)。
+ユニット画像・肖像画・効果音・音楽・ユニットの説明文・地形や UI の一部は [Battle for Wesnoth](https://www.wesnoth.org/) のもので、GPL v2 以降です。
+3D モデル・テクスチャ・HDRI は [Poly Haven](https://polyhaven.com/)、粒子・UI 部品・アイコン・効果音の一部は [Kenney](https://kenney.nl/) のもの(どちらも CC0)。詳しくは [CREDITS.md](CREDITS.md)。
 これらを含めて配布する場合は、ゲーム全体を GPL 互換の条件で公開する必要があります。

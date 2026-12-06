@@ -3,6 +3,7 @@ import "./style.css";
 import "./cards.css";
 import "./meta.css";
 import "./gacha.css";
+import "./skin.css";
 import * as THREE from "three";
 import { World } from "./scene.ts";
 import { ensureSheet, Piece, preloadSheets } from "./pieces.ts";
@@ -11,6 +12,7 @@ import * as Meta from "./meta.ts";
 import { loadPacks } from "./assets.ts";
 import { loadExt, worldImages } from "./ext.ts";
 import { uiImages, applyUiVars } from "./skin.ts";
+import { renderChests } from "./chestart.ts";
 import { armyCards } from "./decks.ts";
 import * as R from "./rules.ts";
 import type { Action, Army, AttackKind, GameEvent, Side, State, Unit } from "./rules.ts";
@@ -845,6 +847,7 @@ async function boot() {
   await loadExt(world.renderer, [...worldImages(), ...uiImages()], (k) => ($("loadBar").style.width = `${Math.round(50 + k * 30)}%`));
   applyUiVars();
   world.build();
+  renderChests();
   bindInput();
   bindMenus();
   // 自動テスト用(?debug のときだけ): マスの画面座標と局面を見られるようにする

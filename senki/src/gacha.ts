@@ -1,9 +1,12 @@
-// 宝箱の絵(SVG)と、宝箱を開ける演出(ガチャ)。
+// 宝箱の絵(Poly Haven の宝箱を描いた画像)と、宝箱を開ける演出(ガチャ)。
 import * as Snd from "./audio.ts";
 import { cardHtml } from "./card.ts";
 import { DEFS, FACTION_NAME, RARITY_NAME, type Rarity } from "./rules.ts";
 
-export type ChestLook = "wood" | "silver" | "gold" | "faction" | "free";
+import { chestImages, type ChestLook } from "./chestart.ts";
+import { img, type FxName } from "./ext.ts";
+import { tinted } from "./textures.ts";
+export type { ChestLook };
 
 const RLV: Record<Rarity, number> = { C: 0, R: 1, E: 2, L: 3 };
 /** レア度ごとの光の色(C・R・E・L)。 */
@@ -16,60 +19,24 @@ const SPARK: string[][] = [
 ];
 
 // ───────── 宝箱の絵 ─────────
-const PAL: Record<ChestLook, { w1: string; w2: string; b1: string; b2: string; gem?: string }> = {
-  wood: { w1: "#a86b36", w2: "#5e3618", b1: "#a9adb8", b2: "#4a4d57" },
-  free: { w1: "#a86b36", w2: "#5e3618", b1: "#c9e8b0", b2: "#4f7a3a" },
-  silver: { w1: "#4f6588", w2: "#1f2a42", b1: "#f4f8ff", b2: "#7d8aa0", gem: "#6fc4ff" },
-  gold: { w1: "#9a2a30", w2: "#45100f", b1: "#fff0a8", b2: "#b07a1c", gem: "#ff4a5a" },
-  faction: { w1: "#5e3486", w2: "#22103a", b1: "#fff0a8", b2: "#b07a1c", gem: "#c48bff" },
-};
-
 export function chestSvg(look: ChestLook, cls = ""): string {
-  const p = PAL[look];
-  const id = `cg-${look}`;
-  const gem = p.gem
-    ? `<circle cx="100" cy="56" r="9" fill="url(#${id}-gm)" stroke="url(#${id}-b)" stroke-width="3"/><circle cx="97" cy="53" r="2.6" fill="#fff" opacity=".85"/>`
-    : "";
-  return `<svg class="chest ch-${look} ${cls}" viewBox="0 0 200 190" aria-hidden="true">
-  <defs>
-    <linearGradient id="${id}-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.w1}"/><stop offset="1" stop-color="${p.w2}"/></linearGradient>
-    <linearGradient id="${id}-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.b1}"/><stop offset=".55" stop-color="${p.b2}"/><stop offset="1" stop-color="${p.b1}"/></linearGradient>
-    <radialGradient id="${id}-gm" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${p.gem ?? "#fff"}"/><stop offset="1" stop-color="#1a0a14"/></radialGradient>
-    <radialGradient id="${id}-in" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="var(--glow, #ffe9b8)"/><stop offset="1" stop-color="var(--glow, #ffe9b8)" stop-opacity="0"/></radialGradient>
-    <clipPath id="${id}-lid"><path d="M26 92V66Q26 30 100 28Q174 30 174 66V92Z"/></clipPath>
-  </defs>
-  <ellipse class="shadow" cx="100" cy="174" rx="84" ry="12" fill="rgba(0,0,0,.5)"/>
-  <g class="body">
-    <rect x="28" y="90" width="144" height="80" rx="6" fill="url(#${id}-w)"/>
-    <path d="M30 116H170M30 142H170" stroke="rgba(0,0,0,.28)" stroke-width="2"/>
-    <path d="M30 118H170M30 144H170" stroke="rgba(255,255,255,.08)" stroke-width="1.5"/>
-    <rect x="40" y="90" width="15" height="80" fill="url(#${id}-b)"/>
-    <rect x="145" y="90" width="15" height="80" fill="url(#${id}-b)"/>
-    <rect x="24" y="160" width="152" height="12" rx="4" fill="url(#${id}-b)"/>
-    <g fill="${p.b2}"><circle cx="47.5" cy="104" r="2.6"/><circle cx="47.5" cy="150" r="2.6"/><circle cx="152.5" cy="104" r="2.6"/><circle cx="152.5" cy="150" r="2.6"/></g>
-    <path d="M86 92H114V120Q114 132 100 138Q86 132 86 120Z" fill="url(#${id}-b)" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>
-    <path d="M100 104a5 5 0 0 1 3 9l2 11h-10l2-11a5 5 0 0 1 3-9z" fill="#1a0e08"/>
-  </g>
-  <ellipse class="mouth" cx="100" cy="92" rx="76" ry="14" fill="url(#${id}-in)"/>
-  <g class="lid">
-    <path d="M26 92V66Q26 30 100 28Q174 30 174 66V92Z" fill="url(#${id}-w)"/>
-    <g clip-path="url(#${id}-lid)">
-      <rect x="40" y="20" width="15" height="80" fill="url(#${id}-b)"/>
-      <rect x="145" y="20" width="15" height="80" fill="url(#${id}-b)"/>
-      <path d="M26 58Q60 40 100 39Q140 40 174 58" stroke="rgba(0,0,0,.25)" stroke-width="2" fill="none"/>
-      <path d="M40 40Q70 31 100 31" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/>
-    </g>
-    <rect x="24" y="82" width="152" height="11" rx="3" fill="url(#${id}-b)"/>
-    <rect x="89" y="78" width="22" height="18" rx="3" fill="url(#${id}-b)" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>
-    ${gem}
-  </g>
-  <rect class="seam" x="30" y="90.5" width="140" height="3" rx="1.5" fill="var(--glow, #ffe9b8)"/>
-</svg>`;
+  const a = chestImages(look);
+  return `<span class="chest ch-${look} ${cls}" aria-hidden="true"><span class="shadow"></span><img class="body" src="${a.body}" alt=""><span class="mouth"></span><img class="lid" src="${a.lid}" alt=""><span class="seam"></span></span>`;
 }
 
 /** 金貨と魂片の小さな絵。 */
+/** 金貨(Wesnoth の金貨の山)と魂片(Wesnoth の紫の宝珠)。 */
 export const coin = `<i class="coin" aria-hidden="true"></i>`;
 export const gem = `<i class="gem" aria-hidden="true"></i>`;
+
+// Kenney の粒子を色ごとに染めて使い回す
+const spriteCache = new Map<string, HTMLCanvasElement>();
+function sprite(name: FxName, color: string): HTMLCanvasElement {
+  const k = name + color;
+  let c = spriteCache.get(k);
+  if (!c) spriteCache.set(k, (c = tinted(img(`fx/${name}.png`), 128, 128, color)));
+  return c;
+}
 
 // ───────── 粒子 ─────────
 interface P {
@@ -148,47 +115,37 @@ class FX {
       p.rot += p.vr;
       if (--p.life <= 0) continue;
       keep.push(p);
-      const a = Math.min(1, p.life / p.max) ;
-      if (p.kind === 2) {
-        c.globalCompositeOperation = "source-over";
-        c.globalAlpha = Math.min(1, a * 1.5);
+      const a = Math.min(1, p.life / p.max);
+      const draw = (name: FxName, w: number, h: number, rot: number) => {
         c.save();
         c.translate(p.x, p.y);
-        c.rotate(p.rot);
-        c.scale(1, Math.cos(p.rot * 3));
-        c.fillStyle = p.color;
-        c.fillRect(-p.size, -p.size / 2, p.size * 2, p.size);
+        c.rotate(rot);
+        c.drawImage(sprite(name, p.color), -w / 2, -h / 2, w, h);
         c.restore();
+      };
+      if (p.kind === 2) {
+        // 紙吹雪の代わりに Kenney の星がくるくる舞う
+        c.globalCompositeOperation = "source-over";
+        c.globalAlpha = Math.min(1, a * 1.5);
+        const sz = p.size * 3.2;
+        draw("symbol_02", sz * Math.abs(Math.cos(p.rot * 1.5)) + 1, sz, p.rot * 0.3);
         continue;
       }
       c.globalCompositeOperation = "lighter";
       if (p.kind === 3) {
         const k = 1 - a;
-        c.globalAlpha = a * 0.9;
-        c.strokeStyle = p.color;
-        c.lineWidth = 2 + 10 * a;
-        c.beginPath();
-        c.arc(p.x, p.y, p.rot + p.size * (1 - (1 - k) ** 3), 0, Math.PI * 2);
-        c.stroke();
+        const r = p.rot + p.size * (1 - (1 - k) ** 3);
+        c.globalAlpha = a * 0.95;
+        draw("circle_02", r * 2.3, r * 2.3, 0);
       } else if (p.kind === 1) {
         c.globalAlpha = a;
-        c.strokeStyle = p.color;
-        c.lineWidth = p.size;
-        c.lineCap = "round";
-        c.beginPath();
-        c.moveTo(p.x, p.y);
-        c.lineTo(p.x - p.vx * 3, p.y - p.vy * 3);
-        c.stroke();
+        const len = Math.hypot(p.vx, p.vy) * 4 + p.size * 4;
+        draw("trace_06", p.size * 5, len, Math.atan2(p.vy, p.vx) + Math.PI / 2);
       } else {
-        c.globalAlpha = a * 0.25;
-        c.fillStyle = p.color;
-        c.beginPath();
-        c.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2);
-        c.fill();
+        c.globalAlpha = a * 0.6;
+        draw("circle_05", p.size * 9, p.size * 9, 0);
         c.globalAlpha = a;
-        c.beginPath();
-        c.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        c.fill();
+        draw("star_06", p.size * 6, p.size * 6, p.rot);
       }
     }
     c.globalAlpha = 1;
@@ -216,19 +173,9 @@ const center = (el: Element) => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
 
+/** カードの裏: Poly Haven の革に Kenney の飾り枠、Wesnoth の月桂冠。 */
 function backHtml(): string {
-  return `<div class="back"><svg viewBox="0 0 100 140" aria-hidden="true">
-    <rect x="9" y="9" width="82" height="122" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/>
-    <rect x="13" y="13" width="74" height="114" rx="4" fill="none" stroke="currentColor" stroke-width=".8" opacity=".5"/>
-    <g transform="translate(50 64)" fill="currentColor">
-      <path d="M0-26 22-16V2Q22 20 0 30Q-22 20-22 2V-16Z" opacity=".22"/>
-      <path d="M0-26 22-16V2Q22 20 0 30Q-22 20-22 2V-16Z" fill="none" stroke="currentColor" stroke-width="2"/>
-      <path d="M-15-17 15 17M15-17-15 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
-      <circle r="5"/>
-    </g>
-    <text x="50" y="114" text-anchor="middle" fill="currentColor" font-size="10" font-weight="700" letter-spacing="3">盤上戦記</text>
-    <path d="M9 22 22 9M78 9l13 13M9 118l13 13M78 131l13-13" stroke="currentColor" stroke-width="1.2" opacity=".7"/>
-  </svg></div>`;
+  return `<div class="back"><i class="laurel"></i><b>盤上戦記</b></div>`;
 }
 
 export async function playGacha(o: GachaOpts): Promise<void> {

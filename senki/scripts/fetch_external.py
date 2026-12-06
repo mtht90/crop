@@ -133,7 +133,7 @@ ICONS = ["home", "gear", "musicOn", "musicOff", "audioOn", "audioOff", "menuList
          "trophy", "previous", "next", "right", "left", "checkmark", "plus", "trashcan", "exitLeft", "target", "medal1", "zoom", "shoppingBasket", "singleplayer", "multiplayer", "menuGrid", "warning", "rewind"]
 # 枠: 金・銀・銅・虹(淡い桃)・焦げ茶に染める
 BORDER_TINTS = {"gold": (236, 196, 104), "silver": (214, 226, 242), "bronze": (196, 138, 84), "rose": (255, 165, 226), "dark": (74, 46, 26), "cream": (246, 232, 200)}
-BORDERS = ["panel-003", "panel-005", "panel-007", "panel-012", "panel-016", "panel-021", "panel-030"]
+BORDERS = ["panel-border-007", "panel-border-011", "panel-border-014", "panel-border-019", "panel-border-029"]
 SOUNDS = {
     # 名前: (パック, ファイル)
     "ui_click": ("kenney_interfaceSounds/Audio", "click_002.ogg"),
@@ -182,7 +182,7 @@ def kenney():
     for n in ICONS:
         shutil.copy(os.path.join(KEN, "Kenney_gameIcons", "PNG", "White", "2x", n + ".png"), mk(os.path.join(OUT, "ext", "icon", n + ".png")))
     for n in BORDERS:
-        src = Image.open(os.path.join(KEN, "kenney_fantasy-ui-borders", "PNG", "Double", "Panel", n + ".png")).convert("RGBA")
+        src = Image.open(os.path.join(KEN, "kenney_fantasy-ui-borders", "PNG", "Double", "Border", n + ".png")).convert("RGBA")
         for tint, rgb in BORDER_TINTS.items():
             px = src.load()
             out = Image.new("RGBA", src.size)
@@ -192,7 +192,28 @@ def kenney():
                     r, g, b, al = px[x, y]
                     k = (r + g + b) / 765
                     po[x, y] = (round(rgb[0] * k), round(rgb[1] * k), round(rgb[2] * k), al)
-            save_img(out, os.path.join(OUT, "ext", "frame", f"{n}-{tint}.png"))
+            save_img(out, os.path.join(OUT, "ext", "frame", f"{n[-3:]}-{tint}.png"))
+    # カードのバッジ(攻撃=丸ボタンを赤く、体力=ハートを緑、昇格=星を金)
+    def tint_img(im, rgb, size):
+        im = im.convert("RGBA").resize(size, Image.LANCZOS)
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                k = (r + g + b) / 765
+                px[x, y] = (round(rgb[0] * k), round(rgb[1] * k), round(rgb[2] * k), a)
+        return im
+    def solid(n):  # 明るさ=不透明度の粒子を、塗りつぶした記号にする
+        im = Image.open(os.path.join(OUT, "ext", "fx", n + ".png"))
+        a = im.getchannel("A")
+        im = im.crop(a.point(lambda v: 255 if v > 40 else 0).getbbox())
+        a = im.getchannel("A").point(lambda v: min(255, v * 3))
+        lum = im.getchannel("R")
+        return Image.merge("RGBA", (lum, lum, lum, a))
+    btn = Image.open(os.path.join(KEN, "UIpack_RPG", "PNG", "buttonRound_beige.png"))
+    save_img(tint_img(btn, (236, 70, 58), (128, 138)), os.path.join(OUT, "ext", "ui", "badge-atk.png"))
+    save_img(tint_img(solid("symbol_01"), (86, 214, 104), (128, 116)), os.path.join(OUT, "ext", "ui", "badge-hp.png"))
+    save_img(tint_img(solid("symbol_02"), (255, 206, 70), (128, 124)), os.path.join(OUT, "ext", "ui", "badge-star.png"))
     for name, (pack, f) in SOUNDS.items():
         to_mp3(os.path.join(KEN, pack, f), os.path.join(OUT, "ext", "sfx", name + ".mp3"))
     print("kenney ok")
@@ -249,7 +270,13 @@ def wesnoth():
         im = Image.open(os.path.join(WI, rel)).convert("RGBA").crop((12, 12, 60, 60))
         save_img(im, os.path.join(OUT, "ext", "w", "tile", name + ".png"))
     for rel in W_COPY:
-        shutil.copy(os.path.join(WI, rel), mk(os.path.join(OUT, "ext", "w", rel)))
+        dst = mk(os.path.join(OUT, "ext", "w", rel))
+        if rel.startswith(("items/", "misc/")):
+            # アイコンとして使うので透明な余白を切り落とす
+            im = Image.open(os.path.join(WI, rel)).convert("RGBA")
+            im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()).save(dst)
+        else:
+            shutil.copy(os.path.join(WI, rel), dst)
     for rel in W_UI:
         shutil.copy(os.path.join(UI_I, rel), mk(os.path.join(OUT, "ext", "w", rel)))
     for rel, mx in W_ART.items():

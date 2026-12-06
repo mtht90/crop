@@ -10,10 +10,32 @@
 - 入手元: https://github.com/wesnoth/wesnoth
 - 加工内容: 焼き込みの影の除去、横並びシートへの結合、肖像画の WebP 化、音声の MP3 化(`scripts/build_cards.py`)。チーム色への置き換え・3 倍拡大・白い縁取りは実行時に行う(`src/pieces.ts`)
 
+`public/assets/ext/w/`(地形・風景・アイテム・アイコン・光輪・投射物・印)、`public/assets/ext/art/`(物語の絵・大陸の地図)、
+`public/assets/ext/sfx/` のうち `chest_open`・`holy_big`・`missile`・`windup`・`bell`・`gamestart`・`expand`・`select_unit`・`w_button`・`timer` も
+同じく Battle for Wesnoth の素材です(加工: 余白の切り落とし、マスの正方形の切り出し、縮小、MP3 化。`scripts/fetch_external.py`)。
+
+## Poly Haven
+
+`public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン)、
+PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
+
+- ライセンス: CC0(パブリックドメイン)
+- 加工内容: テクスチャの縮小と JPEG 化、面数の削減と meshopt 圧縮の GLB 化(`scripts/fetch_external.py`)。宝箱は読み込み時に描いて UI の絵にする(`src/chestart.ts`)
+
+## Kenney
+
+`public/assets/ext/` の `fx/`(パーティクル)、`ui/`(ボタン・板・ゲージ・バッジ)、`frame/`(飾り枠)、`icon/`(アイコン)と、
+効果音 `ui_*`・`place`・`coins*`・`card_*`・`book_open`・`latch`・`creak`・`thud`・`chop` は [Kenney](https://kenney.nl/) の素材(OpenGameArt 経由)です。
+
+- パック: Particle Pack、UI Pack: RPG Expansion、Fantasy UI Borders、Game Icons、Interface Sounds、RPG Audio
+- ライセンス: CC0(パブリックドメイン)
+- 加工内容: 粒子の明るさを不透明度に変換、飾り枠・バッジの色付け、MP3 化(`scripts/fetch_external.py`)
+
 ## フォント
 
 Google Fonts の Kaisei Decol と Zen Maru Gothic(SIL Open Font License 1.1)を読み込んでいます。
 
 ## そのほか
 
-盤・机・城・小物のテクスチャと形状は、すべてコード(`src/textures.ts`, `src/scene.ts`)で生成しています。
+画面に出る絵・形・音はすべて上記の外部素材から作っています(コードで描いた絵や合成音は使っていません)。
+素材の取得と加工は `scripts/fetch_external.py` で再現できます。

@@ -124,7 +124,7 @@ function drawChest(kind: ChestKind, faction?: Faction): string[] {
 function topbar(title: string, back = true) {
   const need = xpNeed();
   return `<div class="mbar">
-    ${back ? `<button class="mback" data-go="home" aria-label="戻る">‹</button>` : `<div class="mlogo">盤上戦記</div>`}
+    ${back ? `<button class="mback" data-go="home" aria-label="戻る"><i class="kic" style="--ic:var(--ui-ic-back)"></i></button>` : `<div class="mlogo">盤上戦記</div>`}
     <h2>${title}</h2>
     <div class="mstat rank" title="階級(勝つと上がり、指揮力が増える)"><b>${rankName()}</b><span class="xp"><i style="width:${(save.xp / need) * 100}%"></i></span></div>
     <div class="mstat cmd" title="指揮力: 部隊に使える合計コスト">指揮 <b>${command()}</b></div>
@@ -202,10 +202,10 @@ function renderHome() {
       <p class="sub">机の上の小さな戦場。駒を集め、部隊を組み、敵の将を討て。</p>
     </div>
     <div class="home-grid">
-      <button class="hbtn big h-camp" data-go="campaign"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l21 21M27 35l8-8M31 31l7 7"/><path d="M39 9 18 30M13 27l8 8M17 31l-7 7"/><path d="M9 9h5l16 16M9 9v5l16 16" stroke-width="1.6" opacity=".6"/><circle cx="39.5" cy="39.5" r="2" fill="currentColor"/><circle cx="8.5" cy="39.5" r="2" fill="currentColor"/></svg></span><b>遠征</b><small>${next ? `次: ${CHAPTERS[next.chapter].name} ・ ${next.name}` : "全土を制覇した！"}</small></button>
-      <button class="hbtn h-vs" data-go="versus"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 5 40 11V24Q40 37 24 43 8 37 8 24V11Z"/><path d="M27 12 17 27h7l-3 10 11-15h-7z" fill="currentColor" stroke-width="1.5"/></svg></span><b>対戦</b><small>好きな陣営と腕試し</small></button>
-      <button class="hbtn h-deck" data-go="deck"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="7" y="12" width="20" height="28" rx="3" transform="rotate(-12 17 26)" opacity=".55"/><rect x="20" y="8" width="20" height="28" rx="3" transform="rotate(10 30 22)" fill="currentColor" fill-opacity=".18"/><path d="M27 18l4 2-1 4" stroke-width="2.4" stroke-linecap="round"/></svg></span><b>部隊編成</b><small>${esc(d.name)} ・ ${totalCost(d)}/${command()}</small></button>
-      <button class="hbtn h-codex" data-go="codex"><span class="ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 13Q16 8 6 10V38Q16 36 24 40Q32 36 42 38V10Q32 8 24 13Z"/><path d="M24 13V40"/><path d="M11 17q6-1 9 1M11 23q6-1 9 1M28 18q3-2 9-1M28 24q3-2 9-1" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg></span><b>図鑑</b><small>${ownedKinds()} / ${total} 種${Object.keys(save.fresh).length ? ` ・ <em>NEW ${Object.keys(save.fresh).length}</em>` : ""}</small></button>
+      <button class="hbtn big h-camp" data-go="campaign"><span class="ic wi" style="--ic:var(--ui-ic-camp)"></span><b>遠征</b><small>${next ? `次: ${CHAPTERS[next.chapter].name} ・ ${next.name}` : "全土を制覇した！"}</small></button>
+      <button class="hbtn h-vs" data-go="versus"><span class="ic wi" style="--ic:var(--ui-ic-vs)"></span><b>対戦</b><small>好きな陣営と腕試し</small></button>
+      <button class="hbtn h-deck" data-go="deck"><span class="ic wi" style="--ic:var(--ui-ic-deck)"></span><b>部隊編成</b><small>${esc(d.name)} ・ ${totalCost(d)}/${command()}</small></button>
+      <button class="hbtn h-codex" data-go="codex"><span class="ic wi" style="--ic:var(--ui-ic-codex)"></span><b>図鑑</b><small>${ownedKinds()} / ${total} 種${Object.keys(save.fresh).length ? ` ・ <em>NEW ${Object.keys(save.fresh).length}</em>` : ""}</small></button>
       <button class="hbtn h-chest${ready ? " ready" : ""}" data-go="chest"><span class="ic">${chestSvg(ready ? "gold" : "wood", ready ? "peek" : "")}</span><b>宝箱</b><small>${ready ? "無料の宝箱が届いています！" : `次の無料まで ${fmtLeft(save.freeAt - Date.now())}`}</small></button>
     </div>
     <div class="home-foot">
@@ -213,7 +213,7 @@ function renderHome() {
       <button class="ghost" id="hHelp">遊び方</button>
       <button class="ghost" id="hReset">記録を消す</button>
     </div>
-    <p class="credit">ユニット・肖像画・効果音・音楽: <a href="https://www.wesnoth.org/" target="_blank" rel="noopener">Battle for Wesnoth</a>(GPL v2 以降)</p>
+    <p class="credit">素材: <a href="https://www.wesnoth.org/" target="_blank" rel="noopener">Battle for Wesnoth</a>(GPL v2 以降)・<a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>(CC0)・<a href="https://kenney.nl/" target="_blank" rel="noopener">Kenney</a>(CC0)</p>
   </div>`;
   bindCommon(root());
   $("hHelp").addEventListener("click", () => api.openHelp());
