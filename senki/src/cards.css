@@ -1,0 +1,96 @@
+/* カード(レア度の枠・陣営色の背景・コスト宝石・攻撃/体力バッジ) */
+.tcard { --w: 150px; --fc: #5f86c9; --fc2: #1d2c52; position: relative; width: var(--w); aspect-ratio: 5 / 7; font-size: calc(var(--w) / 10); flex: none; user-select: none; }
+.tcard.small { --w: 84px; }
+.tcard .frame { position: absolute; inset: 0; border-radius: 0.8em; padding: 0.34em; background: linear-gradient(145deg, #e0b884, #8a5a2e 40%, #d8a870 62%, #6a4220); box-shadow: 0 0.4em 1em rgba(0, 0, 0, 0.5); }
+.tcard.r-R .frame { background: linear-gradient(145deg, #f4f7fb, #8c97a8 40%, #e9eef5 60%, #6c7686); }
+.tcard.r-E .frame { background: linear-gradient(145deg, #f7d77e, #b98a2e 40%, #f2d27a 60%, #9c6f20); box-shadow: 0 0.4em 1em rgba(0, 0, 0, 0.5), 0 0 0.9em rgba(255, 200, 90, 0.45); }
+.tcard.r-L .frame { background: conic-gradient(from var(--ang, 0deg), #ff8bd0, #ffd36b, #8bffb4, #7fc8ff, #c48bff, #ff8bd0); box-shadow: 0 0.4em 1em rgba(0, 0, 0, 0.5), 0 0 1.2em rgba(255, 170, 255, 0.55); animation: foil 6s linear infinite; }
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes foil { to { --ang: 360deg; } }
+.tcard .art { position: relative; width: 100%; height: 100%; border-radius: 0.5em; overflow: hidden; background: radial-gradient(circle at 50% 32%, var(--fc), var(--fc2)); }
+.tcard .art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; display: block; }
+.tcard.r-L .art::after, .tcard.r-E .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 45%, transparent 60%); background-size: 250% 100%; animation: sheen 3.6s ease-in-out infinite; mix-blend-mode: overlay; pointer-events: none; }
+@keyframes sheen { from { background-position: 120% 0; } to { background-position: -130% 0; } }
+.tcard .cost { position: absolute; top: -0.3em; left: -0.3em; width: 2.1em; height: 2.1em; display: grid; place-items: center; font: 900 1.25em/1 var(--ui); color: #fff; text-shadow: 0 0.08em 0.1em rgba(0, 30, 80, 0.8); background: radial-gradient(circle at 35% 30%, #9fe0ff, #2a7bd6 55%, #123f86); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.5)); }
+.tcard .lv { position: absolute; top: 0.45em; right: 0.5em; font-size: 0.85em; color: #ffe27a; text-shadow: 0 0 0.2em #000, 0 0 0.3em #000; letter-spacing: -0.08em; }
+.tcard .nm { position: absolute; left: 0.34em; right: 0.34em; bottom: 0.34em; padding: 1.1em 0.2em 0.25em; border-radius: 0 0 0.5em 0.5em; text-align: center; font: 700 0.95em/1.15 var(--ui); color: #fff8ea; text-shadow: 0 0.06em 0.12em #000; background: linear-gradient(transparent, rgba(15, 8, 4, 0.85) 45%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcard.small .nm { font-size: 1.05em; padding-top: 1em; }
+.tcard .atk, .tcard .hp { position: absolute; bottom: -0.55em; width: 2.5em; height: 2.5em; display: grid; place-items: center; font: 900 1.35em/1 var(--ui); color: #fff; text-shadow: 0 0.08em 0.1em rgba(60, 20, 10, 0.8); }
+.tcard .atk { left: -0.45em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f0574a, #a3201b); border: 0.14em solid #fff8ea; box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.5); }
+.tcard .atk i { position: absolute; right: -0.45em; top: -0.45em; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; font: 700 0.62em/1 var(--ui); font-style: normal; background: #2b1d12; color: #fff; border: 0.1em solid #fff8ea; }
+.t-blade { --tc: #c9c3b6; } .t-pierce { --tc: #e6d28a; } .t-impact { --tc: #c48a56; } .t-fire { --tc: #ff7a2a; } .t-cold { --tc: #7fd3f0; } .t-arcane { --tc: #d9b3ff; }
+.tcard .atk[class*="t-"] i { background: color-mix(in srgb, var(--tc) 70%, #2b1d12); }
+.tcard .hp { right: -0.45em; }
+.tcard .hp::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 90C10 60 0 40 4 22 9 3 34-3 50 18 66-3 91 3 96 22c4 18-6 38-46 68z' fill='%23fff8ea'/%3E%3Cpath d='M50 82C16 56 8 40 11 25 15 10 35 6 50 25 65 6 85 10 89 25c3 15-5 31-39 57z' fill='%232f9a48'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0.1em 0.2em rgba(0, 0, 0, 0.5)); }
+.tcard .hp.hurt::before { filter: hue-rotate(-75deg) saturate(1.3); }
+.tcard .hp.poison::before { filter: hue-rotate(150deg); }
+.tcard .cnt { position: absolute; top: -0.5em; right: -0.5em; min-width: 2em; height: 2em; padding: 0 0.45em; border-radius: 1em; background: var(--wine); color: #fff; font: 900 1em/1.8em var(--ui); text-align: center; border: 0.14em solid #fff3d6; }
+.tcard .lv + .nm ~ .cnt { top: 1.4em; }
+.tcard .new { position: absolute; top: 1.7em; left: -0.4em; padding: 0.1em 0.5em; border-radius: 0.4em; font: 900 0.8em/1.3 var(--ui); color: #fff; background: linear-gradient(#ff6b5b, #c22a1a); box-shadow: 0 0.1em 0.3em rgba(0, 0, 0, 0.4); animation: newpulse 1.2s ease-in-out infinite alternate; }
+@keyframes newpulse { to { transform: scale(1.1); } }
+.tcard.locked .art img { filter: brightness(0) contrast(1); opacity: 0.55; }
+.tcard.locked .frame { filter: grayscale(0.8) brightness(0.75); }
+.tcard.locked .atk, .tcard.locked .hp, .tcard.locked .cost { opacity: 0.6; }
+.f-kingdom { --fc: #6f96d9; --fc2: #1d2c52; --fac: #3d6fc9; }
+.f-sylvan { --fc: #78b86a; --fc2: #1c3a1e; --fac: #3f8a3f; }
+.f-horde { --fc: #c98552; --fc2: #3d2010; --fac: #a5582a; }
+.f-undead { --fc: #9a5aa8; --fc2: #2a1230; --fac: #7a3f8f; }
+.f-mountain { --fc: #a8a08a; --fc2: #2f2a22; --fac: #7f735a; }
+.f-dragon { --fc: #e06a4a; --fc2: #3a1410; --fac: #c0402a; }
+.f-dune { --fc: #e3b86a; --fc2: #4a3010; --fac: #c08a30; }
+.f-beast { --fc: #5aaaa0; --fc2: #10302c; --fac: #2f8a80; }
+
+/* 盤の情報パネル */
+.infocard .tcard { --w: 150px; transform: rotate(-3deg); z-index: 2; }
+#info .sheet { width: 100%; }
+#info h2 small, .detail h3 small { display: block; font: 500 12px var(--ui); color: #7a6650; letter-spacing: 0; }
+.stats .hpv b { font-size: 16px; }
+.cond { padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #fff; }
+.cond.poison { background: #7b3fb3; }
+.cond.slow { background: #2b6f9e; }
+.reslist { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.res { font: 700 11.5px/1.6 var(--ui); font-style: normal; padding: 0 6px; border-radius: 6px; }
+.res.good { background: #d9ecd5; color: #22602a; }
+.res.bad { background: #f6d6d0; color: #9a2a1a; }
+.atkrow { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; }
+.atkrow .k { font-size: 11px; padding: 0 6px; border-radius: 6px; background: #3b2a1a; color: #fff3d6; }
+.atkrow.ranged .k { background: #a8601a; }
+.atkrow b { font-size: 16px; display: inline-flex; align-items: center; gap: 2px; }
+.atkrow b i { font: 700 11px/1 var(--ui); font-style: normal; padding: 2px 3px; border-radius: 4px; background: color-mix(in srgb, var(--tc, #888) 55%, #fff); color: #2b1d12; }
+.atkrow .an { color: #6a5440; font-size: 12px; }
+.chip { font: 700 11px/1.6 var(--ui); font-style: normal; padding: 0 6px; border-radius: 6px; background: #7a1f24; color: #fff3d6; }
+.abil li.sp b { color: #a8601a; }
+.abil li.ldr b { color: #b8860b; }
+.abil li.promo b { color: #2f62c9; }
+.pattern { --n: 7; display: grid; grid-template-columns: repeat(var(--n), 13px); grid-template-rows: repeat(var(--n), 13px); gap: 2px; padding: 4px; background: rgba(90, 60, 30, 0.12); border-radius: 6px; }
+.pattern i { border-radius: 3px; background: rgba(90, 60, 30, 0.13); position: relative; }
+.pattern i.me { background: #3b2a1a; border-radius: 50%; }
+.pattern i.mv { background: #5a9cf0; }
+.pattern i.far::after { content: "+"; position: absolute; inset: -3px 0 0; color: #fff; font-size: 11px; text-align: center; font-weight: 900; }
+.pattern i.jp { background: none; box-shadow: inset 0 0 0 3px #5a9cf0; }
+.pattern i.at { box-shadow: inset 0 0 0 3px #d23c33; }
+.pattern i.rg { box-shadow: inset 0 0 0 3px #e48a2a; }
+.pattern i.at.rg { box-shadow: inset 0 0 0 2px #d23c33, inset 0 0 0 4px #e48a2a; }
+#forecast .x { color: #ff9a7a; }
+#forecast .chips { display: inline-flex; gap: 3px; }
+
+/* 持ち駒 */
+.hcard { position: relative; padding: 0; border: 0; background: none; transition: transform 0.15s, filter 0.15s; }
+.hcard .tcard { --w: 82px; }
+.hcard:hover { transform: translateY(-6px); }
+.hcard.sel { transform: translateY(-12px); filter: drop-shadow(0 0 10px rgba(255, 200, 80, 0.95)); }
+.hcard:disabled { filter: grayscale(0.6) brightness(0.7); cursor: default; transform: none; }
+.fly { position: absolute; margin: -58px 0 0 -42px; transition: left 0.7s cubic-bezier(0.5, 0, 0.2, 1), top 0.7s cubic-bezier(0.5, -0.4, 0.2, 1), transform 0.7s, opacity 0.3s 0.6s; }
+#choice.wide { min-width: 250px; }
+#choice button { display: flex; align-items: center; gap: 10px; }
+#choice button img { width: 44px; height: 52px; object-fit: cover; object-position: 50% 10%; border-radius: 6px; background: #1f1410; }
+#choice .head { font: 700 14px var(--display); color: var(--gold2); text-align: center; padding: 2px 0 4px; }
+
+@media (max-width: 980px) {
+  .infocard .tcard { --w: 112px; }
+}
+@media (max-width: 760px) {
+  .infocard .tcard { --w: 88px; }
+  #info .atkrow .an { display: none; }
+  .hcard .tcard { --w: 66px; }
+}

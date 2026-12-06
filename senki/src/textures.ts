@@ -310,7 +310,7 @@ export function blobShadowTexture(): THREE.CanvasTexture {
 }
 
 /** 数字入りのバッジ(攻撃=赤丸、体力=緑のハート)。 */
-export function badgeCanvas(kind: "atk" | "hp", value: number, state: "normal" | "hurt" | "poison" | "buff" = "normal"): HTMLCanvasElement {
+export function badgeCanvas(kind: "atk" | "hp", value: number, state: "normal" | "hurt" | "poison" | "buff" | "slow" = "normal"): HTMLCanvasElement {
   const [c, g] = canvas(128, 128);
   g.save();
   g.translate(64, 64);
@@ -338,8 +338,8 @@ export function badgeCanvas(kind: "atk" | "hp", value: number, state: "normal" |
     g.fillStyle = "#fff8ea";
     heart(1.16);
     g.fill();
-    const top = state === "poison" ? "#9b5bd6" : state === "hurt" ? "#e0a12e" : "#4fbf5f";
-    const bot = state === "poison" ? "#5b2a8a" : state === "hurt" ? "#a86a12" : "#23803a";
+    const top = state === "poison" ? "#9b5bd6" : state === "slow" ? "#7fd3f0" : state === "hurt" ? "#e0a12e" : "#4fbf5f";
+    const bot = state === "poison" ? "#5b2a8a" : state === "slow" ? "#2b6f9e" : state === "hurt" ? "#a86a12" : "#23803a";
     const gr = g.createLinearGradient(0, -50, 0, 50);
     gr.addColorStop(0, top);
     gr.addColorStop(1, bot);
@@ -396,5 +396,42 @@ export function starCanvas(): HTMLCanvasElement {
   g.fillStyle = gr;
   star(37, 17);
   g.fill();
+  return c;
+}
+
+/** 将の印(金の冠)。 */
+export function crownCanvas(): HTMLCanvasElement {
+  const [c, g] = canvas(128, 96);
+  g.translate(64, 52);
+  const crown = (s: number) => {
+    g.beginPath();
+    g.moveTo(-50 * s, 30 * s);
+    g.lineTo(-56 * s, -26 * s);
+    g.lineTo(-26 * s, 0);
+    g.lineTo(0, -38 * s);
+    g.lineTo(26 * s, 0);
+    g.lineTo(56 * s, -26 * s);
+    g.lineTo(50 * s, 30 * s);
+    g.closePath();
+  };
+  g.fillStyle = "#fff8ea";
+  g.lineJoin = "round";
+  g.lineWidth = 12;
+  g.strokeStyle = "#fff8ea";
+  crown(1);
+  g.fill();
+  g.stroke();
+  const gr = g.createLinearGradient(0, -36, 0, 30);
+  gr.addColorStop(0, "#ffe27a");
+  gr.addColorStop(1, "#c88a12");
+  g.fillStyle = gr;
+  crown(0.86);
+  g.fill();
+  g.fillStyle = "#d63a3a";
+  for (const [x, y] of [[0, 4], [-30, 12], [30, 12]]) {
+    g.beginPath();
+    g.arc(x, y, 6, 0, Math.PI * 2);
+    g.fill();
+  }
   return c;
 }

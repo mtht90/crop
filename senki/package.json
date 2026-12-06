@@ -9,7 +9,7 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types scripts/selftest.ts",
-    "import-assets": "python3 scripts/import_wesnoth.py"
+    "import-assets": "python3 scripts/build_cards.py"
   },
   "dependencies": {
     "three": "0.186.1"

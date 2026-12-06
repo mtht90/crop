@@ -17,6 +17,8 @@ const BOARD_D = ROWS * CELL;
 const SLAB_W = BOARD_W + 1.9;
 const SLAB_D = BOARD_D + 4.1;
 
+export type Projectile = "arrow" | "bolt" | "spear" | "stone" | "magic" | "dark" | "holy" | "fire" | "cold" | "poison" | "lightning" | "water";
+const ORB: Record<string, number> = { magic: 0x8fd3ff, dark: 0xa45cff, holy: 0xfff2b0, fire: 0xff7a2a, cold: 0xbfeaff, poison: 0x9be070, water: 0x5fb6ff };
 export type HL = "move" | "attack" | "ranged" | "deploy" | "select" | "last" | "hover" | "threat" | "reach";
 
 const HL_STYLE: Record<HL, { color: number; tex: "glow" | "ring" | "cross"; opacity: number; add: boolean; pulse: number }> = {
@@ -531,23 +533,32 @@ export class World {
     mat.dispose();
   }
 
-  /** 矢・魔法弾を飛ばす。 */
-  async projectile(from: THREE.Vector3, to: THREE.Vector3, kind: "arrow" | "magic" | "dark" | "holy" | "bolt") {
+  /** 矢・投げ槍・石・魔法弾を飛ばす。 */
+  async projectile(from: THREE.Vector3, to: THREE.Vector3, kind: Projectile) {
+    if (kind === "lightning") return this.lightning(from, to);
     const g = new THREE.Group();
     let light: THREE.PointLight | null = null;
-    if (kind === "arrow" || kind === "bolt") {
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), new THREE.MeshStandardMaterial({ color: 0x8a6239 }));
+    const solid = kind === "arrow" || kind === "bolt" || kind === "spear" || kind === "stone";
+    if (kind === "arrow" || kind === "bolt" || kind === "spear") {
+      const len = kind === "spear" ? 0.75 : kind === "bolt" ? 0.36 : 0.5;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(kind === "spear" ? 0.018 : 0.012, kind === "spear" ? 0.018 : 0.012, len, 6), new THREE.MeshStandardMaterial({ color: 0x8a6239 }));
       shaft.rotation.x = Math.PI / 2;
-      const head = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.8, roughness: 0.3 }));
+      const head = new THREE.Mesh(new THREE.ConeGeometry(kind === "spear" ? 0.05 : 0.035, kind === "spear" ? 0.16 : 0.1, 8), new THREE.MeshStandardMaterial({ color: 0xcfd6de, metalness: 0.8, roughness: 0.3 }));
       head.rotation.x = Math.PI / 2;
-      head.position.z = 0.3;
-      const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xf2efe6, side: THREE.DoubleSide }));
-      fl.position.z = -0.22;
-      g.add(shaft, head, fl);
+      head.position.z = len / 2 + 0.05;
+      g.add(shaft, head);
+      if (kind !== "spear") {
+        const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xf2efe6, side: THREE.DoubleSide }));
+        fl.position.z = -len / 2 + 0.03;
+        g.add(fl);
+      }
+    } else if (kind === "stone") {
+      g.add(new THREE.Mesh(new THREE.DodecahedronGeometry(0.06), new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 0.9 })));
     } else {
-      const col = kind === "dark" ? 0xa45cff : kind === "holy" ? 0xfff2b0 : 0x8fd3ff;
+      const col = ORB[kind];
+      const big = kind === "fire" ? 0.85 : 0.65;
       const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false }));
-      core.scale.setScalar(0.65);
+      core.scale.setScalar(big);
       const inner = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false }));
       inner.scale.setScalar(0.25);
       g.add(core, inner);
@@ -557,7 +568,7 @@ export class World {
     }
     this.fxLayer.add(g);
     const dist = from.distanceTo(to);
-    const arc = kind === "arrow" ? 0.25 + dist * 0.12 : kind === "bolt" ? 0.1 : 0.35;
+    const arc = kind === "arrow" ? 0.25 + dist * 0.12 : kind === "stone" || kind === "spear" ? 0.3 + dist * 0.15 : kind === "bolt" ? 0.1 : 0.35;
     const dur = 260 + dist * 70;
     const prev = from.clone();
     let t = 0;
@@ -565,12 +576,83 @@ export class World {
       const p = from.clone().lerp(to, k);
       p.y += Math.sin(k * Math.PI) * arc;
       g.position.copy(p);
-      if (kind === "arrow" || kind === "bolt") g.lookAt(p.clone().add(p.clone().sub(prev)));
-      if (g.userData.trail && t++ % 2 === 0) this.burst(p, g.userData.trail, 1, { speed: 0.15, up: 0.1, g: 0, size: 0.2, life: 0.35 });
+      if (solid && kind !== "stone") g.lookAt(p.clone().add(p.clone().sub(prev)));
+      if (kind === "stone") g.rotation.x += 0.3;
+      if (g.userData.trail && t++ % 2 === 0) this.burst(p, g.userData.trail, kind === "fire" ? 2 : 1, { speed: 0.15, up: kind === "fire" ? 0.5 : 0.1, g: kind === "fire" ? -0.6 : 0, size: kind === "fire" ? 0.28 : 0.2, life: 0.35 });
       prev.copy(p);
-    }, kind === "arrow" ? ease.linear : ease.inOutCubic);
+    }, solid ? ease.linear : ease.inOutCubic);
     this.fxLayer.remove(g);
     if (light) light.dispose();
+  }
+
+  /** 稲妻: ジグザグの光が一瞬走る。 */
+  async lightning(from: THREE.Vector3, to: THREE.Vector3) {
+    const pts: THREE.Vector3[] = [];
+    const n = 9;
+    for (let i = 0; i <= n; i++) {
+      const p = from.clone().lerp(to, i / n);
+      if (i > 0 && i < n) p.add(new THREE.Vector3((Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25));
+      pts.push(p);
+    }
+    const mats: THREE.LineBasicMaterial[] = [];
+    const lines: THREE.Line[] = [];
+    for (const [col, op] of [[0x9fd8ff, 0.9], [0xffffff, 1]] as const) {
+      const m = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m);
+      mats.push(m);
+      lines.push(l);
+      this.fxLayer.add(l);
+    }
+    const light = new THREE.PointLight(0x9fd8ff, 12, 6, 2);
+    light.position.copy(to);
+    this.fxLayer.add(light);
+    for (const p of pts) this.burst(p, 0x9fd8ff, 1, { speed: 0.2, up: 0.2, g: 0, size: 0.22, life: 0.3 });
+    await tween(260, (k) => {
+      for (const m of mats) m.opacity = (1 - k) * (Math.random() > 0.3 ? 1 : 0.3);
+      light.intensity = 12 * (1 - k);
+    });
+    for (const l of lines) {
+      this.fxLayer.remove(l);
+      l.geometry.dispose();
+    }
+    for (const m of mats) m.dispose();
+    this.fxLayer.remove(light);
+    light.dispose();
+  }
+
+  /** 炎の息: 直線上に火の粉を吹き出す。 */
+  async breath(from: THREE.Vector3, to: THREE.Vector3, color = 0xff7a2a) {
+    const light = new THREE.PointLight(color, 0, 6, 2);
+    this.fxLayer.add(light);
+    const dir = to.clone().sub(from);
+    await tween(620, (k) => {
+      for (let i = 0; i < 4; i++) {
+        const f = Math.min(1, k * 1.4) * Math.random();
+        const p = from.clone().addScaledVector(dir, f);
+        this.burst(p, Math.random() > 0.3 ? color : 0xffd36b, 1, { speed: 0.25, up: 0.5, g: -0.8, size: 0.32 + f * 0.25, life: 0.45, grow: 1.2 });
+      }
+      light.position.copy(from.clone().addScaledVector(dir, Math.min(1, k * 1.4) * 0.7));
+      light.intensity = Math.sin(k * Math.PI) * 14;
+    });
+    this.fxLayer.remove(light);
+    light.dispose();
+  }
+
+  /** 地面から突き出す/降ってくる光の印(範囲攻撃・状態異常)。 */
+  async glyph(pos: THREE.Vector3, color: number, dur = 600) {
+    const mat = new THREE.MeshBasicMaterial({ map: this.hlTex.ring, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.copy(pos).setY(TILE_TOP + 0.03);
+    this.fxLayer.add(m);
+    await tween(dur, (k) => {
+      m.scale.setScalar(0.9 - k * 0.5);
+      m.rotation.z = k * 2;
+      mat.opacity = Math.sin(k * Math.PI);
+    });
+    this.fxLayer.remove(m);
+    m.geometry.dispose();
+    mat.dispose();
   }
 
   // ───────── 毎フレーム ─────────

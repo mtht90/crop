@@ -1,5 +1,7 @@
 // 効果音と BGM。効果音は Web Audio、BGM は <audio> でループ再生しフェードで切り替える。
-import manifest from "./assets.json";
+import cards from "./cards.json";
+
+const manifest = { sfx: cards.sfx as string[] };
 
 let ctx: AudioContext | null = null;
 let sfxGain: GainNode | null = null;

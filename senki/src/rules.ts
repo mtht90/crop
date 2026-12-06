@@ -1,30 +1,26 @@
-// 盤上戦記: ゲームルール（描画から独立した純粋ロジック。CPU 思考でも共用）
+// 盤上戦記: ゲームルール(描画から独立した純粋ロジック。CPU 思考でも共用)
 //
 // 盤は 5 列 × 6 行。side 0 は手前(y=0 側)、side 1 は奥(y=5 側)。
 // 1 手番で「移動」「攻撃」「出陣(持ち駒を置く)」のどれか 1 つを行う。
-// 敵の将(大将)を倒したら勝ち。倒した敵は自分の持ち駒になる(将棋の持ち駒)。
-// 敵陣の奥 2 段に入った駒は昇格する(将棋の成り = Wesnoth のレベルアップ)。
+// 敵の将を倒したら勝ち。倒した敵は自分の持ち駒になる(将棋の持ち駒)。
+// 敵陣の奥 2 段に入った駒は昇格する(将棋の成り = Wesnoth のレベルアップ。昇格先が複数あれば選ぶ)。
+// 兵種のデータは src/cards.json(scripts/build_cards.py が Wesnoth から生成)。
+import data from "./cards.json" with { type: "json" };
 
 export const COLS = 5;
 export const ROWS = 6;
 export type Side = 0 | 1;
-export type Faction = "kingdom" | "undead";
+export type Faction = "kingdom" | "sylvan" | "horde" | "undead" | "mountain" | "dragon" | "dune" | "beast";
 export type AttackKind = "melee" | "ranged";
+export type DmgType = "blade" | "pierce" | "impact" | "fire" | "cold" | "arcane";
+export type Rarity = "C" | "R" | "E" | "L";
 
+export type Special =
+  | "firststrike" | "charge" | "drain" | "poison" | "slow" | "backstab" | "berserk" | "plague"
+  | "marksman" | "swarm" | "knockback" | "cleave" | "pierce" | "splash";
 export type Ability =
-  | "leadership" // 統率
-  | "firststrike" // 先制
-  | "charge" // 突撃
-  | "armor" // 重装
-  | "bones" // 骨の体
-  | "spirit" // 霊体
-  | "drain" // 吸収
-  | "poison" // 毒
-  | "plague" // 疫病
-  | "heal" // 癒し
-  | "holy" // 聖光
-  | "skirmish" // 身軽
-  | "arc"; // 曲射
+  | "leadership" | "skirmish" | "fly" | "steadfast" | "cures" | "heal1" | "heal2" | "regen1" | "regen2"
+  | "conceal" | "feed" | "guard" | "teleport";
 
 /** dx, dy は「自分から見た」向き。dy>0 が前方。 */
 export interface Step {
@@ -36,279 +32,97 @@ export interface Step {
   jump?: boolean;
 }
 
-export interface RangedSpec {
-  kind: "line" | "magic";
+export interface AttackSpec {
   dmg: number;
-  /** line: 方向と射程。magic: 対象マスの相対座標の一覧。 */
+  type: DmgType;
+  name: string;
+  sp: Special[];
+}
+export interface MeleeSpec extends AttackSpec {
+  cells: [number, number][];
+}
+export interface RangedSpec extends AttackSpec {
+  /** line: 方向と射程(間に駒がいると止まる)。cells: 届くマスの一覧(間の駒は関係ない)。 */
+  kind: "line" | "cells";
   dirs?: Step[];
   cells?: [number, number][];
+  /** 炎の息: 直線上の敵をまとめて焼く。 */
+  breath?: boolean;
+  magic: boolean;
+}
+
+export interface Sprite {
+  fw: number;
+  fh: number;
+  n: number;
+  frames: { stand: number[]; melee: number[]; ranged: number[] };
+  foot: number;
 }
 
 export interface UnitDef {
   id: string;
   name: string;
+  en: string;
   faction: Faction;
+  level: number;
+  rarity: Rarity;
   hp: number;
-  melee: number;
-  meleeCells: [number, number][];
-  ranged?: RangedSpec;
+  cost: number;
   move: Step[];
   abilities: Ability[];
-  value: number;
-  leader?: boolean;
-  promo?: string;
-  base?: string;
   title: string;
   flavor: string;
-  sfx: { melee: string; ranged?: string; hit: string; die: string };
+  desc: string;
+  res: Partial<Record<DmgType, number>>;
+  sfx: { melee?: string; ranged?: string; hit: string; die: string };
+  sprite: Sprite;
+  group: string;
+  promo: string[];
+  from?: string[];
+  base: string;
+  melee?: MeleeSpec;
+  ranged?: RangedSpec;
 }
 
-const F: [number, number] = [0, 1];
-const B: [number, number] = [0, -1];
-const L: [number, number] = [-1, 0];
-const R: [number, number] = [1, 0];
-const FL: [number, number] = [-1, 1];
-const FR: [number, number] = [1, 1];
-const BL: [number, number] = [-1, -1];
-const BR: [number, number] = [1, -1];
-const ALL8 = [F, B, L, R, FL, FR, BL, BR];
-const steps = (cells: [number, number][], n = 1): Step[] => cells.map(([dx, dy]) => ({ dx, dy, n }));
-const KING = steps(ALL8);
-const GOLD = steps([F, FL, FR, L, R, B]);
-const SILVER = steps([F, FL, FR, BL, BR]);
-/** 魔法の届く範囲: 前方と左右、距離 2 以内(後ろには撃てない)。 */
-const MAGIC2: [number, number][] = [];
-for (let dy = 0; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx || dy) MAGIC2.push([dx, dy]);
+export const DEFS = data.cards as unknown as Record<string, UnitDef>;
+export const CARD_IDS = Object.keys(DEFS);
+export const FACTION_NAME = data.factions as Record<Faction, string>;
+export const FACTIONS = Object.keys(FACTION_NAME) as Faction[];
 
-const KNIGHT: Step[] = [
-  { dx: -1, dy: 2, n: 1, jump: true },
-  { dx: 1, dy: 2, n: 1, jump: true },
-];
-
-type Def = Omit<UnitDef, "id">;
-const D: Record<string, Def> = {
-  // ───────── 王国軍 ─────────
-  lieutenant: {
-    name: "副官", faction: "kingdom", hp: 10, melee: 3, meleeCells: ALL8, leader: true,
-    ranged: { kind: "line", dmg: 2, dirs: [{ dx: 0, dy: 1, n: 2 }] },
-    move: KING, abilities: ["leadership"], value: 0,
-    title: "王国軍の将", flavor: "前線で兵を束ねる若き指揮官。倒されれば軍は総崩れになる。",
-    sfx: { melee: "sword", ranged: "crossbow", hit: "hit_human", die: "die_human" },
-  },
-  spearman: {
-    name: "槍兵", faction: "kingdom", hp: 5, melee: 2, meleeCells: [F, FL, FR],
-    move: steps([F, L, R]), abilities: ["firststrike"], value: 3, promo: "pikeman",
-    title: "歩", flavor: "長槍で敵の突進を受け止める、王国軍の屋台骨。",
-    sfx: { melee: "spear", hit: "hit_human", die: "die_human" },
-  },
-  pikeman: {
-    name: "長槍兵", faction: "kingdom", hp: 7, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: steps([F, FL, FR, L, R]), abilities: ["firststrike"], value: 5, base: "spearman",
-    title: "昇格", flavor: "より長い槍を持つ熟練兵。騎兵の天敵。",
-    sfx: { melee: "spear", hit: "hit_human", die: "die_human" },
-  },
-  bowman: {
-    name: "弓兵", faction: "kingdom", hp: 4, melee: 1, meleeCells: [F],
-    ranged: { kind: "line", dmg: 2, dirs: [{ dx: 0, dy: 1, n: 3 }] },
-    move: steps([F, B, L, R]), abilities: [], value: 4, promo: "longbowman",
-    title: "香", flavor: "まっすぐ前へ矢を放つ。間に駒がいると届かない。",
-    sfx: { melee: "sword", ranged: "bow", hit: "hit_human", die: "die_human" },
-  },
-  longbowman: {
-    name: "長弓兵", faction: "kingdom", hp: 6, melee: 2, meleeCells: [F],
-    ranged: { kind: "line", dmg: 3, dirs: [{ dx: 0, dy: 1, n: 5 }] },
-    move: steps([F, B, L, R]), abilities: ["arc"], value: 6, base: "bowman",
-    title: "昇格", flavor: "大弓で味方の頭越しに矢を射る。",
-    sfx: { melee: "sword", ranged: "bow", hit: "hit_human", die: "die_human" },
-  },
-  cavalryman: {
-    name: "騎兵", faction: "kingdom", hp: 7, melee: 2, meleeCells: [F, L, R, B],
-    move: [...KNIGHT, ...steps([L, R, B])], abilities: [], value: 5, promo: "dragoon",
-    title: "桂", flavor: "馬で前方に跳び込む。間の駒は関係ない。",
-    sfx: { melee: "sword", hit: "horse_hit", die: "die_human" },
-  },
-  dragoon: {
-    name: "竜騎兵", faction: "kingdom", hp: 9, melee: 3, meleeCells: [F, L, R, B],
-    ranged: { kind: "line", dmg: 2, dirs: [{ dx: 0, dy: 1, n: 2 }] },
-    move: [...KNIGHT, ...steps([F, L, R, B])], abilities: [], value: 7, base: "cavalryman",
-    title: "昇格", flavor: "クロスボウを携えた重騎兵。",
-    sfx: { melee: "sword", ranged: "crossbow", hit: "horse_hit", die: "die_human" },
-  },
-  heavyinfantry: {
-    name: "重装歩兵", faction: "kingdom", hp: 8, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: GOLD, abilities: ["armor"], value: 6, promo: "shocktrooper",
-    title: "金", flavor: "分厚い鎧で矢も剣も弾く。足は遅い。",
-    sfx: { melee: "mace", hit: "hit_human", die: "die_human" },
-  },
-  shocktrooper: {
-    name: "突撃重装兵", faction: "kingdom", hp: 10, melee: 4, meleeCells: [F, FL, FR, L, R],
-    move: GOLD, abilities: ["armor"], value: 8, base: "heavyinfantry",
-    title: "昇格", flavor: "巨大な鉄槌で敵陣をこじ開ける。",
-    sfx: { melee: "mace", hit: "hit_human", die: "die_human" },
-  },
-  mage: {
-    name: "魔術師", faction: "kingdom", hp: 4, melee: 1, meleeCells: [F],
-    ranged: { kind: "magic", dmg: 3, cells: MAGIC2 },
-    move: SILVER, abilities: [], value: 6, promo: "whitemage",
-    title: "銀", flavor: "魔法の矢は間の駒を無視して届き、鎧も骨も関係ない。",
-    sfx: { melee: "staff", ranged: "magic", hit: "hit_human", die: "die_human" },
-  },
-  whitemage: {
-    name: "白魔導士", faction: "kingdom", hp: 6, melee: 2, meleeCells: [F],
-    ranged: { kind: "magic", dmg: 3, cells: MAGIC2 },
-    move: SILVER, abilities: ["heal", "holy"], value: 8, base: "mage",
-    title: "昇格", flavor: "聖なる光で味方を癒し、不死の者を焼く。",
-    sfx: { melee: "staff", ranged: "holy", hit: "hit_human", die: "die_human" },
-  },
-  fencer: {
-    name: "剣士", faction: "kingdom", hp: 5, melee: 2, meleeCells: ALL8,
-    move: [...steps([FL, FR, BL, BR], 2), ...steps([F])], abilities: ["skirmish"], value: 5, promo: "duelist",
-    title: "角", flavor: "身軽に駒の間をすり抜け、斜めに走る細剣使い。",
-    sfx: { melee: "sword", hit: "hit_human", die: "die_human" },
-  },
-  duelist: {
-    name: "決闘士", faction: "kingdom", hp: 7, melee: 3, meleeCells: ALL8,
-    ranged: { kind: "line", dmg: 2, dirs: [{ dx: 0, dy: 1, n: 2 }] },
-    move: [...steps([FL, FR, BL, BR], 3), ...steps([F, L, R])], abilities: ["skirmish"], value: 7, base: "fencer",
-    title: "昇格", flavor: "細剣と短銃を使いこなす達人。",
-    sfx: { melee: "sword", ranged: "crossbow", hit: "hit_human", die: "die_human" },
-  },
-  horseman: {
-    name: "槍騎兵", faction: "kingdom", hp: 6, melee: 2, meleeCells: [F],
-    move: [{ dx: 0, dy: 1, n: 5 }, ...steps([B])], abilities: ["charge"], value: 5, promo: "knight",
-    title: "香", flavor: "まっすぐ突進する。突撃は与えるダメージも受ける反撃も 2 倍。",
-    sfx: { melee: "spear", hit: "horse_hit", die: "die_human" },
-  },
-  knight: {
-    name: "聖騎士", faction: "kingdom", hp: 9, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: [{ dx: 0, dy: 1, n: 5 }, ...steps([L, R, B])], abilities: ["charge"], value: 8, base: "horseman",
-    title: "昇格", flavor: "重い突撃槍で敵陣を貫く騎士。",
-    sfx: { melee: "spear", hit: "horse_hit", die: "die_human" },
-  },
-  // ───────── 不死軍団 ─────────
-  lich: {
-    name: "リッチ", faction: "undead", hp: 10, melee: 2, meleeCells: ALL8, leader: true,
-    ranged: { kind: "magic", dmg: 3, cells: MAGIC2 },
-    move: KING, abilities: ["drain"], value: 0,
-    title: "不死軍団の将", flavor: "死を超えた魔導士。冷たい魔法と命を吸う手で戦う。",
-    sfx: { melee: "claws", ranged: "dark", hit: "hit_skel", die: "lich_die" },
-  },
-  skeleton: {
-    name: "骸骨兵", faction: "undead", hp: 6, melee: 2, meleeCells: [F, FL, FR],
-    move: steps([F, L, R]), abilities: ["bones"], value: 3, promo: "revenant",
-    title: "歩", flavor: "矢は骨の隙間を抜けていく。",
-    sfx: { melee: "sword", hit: "hit_skel", die: "die_skel" },
-  },
-  revenant: {
-    name: "亡霊戦士", faction: "undead", hp: 8, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: steps([F, FL, FR, L, R]), abilities: ["bones"], value: 5, base: "skeleton",
-    title: "昇格", flavor: "大斧を振るう重武装の骸骨。",
-    sfx: { melee: "sword", hit: "hit_skel", die: "die_skel" },
-  },
-  skelarcher: {
-    name: "骸骨弓兵", faction: "undead", hp: 4, melee: 1, meleeCells: [F],
-    ranged: { kind: "line", dmg: 2, dirs: [{ dx: 0, dy: 1, n: 3 }] },
-    move: steps([F, B, L, R]), abilities: ["bones"], value: 4, promo: "boneshooter",
-    title: "香", flavor: "骨の弓で前方を射抜く。",
-    sfx: { melee: "fist", ranged: "bow", hit: "hit_skel", die: "die_skel" },
-  },
-  boneshooter: {
-    name: "骨射手", faction: "undead", hp: 6, melee: 2, meleeCells: [F],
-    ranged: { kind: "line", dmg: 3, dirs: [{ dx: 0, dy: 1, n: 5 }] },
-    move: steps([F, B, L, R]), abilities: ["bones", "arc"], value: 6, base: "skelarcher",
-    title: "昇格", flavor: "味方の頭越しに骨の矢を放つ。",
-    sfx: { melee: "fist", ranged: "bow", hit: "hit_skel", die: "die_skel" },
-  },
-  chocobone: {
-    name: "骸骨騎兵", faction: "undead", hp: 5, melee: 2, meleeCells: [F],
-    move: [{ dx: 0, dy: 1, n: 5 }, ...steps([B])], abilities: ["charge"], value: 5, promo: "boneknight",
-    title: "香", flavor: "骨の馬で一直線に駆け抜ける。",
-    sfx: { melee: "spear", hit: "hit_skel", die: "die_skel" },
-  },
-  boneknight: {
-    name: "骸骨騎士", faction: "undead", hp: 8, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: [{ dx: 0, dy: 1, n: 5 }, ...steps([L, R, B])], abilities: ["charge"], value: 8, base: "chocobone",
-    title: "昇格", flavor: "黒い鎧をまとった骸骨の騎士。",
-    sfx: { melee: "spear", hit: "hit_skel", die: "die_skel" },
-  },
-  ghoul: {
-    name: "グール", faction: "undead", hp: 7, melee: 1, meleeCells: [F, FL, FR, L, R, B],
-    move: GOLD, abilities: ["poison"], value: 5, promo: "necrophage",
-    title: "金", flavor: "爪の毒が獲物をじわじわ弱らせる。",
-    sfx: { melee: "claws", hit: "ghoul", die: "hit_zombie" },
-  },
-  necrophage: {
-    name: "屍食鬼", faction: "undead", hp: 9, melee: 2, meleeCells: [F, FL, FR, L, R, B],
-    move: GOLD, abilities: ["poison", "drain"], value: 7, base: "ghoul",
-    title: "昇格", flavor: "毒爪で傷つけ、その血肉で自らを癒す。",
-    sfx: { melee: "bite", hit: "ghoul", die: "hit_zombie" },
-  },
-  adept: {
-    name: "闇の術士", faction: "undead", hp: 4, melee: 0, meleeCells: [],
-    ranged: { kind: "magic", dmg: 4, cells: MAGIC2 },
-    move: SILVER, abilities: [], value: 6, promo: "darksorcerer",
-    title: "銀", flavor: "強力な闇の魔法を操るが、近づかれると反撃できない。",
-    sfx: { melee: "staff", ranged: "dark", hit: "hit_human", die: "die_human" },
-  },
-  darksorcerer: {
-    name: "闇の魔導士", faction: "undead", hp: 6, melee: 2, meleeCells: [F, L, R],
-    ranged: { kind: "magic", dmg: 4, cells: MAGIC2 },
-    move: SILVER, abilities: [], value: 8, base: "adept",
-    title: "昇格", flavor: "杖での打撃も覚えた闇の魔導士。",
-    sfx: { melee: "staff", ranged: "dark", hit: "hit_human", die: "die_human" },
-  },
-  ghost: {
-    name: "ゴースト", faction: "undead", hp: 5, melee: 2, meleeCells: ALL8,
-    move: [...steps([FL, FR, BL, BR]), ...steps([F, B, L, R], 2)],
-    abilities: ["spirit", "drain", "skirmish"], value: 6, promo: "wraith",
-    title: "飛", flavor: "壁も駒もすり抜ける怨霊。物理の攻撃が効きにくい。",
-    sfx: { melee: "wail", hit: "wail", die: "die_ghost" },
-  },
-  wraith: {
-    name: "レイス", faction: "undead", hp: 7, melee: 3, meleeCells: ALL8,
-    move: [...steps(ALL8), ...steps([F, B, L, R], 3)],
-    abilities: ["spirit", "drain", "skirmish"], value: 8, base: "ghost",
-    title: "昇格", flavor: "生者の命を吸う、強大な怨霊。",
-    sfx: { melee: "wail", hit: "wail", die: "die_ghost" },
-  },
-  zombie: {
-    name: "歩く屍", faction: "undead", hp: 4, melee: 2, meleeCells: [F, FL, FR],
-    move: steps([F, L, R]), abilities: ["plague"], value: 2, promo: "soulless",
-    title: "歩", flavor: "噛み殺した者を仲間の屍に変える。",
-    sfx: { melee: "bite", hit: "hit_zombie", die: "hit_zombie" },
-  },
-  soulless: {
-    name: "魂なき者", faction: "undead", hp: 6, melee: 3, meleeCells: [F, FL, FR, L, R],
-    move: steps([F, FL, FR, L, R]), abilities: ["plague"], value: 4, base: "zombie",
-    title: "昇格", flavor: "疫病を振りまく屍の兵。",
-    sfx: { melee: "bite", hit: "hit_zombie", die: "hit_zombie" },
-  },
+export const ABILITY_TEXT: Record<Ability | Special, [string, string]> = {
+  leadership: ["統率", "隣の味方(将以外)の攻撃 +1"],
+  skirmish: ["身軽", "駒の間をすり抜けて移動できる"],
+  fly: ["飛行", "駒を飛び越えて移動できる"],
+  steadfast: ["不屈", "攻撃されたときに受けるダメージ -1"],
+  cures: ["治療", "隣の味方の毒を治す"],
+  heal1: ["癒し", "手番の始めに隣の味方の体力 +1(毒の進行も止める)"],
+  heal2: ["大いなる癒し", "手番の始めに隣の味方の体力 +2"],
+  regen1: ["自然治癒", "手番の始めに自分の体力 +1、毒を治す"],
+  regen2: ["再生", "手番の始めに自分の体力 +2、毒を治す"],
+  conceal: ["隠密", "隣にいない敵の射撃・魔法では狙われない"],
+  feed: ["捕食", "敵を倒すと体力 +2"],
+  guard: ["守護", "隣の味方が受けるダメージ -1"],
+  teleport: ["転移", "味方の隣の空きマスならどこへでも移動できる"],
+  firststrike: ["先制", "近接で攻撃されても先に反撃する"],
+  charge: ["突撃", "近接攻撃のダメージ 2 倍。ただし受ける反撃も 2 倍"],
+  drain: ["吸収", "与えたダメージの半分だけ体力を回復"],
+  poison: ["毒", "毎ターン体力 -1(1 未満にはならない)。癒しや治療で治る"],
+  slow: ["減速", "当てた敵の攻撃力を次の手番の終わりまで半分にする"],
+  backstab: ["背討ち", "敵の向こう側に味方がいると +2"],
+  berserk: ["狂戦", "近接戦をどちらかが倒れるまで(最大 4 合)続ける"],
+  plague: ["疫病", "倒した敵を歩く死体に変えて味方にする"],
+  marksman: ["狙撃", "耐性を無視する。射撃は間の駒を越えて届く"],
+  swarm: ["群れ", "体力が減るほど攻撃力が下がる"],
+  knockback: ["強打", "敵を 1 マス押し出す。押せなければ +1"],
+  cleave: ["薙ぎ払い", "正面の敵の両脇の敵にも同じだけ当たる"],
+  pierce: ["貫通", "正面の敵の後ろの敵にも同じだけ当たる"],
+  splash: ["爆炎", "当てた敵の上下左右の敵にも 1 ダメージ"],
 };
 
-export const DEFS: Record<string, UnitDef> = Object.fromEntries(
-  Object.entries(D).map(([id, d]) => [id, { id, ...d }]),
-);
+export const DMG_NAME: Record<DmgType, string> = { blade: "斬", pierce: "突", impact: "打", fire: "火", cold: "冷", arcane: "秘" };
+export const RARITY_NAME: Record<Rarity, string> = { C: "コモン", R: "レア", E: "エピック", L: "レジェンド" };
+export const LEADER_BONUS = 3;
 
-export const ABILITY_TEXT: Record<Ability, [string, string]> = {
-  leadership: ["統率", "隣の味方の攻撃 +1"],
-  firststrike: ["先制", "近接攻撃を受けたとき、先に反撃する"],
-  charge: ["突撃", "近接攻撃のダメージが 2 倍。ただし受ける反撃も 2 倍"],
-  armor: ["重装", "近接・射撃で受けるダメージ -1(魔法は防げない)"],
-  bones: ["骨の体", "射撃で受けるダメージ -1"],
-  spirit: ["霊体", "魔法以外で受けるダメージ -1"],
-  drain: ["吸収", "近接攻撃で与えたダメージの半分だけ回復する"],
-  poison: ["毒", "近接攻撃で毒を与える。毒は毎ターン 1 ずつ体力を削る"],
-  plague: ["疫病", "近接で倒した敵を、その場で味方の「歩く屍」に変える"],
-  heal: ["癒し", "自分の番のはじめ、隣の味方を 2 回復し毒を治す"],
-  holy: ["聖光", "不死の敵への攻撃 +1"],
-  skirmish: ["身軽", "移動中に他の駒の上をすり抜けられる"],
-  arc: ["曲射", "射撃が味方を飛び越える(最初の敵に当たる)"],
-};
-
-export const FACTION_NAME: Record<Faction, string> = { kingdom: "王国軍", undead: "不死軍団" };
-export const LEADER_OF: Record<Faction, string> = { kingdom: "lieutenant", undead: "lich" };
-
-// ───────── 状態 ─────────
 export interface Unit {
   uid: number;
   t: string;
@@ -317,61 +131,74 @@ export interface Unit {
   y: number;
   hp: number;
   poison: boolean;
+  slow?: boolean;
+  leader?: boolean;
+}
+
+/** 部隊: 将 1 体 + 盤の手前 2 段(自分から見て左→右、奥の段 5 マス → 手前の段 5 マス)+ 控え。 */
+export interface Army {
+  name: string;
+  leader: string;
+  /** 10 マス。0〜4 が自陣の一番奥の段、5〜9 がその前の段。leaderAt の位置は将が入る。 */
+  board: (string | null)[];
+  leaderAt: number;
+  hand: string[];
 }
 
 export interface State {
   units: Unit[];
   hands: [string[], string[]];
-  factions: [Faction, Faction];
+  names: [string, string];
+  leaders: [string, string];
   turn: Side;
   ply: number;
   nextUid: number;
-  winner: Side | -1 | null; // -1 = 引き分け
+  winner: Side | -1 | null;
   kills: [number, number];
 }
 
 export type Action =
-  | { k: "move"; uid: number; x: number; y: number }
-  | { k: "attack"; uid: number; x: number; y: number; kind: AttackKind }
+  | { k: "move"; uid: number; x: number; y: number; promo?: string }
+  | { k: "attack"; uid: number; x: number; y: number; kind: AttackKind; promo?: string }
   | { k: "deploy"; t: string; x: number; y: number };
 
+export type Effect = "pierce" | "cleave" | "splash" | "breath" | "backstab" | "crash";
+
 export type GameEvent =
-  | { e: "move"; uid: number; path: [number, number][]; jump?: boolean; fly?: boolean }
-  | { e: "strike"; from: number; to: number; dmg: number; kind: AttackKind; magic: boolean; retaliate: boolean; hpAfter: number; drained?: number }
+  | { e: "move"; uid: number; path: [number, number][]; jump?: boolean; fly?: boolean; tele?: boolean }
+  | { e: "strike"; from: number; to: number; dmg: number; kind: AttackKind; magic: boolean; retaliate: boolean; hpAfter: number; drained?: number; effect?: Effect; secondary?: boolean; round?: number }
+  | { e: "push"; uid: number; by: number; from: [number, number]; to: [number, number] | null; dmg: number; hpAfter: number }
   | { e: "poisoned"; uid: number }
+  | { e: "slowed"; uid: number }
   | { e: "die"; uid: number; by: Side; toHand: string | null }
   | { e: "plague"; uid: number; victim: number; x: number; y: number; side: Side }
   | { e: "promote"; uid: number; from: string; to: string }
   | { e: "deploy"; uid: number; t: string; side: Side; x: number; y: number }
   | { e: "tick"; uid: number; dmg: number; hpAfter: number }
-  | { e: "heal"; uid: number; by: number; amount: number; cured: boolean; hpAfter: number }
+  | { e: "heal"; uid: number; by: number; amount: number; cured: boolean; hpAfter: number; self?: boolean }
   | { e: "win"; side: Side | -1 };
 
 export const MAX_PLY = 240;
 
-/** 初期配置(手前 2 段、自分側から見た並び)と持ち駒。 */
-const SETUP: Record<Faction, { back: string[]; front: (string | null)[]; hand: string[] }> = {
-  kingdom: {
-    back: ["cavalryman", "mage", "lieutenant", "bowman", "horseman"],
-    front: ["spearman", null, "heavyinfantry", null, "spearman"],
-    hand: ["fencer"],
-  },
-  undead: {
-    back: ["chocobone", "adept", "lich", "skelarcher", "ghost"],
-    front: ["skeleton", null, "ghoul", null, "skeleton"],
-    hand: ["zombie"],
-  },
-};
-
-export function newGame(f0: Faction, f1: Faction, first: Side = 0): State {
-  const st: State = { units: [], hands: [[], []], factions: [f0, f1], turn: first, ply: 0, nextUid: 1, winner: null, kills: [0, 0] };
+export function newGame(armies: [Army, Army], first: Side = 0): State {
+  const st: State = {
+    units: [], hands: [[], []], names: [armies[0].name, armies[1].name], leaders: [armies[0].leader, armies[1].leader],
+    turn: first, ply: 0, nextUid: 1, winner: null, kills: [0, 0],
+  };
   ([0, 1] as Side[]).forEach((s) => {
-    const set = SETUP[st.factions[s]];
-    const by = s === 0 ? 0 : ROWS - 1;
-    const fy = s === 0 ? 1 : ROWS - 2;
-    set.back.forEach((t, i) => addUnit(st, t, s, s === 0 ? i : COLS - 1 - i, by));
-    set.front.forEach((t, i) => t && addUnit(st, t, s, s === 0 ? i : COLS - 1 - i, fy));
-    st.hands[s] = [...set.hand];
+    const a = armies[s];
+    for (let i = 0; i < 10; i++) {
+      const row = i < 5 ? 0 : 1;
+      const col = i % 5;
+      const x = s === 0 ? col : COLS - 1 - col;
+      const y = s === 0 ? row : ROWS - 1 - row;
+      if (i === a.leaderAt) {
+        const u = addUnit(st, a.leader, s, x, y);
+        u.leader = true;
+        u.hp = maxHp(u);
+      } else if (a.board[i]) addUnit(st, a.board[i]!, s, x, y);
+    }
+    st.hands[s] = [...a.hand];
   });
   return st;
 }
@@ -386,7 +213,8 @@ export function clone(st: State): State {
   return {
     units: st.units.map((u) => ({ ...u })),
     hands: [st.hands[0].slice(), st.hands[1].slice()],
-    factions: st.factions,
+    names: st.names,
+    leaders: st.leaders,
     turn: st.turn,
     ply: st.ply,
     nextUid: st.nextUid,
@@ -399,14 +227,20 @@ export const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < COLS && 
 export const fwd = (s: Side) => (s === 0 ? 1 : -1);
 /** 自分から見た段(0 = 自陣の一番奥)。 */
 export const relRow = (s: Side, y: number) => (s === 0 ? y : ROWS - 1 - y);
+export const maxHp = (u: Unit) => DEFS[u.t].hp + (u.leader ? LEADER_BONUS : 0);
+const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
 export function unitAt(st: State, x: number, y: number): Unit | undefined {
   for (const u of st.units) if (u.x === x && u.y === y) return u;
   return undefined;
 }
 export const byUid = (st: State, uid: number) => st.units.find((u) => u.uid === uid);
-export const leaderOf = (st: State, s: Side) => st.units.find((u) => u.s === s && DEFS[u.t].leader);
+export const leaderOf = (st: State, s: Side) => st.units.find((u) => u.s === s && u.leader);
 export const has = (u: Unit, a: Ability) => DEFS[u.t].abilities.includes(a);
+export const living = (t: string) => !["undead", "spirit"].includes(DEFS[t].group) && !["walking_corpse", "soulless", "skeletal_dragon"].includes(t);
+export const spOf = (u: Unit, kind: AttackKind): Special[] => (kind === "melee" ? DEFS[u.t].melee?.sp : DEFS[u.t].ranged?.sp) ?? [];
+export const hasSp = (u: Unit, kind: AttackKind, s: Special) => spOf(u, kind).includes(s);
+export const mainAtk = (t: string) => Math.max(DEFS[t].melee?.dmg ?? 0, DEFS[t].ranged?.dmg ?? 0);
 
 // ───────── 移動 ─────────
 export interface MoveOpt {
@@ -414,12 +248,13 @@ export interface MoveOpt {
   y: number;
   path: [number, number][];
   jump?: boolean;
+  tele?: boolean;
 }
 
 export function moveOptions(st: State, u: Unit): MoveOpt[] {
   const def = DEFS[u.t];
   const f = fwd(u.s);
-  const fly = has(u, "skirmish");
+  const pass = has(u, "skirmish") || has(u, "fly");
   const out: MoveOpt[] = [];
   const seen = new Set<number>();
   for (const s of def.move) {
@@ -432,7 +267,7 @@ export function moveOptions(st: State, u: Unit): MoveOpt[] {
       const occ = unitAt(st, x, y);
       path.push([x, y]);
       if (occ) {
-        if (s.jump || fly) continue;
+        if (s.jump || pass) continue;
         break;
       }
       const key = y * COLS + x;
@@ -440,6 +275,19 @@ export function moveOptions(st: State, u: Unit): MoveOpt[] {
         seen.add(key);
         out.push({ x, y, path: path.slice(), jump: s.jump });
       }
+    }
+  }
+  if (has(u, "teleport")) {
+    for (const o of st.units) {
+      if (o.s !== u.s || o === u) continue;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = o.x + dx, y = o.y + dy;
+          const key = y * COLS + x;
+          if (!inside(x, y) || seen.has(key) || unitAt(st, x, y)) continue;
+          seen.add(key);
+          out.push({ x, y, path: [[u.x, u.y], [x, y]], tele: true });
+        }
     }
   }
   return out;
@@ -454,30 +302,34 @@ export interface AttackOpt {
 }
 
 export function meleeTargets(st: State, u: Unit, at?: { x: number; y: number }): Unit[] {
-  const def = DEFS[u.t];
+  const m = DEFS[u.t].melee;
+  if (!m) return [];
   const f = fwd(u.s);
   const ox = at ? at.x : u.x, oy = at ? at.y : u.y;
   const out: Unit[] = [];
-  if (def.melee <= 0) return out;
-  for (const [dx, dy] of def.meleeCells) {
+  for (const [dx, dy] of m.cells) {
+    // 2 マス先に届く長柄は、間に駒がいると届かない
+    if (Math.abs(dy) === 2 && dx === 0 && unitAt(st, ox, oy + f)) continue;
     const t = unitAt(st, ox + dx, oy + dy * f);
     if (t && t.s !== u.s) out.push(t);
   }
   return out;
 }
 
+const hidden = (u: Unit, t: Unit) => has(t, "conceal") && cheb(u.x, u.y, t.x, t.y) > 1;
+
 export function rangedTargets(st: State, u: Unit): Unit[] {
   const r = DEFS[u.t].ranged;
   if (!r) return [];
   const f = fwd(u.s);
   const out: Unit[] = [];
-  if (r.kind === "magic") {
+  if (r.kind === "cells") {
     for (const [dx, dy] of r.cells!) {
       const t = unitAt(st, u.x + dx, u.y + dy * f);
-      if (t && t.s !== u.s) out.push(t);
+      if (t && t.s !== u.s && !hidden(u, t)) out.push(t);
     }
   } else {
-    const arc = has(u, "arc");
+    const over = r.sp.includes("marksman") || r.breath;
     for (const d of r.dirs!) {
       let x = u.x, y = u.y;
       for (let i = 0; i < d.n; i++) {
@@ -486,11 +338,12 @@ export function rangedTargets(st: State, u: Unit): Unit[] {
         if (!inside(x, y)) break;
         const t = unitAt(st, x, y);
         if (!t) continue;
-        if (t.s !== u.s) {
+        if (t.s !== u.s && !hidden(u, t)) {
           out.push(t);
-          break;
+          if (!over) break;
+          continue;
         }
-        if (!arc) break;
+        if (!over) break;
       }
     }
   }
@@ -502,13 +355,13 @@ export function threatCells(st: State, u: Unit): { melee: [number, number][]; ra
   const def = DEFS[u.t];
   const f = fwd(u.s);
   const melee: [number, number][] = [];
-  if (def.melee > 0) for (const [dx, dy] of def.meleeCells) if (inside(u.x + dx, u.y + dy * f)) melee.push([u.x + dx, u.y + dy * f]);
+  if (def.melee) for (const [dx, dy] of def.melee.cells) if (inside(u.x + dx, u.y + dy * f)) melee.push([u.x + dx, u.y + dy * f]);
   const ranged: [number, number][] = [];
   const r = def.ranged;
-  if (r?.kind === "magic") {
+  if (r?.kind === "cells") {
     for (const [dx, dy] of r.cells!) if (inside(u.x + dx, u.y + dy * f)) ranged.push([u.x + dx, u.y + dy * f]);
   } else if (r) {
-    const arc = has(u, "arc");
+    const over = r.sp.includes("marksman") || r.breath;
     for (const d of r.dirs!) {
       let x = u.x, y = u.y;
       for (let i = 0; i < d.n; i++) {
@@ -516,8 +369,7 @@ export function threatCells(st: State, u: Unit): { melee: [number, number][]; ra
         y += d.dy * f;
         if (!inside(x, y)) break;
         ranged.push([x, y]);
-        const t = unitAt(st, x, y);
-        if (t && (t.s !== u.s || !arc)) break;
+        if (unitAt(st, x, y) && !over) break;
       }
     }
   }
@@ -541,25 +393,47 @@ export function deployCells(st: State, s: Side): [number, number][] {
 }
 
 export function leadershipBonus(st: State, u: Unit): number {
-  if (DEFS[u.t].leader) return 0;
+  if (u.leader) return 0;
   for (const o of st.units)
-    if (o.s === u.s && o !== u && has(o, "leadership") && Math.abs(o.x - u.x) <= 1 && Math.abs(o.y - u.y) <= 1) return 1;
+    if (o.s === u.s && o !== u && has(o, "leadership") && cheb(o.x, o.y, u.x, u.y) <= 1) return 1;
   return 0;
 }
 
-/** a が d を kind で攻撃したときのダメージ。 */
-export function damage(st: State, a: Unit, d: Unit, kind: AttackKind): number {
-  const def = DEFS[a.t];
-  const magic = kind === "ranged" && def.ranged?.kind === "magic";
-  let dmg = (kind === "melee" ? def.melee : def.ranged?.dmg ?? 0) + leadershipBonus(st, a);
-  if (has(a, "holy") && DEFS[d.t].faction === "undead") dmg += 1;
-  if (!magic) {
-    if (has(d, "armor")) dmg -= 1;
-    if (has(d, "spirit")) dmg -= 1;
-    if (kind === "ranged" && has(d, "bones")) dmg -= 1;
+const sign = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+
+/** 背討ち: 攻撃側から見て、対象の向こう側に攻撃側の味方がいるか。 */
+function backstabbed(st: State, a: Unit, d: Unit): boolean {
+  const bx = d.x + sign(d.x - a.x), by = d.y + sign(d.y - a.y);
+  const o = unitAt(st, bx, by);
+  return !!o && o.s === a.s;
+}
+
+export interface DmgCtx {
+  /** 自分から仕掛けた攻撃か(反撃なら false)。 */
+  offense: boolean;
+  /** 群れ・減速を考えない素の値が欲しいとき。 */
+  raw?: boolean;
+}
+
+/** a が d を kind で攻撃したときの 1 回分のダメージ(突撃の 2 倍は含まない)。 */
+export function damage(st: State, a: Unit, d: Unit, kind: AttackKind, ctx: DmgCtx = { offense: true }): number {
+  const spec = kind === "melee" ? DEFS[a.t].melee : DEFS[a.t].ranged;
+  if (!spec) return 0;
+  let dmg = spec.dmg + leadershipBonus(st, a);
+  if (ctx.offense && kind === "melee" && spec.sp.includes("backstab") && backstabbed(st, a, d)) dmg += 2;
+  if (spec.sp.includes("swarm")) dmg = Math.ceil((dmg * a.hp) / maxHp(a));
+  let mod = DEFS[d.t].res[spec.type] ?? 0;
+  if (spec.sp.includes("marksman") && mod < 0) mod = 0;
+  dmg += mod;
+  if (ctx.offense && has(d, "steadfast")) dmg -= 1;
+  for (const o of st.units) {
+    if (o.s === d.s && o !== d && has(o, "guard") && cheb(o.x, o.y, d.x, d.y) <= 1) {
+      dmg -= 1;
+      break;
+    }
   }
-  dmg = Math.max(1, dmg);
-  return dmg;
+  if (a.slow) dmg = Math.floor(dmg / 2);
+  return Math.max(1, dmg);
 }
 
 function canRetaliate(st: State, d: Unit, a: Unit, kind: AttackKind): boolean {
@@ -567,24 +441,43 @@ function canRetaliate(st: State, d: Unit, a: Unit, kind: AttackKind): boolean {
   return rangedTargets(st, d).includes(a);
 }
 
-/** 攻撃の見込み(プレビュー表示用)。 */
+/** 攻撃の見込み(プレビュー表示用)。主な対象への 1 往復分。 */
 export function forecast(st: State, a: Unit, d: Unit, kind: AttackKind) {
-  const charge = kind === "melee" && has(a, "charge") ? 2 : 1;
-  const dealt = damage(st, a, d, kind) * charge;
-  const ret = canRetaliate(st, d, a, kind) ? damage(st, d, a, kind) * charge : 0;
-  const first = kind === "melee" && ret > 0 && has(d, "firststrike") && !has(a, "firststrike");
-  return { dealt, ret, first, kills: dealt >= d.hp && !(first && ret >= a.hp) };
+  const charge = kind === "melee" && hasSp(a, "melee", "charge") ? 2 : 1;
+  const dealt = damage(st, a, d, kind, { offense: true }) * charge;
+  const canRet = canRetaliate(st, d, a, kind);
+  const ret = canRet ? damage(st, d, a, kind, { offense: false }) * charge : 0;
+  const first = kind === "melee" && ret > 0 && hasSp(d, "melee", "firststrike") && !hasSp(a, "melee", "firststrike");
+  const berserk = kind === "melee" && (hasSp(a, "melee", "berserk") || (canRet && hasSp(d, "melee", "berserk")));
+  const extra = [...spOf(a, kind)].filter((s) => ["pierce", "cleave", "splash", "knockback", "slow", "poison", "drain", "backstab", "plague"].includes(s));
+  if (kind === "ranged" && DEFS[a.t].ranged?.breath) extra.push("breath" as Special);
+  return { dealt, ret, first, berserk, extra, kills: dealt >= d.hp && !(first && ret >= a.hp) };
 }
 
 // ───────── 手の生成と適用 ─────────
+function promoOptions(u: Unit, y: number): string[] {
+  const def = DEFS[u.t];
+  if (!def.promo.length || relRow(u.s, y) < ROWS - 2) return [];
+  return def.promo;
+}
+
 export function legalActions(st: State): Action[] {
   const s = st.turn;
   const out: Action[] = [];
   if (st.winner !== null) return out;
   for (const u of st.units) {
     if (u.s !== s) continue;
-    for (const a of attackOptions(st, u)) out.push({ k: "attack", uid: u.uid, x: a.x, y: a.y, kind: a.kind });
-    for (const m of moveOptions(st, u)) out.push({ k: "move", uid: u.uid, x: m.x, y: m.y });
+    for (const a of attackOptions(st, u)) {
+      // 近接で倒しきれそうなら、踏み込んだ先での昇格先を選ぶ
+      const promos = a.kind === "melee" ? promoOptions(u, a.y) : [];
+      if (promos.length > 1) for (const p of promos) out.push({ k: "attack", uid: u.uid, x: a.x, y: a.y, kind: a.kind, promo: p });
+      else out.push({ k: "attack", uid: u.uid, x: a.x, y: a.y, kind: a.kind });
+    }
+    for (const m of moveOptions(st, u)) {
+      const promos = promoOptions(u, m.y);
+      if (promos.length > 1) for (const p of promos) out.push({ k: "move", uid: u.uid, x: m.x, y: m.y, promo: p });
+      else out.push({ k: "move", uid: u.uid, x: m.x, y: m.y });
+    }
   }
   const types = [...new Set(st.hands[s])];
   if (types.length) {
@@ -594,28 +487,30 @@ export function legalActions(st: State): Action[] {
   return out;
 }
 
-function promoteIfNeeded(u: Unit, ev: GameEvent[] | null) {
-  const def = DEFS[u.t];
-  if (!def.promo || relRow(u.s, u.y) < ROWS - 2) return;
+function promoteIfNeeded(u: Unit, choice: string | undefined, ev: GameEvent[] | null) {
+  const opts = promoOptions(u, u.y);
+  if (!opts.length) return;
   const from = u.t;
-  u.t = def.promo;
-  u.hp = DEFS[u.t].hp;
+  u.t = choice && opts.includes(choice) ? choice : opts[0];
+  u.hp = maxHp(u);
   u.poison = false;
+  u.slow = false;
   ev?.push({ e: "promote", uid: u.uid, from, to: u.t });
 }
 
 function kill(st: State, dead: Unit, by: Side, ev: GameEvent[] | null, plagueBy?: Unit) {
+  if (!st.units.includes(dead)) return;
   st.units = st.units.filter((u) => u !== dead);
   st.kills[by]++;
-  if (DEFS[dead.t].leader) {
+  if (dead.leader) {
     ev?.push({ e: "die", uid: dead.uid, by, toHand: null });
     st.winner = by;
     ev?.push({ e: "win", side: by });
     return;
   }
-  if (plagueBy) {
+  if (plagueBy && living(dead.t)) {
     ev?.push({ e: "die", uid: dead.uid, by, toHand: null });
-    const z = addUnit(st, "zombie", plagueBy.s, dead.x, dead.y);
+    const z = addUnit(st, "walking_corpse", plagueBy.s, dead.x, dead.y);
     ev?.push({ e: "plague", uid: z.uid, victim: dead.uid, x: dead.x, y: dead.y, side: plagueBy.s });
     return;
   }
@@ -624,41 +519,185 @@ function kill(st: State, dead: Unit, by: Side, ev: GameEvent[] | null, plagueBy?
   ev?.push({ e: "die", uid: dead.uid, by, toHand: baseT });
 }
 
-function strike(st: State, a: Unit, d: Unit, kind: AttackKind, mult: number, retaliate: boolean, ev: GameEvent[] | null): boolean {
-  const dmg = damage(st, a, d, kind) * mult;
+/** 1 回の打撃。戻り値は対象が倒れたか。 */
+function hit(st: State, a: Unit, d: Unit, kind: AttackKind, mult: number, ctx: DmgCtx, ev: GameEvent[] | null, extra: { effect?: Effect; secondary?: boolean; round?: number; retaliate?: boolean } = {}): boolean {
+  const dmg = damage(st, a, d, kind, ctx) * mult;
   d.hp -= dmg;
   let drained = 0;
-  if (kind === "melee" && has(a, "drain")) {
+  const sp = spOf(a, kind);
+  if (sp.includes("drain") && living(d.t) && !extra.secondary) {
     const before = a.hp;
-    a.hp = Math.min(DEFS[a.t].hp, a.hp + Math.ceil(Math.min(dmg, dmg + d.hp) / 2));
+    a.hp = Math.min(maxHp(a), a.hp + Math.ceil(Math.min(dmg, dmg + Math.min(0, d.hp)) / 2));
     drained = a.hp - before;
   }
-  const magic = kind === "ranged" && DEFS[a.t].ranged?.kind === "magic";
-  ev?.push({ e: "strike", from: a.uid, to: d.uid, dmg, kind, magic, retaliate, hpAfter: Math.max(0, d.hp), drained: drained || undefined });
-  if (d.hp > 0 && kind === "melee" && has(a, "poison") && !d.poison && DEFS[d.t].faction !== "undead") {
+  const magic = kind === "ranged" && !!DEFS[a.t].ranged?.magic;
+  const effect = extra.effect ?? (ctx.offense && kind === "melee" && sp.includes("backstab") && backstabbed(st, a, d) ? "backstab" : undefined);
+  ev?.push({ e: "strike", from: a.uid, to: d.uid, dmg, kind, magic, retaliate: !!extra.retaliate, hpAfter: Math.max(0, d.hp), drained: drained || undefined, effect, secondary: extra.secondary, round: extra.round });
+  if (d.hp > 0 && sp.includes("poison") && !d.poison && living(d.t)) {
     d.poison = true;
     ev?.push({ e: "poisoned", uid: d.uid });
   }
+  if (d.hp > 0 && sp.includes("slow") && !d.slow) {
+    d.slow = true;
+    ev?.push({ e: "slowed", uid: d.uid });
+  }
   return d.hp <= 0;
+}
+
+/** 押し出し。押せなければ 1 ダメージ。戻り値は倒れたか。 */
+function knock(st: State, a: Unit, d: Unit, ev: GameEvent[] | null): boolean {
+  const dx = sign(d.x - a.x), dy = sign(d.y - a.y);
+  const nx = d.x + dx, ny = d.y + dy;
+  const from: [number, number] = [d.x, d.y];
+  if (inside(nx, ny) && !unitAt(st, nx, ny)) {
+    d.x = nx;
+    d.y = ny;
+    ev?.push({ e: "push", uid: d.uid, by: a.uid, from, to: [nx, ny], dmg: 0, hpAfter: d.hp });
+    return false;
+  }
+  d.hp -= 1;
+  ev?.push({ e: "push", uid: d.uid, by: a.uid, from, to: null, dmg: 1, hpAfter: Math.max(0, d.hp) });
+  return d.hp <= 0;
+}
+
+/** 薙ぎ払い・貫通・炎の息・爆炎で巻き込まれる相手。 */
+function sweepTargets(st: State, a: Unit, d: Unit, kind: AttackKind): { u: Unit; effect: Effect }[] {
+  const sp = spOf(a, kind);
+  const out: { u: Unit; effect: Effect }[] = [];
+  const dx = sign(d.x - a.x), dy = sign(d.y - a.y);
+  const enemy = (x: number, y: number) => {
+    const t = unitAt(st, x, y);
+    return t && t.s !== a.s && t !== d ? t : undefined;
+  };
+  if (kind === "melee" && sp.includes("pierce")) {
+    const t = enemy(d.x + dx, d.y + dy);
+    if (t) out.push({ u: t, effect: "pierce" });
+  }
+  if (kind === "melee" && sp.includes("cleave")) {
+    for (const [cx, cy] of [[d.x + 1, d.y], [d.x - 1, d.y], [d.x, d.y + 1], [d.x, d.y - 1]]) {
+      if (cheb(cx, cy, a.x, a.y) !== 1) continue;
+      const t = enemy(cx, cy);
+      if (t) out.push({ u: t, effect: "cleave" });
+    }
+  }
+  if (kind === "ranged" && DEFS[a.t].ranged?.breath) {
+    // 同じ直線上で、対象より手前・奥にいる敵(射程内)
+    const r = DEFS[a.t].ranged!;
+    const n = Math.max(...r.dirs!.map((s) => s.n));
+    for (let i = 1; i <= n; i++) {
+      const x = a.x + dx * i, y = a.y + dy * i;
+      if (!inside(x, y)) break;
+      const t = enemy(x, y);
+      if (t) out.push({ u: t, effect: "breath" });
+    }
+  }
+  return out;
 }
 
 function startTurn(st: State, ev: GameEvent[] | null) {
   const s = st.turn;
   const mine = st.units.filter((u) => u.s === s);
   for (const u of mine) {
-    const healer = mine.find((h) => h !== u && has(h, "heal") && Math.abs(h.x - u.x) <= 1 && Math.abs(h.y - u.y) <= 1);
-    if (healer) {
-      const max = DEFS[u.t].hp;
-      const amount = Math.min(2, max - u.hp);
+    const max = maxHp(u);
+    const regen = has(u, "regen2") ? 2 : has(u, "regen1") ? 1 : 0;
+    if (regen) {
+      const amount = Math.min(regen, max - u.hp);
       const cured = u.poison;
       if (amount > 0 || cured) {
         u.hp += amount;
         u.poison = false;
-        ev?.push({ e: "heal", uid: u.uid, by: healer.uid, amount, cured, hpAfter: u.hp });
+        ev?.push({ e: "heal", uid: u.uid, by: u.uid, amount, cured, hpAfter: u.hp, self: true });
       }
-    } else if (u.poison && u.hp > 1) {
+      continue;
+    }
+    let heal = 0, healer: Unit | null = null, cure = false;
+    for (const h of mine) {
+      if (h === u || cheb(h.x, h.y, u.x, u.y) > 1) continue;
+      const v = has(h, "heal2") ? 2 : has(h, "heal1") ? 1 : 0;
+      if (v > heal) {
+        heal = v;
+        healer = h;
+      }
+      if (has(h, "cures")) cure = true;
+    }
+    if (healer || cure) {
+      const amount = u.poison && !cure ? 0 : Math.min(heal, max - u.hp);
+      const cured = u.poison && cure;
+      if (amount > 0 || cured) {
+        u.hp += amount;
+        if (cured) u.poison = false;
+        ev?.push({ e: "heal", uid: u.uid, by: (healer ?? mine.find((h) => h !== u && has(h, "cures") && cheb(h.x, h.y, u.x, u.y) <= 1))!.uid, amount, cured, hpAfter: u.hp });
+      }
+      if (heal > 0) continue; // 癒しの隣なら毒は進まない
+    }
+    if (u.poison && u.hp > 1) {
       u.hp -= 1;
       ev?.push({ e: "tick", uid: u.uid, dmg: 1, hpAfter: u.hp });
+    }
+  }
+}
+
+/** 将が討たれて決着したとき、同時に倒れていた駒を片付ける。 */
+function sweepDead(st: State, a: Unit, ev: GameEvent[] | null) {
+  for (const u of [...st.units]) if (u.hp <= 0) kill(st, u, u.s === a.s ? ((1 - a.s) as Side) : a.s, ev);
+}
+
+function resolveAttack(st: State, a: Unit, d: Unit, kind: AttackKind, promo: string | undefined, ev: GameEvent[] | null) {
+  const sp = spOf(a, kind);
+  const charge = kind === "melee" && sp.includes("charge") ? 2 : 1;
+  const firstD = kind === "melee" && canRetaliate(st, d, a, kind) && hasSp(d, "melee", "firststrike") && !sp.includes("firststrike");
+  const berserk = kind === "melee" && (sp.includes("berserk") || (canRetaliate(st, d, a, kind) && hasSp(d, "melee", "berserk")));
+  const rounds = berserk ? 4 : 1;
+  let aDead = false, dDead = false;
+  const sweep = sweepTargets(st, a, d, kind);
+  for (let r = 0; r < rounds && !aDead && !dDead; r++) {
+    const round = berserk ? r + 1 : undefined;
+    const ret = () => {
+      if (!aDead && !dDead && canRetaliate(st, d, a, kind)) aDead = hit(st, d, a, kind, charge, { offense: false }, ev, { round, retaliate: true });
+    };
+    if (firstD) ret();
+    if (!aDead) {
+      dDead = hit(st, a, d, kind, charge, { offense: true }, ev, { round });
+      if (r === 0) {
+        // 巻き込み(最初の 1 合だけ)
+        for (const s of sweep) {
+          if (!st.units.includes(s.u)) continue;
+          if (hit(st, a, s.u, kind, charge, { offense: true }, ev, { effect: s.effect, secondary: true })) kill(st, s.u, a.s, ev);
+          if (st.winner !== null) return sweepDead(st, a, ev);
+        }
+        if (kind === "ranged" && sp.includes("splash")) {
+          for (const [cx, cy] of [[d.x + 1, d.y], [d.x - 1, d.y], [d.x, d.y + 1], [d.x, d.y - 1]]) {
+            const t = unitAt(st, cx, cy);
+            if (!t || t.s === a.s) continue;
+            t.hp -= 1;
+            ev?.push({ e: "strike", from: a.uid, to: t.uid, dmg: 1, kind, magic: true, retaliate: false, hpAfter: Math.max(0, t.hp), effect: "splash", secondary: true });
+            if (t.hp <= 0) kill(st, t, a.s, ev);
+            if (st.winner !== null) return sweepDead(st, a, ev);
+          }
+        }
+        if (!dDead && sp.includes("knockback")) dDead = knock(st, a, d, ev);
+      }
+    }
+    if (!firstD) ret();
+  }
+  if (aDead) kill(st, a, d.s, ev);
+  if (dDead) {
+    const plague = sp.includes("plague") && !aDead && !d.leader && living(d.t);
+    kill(st, d, a.s, ev, plague ? a : undefined);
+    if (!aDead && st.winner === null && has(a, "feed")) {
+      const amount = Math.min(2, maxHp(a) - a.hp);
+      if (amount > 0) {
+        a.hp += amount;
+        ev?.push({ e: "heal", uid: a.uid, by: a.uid, amount, cured: false, hpAfter: a.hp, self: true });
+      }
+    }
+    // 近接で倒したら、そのマスへ踏み込む(押し出した後なら元の位置ではなく今の位置へ)
+    if (!aDead && kind === "melee" && !plague && st.winner === null && cheb(a.x, a.y, d.x, d.y) <= 2 && !unitAt(st, d.x, d.y)) {
+      const from: [number, number] = [a.x, a.y];
+      a.x = d.x;
+      a.y = d.y;
+      ev?.push({ e: "move", uid: a.uid, path: [from, [a.x, a.y]] });
+      promoteIfNeeded(a, promo, ev);
     }
   }
 }
@@ -679,37 +718,16 @@ export function apply(st0: State, act: Action, ev: GameEvent[] | null = null): S
     if (!opt) throw new Error("動けない");
     u.x = act.x;
     u.y = act.y;
-    ev?.push({ e: "move", uid: u.uid, path: opt.path, jump: opt.jump, fly: has(u, "skirmish") });
-    promoteIfNeeded(u, ev);
+    ev?.push({ e: "move", uid: u.uid, path: opt.path, jump: opt.jump, fly: has(u, "fly") || has(u, "skirmish"), tele: opt.tele });
+    promoteIfNeeded(u, act.promo, ev);
   } else {
     const a = byUid(st, act.uid)!;
     const d = unitAt(st, act.x, act.y)!;
-    const kind = act.kind;
-    const charge = kind === "melee" && has(a, "charge") ? 2 : 1;
-    const canRet = canRetaliate(st, d, a, kind);
-    const firstD = kind === "melee" && canRet && has(d, "firststrike") && !has(a, "firststrike");
-    let aDead = false, dDead = false;
-    if (firstD) {
-      aDead = strike(st, d, a, kind, charge, true, ev);
-      if (!aDead) dDead = strike(st, a, d, kind, charge, false, ev);
-    } else {
-      dDead = strike(st, a, d, kind, charge, false, ev);
-      if (!dDead && canRet) aDead = strike(st, d, a, kind, charge, true, ev);
-    }
-    if (aDead) kill(st, a, d.s, ev);
-    if (dDead) {
-      const plague = kind === "melee" && has(a, "plague") && !aDead && !DEFS[d.t].leader;
-      kill(st, d, a.s, ev, plague ? a : undefined);
-      if (!aDead && kind === "melee" && !plague && st.winner === null) {
-        const from: [number, number] = [a.x, a.y];
-        a.x = d.x;
-        a.y = d.y;
-        ev?.push({ e: "move", uid: a.uid, path: [from, [a.x, a.y]] });
-        promoteIfNeeded(a, ev);
-      }
-    }
+    resolveAttack(st, a, d, act.kind, act.promo, ev);
   }
   if (st.winner === null) {
+    // 減速は、かかった側の手番の終わりまで
+    for (const u of st.units) if (u.s === s && u.slow) u.slow = false;
     st.ply++;
     st.turn = (1 - s) as Side;
     if (st.ply >= MAX_PLY) {
@@ -729,7 +747,7 @@ export function apply(st0: State, act: Action, ev: GameEvent[] | null = null): S
 export function sameAction(a: Action, b: Action): boolean {
   if (a.k !== b.k || a.x !== b.x || a.y !== b.y) return false;
   if (a.k === "deploy" && b.k === "deploy") return a.t === b.t;
-  if (a.k === "move" && b.k === "move") return a.uid === b.uid;
-  if (a.k === "attack" && b.k === "attack") return a.uid === b.uid && a.kind === b.kind;
+  if (a.k === "move" && b.k === "move") return a.uid === b.uid && (a.promo ?? "") === (b.promo ?? "");
+  if (a.k === "attack" && b.k === "attack") return a.uid === b.uid && a.kind === b.kind && (a.promo ?? "") === (b.promo ?? "");
   return false;
 }

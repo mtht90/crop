@@ -39,12 +39,7 @@
 </header>
 
 <section id="info" hidden aria-live="polite">
-  <div class="card" id="infoCard">
-    <img id="infoImg" alt="">
-    <div class="card-name" id="infoCardName"></div>
-    <span class="badge atk" id="infoAtk"></span>
-    <span class="badge hp" id="infoHp"></span>
-  </div>
+  <div class="infocard" id="infoCard"></div>
   <div class="sheet">
     <div class="ribbon" id="infoRibbon"></div>
     <h2 id="infoName"></h2>
@@ -52,8 +47,8 @@
     <div class="body">
       <ul class="abil" id="infoAbil"></ul>
       <div class="pattern-wrap">
-        <div class="pattern" id="infoPattern"></div>
-        <div class="legend"><i class="lg mv"></i>移動 <i class="lg at"></i>近接 <i class="lg rg"></i>射撃・魔法</div>
+        <div id="infoPattern"></div>
+        <div class="legend"><i class="lg mv"></i>移動 <i class="lg at"></i>近接 <i class="lg rg"></i>遠隔</div>
       </div>
     </div>
     <p class="flavor" id="infoFlavor"></p>
@@ -71,38 +66,8 @@
 <div id="banner"></div>
 <div id="flyLayer"></div>
 
-<div id="title" hidden>
-  <div class="title-inner">
-    <div class="logo">盤上戦記</div>
-    <p class="sub">机の上の小さな戦場。駒を動かし、倒した敵を味方に加え、敵の将を討て。</p>
-    <div class="factions" id="factions"></div>
-    <div class="opts">
-      <div class="seg" id="levelSeg" role="radiogroup" aria-label="難易度">
-        <button data-v="easy" role="radio">やさしい</button>
-        <button data-v="normal" role="radio">ふつう</button>
-        <button data-v="hard" role="radio">つよい</button>
-      </div>
-    </div>
-    <div class="title-btns">
-      <button id="startBtn" class="big">出陣する</button>
-      <button id="helpBtn" class="ghost">遊び方</button>
-    </div>
-    <p class="credit">ユニット・肖像画・効果音・音楽: <a href="https://www.wesnoth.org/" target="_blank" rel="noopener">Battle for Wesnoth</a>(GPL v2 以降)</p>
-  </div>
-</div>
-
-<div id="result" hidden>
-  <div class="result-box">
-    <div class="result-title" id="resultTitle"></div>
-    <img id="resultImg" alt="">
-    <p id="resultText"></p>
-    <dl id="resultStats"></dl>
-    <div class="title-btns">
-      <button id="againBtn" class="big">もう一度</button>
-      <button id="toTitleBtn" class="ghost">タイトルへ</button>
-    </div>
-  </div>
-</div>
+<div id="meta" hidden></div>
+<div id="result" hidden></div>
 
 <div id="menu" hidden>
   <div class="menu-box">
@@ -111,7 +76,7 @@
     <button id="mMusic"></button>
     <button id="mSfx"></button>
     <button id="mSpeed"></button>
-    <button id="mTitle" class="warn">降参してタイトルへ</button>
+    <button id="mTitle" class="warn">降参する</button>
     <button id="mClose" class="ghost">閉じる</button>
   </div>
 </div>
@@ -123,24 +88,27 @@
     <div class="help-grid">
       <section>
         <h3>勝ち方</h3>
-        <p>敵の<b>将</b>(王国軍は副官、不死軍団はリッチ)の体力を 0 にすれば勝ち。自分の将が倒れたら負け。</p>
+        <p>敵の<b>将</b>(冠のついた駒)の体力を 0 にすれば勝ち。自分の将が倒れたら負け。将は体力が 3 多い。</p>
         <h3>1 手でできること</h3>
         <p>自分の番には、次のどれか <b>1 つ</b>だけを行います。</p>
         <ul>
           <li><b>移動</b>: 駒を選ぶと動けるマスが青く光ります。</li>
-          <li><b>攻撃</b>: 攻撃できる敵に赤い ✕ が付きます。押すと攻撃。</li>
+          <li><b>攻撃</b>: 攻撃できる敵に ✕ が付きます(赤は近接、橙は遠隔)。</li>
           <li><b>出陣</b>: 持ち駒を選び、自陣の手前 3 段の空きマスに置きます。</li>
+        </ul>
+        <h3>将棋らしさ</h3>
+        <ul>
+          <li><b>持ち駒</b>: 倒した敵は自分の持ち駒になり、味方として出陣できます。</li>
+          <li><b>昇格(成り)</b>: 敵陣の奥 2 段に入ると上位の兵種に昇格し、体力も全回復。昇格先が複数あれば選べます。</li>
         </ul>
       </section>
       <section>
         <h3>戦い</h3>
-        <p>駒には<b>攻撃力</b>(赤丸)と<b>体力</b>(緑のハート)があります。攻撃された駒は、届くなら<b>反撃</b>します。近接攻撃で敵を倒すと、そのマスへ進みます。</p>
-        <p><b>射撃</b>はまっすぐ前へ飛び、間に駒がいると止まります。<b>魔法</b>は間の駒を無視して届き、鎧や霊体でも軽減されません。</p>
-        <h3>将棋らしさ</h3>
-        <ul>
-          <li><b>持ち駒</b>: 倒した敵は自分の持ち駒になり、味方として出陣できます。</li>
-          <li><b>昇格(成り)</b>: 敵陣の奥 2 段に入ると上位の兵種に昇格し、体力も全回復します。</li>
-        </ul>
+        <p>駒には<b>攻撃力</b>(赤丸)と<b>体力</b>(ハート)があります。攻撃された駒は、届くなら<b>反撃</b>します。近接攻撃で敵を倒すと、そのマスへ進みます。</p>
+        <p>攻撃には<b>斬・突・打・火・冷・秘</b>の属性があり、駒ごとに得意・苦手があります(骨は突に強く打に弱い、など)。カードの赤い/緑の印を見て相性を突きましょう。</p>
+        <p><b>遠隔</b>は決まった方向へ飛び、間に駒がいると止まります。<b>魔法</b>は決まったマスへ間の駒を越えて届きます。<b>薙ぎ払い・貫通・炎の息・爆炎</b>は複数の敵を巻き込み、<b>強打</b>は敵を押し出します。</p>
+        <h3>集めて、組む</h3>
+        <p>遠征や対戦で金貨を集め、宝箱からカードを手に入れます。部隊編成で将 1 体と駒を盤の 2 段・控え 2 枚に並べます。合計コストは<b>指揮力</b>まで。階級が上がると指揮力が増えます。</p>
       </section>
       <section class="wide">
         <h3>能力</h3>

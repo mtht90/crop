@@ -1,5 +1,5 @@
 // CPU の思考: 反復深化つきの αβ 探索(ネガマックス)+ 取り合いだけを読み足す静止探索。
-import { apply, DEFS, leaderOf, legalActions, relRow, type Action, type Side, type State } from "./rules.ts";
+import { apply, DEFS, leaderOf, legalActions, maxHp, relRow, type Action, type Side, type State } from "./rules.ts";
 
 export type Level = "easy" | "normal" | "hard";
 
@@ -12,17 +12,19 @@ export function evaluate(st: State, me: Side): number {
     const def = DEFS[u.t];
     const sign = u.s === me ? 1 : -1;
     let v: number;
-    if (def.leader) {
+    if (u.leader) {
       v = 12 + u.hp * 2.2;
     } else {
-      v = def.value * (0.55 + 0.45 * (u.hp / def.hp)) + relRow(u.s, u.y) * 0.12;
+      v = def.cost * (0.55 + 0.45 * (u.hp / maxHp(u))) + relRow(u.s, u.y) * 0.12;
+      if (def.promo.length) v += relRow(u.s, u.y) * 0.08;
       if (u.poison) v -= 0.6;
+      if (u.slow) v -= 0.3;
     }
     score += sign * v;
   }
   for (const s of [0, 1] as Side[]) {
     const sign = s === me ? 1 : -1;
-    for (const t of st.hands[s]) score += sign * DEFS[t].value * 0.8;
+    for (const t of st.hands[s]) score += sign * DEFS[t].cost * 0.8;
     // 将のまわりに敵が多いほど危険
     const L = leaderOf(st, s);
     if (L) {
@@ -40,12 +42,11 @@ function order(st: State, acts: Action[]): Action[] {
   const pri = (a: Action) => {
     if (a.k === "attack") {
       const t = st.units.find((u) => u.x === a.x && u.y === a.y)!;
-      const d = DEFS[t.t];
-      return 100 + (d.leader ? 50 : d.value) - t.hp;
+      return 100 + (t.leader ? 50 : DEFS[t.t].cost) - t.hp;
     }
     if (a.k === "move") {
       const u = st.units.find((x) => x.uid === a.uid)!;
-      return DEFS[u.t].promo && relRow(u.s, a.y) >= 4 ? 60 : 0;
+      return DEFS[u.t].promo.length && relRow(u.s, a.y) >= 4 ? 60 : 0;
     }
     return 5;
   };

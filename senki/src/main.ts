@@ -1,10 +1,15 @@
 // 盤上戦記: 入力 → ルール適用 → 演出 → CPU の手番、の進行役。
 import "./style.css";
+import "./cards.css";
+import "./meta.css";
 import * as THREE from "three";
 import { World } from "./scene.ts";
-import { Piece, preloadSheets } from "./pieces.ts";
+import { ensureSheet, Piece, preloadSheets } from "./pieces.ts";
+import type { Projectile } from "./scene.ts";
+import * as Meta from "./meta.ts";
+import { armyCards } from "./decks.ts";
 import * as R from "./rules.ts";
-import type { Action, AttackKind, Faction, GameEvent, Side, State, Unit } from "./rules.ts";
+import type { Action, Army, AttackKind, GameEvent, Side, State, Unit } from "./rules.ts";
 import * as UI from "./ui.ts";
 import { onFrame, setSpeed, step, tween, wait, ease } from "./tween.ts";
 import * as Snd from "./audio.ts";
@@ -17,6 +22,15 @@ const PS: Side = 0; // プレイヤー(手前)
 const CS: Side = 1; // CPU(奥)
 
 type Phase = "loading" | "title" | "player" | "anim" | "cpu" | "over";
+export interface BattleCfg {
+  me: Army;
+  foe: Army;
+  level: Level;
+  music?: string;
+  title?: string;
+  onEnd: (r: { winner: Side | -1; ply: number; kills: [number, number]; undos: number }) => void;
+}
+let cfg: BattleCfg | null = null;
 type Sel = { uid: number } | { hand: string } | null;
 
 let world: World;
@@ -31,11 +45,11 @@ let lastCells: [number, number][] = [];
 let token = 0;
 const prefs = loadPrefs();
 
-function loadPrefs(): { faction: Faction; level: Level; fast: boolean } {
+function loadPrefs(): { fast: boolean } {
   try {
-    return { faction: "kingdom", level: "normal", fast: false, ...JSON.parse(localStorage.getItem("senki-prefs") || "{}") };
+    return { fast: false, ...JSON.parse(localStorage.getItem("senki-prefs") || "{}") };
   } catch {
-    return { faction: "kingdom", level: "normal", fast: false };
+    return { fast: false };
   }
 }
 function savePrefs() {
@@ -58,7 +72,7 @@ function askCpu(s: State): Promise<Think> {
   const id = ++reqId;
   return new Promise((res) => {
     pending.set(id, res);
-    worker.postMessage({ id, st: s, level: prefs.level, avoid: lastCpu });
+    worker.postMessage({ id, st: s, level: cfg?.level ?? "normal", avoid: lastCpu });
   });
 }
 
@@ -83,6 +97,7 @@ function syncViews(s: State, rebuild = false) {
       p.group.scale.setScalar(1);
       p.setHp(u.hp, u.poison);
     }
+    p.setSlow(!!u.slow);
     p.faceDefault();
     p.setBuff(R.leadershipBonus(s, u) > 0);
   }
@@ -126,7 +141,7 @@ function refreshHighlights() {
 
 function infoFor(u: Unit | undefined) {
   if (!u) return UI.showInfo(null, PS);
-  UI.showInfo({ t: u.t, side: u.s, hp: u.hp, poison: u.poison }, PS);
+  UI.showInfo({ t: u.t, side: u.s, hp: u.hp, poison: u.poison, slow: u.slow, leader: u.leader }, PS);
 }
 
 function setSel(s: Sel) {
@@ -232,7 +247,11 @@ async function onClick(cell: [number, number] | null, cx: number, cy: number) {
   } else if (sel && "uid" in sel) {
     const me = R.byUid(st, sel.uid)!;
     if (me.s === PS) {
-      if (kind === "move") return act({ k: "move", uid: me.uid, x, y });
+      if (kind === "move") {
+        const promo = await pickPromo({ k: "move", uid: me.uid, x, y }, cx, cy);
+        if (promo === null) return;
+        return act({ k: "move", uid: me.uid, x, y, promo });
+      }
       if ((kind === "attack" || kind === "ranged") && u) {
         const opts = R.attackOptions(st, me).filter((o) => o.target === u);
         let k: AttackKind | null = opts[0].kind;
@@ -240,12 +259,18 @@ async function onClick(cell: [number, number] | null, cx: number, cy: number) {
           UI.showForecast(null);
           k = await UI.choose({ x: cx, y: cy }, opts.map((o) => {
             const fc = R.forecast(st, me, u, o.kind);
-            const label = o.kind === "melee" ? "近接攻撃" : R.DEFS[me.t].ranged?.kind === "magic" ? "魔法攻撃" : "射撃";
+            const label = o.kind === "melee" ? "近接攻撃" : R.DEFS[me.t].ranged?.magic ? "魔法攻撃" : R.DEFS[me.t].ranged?.breath ? "炎の息" : "遠隔攻撃";
             return { v: o.kind, label, sub: `与 ${fc.dealt}${fc.dealt >= u.hp ? " 撃破" : ""} / 反撃 ${fc.ret}` };
           }));
           if (!k) return;
         }
-        return act({ k: "attack", uid: me.uid, x, y, kind: k });
+        let promo: string | undefined = undefined;
+        if (R.forecast(st, me, u, k).kills) {
+          const p = await pickPromo({ k: "attack", uid: me.uid, x, y, kind: k }, cx, cy);
+          if (p === null) return;
+          promo = p;
+        }
+        return act({ k: "attack", uid: me.uid, x, y, kind: k, promo });
       }
     }
   }
@@ -257,6 +282,19 @@ async function onClick(cell: [number, number] | null, cx: number, cy: number) {
     if (sel) Snd.tick("hover");
     setSel(null);
   }
+}
+
+/** 昇格先が複数あるなら選ばせる。null は取り消し。 */
+async function pickPromo(a: Action, cx: number, cy: number): Promise<string | undefined | null> {
+  if (a.k === "deploy") return undefined;
+  const list = R.legalActions(st)
+    .filter((l) => l.k === a.k && l.uid === a.uid && l.x === a.x && l.y === a.y && (l.k !== "attack" || a.k !== "attack" || l.kind === a.kind))
+    .map((l) => (l as { promo?: string }).promo)
+    .filter((p): p is string => !!p);
+  if (list.length <= 1) return list[0];
+  UI.showForecast(null);
+  Snd.sfx("fanfare", 0.35);
+  return UI.choose({ x: cx, y: cy }, list.map((t) => ({ v: t, img: UI.portrait(t), label: R.DEFS[t].name, sub: `${R.DEFS[t].title} · 体力 ${R.DEFS[t].hp} · 攻 ${R.mainAtk(t)}` })), "昇格先を選ぶ");
 }
 
 // ───────── 手の実行 ─────────
@@ -368,8 +406,6 @@ function popup(pos: THREE.Vector3, text: string, color: string, big = false) {
   });
 }
 
-const HORSE = new Set(["cavalryman", "dragoon", "horseman", "knight", "chocobone", "boneknight"]);
-
 async function play(events: GameEvent[], before: State, after: State) {
   const hands: [string[], string[]] = [before.hands[0].slice(), before.hands[1].slice()];
   const showHands = () => {
@@ -377,13 +413,23 @@ async function play(events: GameEvent[], before: State, after: State) {
     UI.renderHand(tmp, PS, null, false, pickHand, hoverHand);
     UI.renderHud(tmp, PS, true);
   };
-  for (const e of events) {
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
     switch (e.e) {
       case "move": {
         const p = views.get(e.uid)!;
         const pts = e.path.map(([x, y]) => world.cellPos(x, y));
-        if (HORSE.has(p.t)) Snd.sfx("canter", 0.6);
-        if (e.jump) {
+        if (R.DEFS[p.t].group === "horse") Snd.sfx("canter", 0.6);
+        if (e.tele) {
+          Snd.sfx("magic", 0.6);
+          world.glyph(p.group.position.clone(), 0xb48cff, 600);
+          await tween(260, (k) => p.group.scale.set(1 - k * 0.9, 1 + k * 0.6, 1 - k * 0.9), ease.inCubic);
+          p.group.position.copy(pts[pts.length - 1]);
+          world.glyph(p.group.position.clone(), 0xb48cff, 600);
+          world.burst(p.chest, 0xc9a8ff, 16, { speed: 0.6, up: 1.2, size: 0.14 });
+          await tween(300, (k) => p.group.scale.set(0.1 + k * 0.9, 1.6 - k * 0.6, 0.1 + k * 0.9), ease.outBack);
+          p.group.scale.setScalar(1);
+        } else if (e.jump) {
           await p.hop(pts[pts.length - 1], 520, 1.0);
         } else if (e.fly || pts.length > 3) {
           await p.hop(pts[pts.length - 1], 220 + 110 * pts.length, e.fly ? 0.55 : 0.22);
@@ -397,9 +443,53 @@ async function play(events: GameEvent[], before: State, after: State) {
         world.ringWave(p.group.position, 0xd8c4a0, 0.9, 380);
         break;
       }
-      case "strike":
-        await strikeAnim(e);
+      case "strike": {
+        // 炎の息は、同じ攻撃で巻き込む一番遠い敵まで吹く
+        let reach: number | null = null;
+        if (!e.secondary)
+          for (let j = i + 1; j < events.length; j++) {
+            const f = events[j];
+            if (f.e !== "strike" || !f.secondary) break;
+            if (f.effect === "breath") reach = f.to;
+          }
+        await strikeAnim(e, reach);
         break;
+      }
+      case "push": {
+        const p = views.get(e.uid)!;
+        world.burst(p.group.position.clone().setY(0.15), 0xd8c4a0, 14, { speed: 1.2, up: 0.5, g: 2, size: 0.14, life: 0.5 });
+        if (e.to) {
+          Snd.sfx("club", 0.5, 0.8);
+          const to = world.cellPos(e.to[0], e.to[1]);
+          const from = p.group.position.clone();
+          await tween(260, (k) => {
+            p.group.position.lerpVectors(from, to, k);
+            p.group.position.y = from.y + Math.sin(k * Math.PI) * 0.12;
+          }, ease.outCubic);
+          p.x = e.to[0];
+          p.y = e.to[1];
+          world.ringWave(p.group.position, 0xd8c4a0, 0.9, 380);
+          popup(p.worldTop, "押し出し", "#ffd9a0");
+        } else {
+          Snd.sfx("rumble", 0.6);
+          world.shake(0.12);
+          p.hitShake();
+          popup(p.worldTop, `-${e.dmg}`, "#ff6a55");
+          p.setHp(e.hpAfter);
+        }
+        await wait(220);
+        break;
+      }
+      case "slowed": {
+        const p = views.get(e.uid)!;
+        world.burst(p.chest, 0x9fdcff, 16, { speed: 0.5, up: 0.4, g: 0.6, size: 0.14, life: 0.9 });
+        world.glyph(p.group.position.clone(), 0x8fd0ff, 700);
+        popup(p.worldTop, "減速", "#9fdcff");
+        Snd.sfx("slowed", 0.8);
+        p.setSlow(true);
+        await wait(260);
+        break;
+      }
       case "poisoned": {
         const p = views.get(e.uid)!;
         world.burst(p.chest, 0xa860ff, 14, { speed: 0.6, up: 1, g: -0.5, size: 0.16, life: 0.9 });
@@ -426,6 +516,7 @@ async function play(events: GameEvent[], before: State, after: State) {
       }
       case "plague": {
         const u = after.units.find((x) => x.uid === e.uid)!;
+        await ensureSheet(u.t, u.s);
         const p = new Piece(world, u);
         views.set(u.uid, p);
         world.burst(world.cellPos(e.x, e.y, 0.3), 0x7fe07a, 22, { speed: 0.8, up: 1.4, size: 0.18 });
@@ -436,6 +527,7 @@ async function play(events: GameEvent[], before: State, after: State) {
       }
       case "promote": {
         const p = views.get(e.uid)!;
+        await ensureSheet(e.to, p.side);
         Snd.sfx("fanfare", 0.8);
         world.pillar(p.group.position, 0xffd36b, 1100);
         world.burst(p.chest, 0xffd36b, 30, { speed: 1.4, up: 2.2, size: 0.16, life: 1.1 });
@@ -446,6 +538,7 @@ async function play(events: GameEvent[], before: State, after: State) {
       }
       case "deploy": {
         const u = after.units.find((x) => x.uid === e.uid)!;
+        await ensureSheet(u.t, u.s);
         const p = new Piece(world, u);
         views.set(u.uid, p);
         const i = hands[e.side].indexOf(e.t);
@@ -471,7 +564,12 @@ async function play(events: GameEvent[], before: State, after: State) {
       case "heal": {
         const p = views.get(e.uid)!;
         if (e.amount) popup(p.worldTop, `+${e.amount}`, "#7dff8f");
-        world.burst(p.chest, 0x9dffb0, 16, { speed: 0.4, up: 1.2, g: -0.6, size: 0.15, life: 1 });
+        else if (e.cured) popup(p.worldTop, "解毒", "#7dff8f");
+        world.burst(p.chest, e.self ? 0xc8ff7a : 0x9dffb0, 16, { speed: 0.4, up: 1.2, g: -0.6, size: 0.15, life: 1 });
+        if (!e.self) {
+          const h = views.get(e.by);
+          if (h && h !== p) world.burst(h.chest, 0xfff2b0, 8, { speed: 0.3, up: 0.8, g: -0.4, size: 0.12, life: 0.7 });
+        }
         p.setHp(e.hpAfter, false);
         Snd.sfx("heal", 0.6);
         await wait(380);
@@ -483,19 +581,47 @@ async function play(events: GameEvent[], before: State, after: State) {
   }
 }
 
-async function strikeAnim(e: Extract<GameEvent, { e: "strike" }>) {
+function projectileOf(t: string): Projectile {
+  const d = R.DEFS[t];
+  const r = d.ranged!;
+  const snd = d.sfx.ranged ?? "";
+  if (snd === "lightning") return "lightning";
+  if (snd === "bow") return "arrow";
+  if (snd === "crossbow" || snd === "gun" || snd === "knife" || snd === "dragonstick") return "bolt";
+  if (snd === "sling" || snd === "mud") return "stone";
+  if (snd === "water" || snd === "ink") return "water";
+  if (snd === "net" || snd === "entangle" || snd === "thorns") return "poison";
+  if (r.type === "fire") return "fire";
+  if (r.type === "cold") return snd === "wail" || d.faction === "undead" ? "dark" : "cold";
+  if (r.type === "arcane") return "holy";
+  if (snd === "throw") return r.type === "pierce" ? "spear" : "stone";
+  return r.magic ? "magic" : "arrow";
+}
+
+const HIT_COLOR: Record<string, number> = { blade: 0xffe0b0, pierce: 0xfff4d0, impact: 0xffd09a, fire: 0xff8a3a, cold: 0xa8e4ff, arcane: 0xfff2b0 };
+const EFFECT_TEXT: Record<string, [string, string]> = {
+  pierce: ["貫通", "#ffe6a0"], cleave: ["薙ぎ払い", "#ffe6a0"], splash: ["爆炎", "#ffb070"], breath: ["", ""], backstab: ["背討ち！", "#ffd84a"], crash: ["", ""],
+};
+
+async function strikeAnim(e: Extract<GameEvent, { e: "strike" }>, breathTo: number | null) {
   const a = views.get(e.from)!;
   const d = views.get(e.to)!;
+  if (!a || !d) return;
   const def = R.DEFS[a.t];
-  a.face(d.group.position.x);
-  if (!e.retaliate) d.face(a.group.position.x);
+  const spec = e.kind === "melee" ? def.melee : def.ranged;
+  const type = spec?.type ?? "blade";
   const impact = () => {
-    const col = e.magic ? (def.faction === "undead" ? 0xb070ff : a.t === "whitemage" ? 0xfff2b0 : 0x8fd3ff) : 0xffe0b0;
-    d.flash(e.magic ? col : 0xffffff);
+    const col = HIT_COLOR[type] ?? 0xffe0b0;
+    d.flash(type === "fire" ? 0xff9a50 : type === "cold" ? 0x9fdcff : type === "arcane" ? 0xfff2b0 : 0xffffff);
     d.hitShake();
-    world.burst(d.chest, col, e.dmg >= 4 ? 22 : 14, { speed: 1.6, up: 1.2, size: 0.13, life: 0.6 });
-    world.shake(e.dmg >= 4 ? 0.14 : 0.07);
-    popup(d.worldTop, `-${e.dmg}`, e.hpAfter <= 0 ? "#ffd84a" : "#ff6a55", e.hpAfter <= 0 || e.dmg >= 4);
+    const big = e.dmg >= 4;
+    world.burst(d.chest, col, big ? 22 : 14, { speed: 1.6, up: 1.2, size: 0.13, life: 0.6 });
+    if (type === "fire") world.burst(d.chest, 0xff6a20, 12, { speed: 0.5, up: 1.6, g: -1, size: 0.22, life: 0.7, grow: 1 });
+    if (type === "cold") world.burst(d.chest, 0xe8f8ff, 10, { speed: 0.9, up: 0.4, g: 1.5, size: 0.1, life: 0.9 });
+    world.shake(big ? 0.14 : 0.07);
+    popup(d.worldTop, `-${e.dmg}`, e.hpAfter <= 0 ? "#ffd84a" : "#ff6a55", e.hpAfter <= 0 || big);
+    const fx = e.effect && EFFECT_TEXT[e.effect];
+    if (fx && fx[0]) wait(120).then(() => popup(d.worldTop.add(new THREE.Vector3(0, 0.28, 0)), fx[0], fx[1]));
     Snd.sfx(R.DEFS[d.t].sfx.hit, 0.85);
     d.setHp(e.hpAfter);
     if (e.drained) {
@@ -504,29 +630,56 @@ async function strikeAnim(e: Extract<GameEvent, { e: "strike" }>) {
       a.setHp(a.hp + e.drained);
     }
   };
+  // 巻き込み: 攻撃側は動かず、当たりだけ見せる
+  if (e.secondary) {
+    if (e.effect === "pierce") {
+      world.burst(d.chest, 0xfff4d0, 10, { speed: 2.4, up: 0.3, g: 0, size: 0.1, life: 0.35 });
+    } else if (e.effect === "cleave") {
+      world.burst(d.chest, 0xfff0c0, 12, { speed: 2, up: 0.6, g: 0, size: 0.12, life: 0.4, spread: 0.5 });
+    } else if (e.effect === "splash") {
+      world.burst(d.chest, 0xff7a2a, 14, { speed: 1.2, up: 1.4, g: -0.5, size: 0.2, life: 0.6, grow: 1 });
+      Snd.sfx("fire", 0.4);
+    }
+    impact();
+    await wait(e.effect === "breath" ? 120 : 260);
+    return;
+  }
+  a.face(d.group.position.x);
+  if (!e.retaliate) d.face(a.group.position.x);
+  if (e.round && e.round > 1 && !e.retaliate) popup(a.worldTop.add(new THREE.Vector3(0, 0.3, 0)), `狂戦 ${e.round} 合目`, "#ff9a7a");
+  const quick = !!e.round && e.round > 1;
   if (e.kind === "melee") {
     const home = a.group.position.clone();
-    Snd.sfx(def.sfx.melee, 0.9);
-    a.playFrames("melee", 470);
-    await a.lunge(d.group.position, R.has({ t: a.t } as Unit, "charge") ? 0.55 : 0.4);
+    Snd.sfx(def.sfx.melee ?? "sword", 0.9);
+    a.playFrames("melee", quick ? 330 : 470);
+    const charge = spec?.sp.includes("charge");
+    if (charge && !e.retaliate) {
+      // 助走をつけて突っ込む
+      Snd.sfx("canter", 0.5);
+      world.burst(a.group.position.clone().setY(0.12), 0xd8c4a0, 10, { speed: 1, up: 0.3, g: 2, size: 0.12, life: 0.5 });
+    }
+    await a.lunge(d.group.position, charge ? 0.6 : 0.4);
     impact();
+    if (spec?.type === "impact" && e.dmg >= 4) world.ringWave(d.group.position, 0xffe2a0, 1.2, 420);
     await a.returnTo(home);
   } else {
     a.playFrames("ranged", 560);
     await wait(170);
     Snd.sfx(def.sfx.ranged ?? "bow", 0.9);
-    const kind = def.ranged?.kind === "magic" ? (a.t === "whitemage" ? "holy" : def.faction === "undead" ? "dark" : "magic") : def.sfx.ranged === "crossbow" ? "bolt" : "arrow";
-    await world.projectile(a.chest, d.chest, kind);
+    if (def.ranged?.breath) {
+      const far = (breathTo !== null && views.get(breathTo)) || d;
+      const to = far.chest.clone().add(far.chest.clone().sub(a.chest).normalize().multiplyScalar(0.3));
+      world.breath(a.chest, to);
+      await wait(260);
+    } else {
+      await world.projectile(a.chest, d.chest, projectileOf(a.t));
+    }
     impact();
   }
-  await wait(300);
+  await wait(quick ? 160 : 300);
 }
 
 // ───────── 開始・終了 ─────────
-function otherFaction(f: Faction): Faction {
-  return f === "kingdom" ? "undead" : "kingdom";
-}
-
 function layoutInsets(inGame: boolean) {
   const w = window.innerWidth;
   if (!inGame) world.insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -536,10 +689,14 @@ function layoutInsets(inGame: boolean) {
   world.resize();
 }
 
-function showTitleScene() {
-  token++;
+/** ホーム画面の背景: 2 つの部隊を並べた盤がゆっくり回る。 */
+export async function showDiorama(a: Army, b: Army) {
+  const my = ++token;
   phase = "title";
-  st = R.newGame(prefs.faction, otherFaction(prefs.faction), 0);
+  cfg = null;
+  await preloadSheets([...armyCards(a), ...armyCards(b), a.leader, b.leader], undefined, false);
+  if (my !== token) return;
+  st = R.newGame([a, b], 0);
   history = [];
   lastCells = [];
   syncViews(st, true);
@@ -549,45 +706,17 @@ function showTitleScene() {
   $("hud").hidden = true;
   $("hand").hidden = true;
   UI.showInfo(null, PS);
-  $("result").hidden = true;
-  $("title").hidden = false;
-  renderTitle();
-  Snd.playMusic("title");
+  UI.showForecast(null);
 }
 
-function renderTitle() {
-  const desc: Record<Faction, string> = {
-    kingdom: "槍と弓、騎兵と魔術師。陣形を組んで押し上げる人間の王国軍。",
-    undead: "骨は矢を通さず、霊は駒をすり抜け、屍は仲間を増やす。死者の軍勢。",
-  };
-  const roster: Record<Faction, string[]> = {
-    kingdom: ["spearman", "bowman", "cavalryman", "heavyinfantry", "mage", "fencer", "horseman"],
-    undead: ["skeleton", "skelarcher", "chocobone", "ghoul", "adept", "ghost", "zombie"],
-  };
-  const wrap = $("factions");
-  wrap.innerHTML = "";
-  for (const f of ["kingdom", "undead"] as Faction[]) {
-    const b = document.createElement("button");
-    b.className = `fac ${f}`;
-    b.setAttribute("role", "radio");
-    b.setAttribute("aria-checked", String(prefs.faction === f));
-    b.innerHTML = `<img class="p" src="${UI.portrait(R.LEADER_OF[f])}" alt=""><div><h3>${R.FACTION_NAME[f]}</h3><p>${desc[f]}</p><div class="roster">${roster[f].map((t) => `<img src="${UI.portrait(t)}" alt="${R.DEFS[t].name}" title="${R.DEFS[t].name}">`).join("")}</div></div>`;
-    b.addEventListener("click", () => {
-      prefs.faction = f;
-      savePrefs();
-      Snd.tick("click");
-      st = R.newGame(f, otherFaction(f), 0);
-      syncViews(st, true);
-      renderTitle();
-    });
-    wrap.appendChild(b);
-  }
-  for (const b of $("levelSeg").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.v === prefs.level));
-}
-
-function startGame() {
-  token++;
-  st = R.newGame(prefs.faction, otherFaction(prefs.faction), PS);
+/** 対局を始める(部隊の画像を読み込んでから)。 */
+export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void) {
+  const my = ++token;
+  phase = "loading";
+  await preloadSheets([...armyCards(c.me), ...armyCards(c.foe), c.me.leader, c.foe.leader], onProgress);
+  if (my !== token) return;
+  cfg = c;
+  st = R.newGame([c.me, c.foe], PS);
   history = [];
   undos = 0;
   lastCells = [];
@@ -595,16 +724,14 @@ function startGame() {
   sel = null;
   syncViews(st, true);
   world.orbit = 0;
-  $("title").hidden = true;
-  $("result").hidden = true;
   $("hud").hidden = false;
   $("hand").hidden = false;
   layoutInsets(true);
   phase = "player";
   refreshHighlights();
   refreshUI();
-  Snd.playMusic(prefs.faction === "kingdom" ? "battle1" : "battle3");
-  UI.banner("対局開始", `${R.FACTION_NAME[st.factions[PS]]} 対 ${R.FACTION_NAME[st.factions[CS]]} ・ あなたの先手`);
+  Snd.playMusic(c.music ?? "battle1");
+  UI.banner(c.title ?? "対局開始", `${c.me.name} 対 ${c.foe.name} ・ あなたの先手`);
   // 盤上の駒が一斉に立ち上がる
   let i = 0;
   for (const p of views.values()) {
@@ -618,7 +745,7 @@ async function endGame() {
   phase = "over";
   refreshUI();
   world.clearHighlights();
-  const w = st.winner;
+  const w = st.winner!;
   const win = w === PS;
   const draw = w === -1;
   if (win) {
@@ -628,43 +755,32 @@ async function endGame() {
   } else Snd.playMusic("defeat", false);
   UI.banner(draw ? "引き分け" : win ? "勝利" : "敗北", draw ? "決着がつかなかった" : win ? "敵の将を討ち取った！" : "将が討たれた…", win ? "gold" : "foe");
   await wait(1700);
-  const t = $("resultTitle");
-  t.textContent = draw ? "引き分け" : win ? "勝利" : "敗北";
-  t.className = `result-title${win ? "" : " lose"}`;
-  const img = $("resultImg") as HTMLImageElement;
-  img.src = UI.portrait(R.LEADER_OF[st.factions[win || draw ? PS : CS]]);
-  img.className = win ? "" : "lose";
-  $("resultText").textContent = draw ? `${R.MAX_PLY} 手を過ぎても決着がつかなかった。` : win ? `${R.FACTION_NAME[st.factions[PS]]}の勝利。見事な采配だった。` : `${R.FACTION_NAME[st.factions[CS]]}の勝利。次こそは。`;
-  const lv = { easy: "やさしい", normal: "ふつう", hard: "つよい" }[prefs.level];
-  $("resultStats").innerHTML = [
-    ["難易度", lv],
-    ["手数", `${st.ply} 手`],
-    ["倒した敵", `${st.kills[PS]} 体`],
-    ["失った味方", `${st.kills[CS]} 体`],
-    ["待った", `${undos} 回`],
-  ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
-  $("result").hidden = false;
+  const c = cfg;
+  if (!c) return;
+  $("hud").hidden = true;
+  $("hand").hidden = true;
+  UI.showInfo(null, PS);
+  c.onEnd({ winner: w, ply: st.ply, kills: st.kills, undos });
+}
+
+function surrender() {
+  if (!cfg || phase === "title" || phase === "loading") return;
+  token++;
+  const c = cfg;
+  cfg = null;
+  phase = "over";
+  $("hud").hidden = true;
+  $("hand").hidden = true;
+  UI.showInfo(null, PS);
+  UI.showForecast(null);
+  world.clearHighlights();
+  c.onEnd({ winner: CS, ply: st.ply, kills: st.kills, undos });
 }
 
 // ───────── メニュー類 ─────────
 function bindMenus() {
-  for (const b of $("levelSeg").querySelectorAll("button"))
-    b.addEventListener("click", () => {
-      prefs.level = (b as HTMLButtonElement).dataset.v as Level;
-      savePrefs();
-      Snd.tick("click");
-      renderTitle();
-    });
-  $("startBtn").addEventListener("click", async () => {
-    await Snd.unlockAudio();
-    Snd.sfx("chest", 0.6);
-    startGame();
-  });
-  $("helpBtn").addEventListener("click", () => openHelp());
   $("helpClose").addEventListener("click", () => ($("help").hidden = true));
   $("help").addEventListener("click", (e) => e.target === $("help") && ($("help").hidden = true));
-  $("againBtn").addEventListener("click", () => startGame());
-  $("toTitleBtn").addEventListener("click", () => showTitleScene());
   $("undoBtn").addEventListener("click", () => undo());
   $("infoClose").addEventListener("click", () => (phase === "player" ? setSel(null) : UI.showInfo(null, PS)));
   const menuLabels = () => {
@@ -698,12 +814,12 @@ function bindMenus() {
   });
   $("mTitle").addEventListener("click", () => {
     $("menu").hidden = true;
-    showTitleScene();
+    surrender();
   });
   window.addEventListener("resize", () => layoutInsets(phase !== "title" && phase !== "loading"));
 }
 
-function openHelp() {
+export function openHelp() {
   $("abilityList").innerHTML = UI.abilityListHtml();
   $("help").hidden = false;
 }
@@ -721,9 +837,6 @@ async function boot() {
     for (const p of views.values()) p.update(t, world.camera.position);
   });
   await document.fonts.load('900 20px "Zen Maru Gothic"').catch(() => {});
-  await preloadSheets((k) => {
-    $("loadBar").style.width = `${Math.round(k * 100)}%`;
-  });
   bindInput();
   bindMenus();
   // 自動テスト用(?debug のときだけ): マスの画面座標と局面を見られるようにする
@@ -732,9 +845,9 @@ async function boot() {
       chest: (x: number, y: number) => {
         const u = R.unitAt(st, x, y);
         return u ? world.toScreen(views.get(u.uid)!.chest) : null;
-      }, state: () => st, phase: () => phase };
+      }, state: () => st, phase: () => phase, legal: () => R.legalActions(st), act: (a: Action) => act(a), info: (x: number, y: number) => infoFor(R.unitAt(st, x, y)) };
   }
-  showTitleScene();
+  await Meta.init({ startBattle, showDiorama, openHelp }, (k) => ($("loadBar").style.width = `${Math.round(k * 100)}%`));
   $("loading").classList.add("out");
   // 最初の操作で音を有効にする
   window.addEventListener("pointerdown", () => Snd.unlockAudio().then(() => phase === "title" && Snd.playMusic("title")), { once: true });

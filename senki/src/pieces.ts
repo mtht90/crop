@@ -1,49 +1,236 @@
 // 盤上の駒: Wesnoth のユニット画像を切り抜いた「紙の立ち絵」+ 陣営色の台座 + 攻撃/体力バッジ。
 import * as THREE from "three";
-import manifest from "./assets.json";
-import { DEFS, type Side, type Unit } from "./rules.ts";
-import { badgeCanvas, blobShadowTexture, starCanvas } from "./textures.ts";
+import { DEFS, mainAtk, maxHp, type Side, type Sprite, type Unit } from "./rules.ts";
+import { badgeCanvas, blobShadowTexture, crownCanvas, starCanvas } from "./textures.ts";
 import { TILE_TOP, type World } from "./scene.ts";
 import { ease, tween, wait } from "./tween.ts";
 
-type Sheet = { fw: number; fh: number; n: number; frames: { stand: number[]; melee: number[]; ranged: number[] }; foot: number };
-const SHEETS = manifest.units as Record<string, Sheet>;
-const PX = 1 / (38 * 3); // シート 1px あたりの世界サイズ
+export { mainAtk };
+const SCALE = 3; // 1x のシートを実行時に 3 倍(最近傍)へ拡大
+const PX = 1 / (38 * SCALE); // 拡大後シート 1px あたりの世界サイズ
 const GLOW = 0.28; // ピクセル絵が暗く沈まないよう常に少し自発光させる
-const TEAM: Record<Side, "blue" | "red"> = { 0: "blue", 1: "red" };
 export const BASE_COLOR: Record<Side, number> = { 0: 0x2f62c9, 1: 0xb92f2f };
 
-const loader = new THREE.TextureLoader();
-const cache = new Map<string, { tex: THREE.Texture; img: HTMLImageElement | null; alpha: Uint8ClampedArray | null; w: number; h: number }>();
+// Wesnoth の color_range (中間色, 明るい側, 暗い側)
+const TEAM: Record<Side, [number[], number[], number[]]> = {
+  0: [[0x2e, 0x41, 0x9b], [0xff, 0xff, 0xff], [0x0f, 0x0f, 0x0f]],
+  1: [[0xff, 0x00, 0x00], [0xff, 0xff, 0xff], [0x00, 0x00, 0x00]],
+};
+const REF_AVG = (0xec + 0x00 + 0x8c) / 3;
 
-export function sheetUrl(t: string, side: Side) {
-  return `assets/units/${t}_${TEAM[side]}.png`;
+interface Processed {
+  tex: THREE.Texture;
+  canvas: HTMLCanvasElement;
+  alpha: Uint8ClampedArray;
+  w: number;
+  h: number;
+}
+const cache = new Map<string, Processed>();
+const pending = new Map<string, Promise<HTMLImageElement>>();
+
+/** 大型ユニット(竜など)は盤からはみ出さないよう少し縮める。 */
+export function spriteScale(sp: Sprite) {
+  const lim = 78;
+  const m = Math.max(sp.fh, sp.fw * 0.8);
+  return m <= lim ? 1 : (lim + (m - lim) * 0.2) / m;
 }
 
-/** シートを事前に読み込み、当たり判定用にアルファ値も取っておく。 */
-export async function preloadSheets(onProgress?: (k: number) => void) {
+export const sheetUrl = (t: string) => `assets/units/${t}.png`;
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  let p = pending.get(url);
+  if (!p) {
+    p = new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error("画像が読めない: " + url));
+      im.src = url;
+    });
+    pending.set(url, p);
+  }
+  return p;
+}
+
+/** 陣営色に塗り替え(マゼンタ部分を Wesnoth と同じ式で置換)。 */
+export function recolor(data: Uint8ClampedArray, side: Side) {
+  const [mid, hi, lo] = TEAM[side];
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+    if (a === 0 || !(r - g > 40 && g < b && r * 0.28 < b && b < r * 0.9)) continue;
+    const avg = (r + g + b) / 3;
+    for (let k = 0; k < 3; k++) {
+      let v: number;
+      if (avg <= REF_AVG) {
+        const t = avg / REF_AVG;
+        v = t * mid[k] + (1 - t) * lo[k];
+      } else {
+        const t = (255 - avg) / (255 - REF_AVG);
+        v = t * mid[k] + (1 - t) * hi[k];
+      }
+      data[i + k] = v;
+    }
+  }
+}
+
+/** 1x シート → 陣営色 + 3 倍 + 白い切り抜き縁(紙の立ち絵)。縁は距離変換で一度に求める。 */
+export function processSheet(img: HTMLImageElement | HTMLCanvasElement, side: Side | null, scale = SCALE): HTMLCanvasElement {
+  const w = img.width, h = img.height;
+  const raw = document.createElement("canvas");
+  raw.width = w;
+  raw.height = h;
+  const rg = raw.getContext("2d", { willReadFrequently: true })!;
+  rg.drawImage(img, 0, 0);
+  const src = rg.getImageData(0, 0, w, h).data;
+  // 半透明の縁は二値化(縁取りが濁らないように)
+  for (let i = 3; i < src.length; i += 4) if (src[i] < 40) src[i] = 0;
+  if (side !== null) recolor(src, side);
+  const W = w * scale, H = h * scale;
+  const out = new ImageData(W, H);
+  const d = out.data;
+  const INF = 1e9;
+  const dist = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const sy = (y / scale) | 0;
+    for (let x = 0; x < W; x++) {
+      const si = (sy * w + ((x / scale) | 0)) * 4;
+      const i = y * W + x;
+      if (src[si + 3]) {
+        dist[i] = 0;
+        d[i * 4] = src[si];
+        d[i * 4 + 1] = src[si + 1];
+        d[i * 4 + 2] = src[si + 2];
+        d[i * 4 + 3] = src[si + 3];
+      } else dist[i] = INF;
+    }
+  }
+  // 2 パスの面取り距離(ほぼユークリッド距離)
+  const A = 1, B = Math.SQRT2;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let v = dist[i];
+      if (!v) continue;
+      if (x > 0) v = Math.min(v, dist[i - 1] + A);
+      if (y > 0) {
+        v = Math.min(v, dist[i - W] + A);
+        if (x > 0) v = Math.min(v, dist[i - W - 1] + B);
+        if (x < W - 1) v = Math.min(v, dist[i - W + 1] + B);
+      }
+      dist[i] = v;
+    }
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x;
+      let v = dist[i];
+      if (!v) continue;
+      if (x < W - 1) v = Math.min(v, dist[i + 1] + A);
+      if (y < H - 1) {
+        v = Math.min(v, dist[i + W] + A);
+        if (x < W - 1) v = Math.min(v, dist[i + W + 1] + B);
+        if (x > 0) v = Math.min(v, dist[i + W - 1] + B);
+      }
+      dist[i] = v;
+    }
+  const o = scale * 1.7;
+  const ring = o + 2.2;
+  for (let i = 0; i < W * H; i++) {
+    const v = dist[i];
+    if (v === 0 || v > ring + 1) continue;
+    const k = i * 4;
+    if (v <= o + 0.5) {
+      d[k] = 250;
+      d[k + 1] = 246;
+      d[k + 2] = 236;
+      d[k + 3] = 255;
+    } else if (v <= o + 1.5) {
+      // 白から影色へなめらかに
+      const t = v - (o + 0.5);
+      d[k] = 250 + (60 - 250) * t;
+      d[k + 1] = 246 + (42 - 246) * t;
+      d[k + 2] = 236 + (30 - 236) * t;
+      d[k + 3] = 255 - 25 * t;
+    } else {
+      d[k] = 60;
+      d[k + 1] = 42;
+      d[k + 2] = 30;
+      d[k + 3] = 230 * Math.max(0, Math.min(1, ring + 1 - v));
+    }
+  }
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  c.getContext("2d")!.putImageData(out, 0, 0);
+  return c;
+}
+
+/** 1 兵種 × 1 陣営のシートを用意(済んでいれば何もしない)。 */
+export async function ensureSheet(t: string, side: Side) {
+  const key = t + ":" + side;
+  if (cache.has(key)) return;
+  const img = await loadImage(sheetUrl(t));
+  if (cache.has(key)) return;
+  const canvas = processSheet(img, side);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 4;
+  // 当たり判定用に 1/4 の解像度でアルファを保持
+  const c = document.createElement("canvas");
+  const sw = Math.max(1, Math.floor(canvas.width / 4)), sh = Math.max(1, Math.floor(canvas.height / 4));
+  c.width = sw;
+  c.height = sh;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(canvas, 0, 0, sw, sh);
+  cache.set(key, { tex, canvas, alpha: g.getImageData(0, 0, sw, sh).data, w: sw, h: sh });
+}
+
+/** 対局で必要になり得る兵種(部隊・昇格先・捕獲時の元の姿・屍兵)を両陣営ぶん読み込む。 */
+export async function preloadSheets(types: Iterable<string>, onProgress?: (k: number) => void, deep = true) {
+  const all = new Set<string>(deep ? ["walking_corpse"] : []);
+  const first = new Set<string>(types);
+  const add = (t: string, depth: number) => {
+    if (!DEFS[t] || (all.has(t) && depth > 0)) return;
+    all.add(t);
+    add(DEFS[t].base, depth + 1);
+    if (deep && depth < 3) for (const p of DEFS[t].promo) add(p, depth + 1);
+  };
+  for (const t of types) add(t, 0);
+  // 盤に最初から並ぶ駒だけ待ち、昇格先などは裏で続けて読み込む
   const keys: [string, Side][] = [];
-  for (const t of Object.keys(SHEETS)) for (const s of [0, 1] as Side[]) keys.push([t, s]);
+  const later: [string, Side][] = [];
+  for (const t of all) for (const s of [0, 1] as Side[]) (first.has(t) ? keys : later).push([t, s]);
+  if (later.length)
+    setTimeout(async () => {
+      for (const [t, s] of later) {
+        await ensureSheet(t, s).catch(() => {});
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    }, 400);
   let done = 0;
-  await Promise.all(
-    keys.map(async ([t, s]) => {
-      const url = sheetUrl(t, s);
-      const tex = await loader.loadAsync(url);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.magFilter = THREE.LinearFilter;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.anisotropy = 4;
-      const img = tex.image as HTMLImageElement;
-      const c = document.createElement("canvas");
-      const sw = Math.max(1, Math.floor(img.width / 4)), sh = Math.max(1, Math.floor(img.height / 4));
-      c.width = sw;
-      c.height = sh;
-      const g = c.getContext("2d", { willReadFrequently: true })!;
-      g.drawImage(img, 0, 0, sw, sh);
-      cache.set(url, { tex, img, alpha: g.getImageData(0, 0, sw, sh).data, w: sw, h: sh });
+  // 少しずつ処理して UI を固めない
+  const queue = keys.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const [t, s] = queue.shift()!;
+      await ensureSheet(t, s);
       onProgress?.(++done / keys.length);
-    }),
-  );
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+/** 図鑑などの 2D 表示用: 立ちフレームを切り出した canvas(陣営色つき)。 */
+export async function standCanvas(t: string, side: Side = 0, scale = 2): Promise<HTMLCanvasElement> {
+  const img = await loadImage(sheetUrl(t));
+  const sp = DEFS[t].sprite;
+  const f = sp.frames.stand[0];
+  const one = document.createElement("canvas");
+  one.width = sp.fw;
+  one.height = sp.fh;
+  one.getContext("2d")!.drawImage(img, f * sp.fw, 0, sp.fw, sp.fh, 0, 0, sp.fw, sp.fh);
+  return processSheet(one, side, scale);
 }
 
 const badgeTexCache = new Map<string, THREE.Texture>();
@@ -58,12 +245,8 @@ function badgeTex(kind: "atk" | "hp", v: number, state: Parameters<typeof badgeC
   return t;
 }
 let starTex: THREE.Texture | null = null;
+let crownTex: THREE.Texture | null = null;
 let shadowTex: THREE.Texture | null = null;
-
-export function mainAtk(t: string) {
-  const d = DEFS[t];
-  return Math.max(d.melee, d.ranged?.dmg ?? 0);
-}
 
 export class Piece {
   group = new THREE.Group();
@@ -79,7 +262,11 @@ export class Piece {
   private atkBadge: THREE.Sprite;
   private hpBadge: THREE.Sprite;
   private star: THREE.Sprite;
-  private sheet!: Sheet;
+  private crown: THREE.Sprite;
+  private sheet!: Sprite;
+  leader = false;
+  private k = SCALE * PX;
+  slow = false;
   t: string;
   side: Side;
   x: number;
@@ -98,6 +285,8 @@ export class Piece {
     this.y = u.y;
     this.hp = u.hp;
     this.poison = u.poison;
+    this.leader = !!u.leader;
+    this.slow = !!u.slow;
     this.group.userData.uid = u.uid;
     this.group.userData.cellRef = () => [this.x, this.y];
     // 台座
@@ -135,7 +324,12 @@ export class Piece {
     this.star = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, depthTest: false, transparent: true }));
     this.star.scale.setScalar(0.24);
     this.star.renderOrder = 11;
-    this.yaw.add(this.atkBadge, this.hpBadge, this.star);
+    crownTex ??= new THREE.CanvasTexture(crownCanvas());
+    this.crown = new THREE.Sprite(new THREE.SpriteMaterial({ map: crownTex, depthTest: false, transparent: true }));
+    this.crown.scale.set(0.3, 0.225, 1);
+    this.crown.renderOrder = 11;
+    this.crown.visible = this.leader;
+    this.yaw.add(this.atkBadge, this.hpBadge, this.star, this.crown);
     this.setType(u.t, true);
     this.group.position.copy(world.cellPos(u.x, u.y));
     world.pieceLayer.add(this.group);
@@ -143,9 +337,9 @@ export class Piece {
 
   setType(t: string, first = false) {
     this.t = t;
-    this.sheet = SHEETS[t];
-    const url = sheetUrl(t, this.side);
-    const c = cache.get(url)!;
+    this.sheet = DEFS[t].sprite;
+    const c = cache.get(t + ":" + this.side);
+    if (!c) throw new Error("シート未読込: " + t);
     if (!first) {
       this.bob.remove(this.standee);
       this.standee.geometry.dispose();
@@ -157,7 +351,8 @@ export class Piece {
     this.tex.repeat.set(1 / this.sheet.n, 1);
     this.mat = new THREE.MeshStandardMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: GLOW, emissiveMap: this.tex });
     this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
-    const w = this.sheet.fw * PX, h = this.sheet.fh * PX;
+    this.k = spriteScale(this.sheet) * SCALE * PX;
+    const w = this.sheet.fw * this.k, h = this.sheet.fh * this.k;
     const geo = new THREE.PlaneGeometry(w, h);
     geo.translate(0, h / 2 - this.sheet.foot * h, 0);
     this.standee = new THREE.Mesh(geo, this.mat);
@@ -176,8 +371,9 @@ export class Piece {
     this.bob.add(this.standee);
     this.flip = this.side === 1 ? -1 : 1;
     this.standee.scale.x = this.flip;
-    this.star.visible = !!DEFS[t].base;
-    this.star.position.set(-0.26, 0.17 + 0.32, 0.3);
+    this.star.visible = DEFS[t].base !== t && DEFS[t].level >= 2;
+    this.star.position.set(-0.3, 0.17 + 0.27, 0.3);
+    this.crown.position.set(0, 0.09 + this.sheet.fh * this.k * (1 - this.sheet.foot) + 0.12, 0.05);
     this.setFrame(this.sheet.frames.stand[0]);
     this.refreshBadges();
   }
@@ -191,9 +387,9 @@ export class Piece {
   }
 
   refreshBadges() {
-    const max = DEFS[this.t].hp;
+    const max = maxHp({ t: this.t, leader: this.leader } as Unit);
     (this.atkBadge.material as THREE.SpriteMaterial).map = badgeTex("atk", mainAtk(this.t) + (this.buff ? 1 : 0), this.buff ? "buff" : "normal");
-    (this.hpBadge.material as THREE.SpriteMaterial).map = badgeTex("hp", Math.max(0, this.hp), this.poison ? "poison" : this.hp < max ? "hurt" : "normal");
+    (this.hpBadge.material as THREE.SpriteMaterial).map = badgeTex("hp", Math.max(0, this.hp), this.poison ? "poison" : this.slow ? "slow" : this.hp < max ? "hurt" : "normal");
     this.atkBadge.material.needsUpdate = this.hpBadge.material.needsUpdate = true;
   }
 
@@ -207,16 +403,22 @@ export class Piece {
   }
 
   get worldTop(): THREE.Vector3 {
-    return this.group.position.clone().add(new THREE.Vector3(0, 0.09 + this.sheet.fh * PX * (1 - this.sheet.foot) * 0.6, 0));
+    return this.group.position.clone().add(new THREE.Vector3(0, 0.09 + this.sheet.fh * this.k * (1 - this.sheet.foot) * 0.6, 0));
   }
 
   get chest(): THREE.Vector3 {
-    return this.group.position.clone().add(new THREE.Vector3(0, 0.09 + this.sheet.fh * PX * (1 - this.sheet.foot) * 0.45, 0));
+    return this.group.position.clone().add(new THREE.Vector3(0, 0.09 + this.sheet.fh * this.k * (1 - this.sheet.foot) * 0.45, 0));
   }
 
   setHp(hp: number, poison = this.poison) {
     this.hp = hp;
     this.poison = poison;
+    this.refreshBadges();
+  }
+
+  setSlow(on: boolean) {
+    if (on === this.slow) return;
+    this.slow = on;
     this.refreshBadges();
   }
 
@@ -321,8 +523,9 @@ export class Piece {
   async promoteTo(t: string) {
     await tween(260, (k) => this.bob.scale.set(1 - k * 0.9, 1 + k * 0.3, 1));
     this.setType(t);
-    this.hp = DEFS[t].hp;
+    this.hp = maxHp({ t, leader: this.leader } as Unit);
     this.poison = false;
+    this.slow = false;
     this.refreshBadges();
     await tween(420, (k) => this.bob.scale.set(0.1 + k * 0.9, 1.3 - k * 0.3, 1), ease.outBack);
     this.bob.scale.set(1, 1, 1);
