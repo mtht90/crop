@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120c08">
+<title>盤上戦記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<meta name="description" content="将棋をベースにした、机の上のジオラマで戦うファンタジー戦術ボードゲーム。">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<div id="loading">
+  <div class="load-box">
+    <div class="logo small">盤上戦記</div>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadText">駒を並べています…</p>
+  </div>
+</div>
+
+<header id="hud" hidden>
+  <div class="army me" id="armyMe">
+    <img class="ldr" alt="">
+    <div class="meta"><b class="nm"></b><div class="hpbar"><i></i><span></span></div></div>
+  </div>
+  <div class="turn" id="turn"><span class="ply"></span><b class="who"></b></div>
+  <div class="army foe" id="armyFoe">
+    <div class="meta"><b class="nm"></b><div class="hpbar"><i></i><span></span></div><div class="foehand" id="foeHand" title="敵の持ち駒"></div></div>
+    <img class="ldr" alt="">
+  </div>
+  <div class="tools">
+    <button id="undoBtn" class="tool" title="待った(U)">待った</button>
+    <button id="menuBtn" class="tool icon" aria-label="メニュー">☰</button>
+  </div>
+</header>
+
+<section id="info" hidden aria-live="polite">
+  <div class="card" id="infoCard">
+    <img id="infoImg" alt="">
+    <div class="card-name" id="infoCardName"></div>
+    <span class="badge atk" id="infoAtk"></span>
+    <span class="badge hp" id="infoHp"></span>
+  </div>
+  <div class="sheet">
+    <div class="ribbon" id="infoRibbon"></div>
+    <h2 id="infoName"></h2>
+    <div class="stats" id="infoStats"></div>
+    <div class="body">
+      <ul class="abil" id="infoAbil"></ul>
+      <div class="pattern-wrap">
+        <div class="pattern" id="infoPattern"></div>
+        <div class="legend"><i class="lg mv"></i>移動 <i class="lg at"></i>近接 <i class="lg rg"></i>射撃・魔法</div>
+      </div>
+    </div>
+    <p class="flavor" id="infoFlavor"></p>
+  </div>
+  <button class="close" id="infoClose" aria-label="閉じる">×</button>
+</section>
+
+<section id="hand" hidden>
+  <div class="hand-label">持ち駒 <small>選んで自陣 3 段に出陣</small></div>
+  <div id="handCards"></div>
+</section>
+
+<div id="forecast" hidden></div>
+<div id="choice" hidden></div>
+<div id="banner"></div>
+<div id="flyLayer"></div>
+
+<div id="title" hidden>
+  <div class="title-inner">
+    <div class="logo">盤上戦記</div>
+    <p class="sub">机の上の小さな戦場。駒を動かし、倒した敵を味方に加え、敵の将を討て。</p>
+    <div class="factions" id="factions"></div>
+    <div class="opts">
+      <div class="seg" id="levelSeg" role="radiogroup" aria-label="難易度">
+        <button data-v="easy" role="radio">やさしい</button>
+        <button data-v="normal" role="radio">ふつう</button>
+        <button data-v="hard" role="radio">つよい</button>
+      </div>
+    </div>
+    <div class="title-btns">
+      <button id="startBtn" class="big">出陣する</button>
+      <button id="helpBtn" class="ghost">遊び方</button>
+    </div>
+    <p class="credit">ユニット・肖像画・効果音・音楽: <a href="https://www.wesnoth.org/" target="_blank" rel="noopener">Battle for Wesnoth</a>(GPL v2 以降)</p>
+  </div>
+</div>
+
+<div id="result" hidden>
+  <div class="result-box">
+    <div class="result-title" id="resultTitle"></div>
+    <img id="resultImg" alt="">
+    <p id="resultText"></p>
+    <dl id="resultStats"></dl>
+    <div class="title-btns">
+      <button id="againBtn" class="big">もう一度</button>
+      <button id="toTitleBtn" class="ghost">タイトルへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" hidden>
+  <div class="menu-box">
+    <h3>メニュー</h3>
+    <button id="mHelp">遊び方</button>
+    <button id="mMusic"></button>
+    <button id="mSfx"></button>
+    <button id="mSpeed"></button>
+    <button id="mTitle" class="warn">降参してタイトルへ</button>
+    <button id="mClose" class="ghost">閉じる</button>
+  </div>
+</div>
+
+<div id="help" hidden>
+  <div class="help-box">
+    <button class="close" id="helpClose" aria-label="閉じる">×</button>
+    <h2>遊び方</h2>
+    <div class="help-grid">
+      <section>
+        <h3>勝ち方</h3>
+        <p>敵の<b>将</b>(王国軍は副官、不死軍団はリッチ)の体力を 0 にすれば勝ち。自分の将が倒れたら負け。</p>
+        <h3>1 手でできること</h3>
+        <p>自分の番には、次のどれか <b>1 つ</b>だけを行います。</p>
+        <ul>
+          <li><b>移動</b>: 駒を選ぶと動けるマスが青く光ります。</li>
+          <li><b>攻撃</b>: 攻撃できる敵に赤い ✕ が付きます。押すと攻撃。</li>
+          <li><b>出陣</b>: 持ち駒を選び、自陣の手前 3 段の空きマスに置きます。</li>
+        </ul>
+      </section>
+      <section>
+        <h3>戦い</h3>
+        <p>駒には<b>攻撃力</b>(赤丸)と<b>体力</b>(緑のハート)があります。攻撃された駒は、届くなら<b>反撃</b>します。近接攻撃で敵を倒すと、そのマスへ進みます。</p>
+        <p><b>射撃</b>はまっすぐ前へ飛び、間に駒がいると止まります。<b>魔法</b>は間の駒を無視して届き、鎧や霊体でも軽減されません。</p>
+        <h3>将棋らしさ</h3>
+        <ul>
+          <li><b>持ち駒</b>: 倒した敵は自分の持ち駒になり、味方として出陣できます。</li>
+          <li><b>昇格(成り)</b>: 敵陣の奥 2 段に入ると上位の兵種に昇格し、体力も全回復します。</li>
+        </ul>
+      </section>
+      <section class="wide">
+        <h3>能力</h3>
+        <dl id="abilityList"></dl>
+      </section>
+      <section class="wide">
+        <h3>操作</h3>
+        <p>クリック(タップ)で選択。何もないところを押すか Esc で解除。敵の駒を選ぶと、その駒の攻撃範囲が赤く表示されます。U キーで「待った」。</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
