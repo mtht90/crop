@@ -10,6 +10,7 @@ export const UI_VARS: Record<string, string> = {
   gem: "w/items/ball-magenta.png",
   cost: "w/items/ball-blue.png",
   laurel: "w/misc/laurel.png",
+  crown: "w/misc/leader-crown.png",
   "laurel-bronze": "w/misc/laurel-bronze.png",
   "badge-atk": "ui/badge-atk.png",
   "badge-hp": "ui/badge-hp.png",

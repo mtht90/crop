@@ -306,7 +306,7 @@ export class Piece {
     const top = new THREE.Mesh(new THREE.CircleGeometry(0.38, 40), leather(team.clone().multiplyScalar(1.2)));
     top.rotation.x = -Math.PI / 2;
     top.position.y = 0.0905;
-    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ map: fxTex("circle_03"), color: 0xf0c060, transparent: true, depthWrite: false }));
+    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ map: fxTex("circle_03"), color: u.s === 0 ? 0x6fc0ff : 0xff5a48, transparent: true, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.092;
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: fxTex("circle_05"), color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }));

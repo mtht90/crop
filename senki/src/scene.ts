@@ -118,7 +118,7 @@ export class World {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.5, 0.92);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.45, 1.02);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -393,6 +393,23 @@ export class World {
     return { cell: null, uid: null };
   }
 
+  /** 画面上の点の真下にある床の点(ドラッグ中の駒を動かす用)。 */
+  groundPoint(clientX: number, clientY: number, h = TILE_TOP): THREE.Vector3 | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.camera);
+    return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3());
+  }
+
+  /** 画面上の点の下のマス(立ち絵は無視)。 */
+  tileAt(clientX: number, clientY: number): [number, number] | null {
+    const p = this.groundPoint(clientX, clientY);
+    if (!p) return null;
+    const x = Math.round(p.x / CELL + (COLS - 1) / 2);
+    const y = Math.round(-p.z / CELL + (ROWS - 1) / 2);
+    return x >= 0 && x < COLS && y >= 0 && y < ROWS ? [x, y] : null;
+  }
+
   /** 盤上の座標から画面座標へ(UI の吹き出し配置用)。 */
   toScreen(v: THREE.Vector3): { x: number; y: number } {
     const p = v.clone().project(this.camera);
@@ -660,7 +677,7 @@ export class World {
     const offY = (this.insets.bottom - this.insets.top) / 2;
     this.cam.setViewOffset(w, h, 0, offY, w, h);
     this.cam.fov = w / h < 0.8 ? 42 : 34;
-    const dir = new THREE.Vector3(0, 1.12, 0.98).normalize();
+    const dir = new THREE.Vector3(0, 1.5, 0.92).normalize();
     const corners: THREE.Vector3[] = [];
     const hw = BOARD_W / 2 + 0.35, hd = BOARD_D / 2 + (w / h < 0.8 ? 0.6 : 1.25);
     for (const x of [-hw, hw]) for (const z of [-hd, hd]) for (const y of [0, z < 0 ? 1.1 : 0.4]) corners.push(new THREE.Vector3(x, y, z));

@@ -19,7 +19,17 @@ export function showInfo(it: InfoTarget | null, playerSide: Side) {
   const box = $("info");
   if (!it) {
     box.hidden = true;
+    delete box.dataset.t;
     return;
+  }
+  // スマホでは盤を隠さないよう、まず 1 行だけ出す(タップで全体を開く)
+  if (box.dataset.t !== it.t) box.classList.add("mini");
+  box.dataset.t = it.t;
+  if (!box.dataset.bound) {
+    box.dataset.bound = "1";
+    box.addEventListener("click", (e) => {
+      if (!(e.target as HTMLElement).closest(".close")) box.classList.toggle("mini");
+    });
   }
   const d = DEFS[it.t];
   const max = d.hp + (it.leader ? LEADER_BONUS : 0);
@@ -47,7 +57,7 @@ export function showInfo(it: InfoTarget | null, playerSide: Side) {
   $("infoFlavor").textContent = d.flavor || d.desc.split("\n")[0] || "";
 }
 
-export function renderHand(st: State, playerSide: Side, selected: string | null, enabled: boolean, onPick: (t: string) => void, onHover: (t: string | null) => void) {
+export function renderHand(st: State, playerSide: Side, selected: string | null, enabled: boolean, onPick: (t: string) => void, onHover: (t: string | null) => void, onDrag?: (t: string, e: PointerEvent, el: HTMLElement) => void) {
   const wrap = $("handCards");
   const hand = st.hands[playerSide];
   const counts = new Map<string, number>();
@@ -66,6 +76,7 @@ export function renderHand(st: State, playerSide: Side, selected: string | null,
     b.innerHTML = cardHtml(t, { count: n, small: true, noCost: true });
     b.setAttribute("aria-label", `持ち駒 ${d.name}${n > 1 ? ` ${n} 枚` : ""}`);
     b.addEventListener("click", () => onPick(t));
+    if (onDrag) b.addEventListener("pointerdown", (e) => enabled && onDrag(t, e, b));
     b.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && onHover(t));
     b.addEventListener("pointerleave", () => onHover(null));
     wrap.appendChild(b);

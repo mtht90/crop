@@ -116,7 +116,8 @@ function syncViews(s: State, rebuild = false) {
 
 function refreshUI() {
   UI.renderHud(st, PS, phase !== "player");
-  UI.renderHand(st, PS, sel && "hand" in sel ? sel.hand : null, phase === "player", pickHand, hoverHand);
+  UI.renderHand(st, PS, sel && "hand" in sel ? sel.hand : null, phase === "player", pickHand, hoverHand, startHandDrag);
+  renderHint();
   ($("undoBtn") as HTMLButtonElement).disabled = phase !== "player" || history.length === 0;
 }
 
@@ -161,7 +162,7 @@ function setSel(s: Sel) {
 }
 
 function pickHand(t: string) {
-  if (phase !== "player") return;
+  if (phase !== "player" || performance.now() < noClickUntil) return;
   Snd.tick("click");
   setSel(sel && "hand" in sel && sel.hand === t ? null : { hand: t });
 }
@@ -184,13 +185,36 @@ function target(cx: number, cy: number): [number, number] | null {
 }
 function bindInput() {
   const cv = world.renderer.domElement;
-  cv.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
+  cv.addEventListener("pointerdown", (e) => {
+    downAt = { x: e.clientX, y: e.clientY };
+    if (phase !== "player" || !e.isPrimary) return;
+    // 自分の駒を押したらドラッグの準備(動かさなければ普通のタップ)
+    const h = world.pick(e.clientX, e.clientY);
+    const u = h.uid !== null ? R.byUid(st, h.uid) : undefined;
+    if (u && u.s === PS) {
+      drag = { kind: "unit", uid: u.uid, sx: e.clientX, sy: e.clientY, on: false };
+      cv.setPointerCapture(e.pointerId);
+    }
+  });
   cv.addEventListener("pointerup", (e) => {
+    if (drag?.kind === "unit") {
+      const d = drag;
+      drag = null;
+      if (d.on) {
+        downAt = null;
+        return void endUnitDrag(d.uid, e.clientX, e.clientY);
+      }
+    }
     if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 12) return;
     downAt = null;
     onClick(target(e.clientX, e.clientY), e.clientX, e.clientY);
   });
+  cv.addEventListener("pointercancel", () => {
+    if (drag?.kind === "unit") cancelUnitDrag(drag.uid);
+    drag = null;
+  });
   cv.addEventListener("pointermove", (e) => {
+    if (drag?.kind === "unit") return void moveUnitDrag(e);
     if (e.pointerType !== "mouse") return;
     onHover(target(e.clientX, e.clientY));
   });
@@ -206,6 +230,127 @@ function bindInput() {
     }
     if ((e.key === "u" || e.key === "U") && phase === "player") undo();
   });
+}
+
+// ───────── ドラッグで動かす・置く ─────────
+type Drag = { kind: "unit"; uid: number; sx: number; sy: number; on: boolean } | { kind: "hand"; t: string; sx: number; sy: number; on: boolean; ghost: HTMLElement | null };
+let drag: Drag | null = null;
+let noClickUntil = 0;
+const DRAG_START = 10;
+
+function dropKind(cell: [number, number] | null) {
+  return cell ? world.kindAt(cell[0], cell[1]) : null;
+}
+
+/** ドラッグ中: 指の下のマスを光らせ、攻撃先なら予想を出す。 */
+function dragHover(cx: number, cy: number) {
+  const cell = world.tileAt(cx, cy);
+  const key = cell ? cell.join(",") : "";
+  if (key === hoverCell) return;
+  hoverCell = key;
+  world.clearHighlights(["hover"]);
+  UI.showForecast(null);
+  if (!cell) return;
+  const k = world.kindAt(cell[0], cell[1]);
+  if (!k) world.highlight(cell[0], cell[1], "hover");
+  const me = selectedUnit();
+  const tg = R.unitAt(st, cell[0], cell[1]);
+  if (me && tg && (k === "attack" || k === "ranged")) {
+    const html = R.attackOptions(st, me).filter((o) => o.target === tg).map((o) => UI.forecastHtml(me.t, tg.t, o.kind, R.forecast(st, me, tg, o.kind), tg.hp, me.hp)).join("<hr style='border:0;border-top:1px solid rgba(240,207,122,.3);margin:6px 0'>");
+    if (html) UI.showForecast(world.toScreen(views.get(tg.uid)!.worldTop), html);
+  }
+}
+
+function moveUnitDrag(e: PointerEvent) {
+  const d = drag as Extract<Drag, { kind: "unit" }>;
+  if (!d.on) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < DRAG_START) return;
+    d.on = true;
+    if (!(sel && "uid" in sel && sel.uid === d.uid)) setSel({ uid: d.uid });
+    Snd.tick("click");
+    $("gl").classList.add("dragging");
+  }
+  const p = views.get(d.uid);
+  const g = world.groundPoint(e.clientX, e.clientY);
+  if (p && g) p.group.position.set(g.x, 0.28, g.z);
+  dragHover(e.clientX, e.clientY);
+}
+
+function cancelUnitDrag(uid: number) {
+  const u = R.byUid(st, uid);
+  const p = views.get(uid);
+  if (u && p) p.group.position.copy(world.cellPos(u.x, u.y));
+  $("gl").classList.remove("dragging");
+  world.clearHighlights(["hover"]);
+  hoverCell = "";
+}
+
+async function endUnitDrag(uid: number, cx: number, cy: number) {
+  const cell = world.tileAt(cx, cy);
+  const k = dropKind(cell);
+  cancelUnitDrag(uid);
+  if (cell && (k === "move" || k === "attack" || k === "ranged")) return onClick(cell, cx, cy);
+  if (k !== "select") Snd.tick("deny");
+}
+
+/** 持ち駒のカードを押した: 上へ(またはマウスで)引き出すとドラッグ開始。横に動かすと手札のスクロール。 */
+function startHandDrag(t: string, e: PointerEvent, el: HTMLElement) {
+  if (phase !== "player" || !e.isPrimary) return;
+  drag = { kind: "hand", t, sx: e.clientX, sy: e.clientY, on: false, ghost: null };
+  const move = (ev: PointerEvent) => {
+    const d = drag;
+    if (!d || d.kind !== "hand") return;
+    if (!d.on) {
+      const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy;
+      if (Math.hypot(dx, dy) < DRAG_START) return;
+      if (ev.pointerType !== "mouse" && Math.abs(dx) > Math.abs(dy) * 1.2) return void end(null);
+      d.on = true;
+      setSel({ hand: t });
+      Snd.tick("click");
+      const g = el.cloneNode(true) as HTMLElement;
+      g.className = "hcard dragghost";
+      const r = el.getBoundingClientRect();
+      g.style.width = `${r.width}px`;
+      document.body.appendChild(g);
+      d.ghost = g;
+    }
+    d.ghost!.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -70%) rotate(-4deg)`;
+    dragHover(ev.clientX, ev.clientY);
+  };
+  const end = (ev: PointerEvent | null) => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", end);
+    removeEventListener("pointercancel", cancel);
+    const d = drag;
+    drag = null;
+    if (!d || d.kind !== "hand" || !d.on) return;
+    d.ghost?.remove();
+    noClickUntil = performance.now() + 300;
+    world.clearHighlights(["hover"]);
+    hoverCell = "";
+    const cell = ev ? world.tileAt(ev.clientX, ev.clientY) : null;
+    if (cell && dropKind(cell) === "deploy") return void act({ k: "deploy", t, x: cell[0], y: cell[1] });
+    Snd.tick("deny");
+  };
+  const cancel = () => end(null);
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", end);
+  addEventListener("pointercancel", cancel);
+}
+
+// ───────── いま何をすればいいか ─────────
+function renderHint() {
+  const el = $("hint");
+  let h = "";
+  if (phase === "player") {
+    const u = selectedUnit();
+    if (sel && "hand" in sel) h = "光るマス(自陣の手前 3 段)へ置くと出陣";
+    else if (u && u.s === PS) h = "<i class='hm'></i>青い輪へ移動 ・ <i class='ha'></i>赤い印の敵を攻撃(ドラッグでも OK)";
+    else if (u) h = "赤いマス = この敵の攻撃が届く範囲";
+    else h = "駒をドラッグして移動・攻撃 ・ 持ち駒は盤へドラッグして出陣";
+  } else if (phase === "cpu") h = "敵が考えています…";
+  el.innerHTML = h ? `<span class="goal"><b>勝利条件</b>敵の将<i class="hc"></i>を倒す</span><span class="do">${h}</span>` : "";
+  el.hidden = !h;
 }
 
 let hoverCell = "";
@@ -322,6 +467,7 @@ function cellsOf(a: Action, before: State): [number, number][] {
 async function perform(a: Action) {
   const my = token;
   phase = "anim";
+  renderHint();
   world.clearHighlights();
   refreshUI();
   const ev: GameEvent[] = [];
@@ -689,9 +835,9 @@ async function strikeAnim(e: Extract<GameEvent, { e: "strike" }>, breathTo: numb
 function layoutInsets(inGame: boolean) {
   const w = window.innerWidth;
   if (!inGame) world.insets = { top: 0, bottom: 0, left: 0, right: 0 };
-  else if (w > 980) world.insets = { top: 84, bottom: 18, left: Math.min(360, w * 0.26), right: Math.min(240, w * 0.18) };
-  else if (w > 760) world.insets = { top: 84, bottom: 250, left: 0, right: 0 };
-  else world.insets = { top: 104, bottom: 150, left: 0, right: 0 };
+  else if (w > 980) world.insets = { top: 128, bottom: 18, left: Math.min(360, w * 0.26), right: Math.min(240, w * 0.18) };
+  else if (w > 760) world.insets = { top: 128, bottom: 250, left: 0, right: 0 };
+  else world.insets = { top: 150, bottom: 150, left: 0, right: 0 };
   world.resize();
 }
 
@@ -699,6 +845,7 @@ function layoutInsets(inGame: boolean) {
 export async function showDiorama(a: Army, b: Army) {
   const my = ++token;
   phase = "title";
+  renderHint();
   cfg = null;
   await preloadSheets([...armyCards(a), ...armyCards(b), a.leader, b.leader], undefined, false);
   if (my !== token) return;
@@ -719,6 +866,7 @@ export async function showDiorama(a: Army, b: Army) {
 export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void) {
   const my = ++token;
   phase = "loading";
+  renderHint();
   await preloadSheets([...armyCards(c.me), ...armyCards(c.foe), c.me.leader, c.foe.leader], onProgress);
   if (my !== token) return;
   cfg = c;
@@ -749,6 +897,7 @@ export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void
 
 async function endGame() {
   phase = "over";
+  renderHint();
   refreshUI();
   world.clearHighlights();
   const w = st.winner!;
@@ -775,6 +924,7 @@ function surrender() {
   const c = cfg;
   cfg = null;
   phase = "over";
+  renderHint();
   $("hud").hidden = true;
   $("hand").hidden = true;
   UI.showInfo(null, PS);

@@ -278,7 +278,8 @@ def wesnoth():
         else:
             shutil.copy(os.path.join(WI, rel), dst)
     for rel in W_UI:
-        shutil.copy(os.path.join(UI_I, rel), mk(os.path.join(OUT, "ext", "w", rel)))
+        im = Image.open(os.path.join(UI_I, rel)).convert("RGBA")
+        im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()).save(mk(os.path.join(OUT, "ext", "w", rel)))
     for rel, mx in W_ART.items():
         p = os.path.join(OUT, "ext", "art", os.path.basename(rel))
         if not os.path.exists(p):
