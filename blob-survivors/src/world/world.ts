@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { scene, sun, renderer, fog, hazePass, camera } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
+import { patchGroundForPaint } from '../game/paint';
+const sunDir = { value: new THREE.Vector3(6, 12, 8).normalize() };
 
 /** Infinite meadow: tiled soft ground, chunk-scattered instanced nature, drifting pink mist and petals. */
 const CH = 12;           // chunk size (m)
@@ -74,7 +76,8 @@ function patchNature(mat: THREE.Material, amp: number, fade: boolean) {
 
 export function initWorld() {
   const tex = groundTexture(); tex.repeat.set(160 / 9, 160 / 9);
-  ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshLambertMaterial({ map: tex }));
+  const gm = new THREE.MeshLambertMaterial({ map: tex }); patchGroundForPaint(gm, sunDir);
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), gm);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
 
   const def: [string, [number, number], [number, number], boolean, number?][] = [

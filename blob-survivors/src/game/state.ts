@@ -5,6 +5,7 @@ import { meta } from '../core/save';
 import { type WeaponId, type PassiveId, PASSIVE_MAX } from './data';
 import { sfx } from '../core/audio';
 import { dmgNum, fb, glint, R, hitstop, shake } from '../fx/fx';
+import { side, splat } from './paint';
 
 export interface Stats { might: number; area: number; cd: number; speed: number; xp: number; regen: number; magnet: number; maxHp: number; luck: number; coin: number; armor: number; move: number; revive: number }
 export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number }
@@ -17,6 +18,7 @@ export const G = {
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,
   revives: 0, bossAlive: 0, finalBoss: -1, rerolls: 2, skips: 1, regenAcc: 0, dmgTaken: 0, evolved: 0,
   timeScale: 1,
+  paintGauge: 0, paintCov: 0, paintSide: 0, paintMove: 1, paintCd: 1, bursts: 0,
 };
 
 export function computeStats(): Stats {
@@ -54,8 +56,10 @@ export interface HitOpt { kb?: number; frost?: number; fx?: number | null; stop?
 export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, o: HitOpt = {}, slot?: WeaponSlot) {
   if (!enemies.alive[i] || enemies.dying[i] > 0) return false;
   const crit = Math.random() < 0.05 + G.stats.luck * 0.5;
-  const dmg = base * G.stats.might * (crit ? 2 : 1) * (0.92 + Math.random() * 0.16);
   const x = enemies.x[i], z = enemies.z[i];
+  const onPaint = side(x, z) === 1; // standing in our paint makes them squishy
+  const dmg = base * G.stats.might * (crit ? 2 : 1) * (onPaint ? 1.25 : 1) * (0.92 + Math.random() * 0.16);
+  if (Math.random() < 0.06) splat(x, z, R(0.3, 0.5), 0);
   const died = enemies.damage(i, dmg, x - fromX, z - fromZ, o.kb ?? 4);
   if (slot) slot.dmgDone += dmg;
   if (o.frost) enemies.frost[i] = Math.max(enemies.frost[i], o.frost);

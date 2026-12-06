@@ -78,7 +78,7 @@ export abstract class Weapon {
   dispose() {}
   update(dt: number) {
     this.tick(dt); this.t -= dt;
-    if (this.t <= 0) { const ok = this.fire(); this.t = ok === false ? 0.2 : this.cd() * G.stats.cd / (1 + (G.stats.speed - 1) * 0.5); }
+    if (this.t <= 0) { const ok = this.fire(); this.t = ok === false ? 0.2 : this.cd() * G.stats.cd * G.paintCd / (1 + (G.stats.speed - 1) * 0.5); }
   }
 }
 

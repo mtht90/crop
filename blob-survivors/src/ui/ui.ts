@@ -36,7 +36,7 @@ function buildTitle() {
       <button class="btn ghost small" data-a="credits">クレジット</button>
       <div class="best" id="tbest"></div>
     </div></div>
-    <div class="foot">${isTouch ? '画面をドラッグで移動・攻撃とねらいは自動' : 'WASDで移動・攻撃とねらいは自動・Esc でポーズ'}</div>
+    <div class="foot">${isTouch ? 'ドラッグで移動・たおすと地面がピンクにぬれる！ゲージがたまったらバースト' : 'WASDで移動・たおすと地面がピンクにぬれる！ゲージMAXで Space＝ぬりバースト'}</div>
   </div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest('button')?.dataset.a; if (!a) return; click(); unlock(); resumeMusic();
@@ -56,7 +56,7 @@ export const isOnTitle = () => onTitle;
 const STARTERS: WeaponId[] = ['star', 'heart', 'slash', 'knife', 'bow', 'potion'];
 function buildStart() {
   const el = h(`<div id="start" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button>
-    <h2>さいしょの武器をえらぼう</h2><div class="wgrid"></div><div class="howto">${isTouch ? 'ドラッグ：移動　攻撃とねらいは自動' : 'WASD：移動　攻撃とねらいは自動　Esc：ポーズ'}</div></div></div>`);
+    <h2>さいしょの武器をえらぼう</h2><div class="wgrid"></div><div class="howto">${isTouch ? 'ドラッグ：移動　ピンクの陣地の上は有利！　満タンでバーストボタン' : 'WASD：移動　攻撃は自動　ピンクの陣地の上は有利！　Space：ぬりバースト'}</div></div></div>`);
   const grid = $('.wgrid', el);
   for (const id of STARTERS) { const d = W[id]; const c = h(`<button class="wcard" data-w="${id}">${img('w_' + id)}<b>${d.name}</b><small>${d.desc}</small></button>`); grid.appendChild(c); }
   el.addEventListener('click', (e) => {
@@ -72,7 +72,7 @@ function beginRun(w: WeaponId) {
   startRun(w); renderSlots();
 }
 function touchHint() {
-  const el = h(`<div class="touchhint"><span>どこでもドラッグで移動 — 攻撃は自動！</span></div>`); document.body.appendChild(el);
+  const el = h(`<div class="touchhint"><span>ドラッグで移動 — たおすと地面がぬれる！</span></div>`); document.body.appendChild(el);
   setTimeout(() => (el.style.opacity = '0'), 4000); setTimeout(() => el.remove(), 5200);
 }
 
@@ -85,10 +85,14 @@ function buildHud() {
     <div class="left"><div class="hpbar"><div class="d"></div><div class="f"></div><span></span></div><div class="slots w"></div><div class="slots p"></div></div>
     <div class="stats"><div class="stat">${img('skull')}<span class="k">0</span></div><div class="stat">${img('coin')}<span class="c">0</span></div></div>
     <button class="pause">II</button>
+    <button class="burst"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44"/></svg><b>ぬり<br>バースト</b><small>${isTouch ? 'タップ' : 'Space'}</small></button>
+    <div class="terr"><span class="sd"></span><span class="cv">じんち 0%</span></div>
     <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div>
     <div class="phpbar"><div class="f"></div></div>
   </div>`);
   $('.pause', hud).addEventListener('click', () => { if (G.state === 'play') openPause(); });
+  const bb = $('.burst', hud); const fire = (e: Event) => { e.preventDefault(); e.stopPropagation(); input.burstPressed = true; };
+  bb.addEventListener('pointerdown', fire); bb.addEventListener('touchstart', fire, { passive: false });
   app.appendChild(hud);
 }
 let bossName: string | null = null;
@@ -100,6 +104,14 @@ function updateHud() {
   const tm = $('.time', hud); const tt = Math.min(G.t, RUN_TIME); tm.textContent = G.t >= RUN_TIME ? 'BOSS' : fmt(tt); tm.classList.toggle('final', G.t >= RUN_TIME - 30);
   const hp = Math.max(0, G.hp) / G.stats.maxHp * 100;
   $('.hpbar .f', hud).style.width = `${hp}%`; $('.hpbar .d', hud).style.width = `${hp}%`; $('.hpbar span', hud).textContent = `${Math.ceil(Math.max(0, G.hp))} / ${G.stats.maxHp}`;
+  {
+    const g = G.paintGauge, full = g >= 100; const b = $('.burst', hud);
+    ($('.fg', b) as unknown as SVGCircleElement).style.strokeDashoffset = String(276.5 * (1 - g / 100));
+    b.classList.toggle('ready', full);
+    const t = $('.terr', hud); t.className = 'terr ' + (G.paintSide === 1 ? 'mine' : G.paintSide === -1 ? 'theirs' : '');
+    $('.sd', t).textContent = G.paintSide === 1 ? 'じんち！ はやい' : G.paintSide === -1 ? 'どろどろ… おそい' : '';
+    $('.cv', t).textContent = `じんち ${Math.round(G.paintCov * 100)}%`;
+  }
   $('.stat .k', hud).textContent = String(G.kills); $('.stat .c', hud).textContent = String(G.coins);
   // player HP bar under the feet
   _pv.set(G.player.pos.x, -0.05, G.player.pos.z).project(camera);
@@ -215,7 +227,7 @@ function buildResults() {
 ui.results = (win) => {
   const el = screens.results; const t = $('h2', el); t.textContent = win ? 'ステージクリア！' : 'ゲームオーバー'; t.className = win ? 'win' : 'lose';
   const earned = (G as any).earned ?? 0;
-  $('.kv', el).innerHTML = `<div><b>${fmt(Math.min(G.t, RUN_TIME))}</b><small>生きのびた時間</small></div><div><b>${G.level}</b><small>レベル</small></div><div><b>${G.kills}</b><small>たおした数</small></div><div><b>+${earned}</b><small>獲得コイン</small></div>`;
+  $('.kv', el).innerHTML = `<div><b>${fmt(Math.min(G.t, RUN_TIME))}</b><small>生きのびた時間</small></div><div><b>${G.level}</b><small>レベル</small></div><div><b>${G.kills}</b><small>たおした数</small></div><div><b>${Math.round((G as any).paintArea ?? 0)}㎡</b><small>ぬった面積</small></div><div><b>+${earned}</b><small>獲得コイン</small></div>`;
   const wl = $('.blist.w', el), pl = $('.blist.p', el); wl.innerHTML = ''; pl.innerHTML = '';
   const maxD = Math.max(1, ...G.weapons.map((w) => w.dmgDone));
   for (const w of [...G.weapons].sort((a, b) => b.dmgDone - a.dmgDone)) wl.appendChild(h(`<div class="bitem">${img('w_' + w.id)}<div class="grow">${w.evo ? W[w.id].evo : W[w.id].name} <small>${w.evo ? '★' : 'Lv.' + w.lv}</small><div class="bar" style="width:${(w.dmgDone / maxD) * 100}%"></div></div><span class="dmg">${Math.round(w.dmgDone).toLocaleString()}</span></div>`));
@@ -293,6 +305,7 @@ const CREDITS: [string, string, string][] = [
   ['氷の質感 Ice003', 'ambientCG', 'CC0'],
   ['炎・爆発・けむり VFX Image Sequences', 'Unity Technologies', 'CC0'],
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
+  ['ぬりスプラット Splat Pack', 'Kenney', 'CC0'],
   ['パーティクル Particle textures', 'Picster', 'CC0'],
   ['電気の輪 VFX Free Pack', 'CodeManu', 'CC0'],
   ['光・キラキラ Lens-Flares and Particles', 'hc（hackcraft.de）', 'CC0'],

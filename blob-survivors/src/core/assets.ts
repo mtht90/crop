@@ -1,3 +1,4 @@
+import { loadSplats } from '../game/paint';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
@@ -69,6 +70,7 @@ export async function loadAll(progress: (k: number, label: string) => void) {
     assets.books = ['book03', 'book08', 'book14', 'book05', 'book11'].map((n) => g.scene.getObjectByName('book_encyclopedia_set_01_' + n)).filter(Boolean) as THREE.Object3D[];
   } });
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
+  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
   for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
   jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {

@@ -1,4 +1,5 @@
 import './fonts/fonts.css';
+import * as paint from './game/paint';
 import './style.css';
 import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize } from './core/render';
@@ -41,7 +42,7 @@ async function boot() {
   G.player.playFull('idle', 0);
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, addWeapon, addPassive, applyChoice, drop, icons, assets, bakeGeo };
+  (window as any).DBG = { G, enemies, addWeapon, addPassive, applyChoice, drop, icons, assets, bakeGeo, paint };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30) => { for (let i = 0; i < n; i++) { skipRender = i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
