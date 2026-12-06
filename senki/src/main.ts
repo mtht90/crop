@@ -9,6 +9,8 @@ import { ensureSheet, Piece, preloadSheets } from "./pieces.ts";
 import type { Projectile } from "./scene.ts";
 import * as Meta from "./meta.ts";
 import { loadPacks } from "./assets.ts";
+import { loadExt, worldImages } from "./ext.ts";
+import { uiImages, applyUiVars } from "./skin.ts";
 import { armyCards } from "./decks.ts";
 import * as R from "./rules.ts";
 import type { Action, Army, AttackKind, GameEvent, Side, State, Unit } from "./rules.ts";
@@ -839,7 +841,10 @@ async function boot() {
     for (const p of views.values()) p.update(t, world.camera.position);
   });
   await document.fonts.load('900 20px "Zen Maru Gothic"').catch(() => {});
-  await loadPacks((k) => ($("loadBar").style.width = `${Math.round(k * 80)}%`));
+  await loadPacks((k) => ($("loadBar").style.width = `${Math.round(k * 50)}%`));
+  await loadExt(world.renderer, [...worldImages(), ...uiImages()], (k) => ($("loadBar").style.width = `${Math.round(50 + k * 30)}%`));
+  applyUiVars();
+  world.build();
   bindInput();
   bindMenus();
   // 自動テスト用(?debug のときだけ): マスの画面座標と局面を見られるようにする

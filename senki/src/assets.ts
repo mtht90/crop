@@ -1,7 +1,7 @@
-// 素材の場所。本番ビルドでは units・portraits・sfx を束ねたファイル(scripts/pack_assets.py)から取り出す。
-const PACKS = ["units", "portraits", "sfx"] as const;
+// 素材の場所。本番ビルドでは assets の下のフォルダごとに束ねたファイル(scripts/pack_assets.py)から取り出す。
+const PACKS = ["units", "portraits", "sfx", "ext", "world"] as const;
 const urls = new Map<string, string>();
-const TYPES: Record<string, string> = { png: "image/png", webp: "image/webp", mp3: "audio/mpeg" };
+const TYPES: Record<string, string> = { png: "image/png", webp: "image/webp", jpg: "image/jpeg", mp3: "audio/mpeg", glb: "model/gltf-binary", hdr: "application/octet-stream" };
 let packed = false;
 
 /** 束ねたファイルがあれば読み込む。開発サーバーでは何もしない。 */

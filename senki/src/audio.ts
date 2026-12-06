@@ -1,8 +1,14 @@
-// 効果音と BGM。効果音は Web Audio、BGM は <audio> でループ再生しフェードで切り替える。
+// 効果音と BGM。効果音は Web Audio、BGM は <audio> でループ再生しフェードで切り替える。音はすべて外部素材(Wesnoth・Kenney)。
 import cards from "./cards.json";
 import { asset } from "./assets.ts";
 
 const manifest = { sfx: cards.sfx as string[] };
+/** Kenney(UI・RPG 効果音)と Wesnoth(UI 音)の効果音。名前は "x:" を付けて鳴らす。 */
+const EXT_SFX = [
+  "ui_click", "ui_select", "ui_hover", "ui_deny", "ui_confirm", "ui_open", "ui_close", "ui_glass", "ui_drop", "ui_bong", "place", "coins", "coins2",
+  "card_flip", "card_deal", "book_open", "latch", "creak", "thud", "chop", "chest_open", "holy_big", "missile", "windup", "bell", "gamestart", "expand",
+  "select_unit", "w_button", "timer",
+];
 
 let ctx: AudioContext | null = null;
 let sfxGain: GainNode | null = null;
@@ -38,10 +44,11 @@ export async function unlockAudio() {
   sfxGain = ctx.createGain();
   sfxGain.gain.value = 0.7;
   sfxGain.connect(ctx.destination);
+  const list = [...manifest.sfx.map((n) => [n, `assets/sfx/${n}.mp3`]), ...EXT_SFX.map((n) => ["x:" + n, `assets/ext/sfx/${n}.mp3`])];
   await Promise.all(
-    manifest.sfx.map(async (n) => {
+    list.map(async ([n, path]) => {
       try {
-        const res = await fetch(asset(`assets/sfx/${n}.mp3`));
+        const res = await fetch(asset(path));
         buffers.set(n, await ctx!.decodeAudioData(await res.arrayBuffer()));
       } catch {
         /* 音が読めなくてもゲームは続ける */
@@ -63,37 +70,10 @@ export function sfx(name: string, vol = 1, rate = 1) {
   src.start();
 }
 
-/** 木の駒を置くような短い音や UI のクリック音を合成する。 */
+/** UI と駒の短い音(Kenney の効果音)。 */
 export function tick(kind: "click" | "place" | "hover" | "deny" = "click") {
-  if (!ctx || !sfxGain || !prefs.sfx) return;
-  const t = ctx.currentTime;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  const f = { click: 880, place: 220, hover: 1400, deny: 160 }[kind];
-  o.type = kind === "deny" ? "square" : "triangle";
-  o.frequency.setValueAtTime(f, t);
-  o.frequency.exponentialRampToValueAtTime(f * (kind === "place" ? 0.5 : 0.7), t + 0.08);
-  const v = { click: 0.12, place: 0.35, hover: 0.04, deny: 0.08 }[kind];
-  g.gain.setValueAtTime(v, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "place" ? 0.16 : 0.09));
-  o.connect(g).connect(sfxGain);
-  o.start(t);
-  o.stop(t + 0.2);
-  if (kind === "place") {
-    // ノイズで「コトッ」という質感を足す
-    const n = ctx.createBufferSource();
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
-    n.buffer = buf;
-    const ng = ctx.createGain();
-    ng.gain.value = 0.25;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 1800;
-    n.connect(bp).connect(ng).connect(sfxGain);
-    n.start(t);
-  }
+  const [n, v] = ({ click: ["ui_click", 0.6], place: ["place", 0.9], hover: ["ui_hover", 0.25], deny: ["ui_deny", 0.5] } as const)[kind];
+  sfx("x:" + n, v);
 }
 
 export function playMusic(name: string, loop = true) {
@@ -146,110 +126,29 @@ export function setSfx(on: boolean) {
 }
 
 // ───────── 宝箱の演出用に合成する音 ─────────
-function noiseBuf(sec: number) {
-  const buf = ctx!.createBuffer(1, Math.floor(ctx!.sampleRate * sec), ctx!.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return buf;
-}
-
-/** 鈴の和音。level(0〜3)が高いほど音が多く高い。 */
+/** きらめく音。level(0〜3)が高いほど華やか(Kenney の鈴・Wesnoth の鐘と聖なる響き)。 */
 export function chime(level: number, vol = 0.18) {
-  if (!ctx || !sfxGain || !prefs.sfx) return;
-  const t0 = ctx.currentTime;
-  const scale = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093];
-  const n = 2 + level;
-  for (let i = 0; i < n; i++) {
-    const f = scale[Math.min(scale.length - 1, i + level)];
-    const t = t0 + i * 0.065;
-    for (const [mul, v] of [[1, 1], [2.01, 0.25], [3.02, 0.08]] as const) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.value = f * mul;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol * v, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-      o.connect(g).connect(sfxGain);
-      o.start(t);
-      o.stop(t + 1);
-    }
+  const k = Math.min(1, vol / 0.18);
+  if (level <= 0) sfx("x:ui_glass", 0.7 * k, 1.1);
+  else if (level === 1) sfx("x:ui_confirm", 0.8 * k);
+  else if (level === 2) sfx("x:bell", 0.6 * k, 1.1);
+  else {
+    sfx("x:holy_big", 0.8 * k);
+    sfx("x:bell", 0.5 * k, 1.3);
   }
 }
 
-/** 風を切る音(カードが飛ぶ)。 */
+/** カードが飛ぶ音(Kenney の布の音)。 */
 export function whoosh(vol = 0.22, up = true) {
-  if (!ctx || !sfxGain || !prefs.sfx) return;
-  const t = ctx.currentTime;
-  const n = ctx.createBufferSource();
-  n.buffer = noiseBuf(0.4);
-  const bp = ctx.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.Q.value = 1.2;
-  bp.frequency.setValueAtTime(up ? 500 : 2200, t);
-  bp.frequency.exponentialRampToValueAtTime(up ? 2600 : 500, t + 0.3);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.08);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-  n.connect(bp).connect(g).connect(sfxGain);
-  n.start(t);
+  sfx(up ? "x:card_deal" : "x:card_flip", Math.min(1, vol * 3.5), up ? 1.15 : 1);
 }
 
-/** 溜めの音(だんだん高くなる)。 */
+/** 溜めの音(Wesnoth の巻き上げ音)。 */
 export function riser(sec = 0.9, vol = 0.16) {
-  if (!ctx || !sfxGain || !prefs.sfx) return;
-  const t = ctx.currentTime;
-  const o = ctx.createOscillator();
-  o.type = "sawtooth";
-  o.frequency.setValueAtTime(110, t);
-  o.frequency.exponentialRampToValueAtTime(880, t + sec);
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(400, t);
-  lp.frequency.exponentialRampToValueAtTime(5000, t + sec);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + sec * 0.9);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + sec + 0.05);
-  o.connect(lp).connect(g).connect(sfxGain);
-  o.start(t);
-  o.stop(t + sec + 0.1);
-  const n = ctx.createBufferSource();
-  n.buffer = noiseBuf(sec);
-  const hp = ctx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.setValueAtTime(800, t);
-  hp.frequency.exponentialRampToValueAtTime(6000, t + sec);
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(0.0001, t);
-  ng.gain.exponentialRampToValueAtTime(vol * 0.8, t + sec);
-  n.connect(hp).connect(ng).connect(sfxGain);
-  n.start(t);
+  sfx("x:windup", Math.min(1, vol * 5), Math.max(0.7, Math.min(1.4, 1.2 / sec)));
 }
 
 /** 低い衝撃音(箱が着地する・弾ける)。 */
 export function boom(vol = 0.5, f = 90) {
-  if (!ctx || !sfxGain || !prefs.sfx) return;
-  const t = ctx.currentTime;
-  const o = ctx.createOscillator();
-  o.type = "sine";
-  o.frequency.setValueAtTime(f * 1.6, t);
-  o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.35);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
-  o.connect(g).connect(sfxGain);
-  o.start(t);
-  o.stop(t + 0.5);
-  const n = ctx.createBufferSource();
-  n.buffer = noiseBuf(0.25);
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 700;
-  const ng = ctx.createGain();
-  ng.gain.setValueAtTime(vol * 0.7, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-  n.connect(lp).connect(ng).connect(sfxGain);
-  n.start(t);
+  sfx("x:thud", Math.min(1, vol * 1.6), Math.max(0.6, Math.min(1.5, f / 90)));
 }

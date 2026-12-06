@@ -2,14 +2,15 @@
 import * as THREE from "three";
 import { asset } from "./assets.ts";
 import { DEFS, mainAtk, maxHp, type Side, type Sprite, type Unit } from "./rules.ts";
-import { badgeCanvas, blobShadowTexture, crownCanvas, starCanvas } from "./textures.ts";
+import { badgeCanvas, crownCanvas, starCanvas } from "./textures.ts";
+import { fxTex, tex as extTex } from "./ext.ts";
 import { TILE_TOP, type World } from "./scene.ts";
 import { ease, tween, wait } from "./tween.ts";
 
 export { mainAtk };
 const SCALE = 3; // 1x のシートを実行時に 3 倍(最近傍)へ拡大
 const PX = 1 / (38 * SCALE); // 拡大後シート 1px あたりの世界サイズ
-const GLOW = 0.28; // ピクセル絵が暗く沈まないよう常に少し自発光させる
+const GLOW = 0.14; // ピクセル絵が暗く沈まないよう常に少し自発光させる
 export const BASE_COLOR: Record<Side, number> = { 0: 0x2f62c9, 1: 0xb92f2f };
 
 // Wesnoth の color_range (中間色, 明るい側, 暗い側)
@@ -247,7 +248,6 @@ function badgeTex(kind: "atk" | "hp", v: number, state: Parameters<typeof badgeC
 }
 let starTex: THREE.Texture | null = null;
 let crownTex: THREE.Texture | null = null;
-let shadowTex: THREE.Texture | null = null;
 
 export class Piece {
   group = new THREE.Group();
@@ -290,25 +290,29 @@ export class Piece {
     this.slow = !!u.slow;
     this.group.userData.uid = u.uid;
     this.group.userData.cellRef = () => [this.x, this.y];
-    // 台座
-    const baseMat = new THREE.MeshStandardMaterial({ color: BASE_COLOR[u.s], roughness: 0.35, metalness: 0.25 });
-    this.base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.09, 40), baseMat);
+    // 台座: Poly Haven の革を陣営色に染め、上面に Kenney の輪を金色で重ねる
+    const leather = (c: THREE.ColorRepresentation) =>
+      new THREE.MeshStandardMaterial({
+        map: extTex("assets/world/tex/fabric_leather_02_diff.jpg"),
+        normalMap: extTex("assets/world/tex/fabric_leather_02_nor.jpg", { srgb: false }),
+        roughnessMap: extTex("assets/world/tex/fabric_leather_02_arm.jpg", { srgb: false }),
+        color: c,
+        roughness: 1,
+      });
+    const team = new THREE.Color(BASE_COLOR[u.s]).multiplyScalar(1.6);
+    this.base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.09, 40), leather(team));
     this.base.position.y = 0.045;
     this.base.castShadow = this.base.receiveShadow = true;
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.385, 0.022, 8, 48), new THREE.MeshStandardMaterial({ color: 0xe0b85a, metalness: 0.9, roughness: 0.25 }));
-    this.ring.rotation.x = Math.PI / 2;
-    this.ring.position.y = 0.09;
-    const top = new THREE.Mesh(
-      new THREE.CircleGeometry(0.36, 40),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(BASE_COLOR[u.s]).multiplyScalar(1.25), roughness: 0.5, metalness: 0.1 }),
-    );
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.38, 40), leather(team.clone().multiplyScalar(1.2)));
     top.rotation.x = -Math.PI / 2;
     top.position.y = 0.0905;
-    shadowTex ??= blobShadowTexture();
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ map: fxTex("circle_03"), color: 0xf0c060, transparent: true, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.position.y = 0.092;
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: fxTex("circle_05"), color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2;
     blob.position.y = 0.002;
-    this.group.add(blob, this.base, this.ring, top, this.yaw);
+    this.group.add(blob, this.base, top, this.ring, this.yaw);
     this.yaw.add(this.bob);
     // バッジ
     const mk = () => {
@@ -327,7 +331,8 @@ export class Piece {
     this.star.renderOrder = 11;
     crownTex ??= new THREE.CanvasTexture(crownCanvas());
     this.crown = new THREE.Sprite(new THREE.SpriteMaterial({ map: crownTex, depthTest: false, transparent: true }));
-    this.crown.scale.set(0.3, 0.225, 1);
+    const ci = crownTex.image as HTMLCanvasElement;
+    this.crown.scale.set(0.3, (0.3 * ci.height) / ci.width, 1);
     this.crown.renderOrder = 11;
     this.crown.visible = this.leader;
     this.yaw.add(this.atkBadge, this.hpBadge, this.star, this.crown);
@@ -350,7 +355,7 @@ export class Piece {
     this.tex = c.tex.clone();
     this.tex.needsUpdate = true;
     this.tex.repeat.set(1 / this.sheet.n, 1);
-    this.mat = new THREE.MeshStandardMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: GLOW, emissiveMap: this.tex });
+    this.mat = new THREE.MeshStandardMaterial({ map: this.tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: GLOW, emissiveMap: this.tex, envMapIntensity: 0.35 });
     this.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.tex, alphaTest: 0.5 });
     this.k = spriteScale(this.sheet) * SCALE * PX;
     const w = this.sheet.fw * this.k, h = this.sheet.fh * this.k;
