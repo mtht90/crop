@@ -1,5 +1,6 @@
 // 効果音と BGM。効果音は Web Audio、BGM は <audio> でループ再生しフェードで切り替える。
 import cards from "./cards.json";
+import { asset } from "./assets.ts";
 
 const manifest = { sfx: cards.sfx as string[] };
 
@@ -40,7 +41,7 @@ export async function unlockAudio() {
   await Promise.all(
     manifest.sfx.map(async (n) => {
       try {
-        const res = await fetch(`assets/sfx/${n}.mp3`);
+        const res = await fetch(asset(`assets/sfx/${n}.mp3`));
         buffers.set(n, await ctx!.decodeAudioData(await res.arrayBuffer()));
       } catch {
         /* 音が読めなくてもゲームは続ける */

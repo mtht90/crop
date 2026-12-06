@@ -1,7 +1,8 @@
 // カードの見た目(盤の情報パネル・持ち駒・図鑑・編成・宝箱で共通)。
+import { asset } from "./assets.ts";
 import { ABILITY_TEXT, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, type DmgType, type Special, type UnitDef } from "./rules.ts";
 
-export const portrait = (t: string) => `assets/portraits/${t}.webp`;
+export const portrait = (t: string) => asset(`assets/portraits/${t}.webp`);
 
 export const SPECIAL_EXTRA: Record<string, [string, string]> = {
   breath: ["炎の息", "直線上の敵すべてに同じだけ当たる(味方は焼かない)"],

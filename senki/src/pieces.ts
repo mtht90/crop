@@ -1,5 +1,6 @@
 // 盤上の駒: Wesnoth のユニット画像を切り抜いた「紙の立ち絵」+ 陣営色の台座 + 攻撃/体力バッジ。
 import * as THREE from "three";
+import { asset } from "./assets.ts";
 import { DEFS, mainAtk, maxHp, type Side, type Sprite, type Unit } from "./rules.ts";
 import { badgeCanvas, blobShadowTexture, crownCanvas, starCanvas } from "./textures.ts";
 import { TILE_TOP, type World } from "./scene.ts";
@@ -35,7 +36,7 @@ export function spriteScale(sp: Sprite) {
   return m <= lim ? 1 : (lim + (m - lim) * 0.2) / m;
 }
 
-export const sheetUrl = (t: string) => `assets/units/${t}.png`;
+export const sheetUrl = (t: string) => asset(`assets/units/${t}.png`);
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   let p = pending.get(url);

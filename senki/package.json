@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && python3 scripts/pack_assets.py",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types scripts/selftest.ts",
