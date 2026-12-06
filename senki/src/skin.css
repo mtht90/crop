@@ -1,28 +1,6 @@
 /* 外部素材の皮: Kenney の UI 部品・飾り枠、Wesnoth のアイテム・アイコン・物語の絵、Poly Haven の革。
    画像の URL は読み込み後に skin.ts が --ui-* に入れる。ほかの CSS の上に重ねる。 */
 
-/* ───── カード ───── */
-.tcard .frame { background: var(--ui-leather) center / 12em, #4a2a18; padding: 0.5em; }
-.tcard.r-L .frame { background: var(--ui-leather) center / 12em, #4a2a18; animation: none; }
-.tcard .frame::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border: 0.85em solid transparent; border-image: var(--ui-frame-bronze) 30 / 0.85em round; border-radius: 0.8em; }
-.tcard.r-R .frame::after { border-image-source: var(--ui-frame-silver); }
-.tcard.r-E .frame::after { border-image-source: var(--ui-frame-gold); filter: drop-shadow(0 0 0.25em rgba(255, 200, 90, 0.8)); }
-.tcard.r-L .frame::after { border-image-source: var(--ui-frame-rose); filter: drop-shadow(0 0 0.3em rgba(255, 160, 240, 0.9)); animation: huecycle 4s linear infinite; }
-@keyframes huecycle { to { filter: hue-rotate(360deg) drop-shadow(0 0 0.3em rgba(255, 160, 240, 0.9)); } }
-.tcard .art { background: var(--ui-fabric) center / 14em, var(--fc); background-blend-mode: multiply; }
-.tcard .cost { background: var(--ui-cost) center / 100% 100% no-repeat; clip-path: none; text-shadow: 0 0 0.15em #00163a, 0 0.08em 0.1em #00163a; }
-.tcard .nm { background: var(--ui-fabric) center / 12em, var(--fac, #6a4220); background-blend-mode: multiply; }
-.tcard.r-L .nm { border-image: none; border-block-color: var(--rim); }
-.tcard .rg { width: 2.2em; height: 1.4em; margin-left: -1.1em; bottom: 0.3em; transform: none; box-shadow: none; background: var(--ui-laurel-bronze, var(--ui-laurel)) center / contain no-repeat; filter: sepia(0.6) brightness(0.9); }
-.tcard.r-R .rg { background-image: var(--ui-laurel-silver); filter: none; }
-.tcard.r-E .rg { background-image: var(--ui-laurel); filter: drop-shadow(0 0 0.2em #ffd34a); }
-.tcard.r-L .rg { background-image: var(--ui-laurel); filter: hue-rotate(280deg) saturate(1.6) drop-shadow(0 0 0.25em #ff9be0); }
-.tcard .atk { border: 0; border-radius: 0; box-shadow: none; background: var(--ui-badge-atk) center / 100% 100% no-repeat; filter: drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.5)); }
-.tcard .hp::before { background: var(--ui-badge-hp) center / 100% 100% no-repeat; filter: drop-shadow(0 0 0.06em #fff8ea) drop-shadow(0 0 0.06em #fff8ea) drop-shadow(0 0.1em 0.15em rgba(0, 0, 0, 0.5)); }
-.tcard .hp.hurt::before { filter: hue-rotate(-75deg) saturate(1.3) drop-shadow(0 0 0.06em #fff8ea); }
-.tcard .hp.poison::before { filter: hue-rotate(150deg) drop-shadow(0 0 0.06em #fff8ea); }
-.tcard .new { background: var(--ui-btn) center / 100% 100%; filter: hue-rotate(-30deg) saturate(2.2) brightness(1.2); }
-
 /* ───── 通貨 ───── */
 .coin { border-radius: 0; box-shadow: none; background: var(--ui-coin) center / contain no-repeat; width: 1.3em; height: 1.2em; }
 .coin::after { display: none; }

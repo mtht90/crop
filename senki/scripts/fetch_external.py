@@ -61,7 +61,7 @@ PH_MODELS = {
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
-PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02"]
+PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "metal_plate", "velour_velvet"]
 PH_HDRI = "reading_room"
 
 
@@ -265,7 +265,23 @@ W_SOUNDS = {
 }
 
 
+# カードの絵の背景(陣営ごとの Wesnoth の物語の絵)
+CARD_BG = {
+    "kingdom": "story/landscape-castle.webp", "sylvan": "story/wesmere.webp", "horde": "story/landscape-battlefield_nohumans.webp",
+    "undead": "story/swamp-02.jpg", "mountain": "story/landscape-mountains-01.webp", "dragon": "story/landscape-lava.webp",
+    "dune": "story/landscape-desert.webp", "beast": "story/landscape-hills-02.webp",
+}
+
+
 def wesnoth():
+    for fac, rel in CARD_BG.items():
+        p = os.path.join(OUT, "ext", "cardbg", fac + ".jpg")
+        if os.path.exists(p):
+            continue
+        im = Image.open(os.path.join(WI, rel)).convert("RGB")
+        side = min(im.width, im.height)
+        im = im.crop(((im.width - side) // 2, 0, (im.width + side) // 2, side)).resize((360, 360), Image.LANCZOS)
+        save_img(im, mk(p), 72)
     for name, rel in W_TILES.items():
         im = Image.open(os.path.join(WI, rel)).convert("RGBA").crop((12, 12, 60, 60))
         save_img(im, os.path.join(OUT, "ext", "w", "tile", name + ".png"))

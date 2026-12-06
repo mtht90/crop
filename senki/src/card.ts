@@ -40,20 +40,40 @@ function nameLen(n: string) {
   return Math.max(4, Math.round(k * 10) / 10);
 }
 
+/** カードの下の文字欄に出す能力の名前(最大 3 つ)。 */
+function keywords(d: UnitDef): string[] {
+  const out: string[] = [];
+  const add = (k: string) => {
+    const n = spText(k)[0];
+    if (n && !out.includes(n)) out.push(n);
+  };
+  for (const a of d.abilities) add(a);
+  if (d.ranged?.magic) add("magic");
+  if (d.ranged?.breath) add("breath");
+  for (const sp of [...(d.melee?.sp ?? []), ...(d.ranged?.sp ?? [])]) add(sp);
+  return out.slice(0, 3);
+}
+
 export function cardHtml(t: string, o: CardOpts = {}): string {
   const d = DEFS[t];
   const locked = o.count === 0;
   const hp = o.hp ?? d.hp;
   const ty = mainType(d);
-  const stars = "★".repeat(Math.max(1, Math.min(4, d.level)));
+  const lv = Math.max(0, Math.min(4, d.level));
+  const name = locked ? "？？？" : d.name;
+  const kw = locked ? [] : keywords(d);
+  const role = d.ranged ? (d.ranged.magic ? "魔法" : d.ranged.breath ? "息" : "遠隔") : "近接";
   return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""} ${o.cls ?? ""}" data-t="${t}">
-  <div class="frame"><div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
-  ${o.noCost ? "" : `<span class="cost" title="コスト">${d.cost}</span>`}
-  <span class="lv">${d.level === 0 ? "☆" : stars}</span>
-  <span class="nm" style="--nl:${nameLen(locked ? "？？？" : d.name)}"><span>${locked ? "？？？" : d.name}</span></span>
-  <span class="rg" title="${RARITY_NAME[d.rarity]}"></span>
-  <span class="atk${ty ? " t-" + ty : ""}">${mainAtk(t)}${ty ? `<i>${DMG_NAME[ty]}</i>` : ""}</span>
-  <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}">${hp}</span>
+  <div class="frame"><div class="face">
+    <div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
+    <span class="lv" title="Lv${d.level}">${lv === 0 ? `<i class="st dim"></i>` : `<i class="st"></i>`.repeat(lv)}</span>
+    <span class="nm" style="--nl:${nameLen(name)}"><span>${name}</span></span>
+    <div class="txt"><span class="ty">${FACTION_NAME[d.faction]}・${role}</span>${kw.length ? `<span class="kw">${kw.map((k) => `<em>${k}</em>`).join("")}</span>` : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`}</div>
+    <span class="rg" title="${RARITY_NAME[d.rarity]}"></span>
+  </div>
+  ${o.noCost ? "" : `<span class="cost" title="コスト"><b>${d.cost}</b></span>`}
+  <span class="atk${ty ? " t-" + ty : ""}"><b>${mainAtk(t)}</b>${ty ? `<i>${DMG_NAME[ty]}</i>` : ""}</span>
+  <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}"><b>${hp}</b></span>
   ${o.count && o.count > 1 ? `<span class="cnt">×${o.count}</span>` : ""}
   ${o.isNew ? `<span class="new">NEW</span>` : ""}
   </div></div>`;
