@@ -6,7 +6,7 @@ import { skillsOf, skillText, tokenOf, TRIGGER_NAME } from "./skills.ts";
 export const portrait = (t: string) => asset(`assets/portraits/${t}.webp`);
 
 export const SPECIAL_EXTRA: Record<string, [string, string]> = {
-  breath: ["炎の息", "射程内のこの列の敵すべてに当たる(味方は焼かない)"],
+  breath: ["炎の息", "狙った敵の周りの敵にも当たる(味方は焼かない)"],
   magic: ["魔法", "射程 +1"],
 };
 

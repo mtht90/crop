@@ -5,7 +5,7 @@ import { abilityItems, attackLine, cardHtml, laneText, portrait, resChips, skill
 import { addXp, command, FREE_MS, grant, owned, ownedKinds, persist, rankName, resetSave, save, SHARD_COST, xpNeed } from "./save.ts";
 import * as Snd from "./audio.ts";
 import { chestSvg, coin, gem, playGacha, type ChestLook } from "./gacha.ts";
-import type { Level } from "./ai.ts";
+import { CASTLE_HP, type Level } from "./td.ts";
 import type { BattleCfg } from "./main.ts";
 
 interface Api {
@@ -296,7 +296,7 @@ function stageModal(s: Stage) {
     <p>敵将 <b>${DEFS[foe.leader].name}</b> 率いる${FACTION_NAME[s.faction]}。難しさ: ${LV_NAME[s.level]}</p></div></div>
     <div class="two"><div><h4>敵の手札</h4>${armyPreview(foe, 1)}</div>
     <div><h4>報酬</h4><ul class="rw"><li>${coin} 金貨 ${s.gold}</li><li>経験 ${s.xp}</li>${save.cleared[s.id] === undefined ? `<li class="first">${firstRewardHtml(s)}</li>` : ""}</ul>
-    <h4>星の条件</h4><ul class="cond"><li>★ 勝利</li><li>★ 「待った」を使わない</li><li>★ 自分の城の体力 10 以上</li></ul></div></div>
+    <h4>星の条件</h4><ul class="cond"><li>★ 勝利</li><li>★ 自分の城の体力を半分以上残す</li><li>★ 2 分 30 秒以内に勝つ</li></ul></div></div>
     <div class="mydeck"><span>出陣する部隊: <b>${esc(me.name)}</b> (${totalCost(me)}/${command()})</span>${probs.length ? `<em class="warn">${probs.join(" / ")}</em>` : ""}
     <button class="ghost" data-go2="deck">編成する</button></div>
     <button class="big go"${probs.length ? " disabled" : ""}>出陣する</button>`, "m-stage");
@@ -327,7 +327,7 @@ function stageResult(s: Stage, r: Res) {
   const firstClear = win && save.cleared[s.id] === undefined;
   let chest: ChestKind | null = null;
   if (win) {
-    stars = 1 + (r.undos === 0 ? 1 : 0) + (r.castle[0] >= 10 ? 1 : 0);
+    stars = 1 + (r.castle[0] >= CASTLE_HP * 0.5 ? 1 : 0) + (r.time <= 150 ? 1 : 0);
     save.cleared[s.id] = Math.max(save.cleared[s.id] ?? 0, stars);
     save.gold += s.gold;
     save.wins++;
@@ -359,7 +359,7 @@ function showResult(o: { win: boolean; draw: boolean; r: Res; stars: number; lin
   box.innerHTML = `<div class="result-box">
     <div class="result-title${o.win ? "" : " lose"}">${t}</div>
     ${o.win ? `<div class="rstars">${[1, 2, 3].map((k, i) => `<i class="${o.stars >= k ? "on" : ""}" style="animation-delay:${0.3 + i * 0.25}s">★</i>`).join("")}</div>` : ""}
-    <dl class="rstats"><dt>城の体力</dt><dd>${o.r.castle[0]} 対 ${o.r.castle[1]}</dd><dt>手数</dt><dd>${Math.ceil(o.r.ply / 2)} 手番</dd><dt>倒した敵</dt><dd>${o.r.kills[0]} 体</dd><dt>失った味方</dt><dd>${o.r.kills[1]} 体</dd><dt>待った</dt><dd>${o.r.undos} 回</dd></dl>
+    <dl class="rstats"><dt>城の体力</dt><dd>${Math.ceil(o.r.castle[0])} 対 ${Math.ceil(o.r.castle[1])}</dd><dt>戦った時間</dt><dd>${Math.floor(o.r.time / 60)}分${String(Math.floor(o.r.time % 60)).padStart(2, "0")}秒</dd><dt>倒した敵</dt><dd>${o.r.kills[0]} 体</dd><dt>失った味方</dt><dd>${o.r.kills[1]} 体</dd><dt>与えた傷</dt><dd>${Math.round(o.r.dealt[0])}</dd></dl>
     <ul class="rewards">${o.lines.join("")}</ul>
     <div class="title-btns">${o.buttons.map((b, i) => `<button class="${b.cls}" data-i="${i}">${b.label}</button>`).join("")}</div>
   </div>`;

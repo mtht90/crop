@@ -58,17 +58,25 @@ PH_MODELS = {
     "magnifying_glass_01": (512, 0.5),
     "ornate_medieval_dagger": (512, 0.5),
     "Lantern_01": (512, 0.4),
+    # 戦場の木・岩・小物
+    "tree_small_02": (512, 0.02, True),  # 葉が多いので強く減らしてまとめる
+    "boulder_01": (512, 0.3),
+    "rock_moss_set_01": (512, 0.3),
+    "tree_stump_01": (512, 0.3),
+    "wooden_barrels_01": (512, 0.3),
+    "fern_02": (512, 0.3),
+    "dead_tree_trunk": (512, 0.3),
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
-PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02"]
+PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01"]
 # カードなど UI に貼る素材(色の絵だけ、512px)
 PH_MAT = ["floral_jacquard"]
 PH_HDRI = "reading_room"
 
 
 def polyhaven():
-    for m, (mx, ratio) in PH_MODELS.items():
+    for m, (mx, ratio, *heavy) in PH_MODELS.items():
         glb = os.path.join(OUT, "world", "models", m + ".glb")
         if os.path.exists(glb):
             continue
@@ -94,7 +102,8 @@ def polyhaven():
                 img["mimeType"] = "image/jpeg"
         json.dump(gltf, open(os.path.join(dst, m + ".gltf"), "w"), separators=(",", ":"))
         subprocess.run([GLTF_TRANSFORM, "optimize", os.path.join(dst, m + ".gltf"), mk(glb), "--compress", "meshopt",
-                        "--simplify-ratio", str(ratio), "--simplify-error", "0.002", "--texture-compress", "false", "--join", "false", "--flatten", "false", "--instance", "false"], check=True, capture_output=True)
+                        "--simplify-ratio", str(ratio), "--simplify-error", "0.01" if heavy else "0.002", "--texture-compress", "false",
+                        "--join", "true" if heavy else "false", "--flatten", "true" if heavy else "false", "--instance", "false"], check=True, capture_output=True)
         print("model", m)
     for t in PH_TEX:
         files = json.loads(get(f"https://api.polyhaven.com/files/{t}"))
@@ -236,6 +245,8 @@ W_TILES = {  # 盤のマス: 六角形の中の正方形を切り出す
     "dirt1": "terrain/flat/dirt.png", "dirt2": "terrain/flat/dirt2.png", "dirt3": "terrain/flat/dirt3.png",
 }
 W_COPY = [
+    "misc/time-schedules/default/schedule-dawn.png", "misc/time-schedules/default/schedule-morning.png", "misc/time-schedules/default/schedule-afternoon.png",
+    "misc/time-schedules/default/schedule-dusk.png", "misc/time-schedules/default/schedule-firstwatch.png", "misc/time-schedules/default/schedule-secondwatch.png",
     # 盤の周りに立てる切り絵
     "terrain/castle/dwarven-keep.png", "terrain/village/human-city.png", "terrain/village/human.png", "terrain/village/elven.png",
     "terrain/village/camp.png", "terrain/forest/great-tree.png", "scenery/pine1.png", "scenery/pine2.png", "scenery/oak-leaning.png",

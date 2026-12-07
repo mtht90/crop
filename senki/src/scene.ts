@@ -1,4 +1,4 @@
-// 3D の舞台: 卓・盤・城・小物・光・カメラ・マスの強調表示・演出。
+// 3D の舞台: 卓・戦場(草地・うねる道・陣地・木や岩)・城・小物・光(昼夜)・カメラ・演出。
 // 絵と形はすべて外部素材: Poly Haven(モデル・PBR・HDRI)、Wesnoth(地形・地図・投射物・光輪)、Kenney(粒子)。
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -6,17 +6,17 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { COLS, ROWS } from "./rules.ts";
+import { PATH, PATH_LEN, PLOTS, pathPoint, nearestOnPath } from "./td.ts";
 import { envMap, fxTex, model, part, tex, type FxName, type ModelName } from "./ext.ts";
 import { onFrame, tween, ease } from "./tween.ts";
 
-export const CELL = 1.08;
-const TILE = 0.97;
 export const TILE_TOP = 0.07;
-const BOARD_W = COLS * CELL;
-const BOARD_D = ROWS * CELL;
-const SLAB_W = BOARD_W + 1.9;
-const SLAB_D = BOARD_D + 4.1;
+/** 戦場の広さ(道と陣地は td.ts の座標そのまま)。 */
+const BOARD_W = 8.6;
+const BOARD_D = 15.0;
+const SLAB_W = BOARD_W + 0.8;
+const SLAB_D = BOARD_D + 1.6;
+const ROAD_W = 1.0;
 const WP = "assets/world/tex/";
 
 export type Projectile = "arrow" | "bolt" | "spear" | "stone" | "magic" | "dark" | "holy" | "fire" | "cold" | "poison" | "lightning" | "water";
@@ -35,20 +35,6 @@ const SHOT: Record<string, { img: string; size: number; tint?: number; spin?: bo
   poison: { img: "mud-glob", size: 0.5, tint: 0xa8ff70, spin: true },
   water: { img: "water-spray", size: 0.75 },
 };
-export type HL = "move" | "attack" | "ranged" | "deploy" | "select" | "last" | "hover" | "threat" | "reach";
-
-const HL_STYLE: Record<HL, { color: number; tex: FxName; opacity: number; add: boolean; pulse: number; scale: number; spin?: number }> = {
-  move: { color: 0x5cb8ff, tex: "circle_02", opacity: 0.95, add: true, pulse: 0.25, scale: 0.92 },
-  deploy: { color: 0xffc94a, tex: "magic_01", opacity: 1, add: true, pulse: 0.25, scale: 1.05, spin: 0.3 },
-  attack: { color: 0xff4a3d, tex: "magic_03", opacity: 1, add: true, pulse: 0.15, scale: 1.05, spin: 0.6 },
-  ranged: { color: 0xffa060, tex: "magic_04", opacity: 1, add: true, pulse: 0.15, scale: 1.05, spin: 0.6 },
-  select: { color: 0xffd76a, tex: "circle_03", opacity: 1, add: true, pulse: 0.3, scale: 1.0 },
-  last: { color: 0xffb347, tex: "circle_05", opacity: 0.4, add: true, pulse: 0, scale: 1.1 },
-  hover: { color: 0xffffff, tex: "circle_05", opacity: 0.38, add: true, pulse: 0, scale: 1.1 },
-  threat: { color: 0xff4a3d, tex: "circle_05", opacity: 0.5, add: true, pulse: 0.15, scale: 1.15 },
-  reach: { color: 0x7fc8ff, tex: "circle_05", opacity: 0.4, add: true, pulse: 0, scale: 1.1 },
-};
-
 interface Particle {
   s: THREE.Sprite;
   v: THREE.Vector3;
@@ -89,8 +75,6 @@ export class World {
   camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
   composer: EffectComposer;
   bloom: UnrealBloomPass;
-  tiles: THREE.Mesh[] = [];
-  overlays: THREE.Mesh[][] = [];
   pieceLayer = new THREE.Group();
   fxLayer = new THREE.Group();
   private ray = new THREE.Raycaster();
@@ -142,14 +126,54 @@ export class World {
     this.built = true;
   }
 
-  cellPos(x: number, y: number, h = TILE_TOP): THREE.Vector3 {
-    return new THREE.Vector3((x - (COLS - 1) / 2) * CELL, h, -(y - (ROWS - 1) / 2) * CELL);
+  /** 戦場の座標 (x, z) の地面の点。 */
+  cellPos(x: number, z: number, h = TILE_TOP): THREE.Vector3 {
+    return new THREE.Vector3(x, h, z);
   }
 
   // ───────── 構築 ─────────
+  private hemi!: THREE.HemisphereLight;
+  private key!: THREE.DirectionalLight;
+  private rim!: THREE.DirectionalLight;
+  private sky = { cur: 1, want: 1 };
+  /** 時間帯ごとの光(Wesnoth の時間帯の色合いに寄せた): 主光の色・強さ、空の色・強さ、環境光、露出。 */
+  private static readonly SKY = [
+    { key: 0xffc8a8, k: 1.6, hemi: 0xffd8c0, h: 0.32, env: 0.45, exp: 0.95, rim: 0x9fb8ff },
+    { key: 0xfff0d8, k: 2.9, hemi: 0xfff0d8, h: 0.5, env: 0.7, exp: 1.15, rim: 0x8fb2ff },
+    { key: 0xffe2bd, k: 2.8, hemi: 0xffe7c4, h: 0.46, env: 0.66, exp: 1.12, rim: 0x8fb2ff },
+    { key: 0xff9a60, k: 1.5, hemi: 0xffb890, h: 0.3, env: 0.4, exp: 0.92, rim: 0x7f90ff },
+    { key: 0x8fa8ff, k: 0.95, hemi: 0x4a5a9a, h: 0.34, env: 0.28, exp: 0.88, rim: 0x5a6aff },
+    { key: 0x7a90f0, k: 0.8, hemi: 0x3a4480, h: 0.3, env: 0.24, exp: 0.85, rim: 0x4a5aee },
+  ];
+  /** 時間帯(td.ts の TOD の番号)を切り替える。光は数秒かけて移る。 */
+  setDaylight(i: number, instant = false) {
+    this.sky.want = i;
+    if (instant) this.sky.cur = i;
+  }
+  private updateDaylight(dt: number) {
+    if (!this.key) return;
+    const n = World.SKY.length;
+    // cur を want へ、円環上の近い向きに少しずつ動かす
+    let diff = ((this.sky.want - this.sky.cur) % n + n) % n;
+    if (diff > n / 2) diff -= n;
+    if (Math.abs(diff) > 0.001) this.sky.cur = (((this.sky.cur + Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.4)) % n) + n) % n;
+    const i = Math.floor(this.sky.cur), k = this.sky.cur - i;
+    const A = World.SKY[i % n], B = World.SKY[(i + 1) % n];
+    const mix = (a: number, b: number) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+    this.key.color.copy(mix(A.key, B.key));
+    this.key.intensity = A.k + (B.k - A.k) * k;
+    this.hemi.color.copy(mix(A.hemi, B.hemi));
+    this.hemi.intensity = A.h + (B.h - A.h) * k;
+    this.rim.color.copy(mix(A.rim, B.rim));
+    this.scene.environmentIntensity = A.env + (B.env - A.env) * k;
+    this.renderer.toneMappingExposure = A.exp + (B.exp - A.exp) * k;
+  }
+
   private buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0xffe7c4, 0x2b1a10, 0.35));
+    this.hemi = new THREE.HemisphereLight(0xffe7c4, 0x2b1a10, 0.35);
+    this.scene.add(this.hemi);
     const key = new THREE.DirectionalLight(0xffe2bd, 2.2);
+    this.key = key;
     key.position.set(-5, 12, 6);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -165,6 +189,7 @@ export class World {
     key.shadow.radius = 4;
     this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x8fb2ff, 0.5);
+    this.rim = rim;
     rim.position.set(4, 6, -10);
     this.scene.add(rim);
   }
@@ -178,55 +203,120 @@ export class World {
   }
 
   private buildBoard() {
-    // 革張りの台座
+    // 革張りの台座(卓の上のジオラマ)
     const leather = pbr("brown_leather", 2.2, { color: 0x9a4a3a });
     const cover = new THREE.Mesh(new RoundedBoxGeometry(SLAB_W + 0.7, 0.26, SLAB_D + 0.7, 3, 0.08), leather);
     cover.position.y = -0.2;
     cover.castShadow = cover.receiveShadow = true;
     this.scene.add(cover);
-    // 盤面: Wesnoth の大陸の地図(羊皮紙)
-    const mapTex = tex("assets/ext/art/wesnoth.webp").clone();
-    mapTex.center.set(0.5, 0.5);
-    mapTex.rotation = Math.PI / 2;
-    mapTex.needsUpdate = true;
+    // 草地(Poly Haven の leafy_grass)
     const edge = pbr("brown_leather", 0.6, { color: 0x6a3a2a });
-    const parch = new THREE.Mesh(new THREE.BoxGeometry(SLAB_W, 0.12, SLAB_D), [edge, edge, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.92, color: 0xf2e6d0 }), edge, edge, edge]);
-    parch.position.y = -0.06;
-    parch.receiveShadow = true;
-    this.scene.add(parch);
-    // マスの下の革のくぼみ
-    const well = new THREE.Mesh(new RoundedBoxGeometry(BOARD_W + 0.34, 0.06, BOARD_D + 0.34, 2, 0.03), pbr("fabric_leather_02", 1.5, { color: 0x5a3a2a }));
-    well.position.y = 0.01;
-    well.receiveShadow = true;
-    this.scene.add(well);
-    // マス: Wesnoth の地形(自陣=草原、敵陣=荒れ地)
-    const mine = ["grass1", "grass2", "grass3"].map((n) => tex(`assets/ext/w/tile/${n}.png`, { pixel: true }));
-    const foe = ["dirt1", "dirt2", "dirt3"].map((n) => tex(`assets/ext/w/tile/${n}.png`, { pixel: true }));
-    const geo = new RoundedBoxGeometry(TILE, 0.08, TILE, 2, 0.035);
-    const ovGeo = new THREE.PlaneGeometry(TILE, TILE);
-    ovGeo.rotateX(-Math.PI / 2);
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        const t = (y < ROWS / 2 ? mine : foe)[(x * 2 + y) % 3];
-        const shade = (x + y) % 2 ? 0.86 : 1;
-        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, color: new THREE.Color(shade, shade, shade) }));
-        m.position.copy(this.cellPos(x, y, TILE_TOP - 0.04));
-        m.receiveShadow = true;
-        m.userData.cell = [x, y];
-        this.scene.add(m);
-        this.tiles.push(m);
+    const grass = pbr("leafy_grass", 3.2, { color: 0xd8e0c8 });
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(SLAB_W, 0.12, SLAB_D), [edge, edge, grass, edge, edge, edge]);
+    ground.position.y = TILE_TOP - 0.06;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+    this.buildRoad();
+    this.buildPlots();
+    this.buildScenery();
+  }
+
+  /** 道: 折れ線に沿った帯に、Poly Haven の乾いた土を貼る。縁は草に溶けるように少し暗くする。 */
+  private buildRoad() {
+    const strip = (from: number, to: number, w: number, y: number) => {
+      const pts: [number, number][] = [];
+      const n = Math.max(2, Math.ceil(((to - from) / PATH_LEN) * PATH.length * 2));
+      for (let i = 0; i <= n; i++) {
+        const d = from + ((to - from) * i) / n;
+        const p = pathPoint(d);
+        pts.push([p.x, p.z], [p.dx, p.dz]);
+      }
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      for (let i = 0; i <= n; i++) {
+        const [x, z] = pts[i * 2], [dx, dz] = pts[i * 2 + 1];
+        const d = from + ((to - from) * i) / n;
+        pos.push(x + dz * w / 2, y, z - dx * w / 2, x - dz * w / 2, y, z + dx * w / 2);
+        uv.push(0, d / 1.6, 1, d / 1.6);
+        if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    const mud = pbr("brown_mud_dry", 1, { color: 0xc8b8a0, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const m of [mud.map, mud.normalMap, mud.aoMap, mud.roughnessMap]) if (m) m.repeat.set(1, 1);
+    const shoulder = new THREE.Mesh(strip(0, PATH_LEN, ROAD_W + 0.34, TILE_TOP + 0.004), new THREE.MeshStandardMaterial({ color: 0x4a3a22, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+    const road = new THREE.Mesh(strip(0, PATH_LEN, ROAD_W, TILE_TOP + 0.008), mud);
+    shoulder.receiveShadow = road.receiveShadow = true;
+    this.scene.add(shoulder, road);
+    this.roadStrip = strip;
+  }
+  private roadStrip: ((from: number, to: number, w: number, y: number) => THREE.BufferGeometry) | null = null;
+
+  /** 陣地: 石畳の円い台。出陣のときに光る輪を重ねる。 */
+  private buildPlots() {
+    const stone = pbr("cobblestone_floor_01", 0.6, { color: 0xd8d0c4 });
+    const ringGeo = new THREE.PlaneGeometry(1.3, 1.3);
+    ringGeo.rotateX(-Math.PI / 2);
+    for (const s of [0, 1] as const) {
+      this.plotRings[s] = [];
+      for (const [x, z] of PLOTS[s]) {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 0.1, 32), stone);
+        pad.position.set(x, TILE_TOP + 0.02, z);
+        pad.castShadow = pad.receiveShadow = true;
+        this.scene.add(pad);
+        const rim = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fxTex("circle_03"), color: s === 0 ? 0x6fa8ff : 0xff6f5f, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+        rim.position.set(x, TILE_TOP + 0.075, z);
+        this.scene.add(rim);
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: fxTex("magic_01"), color: 0xffc94a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        ring.position.set(x, TILE_TOP + 0.08, z);
+        ring.visible = false;
+        ring.renderOrder = 2;
+        this.scene.add(ring);
+        this.plotRings[s].push(ring);
       }
     }
-    for (let y = 0; y < ROWS; y++) {
-      this.overlays[y] = [];
-      for (let x = 0; x < COLS; x++) {
-        const o = new THREE.Mesh(ovGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 }));
-        o.position.copy(this.cellPos(x, y, TILE_TOP + 0.004));
-        o.visible = false;
-        o.renderOrder = 2;
-        o.userData = { kind: null, phase: Math.random() * 6 };
-        this.scene.add(o);
-        this.overlays[y][x] = o;
+  }
+  plotRings: THREE.Mesh[][] = [[], []];
+  private troopHint: THREE.Mesh | null = null;
+  private hintOn = false;
+
+  /** 木・岩・切り株・樽を、道と陣地をよけて置く(並びは毎回同じ)。 */
+  private buildScenery() {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const kinds: [ModelName, number, "x" | "y" | "max", number][] = [
+      ["tree_small_02", 1.7, "y", 5], ["boulder_01", 0.55, "max", 3], ["rock_moss_set_01", 0.7, "max", 3], ["tree_stump_01", 0.45, "max", 2],
+      ["fern_02", 0.5, "max", 4], ["dead_tree_trunk", 1.1, "max", 1], ["wooden_barrels_01", 0.55, "max", 1], ["shrub_02", 0.9, "x", 3],
+    ];
+    const taken: [number, number, number][] = [];
+    for (const s of [0, 1] as const) for (const [x, z] of PLOTS[s]) taken.push([x, z, 0.85]);
+    const free = (x: number, z: number, r: number) =>
+      Math.abs(x) < BOARD_W / 2 - 0.3 && Math.abs(z) < BOARD_D / 2 - 1.6 && nearestOnPath(x, z).dist > ROAD_W / 2 + r + 0.15 && taken.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r);
+    for (const [name, size, axis, n] of kinds) {
+      // 点対称に置くと、どちらの陣地も同じ条件になる
+      for (let i = 0; i < n; i++) {
+        let tries = 0;
+        while (tries++ < 60) {
+          const x = (rnd() - 0.5) * (BOARD_W - 0.8), z = (rnd() - 0.5) * (BOARD_D - 3.4);
+          const r = size * 0.45;
+          if (!free(x, z, r) || !free(-x, -z, r)) continue;
+          for (const sg of [1, -1]) {
+            const o = fitModel(model(name), size * (0.85 + rnd() * 0.3), axis);
+            o.position.set(x * sg, TILE_TOP - 0.01, z * sg);
+            o.rotation.y = rnd() * Math.PI * 2;
+            o.traverse((c) => {
+              const m = c as THREE.Mesh;
+              if (m.isMesh) m.castShadow = m.receiveShadow = true;
+            });
+            this.scene.add(o);
+            taken.push([x * sg, z * sg, r]);
+          }
+          break;
+        }
       }
     }
   }
@@ -238,7 +328,7 @@ export class World {
     const wall = (z: number, k: number, thick: boolean, flip: boolean) => {
       const g = new THREE.Group();
       const seg = thick ? "wall_thick_straight_01" : "wall_thin_straight_01";
-      const span = BOARD_W + 0.4;
+      const span = BOARD_W - 0.6;
       const pieces = [seg, "wall_thin_gate_01", seg];
       const objs = pieces.map((n) => {
         const o = part(F, P + n);
@@ -271,8 +361,8 @@ export class World {
       });
       this.scene.add(g);
     };
-    wall(-(BOARD_D / 2 + 1.05), 0.1, true, false);
-    wall(BOARD_D / 2 + 1.0, 0.045, false, true);
+    wall(-(BOARD_D / 2 + 0.15), 0.1, true, false);
+    wall(BOARD_D / 2 + 0.25, 0.045, false, true);
     // 城壁の外の茂み
     const shrub = (x: number, z: number, s: number, r: number) => {
       const o = fitModel(model("shrub_02"), s, "x");
@@ -329,85 +419,50 @@ export class World {
     this.flames.push({ light, flame, glow, base: intensity, seed: Math.random() * 10 });
   }
 
-  // ───────── 強調表示 ─────────
-  clearHighlights(kinds?: HL[]) {
-    for (const row of this.overlays)
-      for (const o of row) {
-        if (!kinds || kinds.includes(o.userData.kind)) {
-          o.visible = false;
-          o.userData.kind = null;
-        }
-      }
-  }
-
-  highlight(x: number, y: number, kind: HL) {
-    const o = this.overlays[y]?.[x];
-    if (!o) return;
-    const st = HL_STYLE[kind];
-    const m = o.material as THREE.MeshBasicMaterial;
-    m.map = fxTex(st.tex);
-    m.color.setHex(st.color);
-    m.blending = st.add ? THREE.AdditiveBlending : THREE.NormalBlending;
-    m.needsUpdate = true;
-    o.scale.setScalar(st.scale);
-    o.rotation.y = 0;
-    o.userData.kind = kind;
-    o.userData.base = st.opacity;
-    o.userData.pulse = st.pulse;
-    o.userData.spin = st.spin ?? 0;
-    o.visible = true;
-  }
-
-  kindAt(x: number, y: number): HL | null {
-    return this.overlays[y]?.[x]?.userData.kind ?? null;
+  // ───────── 出陣の案内 ─────────
+  /** 手札を持っている間: 置ける陣地を光らせ、兵を置ける道の区間を金色に塗る。 */
+  showDeployHint(h: { plots: number[]; range: [number, number] | null; side: 0 | 1 } | null) {
+    for (const s of [0, 1]) for (const r of this.plotRings[s]) r.visible = false;
+    if (this.troopHint) {
+      this.scene.remove(this.troopHint);
+      this.troopHint.geometry.dispose();
+      (this.troopHint.material as THREE.Material).dispose();
+      this.troopHint = null;
+    }
+    this.hintOn = !!h;
+    if (!h) return;
+    for (const i of h.plots) this.plotRings[h.side][i].visible = true;
+    if (h.range && this.roadStrip) {
+      const m = new THREE.Mesh(this.roadStrip(h.range[0], h.range[1], ROAD_W * 0.86, TILE_TOP + 0.02), new THREE.MeshBasicMaterial({ map: fxTex("circle_05"), color: 0xffc94a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.renderOrder = 2;
+      this.scene.add(m);
+      this.troopHint = m;
+    }
   }
 
   // ───────── 入力 ─────────
-  /**
-   * 画面上の点が指すマスを返す。立ち絵が手前のマスにかぶさるので、
-   * cell は「見えている駒(なければマス)」、tile は「立ち絵を無視した床のマス」。
-   */
-  pick(clientX: number, clientY: number): { cell: [number, number] | null; uid: number | null; tile: [number, number] | null } {
+  /** 画面上の点が指す駒(立ち絵の透明部分は無視)。 */
+  pickUnit(clientX: number, clientY: number): number | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
-    const tileHit = this.ray.intersectObjects(this.tiles, true)[0];
-    let tile: [number, number] | null = null;
-    for (let o: THREE.Object3D | null = tileHit?.object ?? null; o; o = o.parent) if (o.userData.cell) { tile = o.userData.cell; break; }
-    return { ...this.pickVisible(), tile };
-  }
-
-  private pickVisible(): { cell: [number, number] | null; uid: number | null } {
-    const hits = this.ray.intersectObjects([...this.pieceLayer.children, ...this.tiles], true);
+    const hits = this.ray.intersectObjects(this.pieceLayer.children, true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
-      while (o && o.userData.uid === undefined && o.userData.cell === undefined) o = o.parent;
+      while (o && o.userData.uid === undefined) o = o.parent;
       if (!o) continue;
-      if (o.userData.uid !== undefined) {
-        // 立ち絵の透明部分は無視する
-        if (h.uv && h.object.userData.alphaTest && !h.object.userData.alphaTest(h.uv)) continue;
-        return { cell: o.userData.cellRef ? o.userData.cellRef() : null, uid: o.userData.uid };
-      }
-      return { cell: o.userData.cell, uid: null };
+      if (h.uv && h.object.userData.alphaTest && !h.object.userData.alphaTest(h.uv)) continue;
+      return o.userData.uid;
     }
-    return { cell: null, uid: null };
+    return null;
   }
 
-  /** 画面上の点の真下にある床の点(ドラッグ中の駒を動かす用)。 */
+  /** 画面上の点の真下にある地面の点。 */
   groundPoint(clientX: number, clientY: number, h = TILE_TOP): THREE.Vector3 | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
     return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3());
-  }
-
-  /** 画面上の点の下のマス(立ち絵は無視)。 */
-  tileAt(clientX: number, clientY: number): [number, number] | null {
-    const p = this.groundPoint(clientX, clientY);
-    if (!p) return null;
-    const x = Math.round(p.x / CELL + (COLS - 1) / 2);
-    const y = Math.round(-p.z / CELL + (ROWS - 1) / 2);
-    return x >= 0 && x < COLS && y >= 0 && y < ROWS ? [x, y] : null;
   }
 
   /** 盤上の座標から画面座標へ(UI の吹き出し配置用)。 */
@@ -622,14 +677,17 @@ export class World {
       f.flame.scale.y = f.flame.scale.x * 2.2 * (0.9 + fl * 0.12);
       f.glow.material.opacity = 0.45 * fl;
     }
-    // 強調表示のゆらぎ
-    for (const row of this.overlays)
-      for (const o of row) {
-        if (!o.visible) continue;
-        const m = o.material as THREE.MeshBasicMaterial;
-        m.opacity = o.userData.base * (1 - o.userData.pulse + o.userData.pulse * (0.5 + 0.5 * Math.sin(t * 4 + o.userData.phase)));
-        if (o.userData.spin) o.rotation.y += o.userData.spin * dt;
-      }
+    // 出陣の案内のゆらぎ
+    if (this.hintOn) {
+      for (const s of [0, 1])
+        for (const r of this.plotRings[s])
+          if (r.visible) {
+            r.rotation.y += dt * 0.6;
+            (r.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
+          }
+      if (this.troopHint) (this.troopHint.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.12 * Math.sin(t * 4);
+    }
+    this.updateDaylight(dt);
     // パーティクル
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -677,9 +735,9 @@ export class World {
     const offY = (this.insets.bottom - this.insets.top) / 2;
     this.cam.setViewOffset(w, h, 0, offY, w, h);
     this.cam.fov = w / h < 0.8 ? 42 : 34;
-    const dir = new THREE.Vector3(0, 1.5, 0.92).normalize();
+    const dir = (w / h < 0.8 ? new THREE.Vector3(0, 1.5, 0.92) : new THREE.Vector3(0, 1.05, 1.0)).normalize();
     const corners: THREE.Vector3[] = [];
-    const hw = BOARD_W / 2 + 0.35, hd = BOARD_D / 2 + (w / h < 0.8 ? 0.6 : 1.25);
+    const hw = BOARD_W / 2 + 0.1, hd = BOARD_D / 2 + (w / h < 0.8 ? 0.2 : 0.6);
     for (const x of [-hw, hw]) for (const z of [-hd, hd]) for (const y of [0, z < 0 ? 1.1 : 0.4]) corners.push(new THREE.Vector3(x, y, z));
     const fits = (d: number) => {
       this.cam.position.copy(dir).multiplyScalar(d).add(this.camTarget);

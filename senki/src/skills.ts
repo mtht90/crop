@@ -10,7 +10,7 @@ const CARDS = data.cards as unknown as Record<string, Def>;
 
 /** 技が起きる時。 */
 export type Trigger = "deploy" | "death" | "kill" | "turn";
-export const TRIGGER_NAME: Record<Trigger, string> = { deploy: "出陣時", death: "倒れた時", kill: "撃破時", turn: "毎ターン" };
+export const TRIGGER_NAME: Record<Trigger, string> = { deploy: "出陣時", death: "倒れた時", kill: "撃破時", turn: "10 秒ごと" };
 
 /** 技の効果の種類。v は強さ(ダメージ量・回復量など)。 */
 export type Effect =
@@ -46,21 +46,21 @@ const FX_NAME: Record<Effect, string> = {
 export function skillText(k: Skill, tokenName?: string): string {
   const v = k.v;
   switch (k.fx) {
-    case "volley": return `この列の一番前の敵に ${v} ダメージ`;
-    case "quake": return `左右の列の一番前の敵に ${v} ダメージ`;
-    case "rally": return `隣の味方の攻撃 +${v}`;
-    case "bless": return `味方全員の体力 +${v}`;
-    case "mend": return `自分の城の体力 +${v}`;
-    case "summon": return `左右の列の自陣に${tokenName ?? "兵"}を呼ぶ${v > 1 ? `(${v} 体まで)` : ""}`;
-    case "gust": return `この列の敵をすべて 1 マス押し戻し、${v} ダメージ`;
-    case "shield": return `自分と隣の味方に盾(次に受けるダメージを 0 に)`;
-    case "haste": return `すぐに ${v} マス前進する`;
-    case "curse": return `自分を倒した敵に ${v} ダメージ`;
-    case "blast": return `周りの敵すべてに ${v} ダメージ`;
-    case "inspire": return `隣の味方の攻撃 +${v}`;
-    case "grow": return `自分の攻撃 +${v}`;
-    case "surge": return `もう一度前進・攻撃する`;
-    case "siege": return `敵の城に ${v} ダメージ`;
+    case "volley": return `近くの一番手前の敵に ${12 * v} ダメージ`;
+    case "quake": return `近くの敵 2 体に ${10 * v} ダメージ`;
+    case "rally": return `近くの味方の攻撃 +${3 * v}(10 秒)`;
+    case "bless": return `味方全員の体力 +${10 * v}`;
+    case "mend": return `自分の城の体力 +${25 * v}`;
+    case "summon": return `そばの道に${tokenName ?? "兵"}を ${v} 体呼ぶ`;
+    case "gust": return `周りの敵を押し戻し、${6 * v} ダメージ`;
+    case "shield": return `自分と近くの味方に盾(次に受けるダメージを 0 に)`;
+    case "haste": return `${3 + v} 秒間、足が速くなる`;
+    case "curse": return `自分を倒した敵に ${12 * v} ダメージ`;
+    case "blast": return `周りの敵すべてに ${12 * v} ダメージ`;
+    case "inspire": return `近くの味方の攻撃 +${2 * v}(ずっと)`;
+    case "grow": return `自分の攻撃 +${3 * v}`;
+    case "surge": return `すぐにもう一度攻撃し、体力 +10`;
+    case "siege": return `敵の城に ${20 * v} ダメージ`;
   }
 }
 

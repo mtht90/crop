@@ -384,6 +384,7 @@ export class Piece {
     this.star.position.set(-0.3, 0.17 + 0.27, 0.3);
     this.crown.position.set(0, 0.09 + this.sheet.fh * this.k * (1 - this.sheet.foot) + 0.12, 0.05);
     this.setFrame(this.sheet.frames.stand[0]);
+    this.placeBar();
     this.refreshBadges();
   }
 
@@ -395,8 +396,42 @@ export class Piece {
     this.tex.offset.x = i / this.sheet.n;
   }
 
+  private bar: { bg: THREE.Sprite; fill: THREE.Sprite; w: number } | null = null;
+  /** リアルタイムの戦い用: 数字のバッジの代わりに体力の棒を頭の上に出す。 */
+  useBar() {
+    if (this.bar) return;
+    this.atkBadge.visible = this.hpBadge.visible = false;
+    const w = 0.62;
+    const mk = (color: number, o = 1) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, transparent: true, opacity: o }));
+      sp.renderOrder = 12;
+      sp.center.set(0, 0.5);
+      return sp;
+    };
+    const bg = mk(0x120c08, 0.75), fill = mk(this.side === 0 ? 0x5fb0ff : 0xff5a48);
+    bg.scale.set(w + 0.04, 0.085, 1);
+    fill.scale.set(w, 0.055, 1);
+    this.yaw.add(bg, fill);
+    this.bar = { bg, fill, w };
+    this.placeBar();
+    this.refreshBadges();
+  }
+  private placeBar() {
+    if (!this.bar) return;
+    const y = 0.09 + this.sheet.fh * this.k * (1 - this.sheet.foot) + 0.1;
+    this.bar.bg.position.set(-this.bar.w / 2 - 0.02, y, 0.06);
+    this.bar.fill.position.set(-this.bar.w / 2, y, 0.07);
+    this.crown.position.y = y + 0.14;
+  }
+
   refreshBadges() {
     const max = this.max;
+    if (this.bar) {
+      const k = Math.max(0, Math.min(1, this.hp / max));
+      this.bar.fill.scale.x = Math.max(0.001, this.bar.w * k);
+      (this.bar.fill.material as THREE.SpriteMaterial).color.setHex(this.poison ? 0xb070ff : this.side === 0 ? (k > 0.35 ? 0x5fb0ff : 0xffc040) : k > 0.35 ? 0xff5a48 : 0xffc040);
+      return;
+    }
     const up = this.atkBonus + (this.buff ? 1 : 0);
     (this.atkBadge.material as THREE.SpriteMaterial).map = badgeTex("atk", mainAtk(this.t) + up, up > 0 ? "buff" : "normal");
     (this.hpBadge.material as THREE.SpriteMaterial).map = badgeTex("hp", Math.max(0, this.hp), this.poison ? "poison" : this.slow ? "slow" : this.hp < max ? "hurt" : "normal");

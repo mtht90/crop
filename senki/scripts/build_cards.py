@@ -554,6 +554,7 @@ def main():
         used_sfx.update(sfx.values())
         card = {
             "id": cid, "wid": uid, "name": u["name_ja"], "en": uid, "faction": fac, "level": u["level"],
+            "align": u["alignment"] or "neutral",
             "rarity": "L" if (u["level"] >= 4 or uid in LEGEND_EXTRA) else RARITY[u["level"]],
             "hp": hp, "move": movement(group, u["moves"], u, abil), "abilities": abil,
             "title": role_title(group, abil, u, bool(br), bool(br and "magical" in br["specials"])),

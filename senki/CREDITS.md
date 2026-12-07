@@ -2,7 +2,7 @@
 
 ## Battle for Wesnoth
 
-`public/assets/` 以下のユニット画像(`units/`)、肖像画(`portraits/`)、効果音(`sfx/`)、音楽(`music/`)、宝箱などの小物(`items/`)と、`src/cards.json` のユニット名・説明文(Wesnoth の日本語翻訳)は
+`public/assets/` 以下のユニット画像(`units/`)、肖像画(`portraits/`)、効果音(`sfx/`)、音楽(`music/`)、宝箱などの小物(`items/`)、時間帯の絵(`ext/w/misc/time-schedules/`)と、`src/cards.json` のユニット名・説明文(Wesnoth の日本語翻訳)は
 [Battle for Wesnoth](https://www.wesnoth.org/) プロジェクトの素材を加工したものです。
 
 - 著作権: Battle for Wesnoth の開発者・アーティスト・作曲者の皆さん(各作者は Wesnoth のリポジトリ内 `data/core/about.cfg` を参照)
@@ -17,8 +17,8 @@
 
 ## Poly Haven
 
-`public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン)、
-PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02)、カードの地のダマスク織(`ext/mat/floral_jacquard`)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
+`public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン・小さな木・岩・苔むした岩・切り株・樽・シダ・枯れ木)、
+PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02・leafy_grass・brown_mud_dry・cobblestone_floor_01)、カードの地のダマスク織(`ext/mat/floral_jacquard`)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
 
 - ライセンス: CC0(パブリックドメイン)
 - 加工内容: テクスチャの縮小と JPEG 化、面数の削減と meshopt 圧縮の GLB 化(`scripts/fetch_external.py`)。宝箱は読み込み時に描いて UI の絵にする(`src/chestart.ts`)
