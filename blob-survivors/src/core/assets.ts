@@ -17,6 +17,8 @@ export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'Co
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], 'Explosion01-light-nofire': [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4], Cloud02: [8, 8], WispySmoke02: [8, 8],
   DiscSmoke01: [16, 4], Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
+  SmallFlame01g: [16, 4], FireBall01g: [8, 8], // greyscale copies of the Unity flipbooks so they can be tinted blue / violet
+  slashC: [6, 5], // CC0 "Slash Effect Collection" (OpenGameArt), recoloured to white so it can be tinted
 };
 
 export const assets = {
@@ -24,7 +26,6 @@ export const assets = {
   clips: [] as THREE.AnimationClip[],
   mon: {} as Record<string, { geo: THREE.BufferGeometry; map: THREE.Texture; dur: number; aspect: [number, number] }>,
   models: {} as Record<string, THREE.Object3D>,
-  books: [] as THREE.Object3D[],
   nature: {} as Record<string, THREE.Object3D>,
   fx: {} as Record<string, THREE.Texture>,
   cells: {} as Record<string, number>,
@@ -65,10 +66,6 @@ export async function loadAll(progress: (k: number, label: string) => void) {
     assets.mon[n] = { geo: (mesh as unknown as THREE.Mesh).geometry, map, dur: i?.dur ?? 1, aspect: i?.aspect ?? [1, 1] };
   } });
   for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
-  jobs.push({ w: 1, label: 'まほうの本', fn: async () => {
-    const g = await loadGltf(gltfL, A + 'books/book_encyclopedia_set_01.gltf');
-    assets.books = ['book03', 'book08', 'book14', 'book05', 'book11'].map((n) => g.scene.getObjectByName('book_encyclopedia_set_01_' + n)).filter(Boolean) as THREE.Object3D[];
-  } });
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });

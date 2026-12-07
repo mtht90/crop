@@ -122,8 +122,7 @@ function onDeath(i: number) {
   G.kills++;
   // a splat is left where it popped; it lingers a while, then dries up (cosmetic only)
   splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
-  fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.2 + s * 0.9, { add: true, color: enemies.elite[i] ? 0xffd070 : 0xffd0e4, fps: 60, frames: 40 });
-  if (Math.random() < 0.5) glint('f_ring', new THREE.Vector3(x, s * 0.45, z), 0.8 + s, 0xffc8e0, 0.25, { grow: 1.2 });
+  fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   const xv = enemies.xpv[i];
   if (def.boss) {

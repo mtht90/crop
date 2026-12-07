@@ -43,13 +43,13 @@ export function buildIcons() {
   };
   renderer.toneMapping = THREE.NoToneMapping;
   const W: Record<string, () => THREE.Object3D> = {
-    star: model('Star', 0xffd257, 0.25), heart: model('Heart', 0xff6fa5, 0.25), thunder: model('kk_staff'), slash: model('kk_sword_1handed'), axe: model('kk_axe_1handed'),
-    ice: model('Snowflake1', 0x9fe0ff, 0.35), meteor: model('crystal', 0xc890ff, 0.35), book: model('Book1_Closed'), bow: model('kk_arrow_bow'),
+    star: model('kk_wand'), heart: model('kk_sword_1handed', 0x9fd4ff, 0.45), thunder: model('kk_staff'), slash: model('kk_sword_1handed'), axe: model('kk_axe_1handed'),
+    ice: model('Snowflake1', 0x9fe0ff, 0.35), meteor: () => { const grp = new THREE.Group(); for (const { geo } of bakeGeo(assets.nature.Rock_Medium_1, 1, 'mid')) grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5a4038, emissive: 0xff5a14, emissiveIntensity: 0.7, roughness: 0.8 }))); return grp; }, book: model('kk_spellbook_open'), bow: model('kk_arrow_bow'),
     potion: () => { const grp = new THREE.Group(); const t = assets.potionTex.Red; for (const { geo } of bakeGeo(assets.models.potion, 1, 'mid')) grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t?.map ?? null, emissiveMap: t?.emi ?? null, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.3 }))); return grp; },
     knife: model('kk_dagger'),
-    friend: () => { const m = assets.mon.Ghost; return new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffc0e0, emissiveIntensity: 0.4 })); },
+    friend: model('crystal', 0x6ab8ff, 0.6),
   };
-  const rotFor: Record<string, [number, number, number]> = { thunder: [0.2, 0.4, -0.7], slash: [0.2, 0.4, -0.75], axe: [0.2, 0.5, -0.5], bow: [0.2, 0.6, -0.4], knife: [0.2, 0.4, -0.75], friend: [0.25, 0.5, 0], heart: [0.2, 0.25, 0], star: [0.2, 0.3, 0], book: [0.5, -0.6, 0.2] };
+  const rotFor: Record<string, [number, number, number]> = { thunder: [0.2, 0.4, -0.7], slash: [0.2, 0.4, -0.75], axe: [0.2, 0.5, -0.5], bow: [0.2, 0.6, -0.4], knife: [0.2, 0.4, -0.75], friend: [0.25, 0.5, 0], heart: [0.2, 0.4, 0.75], star: [0.2, 0.4, -0.7], book: [0.6, 0.3, 0], meteor: [0.4, 0.6, 0] };
   for (const w of WEAPONS) shot('w_' + w.id, W[w.id], rotFor[w.id]);
   for (const p of PASSIVES) shot('p_' + p.id, model(p.icon), p.icon === 'Glove' ? [0.3, 0.5, 0] : undefined);
   for (const m of META) if (!icons['m_' + m.icon]) shot('m_' + m.icon, model(m.icon));

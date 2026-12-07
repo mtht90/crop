@@ -64,7 +64,7 @@ export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, 
   if (o.stun) enemies.stun[i] = Math.max(enemies.stun[i], o.stun);
   const h = enemies.scale[i];
   if (!o.noNum) dmgNum(_p.set(x, h * 0.9 + 0.3, z), dmg, crit);
-  if (o.fx !== null && Math.random() < (enemies.count > 150 ? 0.35 : 0.8)) fb('impact08', _p.set(x, h * 0.5, z), 0.9 + h * 0.3, { add: true, color: o.fx ?? 0xffe0ee, fps: 70, frames: 40 });
+  if (o.fx !== null && Math.random() < (enemies.count > 150 ? 0.35 : 0.8)) fb('impact08', _p.set(x, h * 0.5, z), 0.7 + h * 0.25, { add: true, color: o.fx ?? 0xffd8b0, opacity: 0.55, fps: 70, frames: 40 });
   if (crit) glint('f_flarefour', _p.set(x, h * 0.6, z), 1.0, 0xffe28a, 0.22, { grow: 0.6 });
   if (o.stop) hitstop(o.stop); if (o.shake) shake(o.shake);
   if (o.sound !== false && G.real - hitSfxT > 0.05) { hitSfxT = G.real; sfx(['squish1', 'squish2', 'squish3', 'squish4'], { vol: 0.32, gap: 0.05, max: 3, jitter: 0.15 }); }

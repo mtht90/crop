@@ -31,24 +31,24 @@ Gamepads are also supported: left stick moves, A bursts, Start pauses.
 ### Weapons and evolutions
 | Weapon | Evolution | Required item |
 |---|---|---|
-| Star Wand | Shooting Star Wand | Crown |
-| Heart Orbit | Love Ring | Necklace |
+| Magic Missile | Meteor Shower | Crown |
+| Orbit Swords | Thousand-Blade Barrier | Necklace |
 | Thunder Staff | Thunder God's Staff | Ring |
-| Spin Slash | Cherry Blossom Slash | Glove |
-| Boomerang Axe | Twin Boomerang | Guardian Shield |
+| Whirlwind Slash | Vacuum Slash | Glove |
+| Tomahawk | Twin Tomahawk | Guardian Shield |
 | Ice Shard | Blizzard | Holy Chalice |
-| Crystal Meteor | Starfall Night | Grimoire |
-| Magic Book | Sanctuary | Pouch |
+| Meteor | Meteor Swarm | Grimoire |
+| Arcane Orbs | Arcane Circle | Pouch |
 | Light Bow | Arrow Rain | Pouch |
-| Potion Bomb | Sea of Bubbles | Heart Piece |
+| Fire Bottle | Inferno | Heart Piece |
 | Throwing Knife | Thousand Knives | Key |
-| Friends | Friends Assemble | Coin |
+| Wisps | Wisp Swarm | Coin |
 
 ## Technical notes
 - Three.js 0.180 + @pixiv/three-vrm, Vite, TypeScript. Everything is plain DOM UI with no framework.
 - **Protagonist**: VRoid AvatarSample_E (VRM). Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
 - **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
-- **Effects**: real flipbooks (Unity VFX image sequences) and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
+- **Effects**: real flipbooks (Unity VFX image sequences, a CC0 slash sheet, greyscale flame copies for blue/violet fire), jagged multi-segment lightning, and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
 - **Splats**: a toroidal 512² grid (0.25 m cells) with a per-cell timestamp, stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
 - **Look**: FogExp2 + UnrealBloom + a custom "soft pink haze" pass, with drifting mist and falling cherry petals. The scattered nature props are chunked instances; trees standing between the camera and the player dissolve with dithering.
 - **Icons**: rendered at runtime from the same 3D models, with no extra image assets.
@@ -68,6 +68,6 @@ public/assets  external assets (converted / optimized)
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
 VRoid Project (AvatarSample_E, CC0) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) /
-Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / Poly Haven, ambientCG (CC0) /
+Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).

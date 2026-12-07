@@ -90,7 +90,7 @@ function batch(tex: string, add: boolean, ground = false, extra: { mask?: boolea
     const isAtlas = tex === 'particles' || tex === 'digits';
     const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex] ?? [1, 1];
     const t = tex === 'digits' ? digitsTex : assets.fx[tex];
-    b = new SpriteBatch(t, grid, { add, ground, mask: extra.mask ?? (!isAtlas && !!FLIPBOOKS[tex]), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
+    b = new SpriteBatch(t, grid, { add, ground, mask: extra.mask ?? (!isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC'), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
     batches.set(key, b);
   }
   return b;
