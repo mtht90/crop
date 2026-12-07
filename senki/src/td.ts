@@ -1,28 +1,32 @@
-// 盤上戦記: リアルタイムの攻守一体タワーディフェンス(描画から独立した純粋ロジック。CPU 同士の試験でも使う)。
+// 盤上戦記: リアルタイムの砦攻め(描画から独立した純粋ロジック。CPU 同士の試験でも使う)。
 //
-// 2 つの城を 1 本のうねる道が結ぶ。side 0 は手前(z+)、side 1 は奥(z-)。
-// 兵糧は時間でたまり、手札のカードを
-//   ・道に置けば「兵」: 道を敵の城へ進み、届く敵を攻撃する。城に着けば城を攻める。
-//   ・道ばたの陣地に置けば「塔」: その場で動かず、近くを通る敵を攻撃する。
-// 同じカードでも置き方で役目が変わる(射撃の兵は塔向き、騎兵は兵向き)。
+// 野原の両端に、それぞれ 3 つの砦(左の砦・右の砦・将が立つ本陣)がある。side 0 は手前(z+)、side 1 は奥(z-)。
+// 兵糧は時間でたまり、手札のカードを自陣の好きな所に置くと兵が出る。兵は自分で動き、
+// 見える範囲の敵の兵を狙い、いなければ一番近い敵の砦へ向かう。砦は近づく敵を射る。
+// 左右の砦を落とすと、その側の敵陣にも兵を出せるようになる。本陣は傷つくか、砦が落ちると目覚めて射ち始める。
+// 落とした砦の数が王冠。本陣を落とせば王冠 3 つで勝ち。3 分で並べば延長戦、先に砦を落とした方が勝つ。
 // 昼と夜は 15 秒ずつ移り変わり、秩序の兵は昼に、混沌の兵は夜に強い。
-// 将は城門を守り、倒れても少しすると戻ってくる。敵の城の体力を 0 にすれば勝ち。
 import { DEFS, mainAtk, rangeOf, speedOf, type Army, type DmgType, type Side, type Special } from "./rules.ts";
 import { skillsOf, tokenOf, type Skill } from "./skills.ts";
 
 // ───────── 定数 ─────────
 export const MATCH_TIME = 180;
-/** 最後の 60 秒は兵糧が 2 倍の速さでたまる。 */
+export const OVERTIME = 60;
+/** 最後の 60 秒(と延長戦)は兵糧が 2 倍の速さでたまる。 */
 export const RUSH_TIME = 60;
-export const CASTLE_HP = 800;
 export const MANA_MAX = 10;
 export const MANA_START = 5;
-export const MANA_RATE = 1 / 2.0;
+export const MANA_RATE = 1 / 2.4;
 export const HAND_SIZE = 4;
 export const PHASE_LEN = 15;
-const LEADER_RESPAWN = 20;
-/** 塔は時間とともに崩れていく(この秒数で体力が尽きる)。 */
-export const TOWER_LIFE = 35;
+export const FORT_HP = 520;
+export const KEEP_HP = 820;
+const FORT_HIT = 11;
+const KEEP_HIT = 14;
+const FORT_REACH = 3.5;
+const KEEP_REACH = 3.7;
+/** 兵が敵に気づく距離。 */
+const SIGHT = 4.2;
 const TURN_SKILL = 10;
 const DT = 1 / 30;
 
@@ -37,80 +41,22 @@ export const TOD = [
 ] as const;
 export const ALIGN_NAME: Record<Align, string> = { lawful: "秩序", chaotic: "混沌", neutral: "中立", liminal: "境界" };
 
-// ───────── 道と陣地 ─────────
-/** 道の形を決める点(手前の城門 → 奥の城門)。原点で点対称なので、奥の陣地は手前の陣地を 180 度回したもの。 */
-export const PATH_CTRL: [number, number][] = [
-  [0, 6.6], [0, 5.4], [-2.4, 3.8], [-2.2, 1.4], [2.2, -1.4], [2.4, -3.8], [0, -5.4], [0, -6.6],
+// ───────── 戦場 ─────────
+/** 戦場の半幅と半奥行き。 */
+export const HALF_W = 4.1;
+export const HALF_D = 7.4;
+/** 砦の位置。FORTS[side] = [左の砦, 右の砦, 本陣](左右は手前から見た向き)。 */
+export const FORTS: [[number, number][], [number, number][]] = [
+  [[-2.7, 4.9], [2.7, 4.9], [0, 6.4]],
+  [[-2.7, -4.9], [2.7, -4.9], [0, -6.4]],
 ];
-/** 制御点を滑らかな曲線(Catmull-Rom)でつないだ折れ線。兵はこの上を歩く。 */
-export const PATH: [number, number][] = (() => {
-  const P = PATH_CTRL, out: [number, number][] = [];
-  const N = 10;
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
-    for (let j = 0; j < N; j++) {
-      const t = j / N, t2 = t * t, t3 = t2 * t;
-      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
-    }
-  }
-  out.push(P[P.length - 1]);
-  return out;
-})();
-const SEG = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1]));
-export const PATH_LEN = SEG.reduce((a, b) => a + b, 0);
-/** 城門の外側(城そのもの)の位置。 */
-export const CASTLE_POS: [[number, number], [number, number]] = [[0, 7.4], [0, -7.4]];
+export const FORT_R = [0.62, 0.62, 0.85];
+/** 兵を出せる範囲(自陣)。z の手前側の端と、砦を落とした側に広がる先。 */
+const ZONE_NEAR = 0.6;
+const POCKET = 3.2;
+const TELEPORT = 2.6;
 
-export function pathPoint(d: number): { x: number; z: number; dx: number; dz: number } {
-  d = Math.max(0, Math.min(PATH_LEN, d));
-  for (let i = 0; i < SEG.length; i++) {
-    if (d <= SEG[i] || i === SEG.length - 1) {
-      const k = SEG[i] ? Math.min(1, d / SEG[i]) : 0;
-      const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1];
-      return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, dx: (bx - ax) / SEG[i], dz: (bz - az) / SEG[i] };
-    }
-    d -= SEG[i];
-  }
-  return { x: 0, z: 0, dx: 0, dz: -1 };
-}
-
-/** 点から道までの距離と、一番近い道の位置 d。 */
-export function nearestOnPath(x: number, z: number): { dist: number; d: number } {
-  let best = { dist: Infinity, d: 0 }, acc = 0;
-  for (let i = 0; i < SEG.length; i++) {
-    const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1];
-    const vx = bx - ax, vz = bz - az;
-    const k = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (SEG[i] * SEG[i])));
-    const px = ax + vx * k, pz = az + vz * k;
-    const dist = Math.hypot(x - px, z - pz);
-    if (dist < best.dist) best = { dist, d: acc + SEG[i] * k };
-    acc += SEG[i];
-  }
-  return best;
-}
-
-/** 陣地(塔を置ける場所)。PLOTS[side] は 5 か所。道から 1.0〜1.3 離れ、道に沿って散らばり、互いに 1.6 以上離れた点を選ぶ。 */
-export const PLOTS: [[number, number][], [number, number][]] = (() => {
-  const cands: { x: number; z: number; d: number; side: number }[] = [];
-  for (let x = -3.6; x <= 3.6; x += 0.1)
-    for (let z = 0.4; z <= 6.4; z += 0.1) {
-      const n = nearestOnPath(x, z);
-      if (n.dist < 1.0 || n.dist > 1.3) continue;
-      const p = pathPoint(n.d);
-      cands.push({ x, z, d: n.d, side: Math.sign(p.dx * (z - p.z) - p.dz * (x - p.x)) });
-    }
-  const mine: [number, number][] = [];
-  [0.07, 0.17, 0.27, 0.37, 0.46].forEach((f, i) => {
-    const want = PATH_LEN * f;
-    const ok = cands.filter((c) => mine.every(([x, z]) => Math.hypot(x - c.x, z - c.z) >= 1.6));
-    ok.sort((a, b) => Math.abs(a.d - want) + (a.side === (i % 2 ? 1 : -1) ? 0 : 0.6) - (Math.abs(b.d - want) + (b.side === (i % 2 ? 1 : -1) ? 0 : 0.6)));
-    if (ok[0]) mine.push([+ok[0].x.toFixed(2), +ok[0].z.toFixed(2)]);
-  });
-  return [mine, mine.map(([x, z]) => [-x, -z] as [number, number])];
-})();
-/** 将が立つ城門の前。 */
-export const LEADER_POS: [[number, number], [number, number]] = [[0, 6.3], [0, -6.3]];
+export type Kind = "troop" | "fort" | "keep";
 
 // ───────── カードの数値 ─────────
 const ALIGNS = new Set(["lawful", "chaotic", "neutral", "liminal"]);
@@ -118,29 +64,27 @@ export const alignOf = (t: string): Align => {
   const a = (DEFS[t] as unknown as { align?: string }).align ?? "neutral";
   return (ALIGNS.has(a) ? a : "neutral") as Align;
 };
+/** 1 枚で出る兵の数(Lv0 の兵は 3 体の群れ)。 */
+export const groupOf = (t: string) => (DEFS[t].level === 0 ? 3 : 1);
 /** 兵糧のコスト(2〜8)。 */
-export const manaCost = (t: string) => Math.max(2, Math.min(8, Math.round(DEFS[t].cost / 2) + 1));
+export const manaCost = (t: string) => Math.max(2, Math.min(8, Math.round(DEFS[t].cost / 2) + 1 + (groupOf(t) > 1 ? 1 : 0)));
 
-export type Kind = "troop" | "tower" | "leader";
-const HP_K: Record<Kind, number> = { troop: 12, tower: 13, leader: 18 };
-export const hpOf = (t: string, kind: Kind) => DEFS[t].hp * HP_K[kind];
-export function meleeReach(kind: Kind) {
-  return kind === "troop" ? 1.0 : 1.35;
-}
-export function rangedReach(t: string, kind: Kind) {
+export const hpOf = (t: string) => DEFS[t].hp * 12;
+export const MELEE_REACH = 0.85;
+export function rangedReach(t: string) {
   const r = DEFS[t].ranged;
   if (!r) return 0;
-  let n = 1.7 + 0.35 * (rangeOf(t) - 2);
+  let n = 2.2 + 0.4 * (rangeOf(t) - 2);
   if (r.sp.includes("marksman")) n += 0.4;
-  if (kind !== "troop") n += 0.5;
   return n;
 }
 export function speedOfT(t: string) {
   const d = DEFS[t];
-  if (d.group === "horse") return 0.95;
-  if (d.abilities.includes("fly")) return 0.85;
-  return speedOf(t) >= 2 ? 0.8 : 0.55;
+  if (d.group === "horse") return 1.05;
+  if (d.abilities.includes("fly")) return 0.95;
+  return speedOf(t) >= 2 ? 0.85 : 0.6;
 }
+export const isFlying = (t: string) => DEFS[t].abilities.includes("fly");
 /** 1 回の攻撃の基本ダメージ。 */
 export const hitOf = (t: string, kind: "melee" | "ranged") => ((kind === "melee" ? DEFS[t].melee?.dmg : DEFS[t].ranged?.dmg) ?? 0) * 4;
 
@@ -153,6 +97,19 @@ export function todBonus(align: Align, tod: number): number {
   return 0;
 }
 
+/** 砦に立つ射手(陣営の一番安い射撃の兵)。 */
+const GUARD_CACHE = new Map<string, string>();
+export function guardOf(faction: string): string {
+  let t = GUARD_CACHE.get(faction);
+  if (!t) {
+    const c = Object.values(DEFS).filter((d) => d.faction === faction && d.ranged && d.level >= 1 && d.level <= 2);
+    c.sort((a, b) => a.level - b.level || a.cost - b.cost || a.id.localeCompare(b.id));
+    t = c[0]?.id ?? (DEFS.bowman ? "bowman" : Object.keys(DEFS)[0]);
+    GUARD_CACHE.set(faction, t);
+  }
+  return t;
+}
+
 // ───────── 状態 ─────────
 export interface Ent {
   id: number;
@@ -161,10 +118,8 @@ export interface Ent {
   kind: Kind;
   x: number;
   z: number;
-  /** 兵: 道の上の位置(0 = 手前の城門)。 */
-  d: number;
-  /** 兵: 道の中心からの横のずれ(見た目の重なりよけ)。 */
-  lane: number;
+  /** 砦の番号(0 左・1 右・2 本陣)。兵は -1。 */
+  fort: number;
   hp: number;
   mhp: number;
   cd: number;
@@ -178,12 +133,13 @@ export interface Ent {
   shield: boolean;
   charged: boolean;
   xp: number;
-  plot: number;
   turnCd: number;
-  /** 攻撃中の相手(描画で向きを合わせる)。-1 は城。 */
+  /** 本陣: 目覚めて射ち始めたか。 */
+  awake: boolean;
+  /** 狙っている相手。 */
   target: number | null;
-  /** 将が倒れて戻るまでの秒数。 */
-  down: number;
+  /** 攻撃中(足を止めている)。 */
+  busy: boolean;
   token?: boolean;
 }
 
@@ -196,27 +152,26 @@ interface Missile {
   type: DmgType;
   left: number;
   kind: "melee" | "ranged";
-  castle?: Side;
 }
 
 export type TdEvent =
   | { e: "spawn"; id: number }
-  | { e: "attack"; id: number; to: number; kind: "melee" | "ranged"; flight: number; castle?: Side }
+  | { e: "attack"; id: number; to: number; kind: "melee" | "ranged"; flight: number }
   | { e: "hit"; id: number; by: number; dmg: number; kind: "melee" | "ranged"; type: DmgType; fx?: string; blocked?: boolean }
   | { e: "die"; id: number }
-  | { e: "castle"; s: Side; dmg: number; by: number }
+  | { e: "crown"; s: Side; fort: number; id: number }
+  | { e: "wake"; s: Side; id: number }
   | { e: "skill"; id: number; s: Side; t: string; name: string; trig: Skill["trig"]; fx: Skill["fx"] }
   | { e: "zap"; from: number; to: number; dmg: number; fx: Skill["fx"] }
   | { e: "heal"; id: number; amt: number }
   | { e: "push"; id: number }
   | { e: "status"; id: number; what: "poison" | "slow" | "shield" | "buff" }
   | { e: "promote"; id: number; from: string; t: string }
-  | { e: "leader"; s: Side; up: boolean }
   | { e: "tod"; i: number }
-  | { e: "mend"; s: Side; amt: number }
+  | { e: "overtime" }
   | { e: "win"; s: Side | -1 };
 
-export type Where = { kind: "troop"; d: number } | { kind: "tower"; plot: number };
+export type Where = { x: number; z: number };
 export type Level = "easy" | "normal" | "hard";
 
 /** 乱数(試験で同じ結果を再現できるように)。 */
@@ -228,7 +183,6 @@ function rng(seed: number) {
 export class Battle {
   t = 0;
   ents: Ent[] = [];
-  castle: [number, number] = [CASTLE_HP, CASTLE_HP];
   mana: [number, number] = [MANA_START, MANA_START];
   hands: [string[], string[]] = [[], []];
   queue: [string[], string[]] = [[], []];
@@ -237,14 +191,19 @@ export class Battle {
   winner: Side | -1 | null = null;
   events: TdEvent[] = [];
   kills: [number, number] = [0, 0];
-  /** 敵の城に与えたダメージ。 */
+  /** 落とした砦の数(王冠)。 */
+  crowns: [number, number] = [0, 0];
+  /** 敵の砦に与えたダメージ。 */
   dealt: [number, number] = [0, 0];
+  /** 砦の生き残り(落ちたら false)。forts[side][i]。 */
+  forts: [boolean[], boolean[]] = [[true, true, true], [true, true, true]];
   cpu: (Level | null)[] = [null, null];
   private missiles: Missile[] = [];
   private nid = 1;
   private acc = 0;
   private tod = 0;
-  private ai: { next: number; push: number }[] = [{ next: 1, push: 0 }, { next: 1, push: 0 }];
+  private overtime = false;
+  private ai: { next: number; push: number; lane: number }[] = [{ next: 1, push: 0, lane: 0 }, { next: 1, push: 0, lane: 0 }];
   rnd: () => number;
 
   constructor(armies: [Army, Army], opts: { seed?: number; cpu?: (Level | null)[] } = {}) {
@@ -261,8 +220,12 @@ export class Battle {
       }
       this.hands[s] = cards.slice(0, HAND_SIZE);
       this.queue[s] = cards.slice(HAND_SIZE);
-      const [x, z] = LEADER_POS[s];
-      this.add(this.leaders[s], s, "leader", x, z, 0);
+      const guard = guardOf(DEFS[this.leaders[s]].faction);
+      FORTS[s].forEach(([x, z], i) => {
+        const e = this.add(i === 2 ? this.leaders[s] : guard, s, i === 2 ? "keep" : "fort", x, z);
+        e.fort = i;
+        e.hp = e.mhp = i === 2 ? KEEP_HP : FORT_HP;
+      });
     }
   }
 
@@ -270,32 +233,71 @@ export class Battle {
   get todIndex() {
     return this.tod;
   }
+  get inOvertime() {
+    return this.overtime;
+  }
   get timeLeft() {
-    return Math.max(0, MATCH_TIME - this.t);
+    return Math.max(0, (this.overtime ? MATCH_TIME + OVERTIME : MATCH_TIME) - this.t);
   }
   get rush() {
-    return this.timeLeft <= RUSH_TIME;
+    return this.overtime || this.timeLeft <= RUSH_TIME;
   }
   byId(id: number) {
     return this.ents.find((e) => e.id === id);
   }
-  leaderOf(s: Side) {
-    return this.ents.find((e) => e.s === s && e.kind === "leader")!;
+  fortOf(s: Side, i: number) {
+    return this.ents.find((e) => e.s === s && e.fort === i && e.hp > 0);
   }
-  plotFree(s: Side, i: number) {
-    return !this.ents.some((e) => e.kind === "tower" && e.s === s && e.plot === i);
+  /** 兵を置ける範囲。side 0 から見た座標の帯をいくつか返す: [x0, x1, z0, z1]。 */
+  zones(s: Side, t?: string): [number, number, number, number][] {
+    const out: [number, number, number, number][] = [];
+    const m = (z0: number, z1: number, x0: number, x1: number) => out.push(s === 0 ? [x0, x1, z0, z1] : [-x1, -x0, -z1, -z0]);
+    const W = HALF_W - 0.3, D = HALF_D - 0.3;
+    m(ZONE_NEAR, D, -W, W);
+    const foe = (1 - s) as Side;
+    // 敵の左右の砦を落とした側には、敵陣の手前まで出せる(side 1 の左右は side 0 から見て逆)
+    const leftDown = !this.forts[foe][s === 0 ? 0 : 1], rightDown = !this.forts[foe][s === 0 ? 1 : 0];
+    if (t && DEFS[t].abilities.includes("teleport")) m(-TELEPORT, ZONE_NEAR, -W, W);
+    else {
+      if (leftDown) m(-POCKET, ZONE_NEAR, -W, 0);
+      if (rightDown) m(-POCKET, ZONE_NEAR, 0, W);
+    }
+    return out;
   }
-  /** 兵を置ける道の範囲(自陣の半分。転移の兵は敵陣の手前まで)。 */
-  troopRange(s: Side, t: string): [number, number] {
-    const far = DEFS[t].abilities.includes("teleport") ? 0.8 : 0.5;
-    const near = 0.04;
-    return s === 0 ? [PATH_LEN * near, PATH_LEN * far] : [PATH_LEN * (1 - far), PATH_LEN * (1 - near)];
+  inZone(s: Side, t: string, x: number, z: number) {
+    if (!this.zones(s, t).some(([x0, x1, z0, z1]) => x >= x0 - 0.01 && x <= x1 + 0.01 && z >= z0 - 0.01 && z <= z1 + 0.01)) return false;
+    // 砦の上には置けない
+    for (const sd of [0, 1] as Side[]) for (let i = 0; i < 3; i++) if (this.forts[sd][i] && Math.hypot(FORTS[sd][i][0] - x, FORTS[sd][i][1] - z) < FORT_R[i] + 0.1) return false;
+    return true;
+  }
+  /** 置きたい点を、置ける範囲の一番近い点に寄せる。遠すぎれば null。 */
+  clampToZone(s: Side, t: string, x: number, z: number, slack = 1.2): Where | null {
+    let best: Where | null = null, bd = Infinity;
+    for (const [x0, x1, z0, z1] of this.zones(s, t)) {
+      const px = Math.max(x0, Math.min(x1, x)), pz = Math.max(z0, Math.min(z1, z));
+      const d = Math.hypot(px - x, pz - z);
+      if (d < bd) {
+        bd = d;
+        best = { x: px, z: pz };
+      }
+    }
+    if (!best || bd > slack) return null;
+    // 砦に重なったら外へ押し出す
+    for (const sd of [0, 1] as Side[])
+      for (let i = 0; i < 3; i++) {
+        if (!this.forts[sd][i]) continue;
+        const [fx, fz] = FORTS[sd][i];
+        const dd = Math.hypot(best.x - fx, best.z - fz), r = FORT_R[i] + 0.15;
+        if (dd < r) {
+          const k = dd > 0.01 ? r / dd : 0;
+          best = dd > 0.01 ? { x: fx + (best.x - fx) * k, z: fz + (best.z - fz) * k } : { x: fx, z: fz + (s === 0 ? -r : r) };
+        }
+      }
+    return this.inZone(s, t, best.x, best.z) ? best : null;
   }
   canDeploy(s: Side, t: string, w: Where): boolean {
     if (this.winner !== null || !this.hands[s].includes(t) || this.mana[s] < manaCost(t)) return false;
-    if (w.kind === "tower") return w.plot >= 0 && w.plot < PLOTS[s].length && this.plotFree(s, w.plot);
-    const [a, b] = this.troopRange(s, t);
-    return w.d >= a - 0.01 && w.d <= b + 0.01;
+    return this.inZone(s, t, w.x, w.z);
   }
   /** 攻撃の倍率に効く時間帯のボーナス(%)。 */
   todFor(t: string) {
@@ -311,37 +313,30 @@ export class Battle {
     this.queue[s].push(t);
     const nx = this.queue[s].shift();
     if (nx) this.hands[s].splice(i, 0, nx);
-    let e: Ent;
-    if (w.kind === "tower") {
-      const [x, z] = PLOTS[s][w.plot];
-      e = this.add(t, s, "tower", x, z, 0);
-      e.plot = w.plot;
-    } else {
-      const p = pathPoint(w.d);
-      e = this.add(t, s, "troop", p.x, p.z, w.d);
-      this.placeTroop(e);
+    const n = groupOf(t);
+    let first: Ent | null = null;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + 0.5;
+      const r = n > 1 ? 0.38 : 0;
+      const e = this.add(t, s, "troop", w.x + Math.cos(a) * r, w.z + Math.sin(a) * r);
+      if (k > 0) e.token = true;
+      first ??= e;
     }
-    this.trigger(e, "deploy");
-    return e;
+    this.trigger(first!, "deploy");
+    return first;
   }
 
-  private add(t: string, s: Side, kind: Kind, x: number, z: number, d: number, token = false): Ent {
-    const hp = hpOf(t, kind);
+  private add(t: string, s: Side, kind: Kind, x: number, z: number, token = false): Ent {
+    const hp = hpOf(t);
     const e: Ent = {
-      id: this.nid++, t, s, kind, x, z, d, lane: (this.rnd() - 0.5) * 0.5, hp, mhp: hp, cd: 0.6 + this.rnd() * 0.4, atk: 0, buff: 0, buffUntil: 0,
-      slowUntil: 0, hasteUntil: 0, poison: false, shield: false, charged: false, xp: 0, plot: -1, turnCd: TURN_SKILL, target: null, down: 0,
+      id: this.nid++, t, s, kind, x, z, fort: -1, hp, mhp: hp, cd: 0.7 + this.rnd() * 0.4, atk: 0, buff: 0, buffUntil: 0,
+      slowUntil: 0, hasteUntil: 0, poison: false, shield: false, charged: false, xp: 0, turnCd: TURN_SKILL, awake: kind === "fort", target: null, busy: false,
     };
     if (token) e.token = true;
-    if (DEFS[t].melee?.sp.includes("firststrike")) e.cd = 0.1;
+    if (DEFS[t].melee?.sp.includes("firststrike")) e.cd = 0.15;
     this.ents.push(e);
     this.events.push({ e: "spawn", id: e.id });
     return e;
-  }
-
-  private placeTroop(e: Ent) {
-    const p = pathPoint(e.d);
-    e.x = p.x - p.dz * e.lane;
-    e.z = p.z + p.dx * e.lane;
   }
 
   // ───────── 進行 ─────────
@@ -371,143 +366,242 @@ export class Battle {
     for (const m of landed) this.land(m);
     for (const e of [...this.ents]) {
       if (e.hp <= 0) continue;
-      if (e.kind === "leader" && e.down > 0) {
-        e.down -= dt;
-        if (e.down <= 0) {
-          e.hp = e.mhp;
-          e.poison = false;
-          this.events.push({ e: "leader", s: e.s, up: true });
-        }
-        continue;
-      }
       this.statusTick(e, dt);
       if (e.hp <= 0) continue;
+      if (e.kind === "keep" && !e.awake) continue;
       e.turnCd -= dt;
       if (e.turnCd <= 0) {
         e.turnCd = TURN_SKILL;
-        this.trigger(e, "turn");
+        if (e.kind !== "fort") this.trigger(e, "turn");
       }
       e.cd -= dt * (this.t < e.slowUntil ? 0.6 : 1);
       const tg = this.findTarget(e);
-      e.target = tg ? (tg === "castle" ? -1 : tg.id) : null;
-      if (tg) {
+      e.target = tg ? tg.id : null;
+      e.busy = false;
+      if (!tg) continue;
+      if (this.inReach(e, tg)) {
+        e.busy = true;
         if (e.cd <= 0) this.attack(e, tg);
-      } else if (e.kind === "troop") this.march(e, dt);
+      } else if (e.kind === "troop") this.move(e, tg, dt);
     }
-    // 倒れた者を片付ける(将は倒れても残る)
-    this.ents = this.ents.filter((e) => e.hp > 0 || (e.kind === "leader"));
-    if (this.castle[0] <= 0 || this.castle[1] <= 0) {
-      this.winner = this.castle[0] <= 0 && this.castle[1] <= 0 ? -1 : this.castle[0] <= 0 ? 1 : 0;
-      this.events.push({ e: "win", s: this.winner });
-    } else if (this.t >= MATCH_TIME) {
-      const a = this.castle[0], b = this.castle[1];
-      this.winner = a === b ? -1 : a > b ? 0 : 1;
-      this.events.push({ e: "win", s: this.winner });
+    this.separate();
+    this.ents = this.ents.filter((e) => e.hp > 0);
+    this.checkEnd();
+  }
+
+  private checkEnd() {
+    if (this.winner !== null) return;
+    const end = (w: Side | -1) => {
+      this.winner = w;
+      this.events.push({ e: "win", s: w });
+    };
+    if (!this.forts[0][2] || !this.forts[1][2]) return end(!this.forts[0][2] && !this.forts[1][2] ? -1 : !this.forts[0][2] ? 1 : 0);
+    if (this.t >= MATCH_TIME && !this.overtime) {
+      if (this.crowns[0] !== this.crowns[1]) return end(this.crowns[0] > this.crowns[1] ? 0 : 1);
+      this.overtime = true;
+      this.events.push({ e: "overtime" });
+      return;
+    }
+    if (this.overtime) {
+      if (this.crowns[0] !== this.crowns[1]) return end(this.crowns[0] > this.crowns[1] ? 0 : 1);
+      if (this.t >= MATCH_TIME + OVERTIME) {
+        // 延長でも並んだら、一番弱った砦の体力の割合で比べる
+        const low = (s: Side) => Math.min(...this.ents.filter((e) => e.s === s && e.kind !== "troop").map((e) => e.hp / e.mhp));
+        const a = low(0), b = low(1);
+        return end(Math.abs(a - b) < 0.005 ? -1 : a > b ? 0 : 1);
+      }
     }
   }
 
   private statusTick(e: Ent, dt: number) {
-    const ab = DEFS[e.t].abilities;
-    // 2 秒ごとの回復(毎フレームに割って少しずつ)
-    const regen = ab.includes("regen2") ? 8 : ab.includes("regen1") ? 4 : 0;
-    if (regen) {
-      if (e.poison) e.poison = false;
-      e.hp = Math.min(e.mhp, e.hp + (regen / 2) * dt);
+    if (e.kind === "troop") {
+      const ab = DEFS[e.t].abilities;
+      const regen = ab.includes("regen2") ? 8 : ab.includes("regen1") ? 4 : 0;
+      if (regen) {
+        if (e.poison) e.poison = false;
+        e.hp = Math.min(e.mhp, e.hp + (regen / 2) * dt);
+      }
+      const heal = ab.includes("heal2") ? 8 : ab.includes("cures") ? 8 : ab.includes("heal1") ? 4 : 0;
+      if (heal)
+        for (const o of this.ents)
+          if (o !== e && o.s === e.s && o.kind === "troop" && o.hp > 0 && dist(o, e) <= 1.4) {
+            o.hp = Math.min(o.mhp, o.hp + (heal / 2) * dt);
+            if (o.poison && (ab.includes("cures") || ab.includes("heal2"))) o.poison = false;
+          }
     }
-    const heal = ab.includes("heal2") ? 8 : ab.includes("cures") ? 8 : ab.includes("heal1") ? 4 : 0;
-    if (heal)
-      for (const o of this.ents)
-        if (o !== e && o.s === e.s && o.hp > 0 && o.down <= 0 && dist(o, e) <= 1.4) {
-          o.hp = Math.min(o.mhp, o.hp + (heal / 2) * dt);
-          if (o.poison && (ab.includes("cures") || ab.includes("heal2"))) o.poison = false;
-        }
     if (e.poison) e.hp = Math.max(1, e.hp - 3 * dt);
-    if (e.kind === "tower") {
-      e.hp -= (e.mhp / TOWER_LIFE) * dt;
-      if (e.hp <= 0) this.kill(e, undefined);
-    }
     if (e.buffUntil && this.t > e.buffUntil) {
       e.buff = 0;
       e.buffUntil = 0;
     }
   }
 
-  private march(e: Ent, dt: number) {
-    const dir = e.s === 0 ? 1 : -1;
-    // 前の敵の兵にぶつかったら止まる(身軽・飛行の兵はすり抜ける)
-    const ab = DEFS[e.t].abilities;
-    if (!ab.includes("skirmish") && !ab.includes("fly"))
-      for (const o of this.ents)
-        if (o.kind === "troop" && o.s !== e.s && o.hp > 0 && (o.d - e.d) * dir > 0 && Math.abs(o.d - e.d) < 0.55) return;
-    let sp = speedOfT(e.t);
-    if (this.t < e.slowUntil) sp *= 0.5;
-    if (this.t < e.hasteUntil) sp *= 1.8;
-    e.d = Math.max(0, Math.min(PATH_LEN, e.d + dir * sp * dt));
-    this.placeTroop(e);
+  private radius(e: Ent) {
+    return e.kind === "troop" ? 0.28 : FORT_R[e.fort];
+  }
+  private reachOf(e: Ent, tg: Ent) {
+    const d = DEFS[e.t];
+    if (e.kind === "fort") return FORT_REACH;
+    if (e.kind === "keep") return KEEP_REACH;
+    const mr = d.melee ? MELEE_REACH : 0;
+    return Math.max(mr, rangedReach(e.t)) + this.radius(tg);
+  }
+  private inReach(e: Ent, tg: Ent) {
+    return dist(e, tg) <= this.reachOf(e, tg);
+  }
+  private visible(e: Ent, o: Ent) {
+    // 隠密の兵は、近づくか自分が攻撃するまで射撃の的にならない
+    if (o.kind === "troop" && DEFS[o.t].abilities.includes("conceal") && !o.busy && dist(e, o) > 1.1) return false;
+    return true;
   }
 
-  /** 攻撃する相手: 届く敵のうち一番近いもの。兵は城門まで来たら城を攻める。 */
-  private findTarget(e: Ent): Ent | "castle" | null {
-    const d = DEFS[e.t];
-    const rr = rangedReach(e.t, e.kind);
+  /** 狙う相手: 見える範囲の一番近い敵の兵。いなければ一番近い敵の砦。砦は届く範囲の一番近い兵。 */
+  private findTarget(e: Ent): Ent | null {
+    const cur = e.target !== null ? this.byId(e.target) : undefined;
+    if (e.kind !== "troop") {
+      if (cur && cur.hp > 0 && this.inReach(e, cur)) return cur;
+      let best: Ent | null = null, bd = Infinity;
+      for (const o of this.ents) {
+        if (o.s === e.s || o.hp <= 0 || o.kind !== "troop" || !this.visible(e, o)) continue;
+        const dd = dist(e, o);
+        if (dd <= this.reachOf(e, o) && dd < bd) {
+          best = o;
+          bd = dd;
+        }
+      }
+      return best;
+    }
+    // 攻撃中の相手は、倒すか離れるまで変えない
+    if (cur && cur.hp > 0 && e.busy && this.inReach(e, cur)) return cur;
     let best: Ent | null = null, bd = Infinity;
     for (const o of this.ents) {
-      if (o.s === e.s || o.hp <= 0 || o.down > 0) continue;
+      if (o.s === e.s || o.hp <= 0 || o.kind !== "troop" || !this.visible(e, o)) continue;
       const dd = dist(e, o);
-      const mr = d.melee ? meleeReach(e.kind) + (o.kind === "troop" ? 0 : 0.3) : 0;
-      let reach = Math.max(mr, rr);
-      if (DEFS[o.t].abilities.includes("conceal") && dd > 1.1 && o.cd > 0.3) reach = mr;
-      if (dd <= reach && dd < bd) {
+      if (dd <= SIGHT && dd < bd) {
         best = o;
         bd = dd;
       }
     }
     if (best) return best;
-    if (e.kind === "troop") {
-      const atGate = e.s === 0 ? e.d >= PATH_LEN - 0.25 : e.d <= 0.25;
-      if (atGate) return "castle";
+    for (const o of this.ents) {
+      if (o.s === e.s || o.hp <= 0 || o.kind === "troop") continue;
+      const dd = dist(e, o) - this.radius(o);
+      if (dd < bd) {
+        best = o;
+        bd = dd;
+      }
     }
-    return null;
+    return best;
   }
 
-  private attack(e: Ent, tg: Ent | "castle") {
-    const d = DEFS[e.t];
-    const tx = tg === "castle" ? CASTLE_POS[1 - e.s][0] : tg.x, tz = tg === "castle" ? CASTLE_POS[1 - e.s][1] : tg.z;
-    const dd = Math.hypot(tx - e.x, tz - e.z);
-    const useMelee = !!d.melee && (tg === "castle" || dd <= meleeReach(e.kind) + (tg.kind === "troop" ? 0 : 0.3) || !d.ranged);
-    const kind: "melee" | "ranged" = useMelee ? "melee" : "ranged";
-    const spec = useMelee ? d.melee! : d.ranged!;
-    let interval = useMelee ? 1.0 : 1.25;
-    if (spec.sp.includes("berserk")) interval *= 0.6;
-    e.cd = interval * (0.92 + this.rnd() * 0.16);
-    let dmg = hitOf(e.t, kind) + e.atk + e.buff;
-    dmg *= 1 + this.todFor(e.t) / 100;
-    // 統率: 近くに統率の味方がいると +25%
-    if (this.ents.some((o) => o !== e && o.s === e.s && o.hp > 0 && DEFS[o.t].abilities.includes("leadership") && dist(o, e) <= 1.6)) dmg *= 1.25;
-    if (spec.sp.includes("swarm")) dmg *= 0.4 + 0.6 * (e.hp / e.mhp);
-    if (spec.sp.includes("charge") && !e.charged && kind === "melee") {
-      dmg *= 1.6;
-      e.charged = true;
+  private move(e: Ent, tg: Ent, dt: number) {
+    let sp = speedOfT(e.t);
+    if (this.t < e.slowUntil) sp *= 0.5;
+    if (this.t < e.hasteUntil) sp *= 1.8;
+    let dx = tg.x - e.x, dz = tg.z - e.z;
+    const L = Math.hypot(dx, dz) || 1;
+    dx /= L;
+    dz /= L;
+    // 地上の兵は砦を回り込む
+    if (!isFlying(e.t))
+      for (const o of this.ents) {
+        if (o.kind === "troop" || o === tg || o.hp <= 0) continue;
+        const ox = o.x - e.x, oz = o.z - e.z;
+        const ahead = ox * dx + oz * dz;
+        if (ahead <= 0 || ahead > 1.6) continue;
+        const side = ox * dz - oz * dx;
+        const r = this.radius(o) + 0.35;
+        if (Math.abs(side) < r) {
+          const k = side > 0 ? -1 : 1;
+          const nx = dx + dz * k * 0.9, nz = dz - dx * k * 0.9;
+          const n = Math.hypot(nx, nz);
+          dx = nx / n;
+          dz = nz / n;
+        }
+      }
+    e.x = clamp(e.x + dx * sp * dt, -HALF_W + 0.2, HALF_W - 0.2);
+    e.z = clamp(e.z + dz * sp * dt, -HALF_D + 0.2, HALF_D - 0.2);
+  }
+
+  /** 重なった兵を押し分け、砦の中から押し出す(飛ぶ兵は地上とぶつからない)。 */
+  private separate() {
+    const ts = this.ents.filter((e) => e.kind === "troop" && e.hp > 0);
+    for (let i = 0; i < ts.length; i++) {
+      const a = ts[i];
+      for (let j = i + 1; j < ts.length; j++) {
+        const b = ts[j];
+        if (isFlying(a.t) !== isFlying(b.t)) continue;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        const min = 0.5;
+        if (d >= min) continue;
+        const k = d > 0.001 ? (min - d) / d / 2 : 0;
+        const ux = d > 0.001 ? dx : this.rnd() - 0.5, uz = d > 0.001 ? dz : this.rnd() - 0.5;
+        // 攻撃中の兵は動きにくい
+        const wa = a.busy ? 0.25 : 1, wb = b.busy ? 0.25 : 1;
+        const sum = wa + wb;
+        a.x -= ux * k * (2 * wa / sum);
+        a.z -= uz * k * (2 * wa / sum);
+        b.x += ux * k * (2 * wb / sum);
+        b.z += uz * k * (2 * wb / sum);
+      }
+      if (isFlying(a.t)) continue;
+      for (const o of this.ents) {
+        if (o.kind === "troop" || o.hp <= 0) continue;
+        const dx = a.x - o.x, dz = a.z - o.z;
+        const d = Math.hypot(dx, dz), r = this.radius(o) + 0.22;
+        if (d < r && d > 0.001) {
+          a.x = o.x + (dx / d) * r;
+          a.z = o.z + (dz / d) * r;
+        }
+      }
     }
+  }
+
+  private attack(e: Ent, tg: Ent) {
+    const d = DEFS[e.t];
+    const dd = dist(e, tg);
+    let kind: "melee" | "ranged", type: DmgType, sp: Special[], dmg: number, interval: number;
+    if (e.kind === "fort" || e.kind === "keep") {
+      kind = "ranged";
+      const spec = d.ranged ?? d.melee!;
+      type = spec.type;
+      sp = [];
+      dmg = e.kind === "keep" ? KEEP_HIT : FORT_HIT;
+      interval = e.kind === "keep" ? 1.0 : 0.9;
+    } else {
+      const useMelee = !!d.melee && (dd <= MELEE_REACH + this.radius(tg) || !d.ranged);
+      kind = useMelee ? "melee" : "ranged";
+      const spec = useMelee ? d.melee! : d.ranged!;
+      type = spec.type;
+      sp = spec.sp;
+      interval = useMelee ? 1.0 : 1.25;
+      if (sp.includes("berserk")) interval *= 0.6;
+      dmg = hitOf(e.t, kind) + e.atk + e.buff;
+      if (this.ents.some((o) => o !== e && o.s === e.s && o.kind === "troop" && o.hp > 0 && DEFS[o.t].abilities.includes("leadership") && dist(o, e) <= 1.6)) dmg *= 1.25;
+      if (sp.includes("swarm")) dmg *= 0.4 + 0.6 * (e.hp / e.mhp);
+      if (sp.includes("charge") && !e.charged && kind === "melee") {
+        dmg *= 1.6;
+        e.charged = true;
+      }
+    }
+    dmg *= 1 + this.todFor(e.t) / 100;
+    e.cd = interval * (0.92 + this.rnd() * 0.16);
     const flight = kind === "melee" ? 0.22 : 0.18 + dd * 0.07;
-    this.events.push({ e: "attack", id: e.id, to: tg === "castle" ? -1 : tg.id, kind, flight, castle: tg === "castle" ? ((1 - e.s) as Side) : undefined });
-    this.missiles.push({ from: e.id, to: tg === "castle" ? -1 : tg.id, s: e.s, dmg, sp: spec.sp, type: spec.type, left: flight, kind, castle: tg === "castle" ? ((1 - e.s) as Side) : undefined });
+    this.events.push({ e: "attack", id: e.id, to: tg.id, kind, flight });
+    this.missiles.push({ from: e.id, to: tg.id, s: e.s, dmg, sp, type, left: flight, kind });
   }
 
   private land(m: Missile) {
     const a = this.byId(m.from);
-    if (m.castle !== undefined) {
-      this.hitCastle(m.castle, m.dmg * 1.5, m.from);
-      return;
-    }
     const d = this.byId(m.to);
-    if (!d || d.hp <= 0 || d.down > 0) return;
+    if (!d || d.hp <= 0) return;
     const kind = m.kind;
     let dmg = m.dmg;
     // 背討ち: 敵の隣に味方がいると +50%
-    if (m.sp.includes("backstab") && this.ents.some((o) => o.s === m.s && o.id !== m.from && o.hp > 0 && dist(o, d) <= 1.0)) dmg *= 1.5;
+    if (m.sp.includes("backstab") && this.ents.some((o) => o.s === m.s && o.kind === "troop" && o.id !== m.from && o.hp > 0 && dist(o, d) <= 1.0)) dmg *= 1.5;
     this.damage(d, dmg, m, a, kind);
-    if (d.hp > 0) {
+    if (d.hp > 0 && d.kind === "troop") {
       if (m.sp.includes("poison") && !d.poison && !["undead", "spirit"].includes(DEFS[d.t].group)) {
         d.poison = true;
         this.events.push({ e: "status", id: d.id, what: "poison" });
@@ -516,14 +610,10 @@ export class Battle {
         d.slowUntil = this.t + 2.5;
         this.events.push({ e: "status", id: d.id, what: "slow" });
       }
-      if (m.sp.includes("knockback") && d.kind === "troop") {
-        d.d = Math.max(0, Math.min(PATH_LEN, d.d + (d.s === 0 ? -0.7 : 0.7)));
-        this.placeTroop(d);
-        this.events.push({ e: "push", id: d.id });
-      }
+      if (m.sp.includes("knockback") && a) this.shove(d, a, 0.7);
     }
     // 巻き込み
-    const near = (r: number) => this.ents.filter((o) => o !== d && o.s === d.s && o.hp > 0 && o.down <= 0 && dist(o, d) <= r);
+    const near = (r: number) => this.ents.filter((o) => o !== d && o.s === d.s && o.kind === "troop" && o.hp > 0 && dist(o, d) <= r);
     if (m.sp.includes("cleave")) for (const o of near(0.8)) this.damage(o, m.dmg * 0.5, m, a, kind, "cleave");
     if (m.sp.includes("splash")) for (const o of near(0.9)) this.damage(o, m.dmg * 0.35, m, a, kind, "splash");
     if (m.sp.includes("pierce")) {
@@ -532,23 +622,33 @@ export class Battle {
     }
   }
 
+  /** src から離れる向きに押す。 */
+  private shove(d: Ent, src: Ent, k: number) {
+    if (d.kind !== "troop") return;
+    const dx = d.x - src.x, dz = d.z - src.z;
+    const L = Math.hypot(dx, dz) || 1;
+    d.x = clamp(d.x + (dx / L) * k, -HALF_W + 0.2, HALF_W - 0.2);
+    d.z = clamp(d.z + (dz / L) * k, -HALF_D + 0.2, HALF_D - 0.2);
+    this.events.push({ e: "push", id: d.id });
+  }
+
   private damage(d: Ent, raw: number, m: Missile, a: Ent | undefined, kind: "melee" | "ranged", fx?: string) {
-    let mod = DEFS[d.t].res[m.type] ?? 0;
-    if (m.sp.includes("marksman") && mod < 0) mod = 0;
-    let dmg = raw * (1 + 0.2 * mod);
-    // 兵は塔と将を攻めるのが得意(攻城)
-    if (a && a.kind === "troop" && d.kind !== "troop") dmg *= 1.4;
-    if (d.kind !== "troop" && DEFS[d.t].abilities.includes("steadfast")) dmg *= 0.75;
-    if (this.ents.some((o) => o !== d && o.s === d.s && o.hp > 0 && DEFS[o.t].abilities.includes("guard") && dist(o, d) <= 1.1)) dmg *= 0.8;
+    let dmg = raw;
+    if (d.kind === "troop") {
+      let mod = DEFS[d.t].res[m.type] ?? 0;
+      if (m.sp.includes("marksman") && mod < 0) mod = 0;
+      dmg *= 1 + 0.2 * mod;
+      if (this.ents.some((o) => o !== d && o.s === d.s && o.kind === "troop" && o.hp > 0 && DEFS[o.t].abilities.includes("guard") && dist(o, d) <= 1.1)) dmg *= 0.8;
+    }
     dmg = Math.max(1, Math.round(dmg));
     if (d.shield) {
       d.shield = false;
       this.events.push({ e: "hit", id: d.id, by: m.from, dmg: 0, kind, type: m.type, fx, blocked: true });
       return;
     }
-    d.hp -= dmg;
+    this.hurt(d, dmg, a);
     this.events.push({ e: "hit", id: d.id, by: m.from, dmg, kind, type: m.type, fx });
-    if (a && a.hp > 0 && m.sp.includes("drain") && !["undead", "spirit"].includes(DEFS[d.t].group)) {
+    if (a && a.hp > 0 && a.kind === "troop" && m.sp.includes("drain") && d.kind === "troop" && !["undead", "spirit"].includes(DEFS[d.t].group)) {
       const h = Math.round(dmg * 0.4);
       a.hp = Math.min(a.mhp, a.hp + h);
       this.events.push({ e: "heal", id: a.id, amt: h });
@@ -556,28 +656,46 @@ export class Battle {
     if (d.hp <= 0) this.kill(d, a, m.sp.includes("plague"));
   }
 
+  /** 体力を減らす(砦なら与えたダメージを数え、本陣を目覚めさせる)。 */
+  private hurt(d: Ent, dmg: number, by?: Ent) {
+    const before = d.hp;
+    d.hp -= dmg;
+    if (d.kind !== "troop") {
+      this.dealt[1 - d.s] += Math.min(before, dmg);
+      if (d.kind === "keep") this.wake(d);
+    }
+    void by;
+  }
+
+  private wake(k: Ent) {
+    if (k.awake || k.hp <= 0) return;
+    k.awake = true;
+    this.events.push({ e: "wake", s: k.s, id: k.id });
+  }
+
   private kill(d: Ent, by: Ent | undefined, plague = false) {
     d.hp = 0;
     this.events.push({ e: "die", id: d.id });
-    this.kills[1 - d.s]++;
-    if (d.kind === "leader") {
-      d.down = LEADER_RESPAWN;
-      d.target = null;
-      this.events.push({ e: "leader", s: d.s, up: false });
+    if (d.kind !== "troop") {
+      this.forts[d.s][d.fort] = false;
+      const foe = (1 - d.s) as Side;
+      this.crowns[foe] = d.kind === "keep" ? 3 : this.crowns[foe] + 1;
+      this.events.push({ e: "crown", s: d.s, fort: d.fort, id: d.id });
+      const keep = this.fortOf(d.s, 2);
+      if (keep) this.wake(keep);
+      return;
     }
+    this.kills[1 - d.s]++;
     this.trigger(d, "death", by);
-    if (by && by.hp > 0) {
+    if (by && by.hp > 0 && by.kind === "troop") {
       if (DEFS[by.t].abilities.includes("feed")) {
         by.mhp += 12;
         by.hp += 12;
       }
       by.xp++;
       this.trigger(by, "kill");
-      if (by.xp >= 3 && by.kind !== "leader") this.promote(by);
-      if (plague && d.kind === "troop" && !["undead", "spirit"].includes(DEFS[d.t].group) && DEFS.walking_corpse) {
-        const z = this.add("walking_corpse", by.s, "troop", d.x, d.z, d.d, true);
-        this.placeTroop(z);
-      }
+      if (by.xp >= 3) this.promote(by);
+      if (plague && !["undead", "spirit"].includes(DEFS[d.t].group) && DEFS.walking_corpse) this.add("walking_corpse", by.s, "troop", d.x, d.z, true);
     }
   }
 
@@ -588,18 +706,11 @@ export class Battle {
     const from = e.t;
     const k = e.hp / e.mhp;
     e.t = t;
-    e.mhp = hpOf(t, e.kind);
+    e.mhp = hpOf(t);
     e.hp = Math.max(e.hp, Math.round(e.mhp * Math.max(k, 0.6)));
     e.xp = 0;
     e.poison = false;
     this.events.push({ e: "promote", id: e.id, from, t });
-  }
-
-  private hitCastle(s: Side, dmg: number, by: number) {
-    const v = Math.max(1, Math.round(dmg));
-    this.castle[s] = Math.max(0, this.castle[s] - v);
-    this.dealt[1 - s] += v;
-    this.events.push({ e: "castle", s, dmg: v, by });
   }
 
   // ───────── 技 ─────────
@@ -612,11 +723,11 @@ export class Battle {
     }
   }
 
-  private enemiesNear(e: Ent, r: number) {
-    return this.ents.filter((o) => o.s !== e.s && o.hp > 0 && o.down <= 0 && dist(o, e) <= r).sort((a, b) => dist(a, e) - dist(b, e));
+  private enemiesNear(e: Ent, r: number, troopsOnly = false) {
+    return this.ents.filter((o) => o.s !== e.s && o.hp > 0 && (!troopsOnly || o.kind === "troop") && dist(o, e) <= r + (o.kind === "troop" ? 0 : this.radius(o))).sort((a, b) => dist(a, e) - dist(b, e));
   }
   private alliesNear(e: Ent, r: number) {
-    return this.ents.filter((o) => o.s === e.s && o.hp > 0 && o.down <= 0 && dist(o, e) <= r);
+    return this.ents.filter((o) => o.s === e.s && o.kind === "troop" && o.hp > 0 && dist(o, e) <= r);
   }
   private zap(src: Ent, d: Ent, dmg: number, fx: Skill["fx"]) {
     if (d.shield) {
@@ -624,8 +735,10 @@ export class Battle {
       this.events.push({ e: "zap", from: src.id, to: d.id, dmg: 0, fx });
       return;
     }
-    d.hp -= dmg;
-    this.events.push({ e: "zap", from: src.id, to: d.id, dmg, fx });
+    // 技は砦には半分しか効かない
+    const v = Math.round(d.kind === "troop" ? dmg : dmg * 0.5);
+    this.hurt(d, v, src);
+    this.events.push({ e: "zap", from: src.id, to: d.id, dmg: v, fx });
     if (d.hp <= 0) this.kill(d, src.hp > 0 ? src : undefined);
   }
 
@@ -645,11 +758,7 @@ export class Battle {
         break;
       case "gust":
         for (const o of this.enemiesNear(e, 1.8)) {
-          if (o.kind === "troop") {
-            o.d = Math.max(0, Math.min(PATH_LEN, o.d + (o.s === 0 ? -1 : 1)));
-            this.placeTroop(o);
-            this.events.push({ e: "push", id: o.id });
-          }
+          this.shove(o, e, 1.0);
           this.zap(e, o, 6 * v, k.fx);
         }
         break;
@@ -677,21 +786,27 @@ export class Battle {
         break;
       case "bless":
         for (const o of this.ents)
-          if (o.s === e.s && o.hp > 0 && o.down <= 0) {
+          if (o.s === e.s && o.kind === "troop" && o.hp > 0) {
             const h = Math.min(o.mhp - o.hp, 10 * v);
             o.hp += h;
             if (h > 0) this.events.push({ e: "heal", id: o.id, amt: h });
           }
         break;
       case "mend": {
-        const h = Math.min(CASTLE_HP - this.castle[e.s], 25 * v);
-        this.castle[e.s] += h;
-        this.events.push({ e: "mend", s: e.s, amt: h });
+        // 一番傷ついた味方の砦を直す
+        const f = this.ents.filter((o) => o.s === e.s && o.kind !== "troop" && o.hp > 0).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0];
+        if (f) {
+          const h = Math.min(f.mhp - f.hp, 25 * v);
+          f.hp += h;
+          if (h > 0) this.events.push({ e: "heal", id: f.id, amt: h });
+        }
         break;
       }
-      case "siege":
-        this.hitCastle((1 - e.s) as Side, 20 * v, e.id);
+      case "siege": {
+        const f = this.ents.filter((o) => o.s !== e.s && o.kind !== "troop" && o.hp > 0).sort((a, b) => dist(a, e) - dist(b, e))[0];
+        if (f) this.zap(e, f, 40 * v, k.fx);
         break;
+      }
       case "shield":
         for (const o of this.alliesNear(e, 1.3)) {
           o.shield = true;
@@ -709,11 +824,9 @@ export class Battle {
         const tok = tokenOf(DEFS[e.t].faction);
         if (!DEFS[tok]) break;
         for (let i = 0; i < v; i++) {
-          const near = e.kind === "troop" ? e.d : nearestOnPath(e.x, e.z).d;
-          const [a, b] = this.troopRange(e.s, tok);
-          const d0 = Math.max(a, Math.min(e.kind === "troop" ? PATH_LEN : b, near + (i ? 0.4 : -0.4) * (e.s === 0 ? 1 : -1)));
-          const u = this.add(tok, e.s, "troop", 0, 0, d0, true);
-          this.placeTroop(u);
+          const a = this.rnd() * Math.PI * 2;
+          const x = clamp(e.x + Math.cos(a) * 0.6, -HALF_W + 0.3, HALF_W - 0.3), z = clamp(e.z + Math.sin(a) * 0.6, -HALF_D + 0.3, HALF_D - 0.3);
+          this.add(tok, e.s, "troop", x, z, true);
         }
         break;
       }
@@ -727,68 +840,65 @@ export class Battle {
     if (this.t < ai.next) return;
     const react = level === "easy" ? 1.6 : level === "normal" ? 0.9 : 0.45;
     ai.next = this.t + react * (0.7 + this.rnd() * 0.6);
-    const dir = s === 0 ? 1 : -1;
-    const home = s === 0 ? 0 : PATH_LEN;
-    const my = this.hands[s];
-    const afford = my.filter((t) => manaCost(t) <= this.mana[s]);
-    // 自陣に攻め込んでいる敵
-    const threats = this.ents.filter((o) => o.s !== s && o.kind === "troop" && o.hp > 0 && Math.abs(o.d - home) < PATH_LEN * 0.55);
-    const threatPow = threats.reduce((a, o) => a + o.hp * hitOf(o.t, DEFS[o.t].ranged ? "ranged" : "melee"), 0);
-    const defenders = this.ents.filter((o) => o.s === s && o.hp > 0 && (o.kind !== "troop" || Math.abs(o.d - home) < PATH_LEN * 0.5));
-    const defPow = defenders.reduce((a, o) => a + o.hp * hitOf(o.t, DEFS[o.t].ranged ? "ranged" : "melee"), 0);
-    const score = (t: string, asTower: boolean) => {
+    const fwd = s === 0 ? -1 : 1; // 敵陣の向き(z)
+    const mine = (z: number) => (s === 0 ? z > 0 : z < 0);
+    const afford = this.hands[s].filter((t) => manaCost(t) <= this.mana[s]);
+    if (!afford.length) return;
+    const pow = (o: Ent) => o.hp * (hitOf(o.t, DEFS[o.t].ranged ? "ranged" : "melee") + 4);
+    const threats = this.ents.filter((o) => o.s !== s && o.kind === "troop" && o.hp > 0 && mine(o.z + fwd * 1.5));
+    const threatPow = threats.reduce((a, o) => a + pow(o), 0);
+    const defenders = this.ents.filter((o) => o.s === s && o.kind === "troop" && o.hp > 0 && mine(o.z));
+    const defPow = defenders.reduce((a, o) => a + pow(o), 0) + 2500;
+    const score = (t: string, vs?: Ent) => {
       const d = DEFS[t];
-      let v = hpOf(t, asTower ? "tower" : "troop") * (mainAtk(t) + 1) / manaCost(t);
-      if (asTower) v *= d.ranged ? 1.3 : 0.6;
-      else v *= d.group === "horse" || speedOf(t) >= 2 ? 1.2 : 1;
+      let v = (hpOf(t) * groupOf(t) * (mainAtk(t) + 1)) / manaCost(t);
+      if (d.group === "horse" || speedOf(t) >= 2) v *= 1.1;
+      if (vs && level !== "easy") {
+        // 相手の兵に強い属性を選ぶ
+        const best = Math.max(d.melee ? 1 + 0.2 * (DEFS[vs.t].res[d.melee.type] ?? 0) : 0, d.ranged ? 1 + 0.2 * (DEFS[vs.t].res[d.ranged.type] ?? 0) : 0);
+        v *= best;
+        if (d.ranged) v *= 1.15;
+      }
       if (level !== "easy") v *= 1 + todBonus(alignOf(t), this.tod) / 100;
       return v * (0.8 + this.rnd() * 0.4);
     };
-    const freePlots = PLOTS[s].map((_, i) => i).filter((i) => this.plotFree(s, i));
-    // 1) 守り: 脅威が守りを上回っていれば、すぐに迎え撃つ
-    if (threats.length && threatPow > defPow * 0.8 && afford.length) {
-      const lead = threats.sort((a, b) => Math.abs(a.d - home) - Math.abs(b.d - home))[0];
-      const cand = afford.map((t) => ({ t, v: score(t, false) })).sort((a, b) => b.v - a.v)[0];
-      const [lo, hi] = this.troopRange(s, cand.t);
-      const d = Math.max(lo, Math.min(hi, lead.d - dir * 1.2));
-      // 射撃のカードは塔にして、敵に近い陣地へ
-      if (DEFS[cand.t].ranged && freePlots.length) {
-        const plot = freePlots.sort((a, b) => Math.hypot(PLOTS[s][a][0] - lead.x, PLOTS[s][a][1] - lead.z) - Math.hypot(PLOTS[s][b][0] - lead.x, PLOTS[s][b][1] - lead.z))[0];
-        this.deploy(s, cand.t, { kind: "tower", plot });
-      } else this.deploy(s, cand.t, { kind: "troop", d });
+    const put = (t: string, x: number, z: number) => {
+      const w = this.clampToZone(s, t, x, z, 99);
+      return w ? this.deploy(s, t, w) : null;
+    };
+    // 1) 守り: 自陣に入った敵が守りを上回れば迎え撃つ(射撃の兵は少し後ろに)
+    if (threats.length && threatPow > defPow * 0.7) {
+      const lead = threats.sort((a, b) => (a.z - b.z) * fwd)[0];
+      const c = afford.map((t) => ({ t, v: score(t, lead) })).sort((a, b) => b.v - a.v)[0];
+      const back = DEFS[c.t].ranged ? 2.2 : 1.2;
+      put(c.t, lead.x * 0.85, lead.z - fwd * back);
+      ai.push = 0;
       return;
     }
-    // 2) 序盤は塔を 2 つまで建てる
-    const towers = this.ents.filter((o) => o.s === s && o.kind === "tower").length;
-    if (towers < 2 && freePlots.length && this.t > 3) {
-      const c = afford.filter((t) => DEFS[t].ranged).map((t) => ({ t, v: score(t, true) })).sort((a, b) => b.v - a.v)[0];
-      if (c) {
-        // 道の真ん中寄りの陣地から
-        const plot = freePlots.sort((a, b) => b - a)[0];
-        this.deploy(s, c.t, { kind: "tower", plot });
-        return;
-      }
-    }
-    // 3) 攻め: 兵糧がたまったら、何枚かを続けて送り出す(1 体ずつだと各個撃破される)
+    // 2) 攻め: 兵糧がたまったら、弱った側の砦へ何枚か続けて送る
     const want = level === "easy" ? 7 : this.rush ? 6 : 9;
     if (ai.push > 0 || this.mana[s] >= want) {
-      if (ai.push <= 0) ai.push = level === "easy" ? 1 : level === "normal" ? 2 : 3;
-      const c = afford.map((t) => ({ t, v: score(t, false) })).sort((a, b) => b.v - a.v)[0];
-      if (!c) {
-        if (this.mana[s] < 2) ai.push = 0;
-        return;
+      if (ai.push <= 0) {
+        ai.push = level === "easy" ? 1 : level === "normal" ? 2 : 3;
+        const foe = (1 - s) as Side;
+        const hpL = this.fortOf(foe, 0)?.hp ?? 0, hpR = this.fortOf(foe, 1)?.hp ?? 0;
+        // 落ちた側からは本陣を狙える
+        ai.lane = hpL === 0 ? -1 : hpR === 0 ? 1 : hpL < hpR ? -1 : hpL > hpR ? 1 : this.rnd() < 0.5 ? -1 : 1;
       }
+      const c = afford.map((t) => ({ t, v: score(t) })).sort((a, b) => b.v - a.v)[0];
       ai.push--;
-      const [lo, hi] = this.troopRange(s, c.t);
-      // 前を行く味方の兵のすぐ後ろへ。いなければ城門の前へ
-      const front = this.ents.filter((o) => o.s === s && o.kind === "troop" && o.hp > 0).sort((a, b) => (b.d - a.d) * dir)[0];
-      const d = front && level !== "easy" ? Math.max(lo, Math.min(hi, front.d - dir * 0.5)) : s === 0 ? lo + 0.4 : hi - 0.4;
-      this.deploy(s, c.t, { kind: "troop", d });
+      const lx = ai.lane * 2.4;
+      const front = this.ents.filter((o) => o.s === s && o.kind === "troop" && o.hp > 0 && Math.sign(o.x) === ai.lane).sort((a, b) => (b.z - a.z) * fwd)[0];
+      if (front && level !== "easy") put(c.t, front.x, front.z - fwd * 0.9);
+      else put(c.t, lx, (s === 0 ? 1 : -1) * (DEFS[c.t].ranged ? 6.6 : 3.2));
       ai.next = this.t + 0.4;
     }
   }
 }
 
+function clamp(v: number, a: number, b: number) {
+  return Math.max(a, Math.min(b, v));
+}
 export function dist(a: { x: number; z: number }, b: { x: number; z: number }) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }

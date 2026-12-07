@@ -64,3 +64,12 @@
   .turn.tod .todimg { width: 30px; height: 30px; }
   #info { bottom: 190px; }
 }
+
+/* 王冠 */
+.army .crowns { display: flex; gap: 2px; margin-top: 2px; font-size: 15px; line-height: 1; }
+.army.foe .crowns { justify-content: flex-end; }
+.army .crowns i { font-style: normal; color: rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px #000; }
+.army .crowns i.on { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 200, 60, 0.9), 0 1px 2px #000; }
+.army.foe .crowns i.on { color: #ff8a6a; text-shadow: 0 0 6px rgba(255, 110, 80, 0.9), 0 1px 2px #000; }
+.turn.tod .clock.ot { color: #ff7a5a; }
+.turn.tod .clock.ot::before { content: "延長 "; font-size: 12px; }

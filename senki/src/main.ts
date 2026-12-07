@@ -34,7 +34,7 @@ export interface BattleResult {
   winner: Side | -1;
   time: number;
   kills: [number, number];
-  castle: [number, number];
+  crowns: [number, number];
   dealt: [number, number];
 }
 export interface BattleCfg {
@@ -84,7 +84,7 @@ interface View {
   ready: boolean;
 }
 const views = new Map<number, View>();
-const SIZE: Record<TD.Kind, number> = { troop: 0.95, tower: 1.1, leader: 1.25 };
+const SIZE: Record<TD.Kind, number> = { troop: 0.95, fort: 0.9, keep: 1.15 };
 
 function asUnit(e: Ent): Unit {
   return { uid: e.id, t: e.t, s: e.s, x: e.x, y: e.z, hp: Math.ceil(e.hp), mhp: e.mhp, atk: 0, poison: e.poison };
@@ -97,7 +97,7 @@ async function spawnView(e: Ent, animate = true) {
   const p = new Piece(world, asUnit(e));
   p.group.scale.setScalar(SIZE[e.kind]);
   p.useBar();
-  p.setStats(e.mhp, 0, e.kind === "leader");
+  p.setStats(e.mhp, 0, e.kind === "keep");
   p.setHp(Math.ceil(e.hp), e.poison);
   const v: View = { p, off: new THREE.Vector3(), dying: false, lx: e.x, lz: e.z, walk: Math.random() * 6, ready: true };
   views.set(e.id, v);
@@ -123,7 +123,8 @@ function placeView(v: View, e: Ent, dt: number) {
     if (Math.abs(e.x - v.lx) > 0.002) v.p.face(g.position.x + (e.x - v.lx) * 10);
   }
   const hop = e.kind === "troop" && moved > 0.0005 ? Math.abs(Math.sin(v.walk)) * 0.07 : 0;
-  g.position.set(e.x + v.off.x, 0.07 + hop + v.off.y, e.z + v.off.z);
+  const base = e.kind === "troop" ? 0.07 : 0.11 + world.fortTop[e.fort];
+  g.position.set(e.x + v.off.x, base + hop + v.off.y, e.z + v.off.z);
   v.lx = e.x;
   v.lz = e.z;
 }
@@ -136,11 +137,11 @@ function syncViews(dt: number) {
     placeView(v, e, dt);
     const hp = Math.max(0, Math.ceil(e.hp));
     if (hp !== v.p.hp || e.poison !== v.p.poison) v.p.setHp(hp, e.poison);
-    if (e.mhp !== v.p.max) v.p.setStats(e.mhp, 0, e.kind === "leader");
+    if (e.mhp !== v.p.max) v.p.setStats(e.mhp, 0, e.kind === "keep");
     // 攻撃中の相手の方を向く
-    if (e.target !== null && e.kind !== "troop") {
-      const tg = e.target === -1 ? null : battle.byId(e.target);
-      if (tg) v.p.face(tg.x);
+    if (e.target !== null && (e.kind !== "troop" || e.busy)) {
+      const tg = battle.byId(e.target);
+      if (tg && Math.abs(tg.x - e.x) > 0.05) v.p.face(tg.x);
     }
   }
 }
@@ -211,9 +212,9 @@ const FX_TEXT: Record<string, string> = { cleave: "薙ぎ払い", splash: "爆�
 const STATUS_TEXT = { poison: ["毒", "#c58bff"], slow: ["足止め", "#9fdcff"], shield: ["盾", "#9fd8ff"], buff: ["強化", "#ffb08a"] } as const;
 const TRIG = { deploy: "出陣時", death: "倒れた時", kill: "撃破時", turn: "10 秒ごと" } as const;
 
-function castlePoint(s: Side) {
-  const [x, z] = TD.CASTLE_POS[s];
-  return new THREE.Vector3(x, 0.7, z);
+function fortPoint(s: Side, i: number) {
+  const [x, z] = TD.FORTS[s][i];
+  return new THREE.Vector3(x, 0.5, z);
 }
 
 function handleEvents() {
@@ -228,15 +229,15 @@ function handleEvent(ev: TdEvent) {
     case "spawn": {
       const e = b.byId(ev.id);
       if (e) void spawnView(e, true);
-      if (e && e.kind !== "leader" && !e.token) sfx("gold", 0.5);
+      if (e && e.kind === "troop" && !e.token) sfx("gold", 0.5);
       break;
     }
     case "attack": {
       const v = views.get(ev.id);
       const a = b.byId(ev.id);
       if (!v || !a || v.dying) break;
-      const tgt = ev.to === -1 ? null : views.get(ev.to);
-      const to = ev.castle !== undefined ? castlePoint(ev.castle) : tgt ? tgt.p.chest : null;
+      const tgt = views.get(ev.to);
+      const to = tgt ? tgt.p.chest : null;
       if (!to) break;
       const def = DEFS[a.t];
       if (ev.kind === "melee") {
@@ -278,47 +279,36 @@ function handleEvent(ev: TdEvent) {
       v.dying = true;
       sfx(DEFS[v.p.t].sfx.die, 0.7);
       world.burst(v.p.chest, 0xfff0d0, 14, { speed: 1.1, up: 1.1, size: 0.11 });
-      const e = b.byId(ev.id);
-      if (e && e.kind === "leader") {
-        // 将はしばらくして戻るので、隠すだけ
-        tween(420, (k) => v.p.group.scale.setScalar(SIZE.leader * (1 - k)), ease.inCubic).then(() => (v.p.group.visible = false));
-      } else {
-        views.delete(ev.id);
-        void v.p.die();
-      }
+      views.delete(ev.id);
+      void v.p.die();
       break;
     }
-    case "leader": {
-      const e = b.leaderOf(ev.s);
-      const v = views.get(e.id);
-      if (ev.up && v) {
-        v.dying = false;
-        v.p.group.visible = true;
-        v.p.group.scale.setScalar(SIZE.leader);
-        v.off.y = 2.2;
-        tween(380, (k) => (v.off.y = 2.2 * (1 - k)), ease.inCubic).then(() => world.ringWave(v.p.group.position, 0xffe2a0, 1.6, 500));
-        void world.pillar(v.p.group.position, ev.s === PS ? 0x6fa8ff : 0xff6f5f, 700);
-      }
+    case "crown": {
+      world.fortFall(ev.s, ev.fort);
+      const at = fortPoint(ev.s, ev.fort);
+      for (let i = 0; i < 3; i++) wait(i * 140).then(() => world.burst(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.3, 0)), 0xffd36b, 24, { speed: 2, up: 2.4, size: 0.15, life: 1.1 }));
+      sfx("rumble", 0.9);
       if (!demo) {
-        if (ev.up) UI.banner(ev.s === PS ? "将が戻った" : "敵将が戻った", "", ev.s === PS ? "mine" : "foe");
-        else UI.banner(ev.s === PS ? "将が倒れた！" : "敵将を討ち取った！", `${20} 秒で戻ってくる`, ev.s === PS ? "foe" : "gold");
+        const mine = ev.s === CS;
+        const nm = ev.fort === 2 ? "本陣" : "砦";
+        if (mine) sfx("coins", 0.7); else Snd.tick("deny");
+        UI.banner(mine ? `敵の${nm}を落とした！` : `${nm}を落とされた…`, `王冠 ${b.crowns[PS]} 対 ${b.crowns[CS]}`, mine ? "gold" : "foe");
+        flashCastle(ev.s);
+        renderCrowns();
       }
       break;
     }
-    case "castle": {
-      const at = castlePoint(ev.s);
-      world.burst(at, 0xffb070, 10, { speed: 1.6, up: 1.4, size: 0.16, life: 0.6 });
-      world.shake(0.05);
-      popup(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.3, 0)), `城 -${ev.dmg}`, "#ffd84a");
-      sfx("rumble", 0.45);
-      if (!demo) flashCastle(ev.s);
+    case "wake": {
+      const v = views.get(ev.id);
+      if (v) void world.pillar(v.p.group.position, ev.s === PS ? 0x6fa8ff : 0xff6f5f, 800);
+      if (!demo) popup(fortPoint(ev.s, 2).add(new THREE.Vector3(0, 1.4, 0)), ev.s === PS ? "本陣が目覚めた" : "敵の本陣が目覚めた", "#ffd84a", true);
       break;
     }
-    case "mend": {
-      const at = castlePoint(ev.s);
-      world.burst(at, 0x9dffb0, 16, { speed: 0.6, up: 1.6, g: -0.6, size: 0.16, life: 1 });
-      if (ev.amt > 0) popup(at.clone().add(new THREE.Vector3(0, 0.5, 0)), `城 +${ev.amt}`, "#7dff8f", true);
-      sfx("heal", 0.5);
+    case "overtime": {
+      if (!demo) {
+        UI.banner("延長戦", "先に砦を落とした方が勝ち ・ 兵糧 2 倍", "gold");
+        sfx("fanfare", 0.5);
+      }
       break;
     }
     case "skill": {
@@ -418,8 +408,23 @@ function renderHudStatic() {
     const lt = battle.leaders[s];
     (el.querySelector(".ldr") as HTMLImageElement).src = portrait(lt);
     el.querySelector(".nm")!.textContent = `${battle.names[s]} · ${DEFS[lt].name}`;
+    if (!el.querySelector(".crowns")) {
+      const c = document.createElement("span");
+      c.className = "crowns";
+      el.querySelector(".meta")!.appendChild(c);
+    }
   }
+  renderCrowns();
   renderTod();
+}
+
+/** 王冠(落とした砦の数)。 */
+function renderCrowns() {
+  if (!battle) return;
+  for (const [id, s] of [["armyMe", PS], ["armyFoe", CS]] as const) {
+    const c = $(id).querySelector(".crowns");
+    if (c) c.innerHTML = [0, 1, 2].map((i) => `<i class="${battle!.crowns[s] > i ? "on" : ""}">★</i>`).join("");
+  }
 }
 
 function renderTod() {
@@ -437,16 +442,21 @@ function updateHud() {
   if (!battle) return;
   for (const [id, s] of [["armyMe", PS], ["armyFoe", CS]] as const) {
     const el = $(id);
-    const hp = Math.ceil(battle.castle[s]);
-    (el.querySelector(".hpbar i") as HTMLElement).style.width = `${(hp / TD.CASTLE_HP) * 100}%`;
-    el.querySelector(".hpbar span")!.textContent = `城 ${hp} / ${TD.CASTLE_HP}`;
-    el.classList.toggle("danger", hp <= TD.CASTLE_HP * 0.25);
+    // 3 つの砦の体力の合計
+    const fs = battle.ents.filter((e) => e.s === s && e.kind !== "troop");
+    const hp = Math.ceil(fs.reduce((a, e) => a + Math.max(0, e.hp), 0));
+    const max = TD.FORT_HP * 2 + TD.KEEP_HP;
+    (el.querySelector(".hpbar i") as HTMLElement).style.width = `${(hp / max) * 100}%`;
+    el.querySelector(".hpbar span")!.textContent = `砦 ${hp} / ${max}`;
+    const keep = battle.fortOf(s, 2);
+    el.classList.toggle("danger", !!keep && keep.hp <= TD.KEEP_HP * 0.35);
   }
   const left = battle.timeLeft;
   const clock = document.getElementById("clock");
   if (clock) {
     clock.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
     clock.classList.toggle("rush", battle.rush);
+    clock.classList.toggle("ot", battle.inOvertime);
   }
   const nx = document.getElementById("todNext");
   if (nx) nx.textContent = `次は${TD.TOD[(battle.todIndex + 1) % TD.TOD.length].name} ${Math.ceil(TD.PHASE_LEN - (battle.t % TD.PHASE_LEN))}秒`;
@@ -495,7 +505,8 @@ function roleHint(t: string) {
   const d = DEFS[t];
   const al = TD.alignOf(t);
   const mark = al === "lawful" ? "昼" : al === "chaotic" ? "夜" : al === "liminal" ? "薄" : "";
-  const r = d.ranged ? "塔◎" : d.group === "horse" || TD.speedOfT(t) >= 0.8 ? "兵◎" : "";
+  const n = TD.groupOf(t);
+  const r = n > 1 ? `×${n}` : d.ranged ? "射" : d.group === "horse" || TD.speedOfT(t) >= 0.8 ? "速" : "";
   return [mark, r].filter(Boolean).join("・");
 }
 
@@ -510,8 +521,7 @@ function setSel(t: string | null) {
   for (const b of $("handCards").querySelectorAll<HTMLElement>(".hcard")) b.classList.toggle("sel", b.dataset.t === t);
   if (t && battle) {
     UI.showInfo({ t, side: PS, inHand: true }, PS);
-    const plots = TD.PLOTS[PS].map((_, i) => i).filter((i) => battle!.plotFree(PS, i));
-    world.showDeployHint({ plots, range: battle.troopRange(PS, t), side: PS });
+    world.showDeployHint(battle.zones(PS, t));
   } else {
     UI.showInfo(null, PS);
     world.showDeployHint(null);
@@ -520,33 +530,18 @@ function setSel(t: string | null) {
   renderHint();
 }
 
-/** 画面上の点に置くとしたら、どこになるか。 */
+/** 画面上の点に置くとしたら、どこになるか(置ける範囲の外なら一番近い所へ寄せる)。 */
 function whereAt(t: string, cx: number, cy: number): { w: Where; x: number; z: number } | null {
   if (!battle) return null;
   const g = world.groundPoint(cx, cy);
   if (!g) return null;
-  // 陣地が近ければ塔
-  let best = -1, bd = 0.85;
-  TD.PLOTS[PS].forEach(([x, z], i) => {
-    const d = Math.hypot(x - g.x, z - g.z);
-    if (d < bd && battle!.plotFree(PS, i)) {
-      bd = d;
-      best = i;
-    }
-  });
-  if (best >= 0) return { w: { kind: "tower", plot: best }, x: TD.PLOTS[PS][best][0], z: TD.PLOTS[PS][best][1] };
-  const n = TD.nearestOnPath(g.x, g.z);
-  if (n.dist > 1.3) return null;
-  const [a, b] = battle.troopRange(PS, t);
-  if (n.d < a - 1.5 || n.d > b + 1.5) return null;
-  const d = Math.max(a, Math.min(b, n.d));
-  const p = TD.pathPoint(d);
-  return { w: { kind: "troop", d }, x: p.x, z: p.z };
+  const w = battle.clampToZone(PS, t, g.x, g.z, 1.6);
+  return w ? { w, x: w.x, z: w.z } : null;
 }
 
 // 置き場所の目印
 let marker: THREE.Mesh | null = null;
-function showMarker(x: number, z: number, ok: boolean, tower: boolean) {
+function showMarker(x: number, z: number, ok: boolean, group = 1) {
   if (!marker) {
     marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fxTex("magic_02"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     marker.renderOrder = 3;
@@ -554,8 +549,8 @@ function showMarker(x: number, z: number, ok: boolean, tower: boolean) {
   }
   marker.visible = true;
   marker.position.set(x, 0.1, z);
-  marker.scale.setScalar(tower ? 1.25 : 0.95);
-  (marker.material as THREE.MeshBasicMaterial).color.setHex(ok ? (tower ? 0x8fd0ff : 0xffd36b) : 0xff5a48);
+  marker.scale.setScalar(group > 1 ? 1.4 : 0.95);
+  (marker.material as THREE.MeshBasicMaterial).color.setHex(ok ? 0xffd36b : 0xff5a48);
 }
 function hideMarker() {
   if (marker) marker.visible = false;
@@ -600,7 +595,7 @@ function startDrag(t: string, e: PointerEvent, el: HTMLElement) {
     }
     d.ghost!.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -110%) scale(0.8)`;
     const w = whereAt(t, ev.clientX, ev.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(t), w.w.kind === "tower");
+    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(t), TD.groupOf(t));
     else hideMarker();
   };
   const end = (ev: PointerEvent | null) => {
@@ -640,13 +635,13 @@ function bindInput() {
     const u = id !== null ? battle.byId(id) : undefined;
     if (u) {
       Snd.tick("click");
-      UI.showInfo({ t: u.t, side: u.s, hp: Math.ceil(u.hp), max: u.mhp, poison: u.poison, shield: u.shield, leader: u.kind === "leader" }, PS);
+      UI.showInfo({ t: u.t, side: u.s, hp: Math.ceil(u.hp), max: u.mhp, poison: u.poison, shield: u.shield, leader: u.kind === "keep" }, PS);
     } else setSel(null);
   });
   cv.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || !selCard || drag) return;
     const w = whereAt(selCard, e.clientX, e.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(selCard), w.w.kind === "tower");
+    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(selCard), TD.groupOf(selCard));
     else hideMarker();
   });
   cv.addEventListener("contextmenu", (e) => {
@@ -673,8 +668,8 @@ function renderHint() {
     el.hidden = true;
     return;
   }
-  const h = selCard ? "金色の道に置くと<b>兵</b>(敵の城へ進む) ・ 光る陣地に置くと<b>塔</b>(その場で守る)" : "カードを道か陣地へドラッグ ・ 兵糧は時間でたまる";
-  el.innerHTML = `<span class="goal"><b>勝利条件</b>敵の城を落とす(3 分で決着しなければ城の体力が多い方)</span><span class="do">${h}</span>`;
+  const h = selCard ? "金色の所に置くと兵が出る ・ 兵は近くの敵か、一番近い砦へ自分で向かう" : "カードを自陣へドラッグ ・ 兵糧は時間でたまる";
+  el.innerHTML = `<span class="goal"><b>勝利条件</b>敵の本陣を落とす(3 分で決着しなければ王冠の多い方)</span><span class="do">${h}</span>`;
   el.hidden = false;
 }
 
@@ -768,17 +763,18 @@ async function endGame() {
   const draw = w === -1;
   if (win) {
     Snd.playMusic("victory", false);
-    for (let i = 0; i < 4; i++) wait(i * 250).then(() => world.burst(castlePoint(CS).add(new THREE.Vector3(-1.2 + i * 0.8, 0.4, 0)), [0xffd36b, 0x8fd3ff, 0xff8f8f, 0xa6ff9a][i], 36, { speed: 2.2, up: 3, size: 0.16, life: 1.4 }));
+    for (let i = 0; i < 4; i++) wait(i * 250).then(() => world.burst(fortPoint(CS, 2).add(new THREE.Vector3(-1.2 + i * 0.8, 0.4, 0)), [0xffd36b, 0x8fd3ff, 0xff8f8f, 0xa6ff9a][i], 36, { speed: 2.2, up: 3, size: 0.16, life: 1.4 }));
   } else Snd.playMusic("defeat", false);
-  const fell = b.castle[CS] <= 0 || b.castle[PS] <= 0;
-  UI.banner(draw ? "引き分け" : win ? "勝利" : "敗北", draw ? "城の体力が並んだ" : win ? (fell ? "敵の城を落とした！" : "時間切れ ・ 城の守りで勝った！") : fell ? "城が落とされた…" : "時間切れ ・ 城の体力で負けた…", win ? "gold" : "foe");
+  const fell = b.crowns[PS] === 3 || b.crowns[CS] === 3;
+  const sub = draw ? "砦の守りが並んだ" : fell ? (win ? "敵の本陣を落とした！" : "本陣が落とされた…") : `王冠 ${b.crowns[PS]} 対 ${b.crowns[CS]}`;
+  UI.banner(draw ? "引き分け" : win ? "勝利" : "敗北", sub, win ? "gold" : "foe");
   await wait(1900);
   const c = cfg;
   if (!c) return;
   $("hud").hidden = true;
   $("hand").hidden = true;
   UI.showInfo(null, PS);
-  c.onEnd({ winner: w, time: Math.round(b.t), kills: b.kills, castle: [Math.ceil(b.castle[0]), Math.ceil(b.castle[1])], dealt: b.dealt });
+  c.onEnd({ winner: w, time: Math.round(b.t), kills: b.kills, crowns: [b.crowns[0], b.crowns[1]], dealt: b.dealt });
 }
 
 function surrender() {
@@ -792,7 +788,7 @@ function surrender() {
   $("hud").hidden = true;
   $("hand").hidden = true;
   UI.showInfo(null, PS);
-  c.onEnd({ winner: CS, time: Math.round(battle.t), kills: battle.kills, castle: [0, Math.ceil(battle.castle[1])], dealt: battle.dealt });
+  c.onEnd({ winner: CS, time: Math.round(battle.t), kills: battle.kills, crowns: [battle.crowns[0], 3], dealt: battle.dealt });
 }
 
 // ───────── メニュー類 ─────────
@@ -878,8 +874,7 @@ async function boot() {
       phase: () => phase,
       screen: (x: number, z: number) => world.toScreen(new THREE.Vector3(x, 0.07, z)),
       deploy: (t: string, w: Where) => battle?.deploy(PS, t, w),
-      plots: TD.PLOTS,
-      pathPoint: TD.pathPoint,
+      forts: TD.FORTS,
       skip: (sec: number) => {
         for (let i = 0; i < sec * 10 && battle && battle.winner === null; i++) {
           battle.step(0.1);
