@@ -32,6 +32,8 @@ export interface CardOpts {
   /** コストを隠す。 */
   noCost?: boolean;
   isNew?: boolean;
+  /** 戦いの手札: コストの宝珠に兵糧を出し、名前と技を大きく。 */
+  mana?: number;
 }
 
 /** 名前の見た目の長さ(全角 1、半角 0.55)。帯の文字の大きさを決める。 */
@@ -84,7 +86,7 @@ export function cardHtml(t: string, o: CardOpts = {}): string {
   const text = rx.length
     ? `<span class="kw">${chips.join("")}</span><span class="rx">${rx.join("")}</span>`
     : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`;
-  return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""} ${o.cls ?? ""}" data-t="${t}">
+  return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""}${o.mana !== undefined ? " hand" : ""} ${o.cls ?? ""}" data-t="${t}">
   <div class="frame"><div class="face">
     <div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
     <span class="nm" style="--nl:${nameLen(name)}"><span>${name}</span></span>
@@ -92,7 +94,7 @@ export function cardHtml(t: string, o: CardOpts = {}): string {
     <div class="txt">${text}</div>
     <span class="no">${no} / ${CARD_IDS.length}</span>
   </div>
-  ${o.noCost ? "" : `<span class="cost" title="コスト"><b>${d.cost}</b></span>`}
+  ${o.mana !== undefined ? `<span class="cost mana" title="兵糧"><b>${o.mana}</b></span>` : o.noCost ? "" : `<span class="cost" title="コスト"><b>${d.cost}</b></span>`}
   <span class="atk${ty ? " t-" + ty : ""}" title="攻撃${ty ? "(" + DMG_NAME[ty] + ")" : ""}"><b>${mainAtk(t)}</b></span>
   <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}" title="体力"><b>${hp}</b></span>
   ${o.count && o.count > 1 ? `<span class="cnt">×${o.count}</span>` : ""}

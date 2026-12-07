@@ -66,6 +66,10 @@ PH_MODELS = {
     "wooden_barrels_01": (512, 0.3),
     "fern_02": (512, 0.3),
     "dead_tree_trunk": (512, 0.3),
+    # 地形: 草むら(身を隠せる)・木箱(壁)
+    "grass_medium_01": (512, 0.04, True),
+    "shrub_04": (512, 0.06, True),
+    "wooden_crate_02": (512, 0.5),
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
@@ -243,6 +247,7 @@ UI_I = os.path.join(WES, "images")
 W_TILES = {  # 盤のマス: 六角形の中の正方形を切り出す
     "grass1": "terrain/grass/green.png", "grass2": "terrain/grass/green2.png", "grass3": "terrain/grass/green3.png",
     "dirt1": "terrain/flat/dirt.png", "dirt2": "terrain/flat/dirt2.png", "dirt3": "terrain/flat/dirt3.png",
+    "water1": "terrain/water/coast-tile.png", "water2": "terrain/water/ford-tile.png",
 }
 W_COPY = [
     "misc/time-schedules/default/schedule-dawn.png", "misc/time-schedules/default/schedule-morning.png", "misc/time-schedules/default/schedule-afternoon.png",

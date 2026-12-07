@@ -12,6 +12,7 @@ export const MODELS = [
   "treasure_chest", "wooden_candlestick", "book_encyclopedia_set_01", "seadogs_compass", "brass_goblets", "kite_shield",
   "modular_fort_01", "shrub_02", "magnifying_glass_01", "ornate_medieval_dagger", "Lantern_01",
   "tree_small_02", "boulder_01", "rock_moss_set_01", "tree_stump_01", "wooden_barrels_01", "fern_02", "dead_tree_trunk",
+  "grass_medium_01", "shrub_04", "wooden_crate_02",
 ] as const;
 export type ModelName = (typeof MODELS)[number];
 
@@ -143,7 +144,7 @@ export function worldImages(): string[] {
   const l: string[] = [];
   for (const t of ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01"]) for (const k of ["diff", "nor", "arm"]) l.push(`${W}tex/${t}_${k}.jpg`);
   for (const f of FX) l.push(`${E}fx/${f}.png`);
-  for (const t of ["grass1", "grass2", "grass3", "dirt1", "dirt2", "dirt3"]) l.push(`${E}w/tile/${t}.png`);
+  for (const t of ["grass1", "grass2", "grass3", "dirt1", "dirt2", "dirt3", "water1", "water2"]) l.push(`${E}w/tile/${t}.png`);
   for (const s of ["terrain/village/human-city", "terrain/village/human", "terrain/village/elven", "terrain/forest/great-tree", "scenery/pine1", "scenery/pine2", "scenery/well", "scenery/signpost", "scenery/tent-fancy-red", "scenery/monolith1", "scenery/oak-leaning"])
     l.push(`${E}w/${s}.png`);
   l.push(`${E}art/wesnoth.webp`, `${E}w/misc/leader-crown.png`, `${E}ui/buttonRound_beige.png`, `${E}ui/buttonRound_brown.png`);

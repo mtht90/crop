@@ -138,6 +138,14 @@ function syncViews(dt: number) {
     const hp = Math.max(0, Math.ceil(e.hp));
     if (hp !== v.p.hp || e.poison !== v.p.poison) v.p.setHp(hp, e.poison);
     if (e.mhp !== v.p.max) v.p.setStats(e.mhp, 0, e.kind === "keep");
+    // 草むらの中: 味方は半透明、敵は近くに味方がいないと見えない
+    if (e.kind === "troop") {
+      const hid = battle.hidden(e);
+      let veil = 1;
+      if (hid && e.s === PS) veil = 0.5;
+      else if (hid) veil = battle.ents.some((o) => o.s === PS && o.hp > 0 && Math.hypot(o.x - e.x, o.z - e.z) <= 1.3) ? 0.8 : 0;
+      v.p.setVeil(veil);
+    }
     // 攻撃中の相手の方を向く
     if (e.target !== null && (e.kind !== "troop" || e.busy)) {
       const tg = battle.byId(e.target);
@@ -476,6 +484,8 @@ function updateHud() {
     b.classList.toggle("poor", need > m);
     const f = b.querySelector<HTMLElement>(".fillup");
     if (f) f.style.height = `${Math.max(0, 1 - m / need) * 100}%`;
+    const c = b.querySelector(".cost.mana");
+    if (c) c.classList.toggle("short", need > m);
   }
 }
 
@@ -488,7 +498,8 @@ function renderHand() {
     b.className = `hcard td${selCard === t ? " sel" : ""}`;
     b.dataset.t = t;
     b.style.setProperty("--i", String(i));
-    b.innerHTML = cardHtml(t, { small: true, noCost: true }) + `<span class="mcost"><b>${TD.manaCost(t)}</b></span><span class="fillup"></span><span class="role">${roleHint(t)}</span>`;
+    const n = TD.groupOf(t);
+    b.innerHTML = cardHtml(t, { mana: TD.manaCost(t), count: n > 1 ? n : undefined }) + `<span class="fillup"></span><span class="role">${roleHint(t)}</span>`;
     b.setAttribute("aria-label", `${DEFS[t].name} 兵糧 ${TD.manaCost(t)}`);
     b.addEventListener("click", () => pickCard(t));
     b.addEventListener("pointerdown", (e) => startDrag(t, e, b));
@@ -500,14 +511,10 @@ function renderHand() {
   $("nextCard").innerHTML = nx ? `<small>次</small><img src="${portrait(nx)}" alt="${DEFS[nx].name}"><b>${TD.manaCost(nx)}</b>` : "";
 }
 
-/** カードの向き不向き(塔向きか兵向きか)の一言。 */
+/** 強い時間帯の印(昼・夜・薄明)。 */
 function roleHint(t: string) {
-  const d = DEFS[t];
   const al = TD.alignOf(t);
-  const mark = al === "lawful" ? "昼" : al === "chaotic" ? "夜" : al === "liminal" ? "薄" : "";
-  const n = TD.groupOf(t);
-  const r = n > 1 ? `×${n}` : d.ranged ? "射" : d.group === "horse" || TD.speedOfT(t) >= 0.8 ? "速" : "";
-  return [mark, r].filter(Boolean).join("・");
+  return al === "lawful" ? "昼" : al === "chaotic" ? "夜" : al === "liminal" ? "薄" : "";
 }
 
 function pickCard(t: string) {
@@ -677,8 +684,8 @@ function renderHint() {
 function layoutInsets(inGame: boolean) {
   const w = window.innerWidth;
   if (!inGame) world.insets = { top: 0, bottom: 0, left: 0, right: 0 };
-  else if (w > 980) world.insets = { top: 100, bottom: 150, left: 0, right: 0 };
-  else world.insets = { top: 150, bottom: 160, left: 0, right: 0 };
+  else if (w > 980) world.insets = { top: 100, bottom: 205, left: 0, right: 0 };
+  else world.insets = { top: 150, bottom: 175, left: 0, right: 0 };
   world.resize();
 }
 
@@ -875,6 +882,7 @@ async function boot() {
       screen: (x: number, z: number) => world.toScreen(new THREE.Vector3(x, 0.07, z)),
       deploy: (t: string, w: Where) => battle?.deploy(PS, t, w),
       forts: TD.FORTS,
+      world: () => world,
       skip: (sec: number) => {
         for (let i = 0; i < sec * 10 && battle && battle.winner === null; i++) {
           battle.step(0.1);

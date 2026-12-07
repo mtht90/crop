@@ -543,6 +543,16 @@ export class Piece {
     await tween(220, (k) => this.group.position.lerpVectors(from, pos, k), ease.outCubic);
   }
 
+  /** 草むらに隠れている時の見え方(1 = ふつう、0 = 見えない)。 */
+  veil = 1;
+  setVeil(a: number) {
+    if (Math.abs(a - this.veil) < 0.01) return;
+    this.veil = a;
+    this.group.visible = a > 0.02;
+    this.mat.transparent = true;
+    this.mat.opacity = a;
+  }
+
   async die() {
     const pivot = this.bob;
     await tween(520, (k) => {

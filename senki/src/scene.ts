@@ -6,7 +6,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { FORTS, FORT_R, HALF_W, HALF_D } from "./td.ts";
+import { FORTS, FORT_R, HALF_W, HALF_D, RECTS, BUSHES } from "./td.ts";
 import { envMap, fxTex, model, part, tex, type FxName, type ModelName } from "./ext.ts";
 import { onFrame, tween, ease } from "./tween.ts";
 
@@ -216,6 +216,7 @@ export class World {
     ground.receiveShadow = true;
     this.scene.add(ground);
     this.buildField();
+    this.buildTerrain();
     this.buildForts();
     this.buildScenery();
   }
@@ -236,6 +237,74 @@ export class World {
       this.scene.add(e);
     }
   }
+
+  /** 地形: 木箱の壁(Poly Haven の木箱)、池(Wesnoth の浅瀬の絵と苔むした岩)、草むら(Poly Haven の草と低木)。 */
+  private buildTerrain() {
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const shadow = (o: THREE.Object3D) =>
+      o.traverse((c) => {
+        const m = c as THREE.Mesh;
+        if (m.isMesh) m.castShadow = m.receiveShadow = true;
+      });
+    for (const r of RECTS) {
+      if (r.kind === "wall") {
+        // 長い辺に沿って木箱を並べ、ところどころ 2 段に積む
+        const along = r.w >= r.d ? "x" : "z";
+        const len = Math.max(r.w, r.d), thick = Math.min(r.w, r.d);
+        const n = Math.max(1, Math.round(len / thick));
+        const size = len / n;
+        for (let i = 0; i < n; i++) {
+          const off = -len / 2 + size * (i + 0.5);
+          for (let h = 0; h < (i % 2 === 0 ? 2 : 1); h++) {
+            const o = fitModel(model("wooden_crate_02"), size * (h ? 0.86 : 0.98), "x");
+            o.position.set(r.x + (along === "x" ? off : 0), TILE_TOP - 0.01 + h * size * 0.96, r.z + (along === "z" ? off : 0));
+            o.rotation.y = (rnd() - 0.5) * 0.25 + (h ? 0.4 : 0);
+            shadow(o);
+            this.scene.add(o);
+          }
+        }
+      } else {
+        // 池: 岸の土、水面(Wesnoth の浅瀬)、縁の岩
+        const mud = pbr("brown_mud_dry", 1, { color: 0x8a7a60, polygonOffset: true, polygonOffsetFactor: -2 });
+        const shore = new THREE.Mesh(new THREE.PlaneGeometry(r.w + 0.3, r.d + 0.3).rotateX(-Math.PI / 2), mud);
+        shore.position.set(r.x, TILE_TOP + 0.008, r.z);
+        shore.receiveShadow = true;
+        const wt = tex("w/tile/water1.png", { repeat: 1 }).clone();
+        wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
+        wt.repeat.set(r.w / 0.5, r.d / 0.5);
+        wt.needsUpdate = true;
+        const water = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wt, color: 0xb8e8ff }));
+        water.position.set(r.x, TILE_TOP + 0.02, r.z);
+        this.waters.push(wt);
+        this.scene.add(shore, water);
+        for (const [cx, cz] of [[-1, -1], [1, 1], [1, -1]] as const) {
+          const o = fitModel(model("rock_moss_set_01"), 0.38 + rnd() * 0.15, "max");
+          o.position.set(r.x + (cx * r.w) / 2, TILE_TOP - 0.02, r.z + (cz * r.d) / 2);
+          o.rotation.y = rnd() * Math.PI * 2;
+          shadow(o);
+          this.scene.add(o);
+        }
+      }
+    }
+    // 草むら: 円の中に草の株と低木を詰める
+    for (const b of BUSHES) {
+      const under = new THREE.Mesh(new THREE.CircleGeometry(b.r + 0.05, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f4a1c, roughness: 1, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      under.position.set(b.x, TILE_TOP + 0.005, b.z);
+      this.scene.add(under);
+      const n = Math.round(b.r * b.r * 26);
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * b.r * 0.92;
+        const kind: ModelName = rnd() < 0.7 ? "grass_medium_01" : "shrub_04";
+        const o = fitModel(model(kind), kind === "shrub_04" ? 0.42 + rnd() * 0.12 : 0.36 + rnd() * 0.14, kind === "shrub_04" ? "x" : "y");
+        o.position.set(b.x + Math.cos(a) * d, TILE_TOP - 0.01, b.z + Math.sin(a) * d);
+        o.rotation.y = rnd() * Math.PI * 2;
+        shadow(o);
+        this.scene.add(o);
+      }
+    }
+  }
+  private waters: THREE.Texture[] = [];
 
   /** 砦: 石畳の台に Poly Haven の丸い塔。上に射手(本陣は将)が立つ。 */
   fortTop: number[] = [0.62, 0.62, 0.8];
@@ -702,6 +771,7 @@ export class World {
     }
     // 出陣の案内のゆらぎ
     if (this.hintOn && this.zoneMeshes[0]) (this.zoneMeshes[0].material as THREE.MeshBasicMaterial).opacity = 0.14 + 0.06 * Math.sin(t * 4);
+    for (const w of this.waters) w.offset.set(Math.sin(t * 0.4) * 0.05, t * 0.04);
     this.updateDaylight(dt);
     // パーティクル
     for (let i = this.particles.length - 1; i >= 0; i--) {

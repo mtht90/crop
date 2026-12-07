@@ -3,7 +3,8 @@
 // 野原の両端に、それぞれ 3 つの砦(左の砦・右の砦・将が立つ本陣)がある。side 0 は手前(z+)、side 1 は奥(z-)。
 // 兵糧は時間でたまり、手札のカードを自陣の好きな所に置くと兵が出る。兵は自分で動き、
 // 見える範囲の敵の兵を狙い、いなければ一番近い敵の砦へ向かう。砦は近づく敵を射る。
-// 左右の砦を落とすと、その側の敵陣にも兵を出せるようになる。本陣は傷つくか、砦が落ちると目覚めて射ち始める。
+// 左右の砦を落とすと、その側の敵陣にも兵を出せるようになる。
+// 野原には地形がある: 木箱の壁と池は地上の兵が通れず(飛ぶ兵は越える)、草むらに入った兵は近づかないと見えない。本陣は傷つくか、砦が落ちると目覚めて射ち始める。
 // 落とした砦の数が王冠。本陣を落とせば王冠 3 つで勝ち。3 分で並べば延長戦、先に砦を落とした方が勝つ。
 // 昼と夜は 15 秒ずつ移り変わり、秩序の兵は昼に、混沌の兵は夜に強い。
 import { DEFS, mainAtk, rangeOf, speedOf, type Army, type DmgType, type Side, type Special } from "./rules.ts";
@@ -19,9 +20,11 @@ export const MANA_START = 5;
 export const MANA_RATE = 1 / 2.4;
 export const HAND_SIZE = 4;
 export const PHASE_LEN = 15;
-export const FORT_HP = 520;
-export const KEEP_HP = 820;
+export const FORT_HP = 380;
+export const KEEP_HP = 680;
 const FORT_HIT = 11;
+/** 兵が砦に与えるダメージの倍率。 */
+const SIEGE_K = 1.35;
 const KEEP_HIT = 14;
 const FORT_REACH = 3.5;
 const KEEP_REACH = 3.7;
@@ -57,6 +60,38 @@ const POCKET = 3.2;
 const TELEPORT = 2.6;
 
 export type Kind = "troop" | "fort" | "keep";
+
+// ───────── 地形 ─────────
+/** 壁(木箱)と池: 中心・幅・奥行きの長方形。草むら: 円。手前側を決めて、原点で点対称に奥側を作る。 */
+export interface Rect { kind: "wall" | "water"; x: number; z: number; w: number; d: number }
+export interface Bush { x: number; z: number; r: number }
+const RECTS0: Rect[] = [
+  { kind: "wall", x: -1.25, z: 2.55, w: 1.6, d: 0.42 },
+  { kind: "wall", x: 1.85, z: 1.35, w: 0.42, d: 1.3 },
+  { kind: "water", x: -3.3, z: 0.15, w: 1.2, d: 1.3 },
+];
+const BUSH0: Bush[] = [
+  { x: 2.95, z: 2.55, r: 0.72 },
+  { x: -0.95, z: 1.15, r: 0.55 },
+];
+export const RECTS: Rect[] = [...RECTS0, ...RECTS0.map((r) => ({ ...r, x: -r.x, z: -r.z }))];
+export const BUSHES: Bush[] = [{ x: 0, z: 0, r: 0.75 }, ...BUSH0, ...BUSH0.map((b) => ({ ...b, x: -b.x, z: -b.z }))];
+/** 点が壁か池の中か(m だけ太らせて判定)。 */
+export function inRect(x: number, z: number, m = 0) {
+  return RECTS.some((r) => Math.abs(x - r.x) <= r.w / 2 + m && Math.abs(z - r.z) <= r.d / 2 + m);
+}
+export function inBush(x: number, z: number) {
+  return BUSHES.some((b) => Math.hypot(x - b.x, z - b.z) <= b.r);
+}
+/** 地上の兵の通り道の格子(0.2 刻み)。 */
+const CELL = 0.2;
+const GW = Math.round((HALF_W * 2) / CELL) + 1, GD = Math.round((HALF_D * 2) / CELL) + 1;
+const cellOf = (x: number, z: number) => {
+  const i = Math.max(0, Math.min(GW - 1, Math.round((x + HALF_W) / CELL))), j = Math.max(0, Math.min(GD - 1, Math.round((z + HALF_D) / CELL)));
+  return j * GW + i;
+};
+const cellX = (c: number) => (c % GW) * CELL - HALF_W;
+const cellZ = (c: number) => Math.floor(c / GW) * CELL - HALF_D;
 
 // ───────── カードの数値 ─────────
 const ALIGNS = new Set(["lawful", "chaotic", "neutral", "liminal"]);
@@ -140,6 +175,8 @@ export interface Ent {
   target: number | null;
   /** 攻撃中(足を止めている)。 */
   busy: boolean;
+  /** 草むらの中でも、攻撃したあと少しの間は見える。 */
+  reveal: number;
   token?: boolean;
 }
 
@@ -199,6 +236,9 @@ export class Battle {
   forts: [boolean[], boolean[]] = [[true, true, true], [true, true, true]];
   cpu: (Level | null)[] = [null, null];
   private missiles: Missile[] = [];
+  /** 地上の通り道: 塞がれた格子と、目的地ごとの距離の場。砦が落ちると作り直す。 */
+  private blocked = new Uint8Array(GW * GD);
+  private flows = new Map<number, { at: number; f: Float32Array }>();
   private nid = 1;
   private acc = 0;
   private tod = 0;
@@ -227,6 +267,131 @@ export class Battle {
         e.hp = e.mhp = i === 2 ? KEEP_HP : FORT_HP;
       });
     }
+    this.buildNav();
+  }
+
+  // ───────── 通り道 ─────────
+  private buildNav() {
+    for (let c = 0; c < GW * GD; c++) {
+      const x = cellX(c), z = cellZ(c);
+      let b = inRect(x, z, 0.32);
+      for (const sd of [0, 1] as Side[]) for (let i = 0; i < 3; i++) if (this.forts[sd][i] && Math.hypot(FORTS[sd][i][0] - x, FORTS[sd][i][1] - z) < FORT_R[i] + 0.2) b = true;
+      this.blocked[c] = b ? 1 : 0;
+    }
+    this.flows.clear();
+  }
+  /** a から b へ地上をまっすぐ歩けるか。 */
+  private clear(ax: number, az: number, bx: number, bz: number, ignore = -1) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.12);
+    for (let k = 1; k < n; k++) {
+      const c = cellOf(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
+      if (this.blocked[c] && c !== ignore && !this.nearTarget(c, bx, bz)) return false;
+    }
+    return true;
+  }
+  private nearTarget(c: number, bx: number, bz: number) {
+    return Math.hypot(cellX(c) - bx, cellZ(c) - bz) < 1.0;
+  }
+  /** 目的の格子までの距離の場(ダイクストラ)。目的が塞がれていても、そこから広げる。 */
+  private flow(goal: number): Float32Array {
+    const hit = this.flows.get(goal);
+    if (hit && this.t - hit.at < 1.2) return hit.f;
+    const f = new Float32Array(GW * GD).fill(Infinity);
+    const heap: number[] = [];
+    const push = (c: number) => {
+      heap.push(c);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (f[heap[p]] <= f[heap[i]]) break;
+        [heap[p], heap[i]] = [heap[i], heap[p]];
+        i = p;
+      }
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop()!;
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1, r = l + 1;
+          let m = i;
+          if (l < heap.length && f[heap[l]] < f[heap[m]]) m = l;
+          if (r < heap.length && f[heap[r]] < f[heap[m]]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
+    // 目的のまわりの塞がれた格子(砦の中)も出発点にする
+    const gx = cellX(goal), gz = cellZ(goal);
+    for (let c = 0; c < GW * GD; c++)
+      if (c === goal || (this.blocked[c] && Math.hypot(cellX(c) - gx, cellZ(c) - gz) < 1.0)) {
+        f[c] = 0;
+        push(c);
+      }
+    const N = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    while (heap.length) {
+      const c = pop();
+      const i = c % GW, j = Math.floor(c / GW);
+      for (const [di, dj, w] of N) {
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= GW || nj >= GD) continue;
+        const n = nj * GW + ni;
+        if (this.blocked[n]) continue;
+        // 斜めに角をすり抜けない
+        if (di && dj && (this.blocked[j * GW + ni] || this.blocked[nj * GW + i])) continue;
+        const v = f[c] + w;
+        if (v < f[n]) {
+          f[n] = v;
+          push(n);
+        }
+      }
+    }
+    if (this.flows.size > 40) this.flows.clear();
+    this.flows.set(goal, { at: this.t, f });
+    return f;
+  }
+  /** 地上の兵が (tx, tz) へ向かうとき、次に目指す点。 */
+  private waypoint(e: Ent, tx: number, tz: number): [number, number] {
+    if (isFlying(e.t) || this.clear(e.x, e.z, tx, tz)) return [tx, tz];
+    const goal = cellOf(tx, tz);
+    const f = this.flow(goal);
+    let c = cellOf(e.x, e.z);
+    if (!Number.isFinite(f[c])) {
+      // 塞がれた格子の上にいたら、となりの通れる格子から
+      const i = c % GW, j = Math.floor(c / GW);
+      let nc = c;
+      for (let dj = -2; dj <= 2; dj++)
+        for (let di = -2; di <= 2; di++) {
+          const ni = i + di, nj = j + dj;
+          if (ni < 0 || nj < 0 || ni >= GW || nj >= GD) continue;
+          const n = nj * GW + ni;
+          if (f[n] < f[nc]) nc = n;
+        }
+      if (nc === c) return [tx, tz];
+      return [cellX(nc), cellZ(nc)];
+    }
+    // 坂を下るように数歩たどり、まっすぐ行ける一番先の点を選ぶ
+    let best: [number, number] = [cellX(c), cellZ(c)];
+    for (let k = 0; k < 10; k++) {
+      const i = c % GW, j = Math.floor(c / GW);
+      let nc = c;
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          const ni = i + di, nj = j + dj;
+          if (ni < 0 || nj < 0 || ni >= GW || nj >= GD) continue;
+          const n = nj * GW + ni;
+          if (f[n] < f[nc]) nc = n;
+        }
+      if (nc === c) break;
+      c = nc;
+      if (this.clear(e.x, e.z, cellX(c), cellZ(c))) best = [cellX(c), cellZ(c)];
+      else break;
+    }
+    return best;
   }
 
   // ───────── 参照 ─────────
@@ -266,7 +431,8 @@ export class Battle {
   }
   inZone(s: Side, t: string, x: number, z: number) {
     if (!this.zones(s, t).some(([x0, x1, z0, z1]) => x >= x0 - 0.01 && x <= x1 + 0.01 && z >= z0 - 0.01 && z <= z1 + 0.01)) return false;
-    // 砦の上には置けない
+    // 壁・池・砦の上には置けない
+    if (inRect(x, z, 0.15)) return false;
     for (const sd of [0, 1] as Side[]) for (let i = 0; i < 3; i++) if (this.forts[sd][i] && Math.hypot(FORTS[sd][i][0] - x, FORTS[sd][i][1] - z) < FORT_R[i] + 0.1) return false;
     return true;
   }
@@ -293,7 +459,14 @@ export class Battle {
           best = dd > 0.01 ? { x: fx + (best.x - fx) * k, z: fz + (best.z - fz) * k } : { x: fx, z: fz + (s === 0 ? -r : r) };
         }
       }
-    return this.inZone(s, t, best.x, best.z) ? best : null;
+    if (this.inZone(s, t, best.x, best.z)) return best;
+    // 壁や池にかかったら、まわりの空いた所を探す
+    for (let r = 0.2; r <= 1.2; r += 0.2)
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+        const px = best.x + Math.cos(a) * r, pz = best.z + Math.sin(a) * r;
+        if (this.inZone(s, t, px, pz)) return { x: px, z: pz };
+      }
+    return null;
   }
   canDeploy(s: Side, t: string, w: Where): boolean {
     if (this.winner !== null || !this.hands[s].includes(t) || this.mana[s] < manaCost(t)) return false;
@@ -330,7 +503,7 @@ export class Battle {
     const hp = hpOf(t);
     const e: Ent = {
       id: this.nid++, t, s, kind, x, z, fort: -1, hp, mhp: hp, cd: 0.7 + this.rnd() * 0.4, atk: 0, buff: 0, buffUntil: 0,
-      slowUntil: 0, hasteUntil: 0, poison: false, shield: false, charged: false, xp: 0, turnCd: TURN_SKILL, awake: kind === "fort", target: null, busy: false,
+      slowUntil: 0, hasteUntil: 0, poison: false, shield: false, charged: false, xp: 0, turnCd: TURN_SKILL, awake: kind === "fort", target: null, busy: false, reveal: 0,
     };
     if (token) e.token = true;
     if (DEFS[t].melee?.sp.includes("firststrike")) e.cd = 0.15;
@@ -449,17 +622,20 @@ export class Battle {
   private inReach(e: Ent, tg: Ent) {
     return dist(e, tg) <= this.reachOf(e, tg);
   }
+  /** o が敵から見えるか: 草むらの中の兵は、近づくか攻撃した直後でないと見えない(隠密の兵は草むらの外でも)。 */
+  hidden(o: Ent) {
+    if (o.kind !== "troop" || this.t < o.reveal) return false;
+    return inBush(o.x, o.z) || (DEFS[o.t].abilities.includes("conceal") && !o.busy);
+  }
   private visible(e: Ent, o: Ent) {
-    // 隠密の兵は、近づくか自分が攻撃するまで射撃の的にならない
-    if (o.kind === "troop" && DEFS[o.t].abilities.includes("conceal") && !o.busy && dist(e, o) > 1.1) return false;
-    return true;
+    return !this.hidden(o) || dist(e, o) <= 1.3;
   }
 
   /** 狙う相手: 見える範囲の一番近い敵の兵。いなければ一番近い敵の砦。砦は届く範囲の一番近い兵。 */
   private findTarget(e: Ent): Ent | null {
     const cur = e.target !== null ? this.byId(e.target) : undefined;
     if (e.kind !== "troop") {
-      if (cur && cur.hp > 0 && this.inReach(e, cur)) return cur;
+      if (cur && cur.hp > 0 && this.inReach(e, cur) && this.visible(e, cur)) return cur;
       let best: Ent | null = null, bd = Infinity;
       for (const o of this.ents) {
         if (o.s === e.s || o.hp <= 0 || o.kind !== "troop" || !this.visible(e, o)) continue;
@@ -472,7 +648,7 @@ export class Battle {
       return best;
     }
     // 攻撃中の相手は、倒すか離れるまで変えない
-    if (cur && cur.hp > 0 && e.busy && this.inReach(e, cur)) return cur;
+    if (cur && cur.hp > 0 && e.busy && this.inReach(e, cur) && this.visible(e, cur)) return cur;
     let best: Ent | null = null, bd = Infinity;
     for (const o of this.ents) {
       if (o.s === e.s || o.hp <= 0 || o.kind !== "troop" || !this.visible(e, o)) continue;
@@ -498,27 +674,11 @@ export class Battle {
     let sp = speedOfT(e.t);
     if (this.t < e.slowUntil) sp *= 0.5;
     if (this.t < e.hasteUntil) sp *= 1.8;
-    let dx = tg.x - e.x, dz = tg.z - e.z;
+    const [wx, wz] = this.waypoint(e, tg.x, tg.z);
+    let dx = wx - e.x, dz = wz - e.z;
     const L = Math.hypot(dx, dz) || 1;
     dx /= L;
     dz /= L;
-    // 地上の兵は砦を回り込む
-    if (!isFlying(e.t))
-      for (const o of this.ents) {
-        if (o.kind === "troop" || o === tg || o.hp <= 0) continue;
-        const ox = o.x - e.x, oz = o.z - e.z;
-        const ahead = ox * dx + oz * dz;
-        if (ahead <= 0 || ahead > 1.6) continue;
-        const side = ox * dz - oz * dx;
-        const r = this.radius(o) + 0.35;
-        if (Math.abs(side) < r) {
-          const k = side > 0 ? -1 : 1;
-          const nx = dx + dz * k * 0.9, nz = dz - dx * k * 0.9;
-          const n = Math.hypot(nx, nz);
-          dx = nx / n;
-          dz = nz / n;
-        }
-      }
     e.x = clamp(e.x + dx * sp * dt, -HALF_W + 0.2, HALF_W - 0.2);
     e.z = clamp(e.z + dz * sp * dt, -HALF_D + 0.2, HALF_D - 0.2);
   }
@@ -546,6 +706,15 @@ export class Battle {
         b.z += uz * k * (2 * wb / sum);
       }
       if (isFlying(a.t)) continue;
+      for (const r of RECTS) {
+        const hw = r.w / 2 + 0.18, hd = r.d / 2 + 0.18;
+        const ox = a.x - r.x, oz = a.z - r.z;
+        if (Math.abs(ox) < hw && Math.abs(oz) < hd) {
+          // 一番近い辺の外へ
+          if (hw - Math.abs(ox) < hd - Math.abs(oz)) a.x = r.x + Math.sign(ox || 1) * hw;
+          else a.z = r.z + Math.sign(oz || 1) * hd;
+        }
+      }
       for (const o of this.ents) {
         if (o.kind === "troop" || o.hp <= 0) continue;
         const dx = a.x - o.x, dz = a.z - o.z;
@@ -587,6 +756,7 @@ export class Battle {
     }
     dmg *= 1 + this.todFor(e.t) / 100;
     e.cd = interval * (0.92 + this.rnd() * 0.16);
+    e.reveal = this.t + 1.2;
     const flight = kind === "melee" ? 0.22 : 0.18 + dd * 0.07;
     this.events.push({ e: "attack", id: e.id, to: tg.id, kind, flight });
     this.missiles.push({ from: e.id, to: tg.id, s: e.s, dmg, sp, type, left: flight, kind });
@@ -640,6 +810,8 @@ export class Battle {
       dmg *= 1 + 0.2 * mod;
       if (this.ents.some((o) => o !== d && o.s === d.s && o.kind === "troop" && o.hp > 0 && DEFS[o.t].abilities.includes("guard") && dist(o, d) <= 1.1)) dmg *= 0.8;
     }
+    // 兵は砦を攻めるのが得意(攻城)
+    else if (a && a.kind === "troop") dmg *= SIEGE_K;
     dmg = Math.max(1, Math.round(dmg));
     if (d.shield) {
       d.shield = false;
@@ -681,6 +853,7 @@ export class Battle {
       const foe = (1 - d.s) as Side;
       this.crowns[foe] = d.kind === "keep" ? 3 : this.crowns[foe] + 1;
       this.events.push({ e: "crown", s: d.s, fort: d.fort, id: d.id });
+      this.buildNav();
       const keep = this.fortOf(d.s, 2);
       if (keep) this.wake(keep);
       return;
