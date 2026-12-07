@@ -7,7 +7,6 @@ export const input = {
   mouse: { x: 0, y: 0, on: false }, // NDC
   usingTouch: isTouch,
   pausePressed: false,
-  burstPressed: false,
   enabled: false,
 };
 const keys = new Set<string>();
@@ -15,7 +14,6 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   if (e.code === 'Escape' || e.code === 'KeyP') input.pausePressed = true;
-  if (e.code === 'Space' || e.code === 'Enter') input.burstPressed = true;
   input.usingTouch = false;
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -80,7 +78,6 @@ export function pollInput() {
     if (dz(gp.axes[0]) || dz(gp.axes[1])) { x = dz(gp.axes[0]); y = -dz(gp.axes[1]); }
     gax = dz(gp.axes[2] ?? 0); gay = -dz(gp.axes[3] ?? 0);
     if (gp.buttons[9]?.pressed && !(input as any)._gpStart) input.pausePressed = true;
-    if (gp.buttons[0]?.pressed && !(input as any)._gpA) input.burstPressed = true; (input as any)._gpA = gp.buttons[0]?.pressed;
     (input as any)._gpStart = gp.buttons[9]?.pressed;
   }
   const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }

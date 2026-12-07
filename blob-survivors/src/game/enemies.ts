@@ -3,7 +3,6 @@ import { scene } from '../core/render';
 import { assets } from '../core/assets';
 import { ENEMIES, type EnemyDef } from './data';
 import { collideObstacles } from '../world/world';
-import { side } from './paint';
 
 /**
  * Horde simulation. Struct-of-arrays sim + one InstancedMesh per monster type. Each instance blends
@@ -140,7 +139,7 @@ export class Enemies {
       const dx = px - this.x[i], dz = pz - this.z[i]; const d = Math.hypot(dx, dz) || 1;
       if (!handled) {
         const sp = this.spd[i] * (1 - Math.min(0.85, this.frost[i] * 0.8)) * (this.slow[i] > 0 ? 0.55 : 1) * (this.stun[i] > 0 ? 0 : 1);
-        const ps = this.def(i).fly ? 0 : side(this.x[i], this.z[i]); const sp2 = sp * (ps === 1 ? 0.6 : ps === -1 ? 1.2 : 1);
+        const sp2 = sp;
         if (d > 0.3) { this.x[i] += (dx / d) * sp2 * dt; this.z[i] += (dz / d) * sp2 * dt; }
         let ty = Math.atan2(dx, dz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
         this.phase[i] += dt * sp * (1 - Math.min(0.8, this.frost[i] * 0.8));

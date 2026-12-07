@@ -12,7 +12,7 @@ import { initPickups, drop, updatePickups, resetPickups, vacuumAll } from './pic
 import { initBoss, addBoss, updateBoss, resetBoss } from './boss';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
 import { collideObstacles, resetWorld, setWorldMode, setFadeFocus } from '../world/world';
-import { splat, side, coverage, consume, updatePaint, resetPaint, stats as paintStats, paintUniforms } from './paint';
+import { splat, updatePaint, resetPaint } from './paint';
 import { hitEnemy } from './state';
 
 /** Run orchestration: spawning director, progression, damage to the player, camera, aim. */
@@ -38,8 +38,8 @@ export function initGame() {
 }
 
 export function startRun(first: WeaponId = 'star') {
-  resetWeapons(); enemies.reset(); resetPaint(); paintGaugeT = 0; gooT = 9; ownT = 0; resetPickups(); resetBoss(); clearFx(); resetWorld();
-  Object.assign(G, { t: 0, level: 1, xp: 0, xpNext: xpToNext(1), kills: 0, coins: 0, pendingLevels: 0, weapons: [], passives: [], revives: 0, bossAlive: 0, finalBoss: -1, rerolls: 2, skips: 1, regenAcc: 0, dmgTaken: 0, evolved: 0, timeScale: 1, aimTarget: -1, paintGauge: 0, paintCov: 0, paintSide: 0, paintMove: 1, paintCd: 1, bursts: 0 });
+  resetWeapons(); enemies.reset(); resetPaint(); resetPickups(); resetBoss(); clearFx(); resetWorld();
+  Object.assign(G, { t: 0, level: 1, xp: 0, xpNext: xpToNext(1), kills: 0, coins: 0, pendingLevels: 0, weapons: [], passives: [], revives: 0, bossAlive: 0, finalBoss: -1, rerolls: 2, skips: 1, regenAcc: 0, dmgTaken: 0, evolved: 0, timeScale: 1, aimTarget: -1 });
   G.player.reset(); refreshStats(); G.hp = G.stats.maxHp; G.revives = G.stats.revive;
   addWeapon(first);
   spawnAcc = 0; eventIdx = 0; minibossIdx = 0; finalSpawned = false; deathT = 0; winT = 0; introT = 1.6; camFocus = null; startCoins = meta.coins;
@@ -120,8 +120,8 @@ function hpMul() { return 1 + (G.t / RUN_TIME) * 2.4 + Math.max(0, G.t - RUN_TIM
 function onDeath(i: number) {
   const def = enemies.def(i); const x = enemies.x[i], z = enemies.z[i]; const s = enemies.scale[i];
   G.kills++;
-  // every kill bursts into our paint: the run literally colours the meadow
-  splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * Math.sqrt(G.stats.area) * R(0.85, 1.15), 0);
+  // a splat is left where it popped; it lingers a while, then dries up (cosmetic only)
+  splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.2 + s * 0.9, { add: true, color: enemies.elite[i] ? 0xffd070 : 0xffd0e4, fps: 60, frames: 40 });
   if (Math.random() < 0.5) glint('f_ring', new THREE.Vector3(x, s * 0.45, z), 0.8 + s, 0xffc8e0, 0.25, { grow: 1.2 });
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
@@ -150,7 +150,7 @@ function bossDeath(i: number, name: string) {
     flash(q.clone().setY(2), 0xffb0e0, 14, 0.5, 12); sfx('boom', { vol: 0.6 });
   }, k * 0.18);
   sfx('bossdie', { vol: 0.8 });
-  for (let k = 0; k < 7; k++) splat(x + R(-3, 3), z + R(-3, 3), R(2.2, 3.6), 0);
+  for (let k = 0; k < 7; k++) splat(x + R(-3, 3), z + R(-3, 3), R(2.2, 3.6));
   const gems = name === FINAL_BOSS ? 0 : 14;
   for (let k = 0; k < gems; k++) drop(k % 4 === 0 ? 'gem3' : 'gem2', x + R(-2, 2), z + R(-2, 2), k % 4 === 0 ? 25 : 6);
   for (let k = 0; k < 8; k++) drop('coin', x + R(-2, 2), z + R(-2, 2), 3);
@@ -262,78 +262,6 @@ function director(dt: number) {
   }
 }
 
-// ---------------------------------------------------------------- territory paint
-let paintGaugeT = 0, gooT = 9, ownT = 0;
-const GAUGE_PER_M2 = 3;
-function updateTerritory(dt: number, active: boolean) {
-  const p = G.player.pos;
-  updatePaint(dt, p.x, p.z, G.real);
-  if (!active) { input.burstPressed = false; G.paintMove = 1; G.paintCd = 1; return; }
-  G.paintGauge = Math.min(100, G.paintGauge + paintStats.gained * GAUGE_PER_M2); paintStats.gained = 0;
-  const sd = side(p.x, p.z); G.paintSide = sd;
-  const wantMove = sd === 1 ? 1.3 : sd === -1 ? 0.7 : 1; G.paintMove += (wantMove - G.paintMove) * (1 - Math.exp(-dt * 8));
-  G.paintCd = sd === 1 ? 0.8 : sd === -1 ? 1.15 : 1;
-  paintGaugeT -= dt; if (paintGaugeT <= 0) { paintGaugeT = 0.25; G.paintCov = coverage(p.x, p.z, 8).mine; }
-  // ownership sparkle while standing on our paint
-  ownT -= dt; if (sd === 1 && G.player.speed > 0.5 && ownT <= 0) { ownT = 0.09; glint('f_pearl', new THREE.Vector3(p.x + R(-0.25, 0.25), 0.05, p.z + R(-0.25, 0.25)), R(0.12, 0.22), 0xffc4e0, 0.45, { vel: new THREE.Vector3(R(-0.6, 0.6), R(1.2, 2.2), R(-0.6, 0.6)), g: 6, grow: -0.5 }); }
-  // enemy goo: elites and bosses ooze violet puddles
-  for (let i = 0; i < enemies.n; i++) {
-    if (!enemies.alive[i] || enemies.dying[i] > 0 || !(enemies.elite[i] || enemies.boss[i])) continue;
-    if (Math.random() < dt * (enemies.boss[i] ? 0.55 : 0.35)) splat(enemies.x[i] + R(-0.5, 0.5), enemies.z[i] + R(-0.5, 0.5), enemies.boss[i] ? R(1.5, 2.2) : R(0.9, 1.3), 1);
-  }
-  // violet goo rain (from 1:15): blobs fall around you and claim ground back
-  if (G.t > 75) {
-    gooT -= dt;
-    if (gooT <= 0) {
-      gooT = R(6.5, 9.5) * (1 - Math.min(0.4, G.t / RUN_TIME * 0.4));
-      const n = 1 + ((Math.random() * (1.5 + G.t / 150)) | 0);
-      for (let k = 0; k < n; k++) {
-        const a = R(0, 6.283), r = R(3.5, 9); const q = new THREE.Vector3(p.x + Math.cos(a) * r + G.player.vel.x * 0.5, 0, p.z + Math.sin(a) * r + G.player.vel.z * 0.5);
-        decal(q, 2.6, { ring: true, color: 0x8a4cc0, life: 0.75, alpha: 0.9 });
-        glint('f_pearl', q.clone().setY(7), 0.9, 0x7a3ab0, 0.7, { normal: true, vel: new THREE.Vector3(0, -10, 0), grow: -0.2 });
-        setTimeoutGame(() => {
-          splat(q.x, q.z, R(1.7, 2.5), 1);
-          fb('impact07', q.clone().setY(0.3), 2.4, { color: 0x6a2c9a, fps: 50, frames: 40 });
-          for (let j = 0; j < 6; j++) glint('f_pearl', q.clone().setY(0.2), R(0.15, 0.3), 0x5a2488, 0.6, { normal: true, vel: new THREE.Vector3(R(-2.5, 2.5), R(2, 4.5), R(-2.5, 2.5)), g: 12, grow: -0.3 });
-          if (Math.hypot(q.x - G.player.pos.x, q.z - G.player.pos.z) < 2.2) damagePlayer(6 + G.t / 30, q.x, q.z);
-          sfx(['splash1', 'splash2', 'splash3'], { vol: 0.35, gap: 0.05, jitter: 0.2 });
-        }, 0.7);
-      }
-    }
-  }
-  if (input.burstPressed) { input.burstPressed = false; if (G.paintGauge >= 100) paintBurst(); }
-}
-/** ぬりバースト: every enemy standing on our paint gets launched by a geyser; the paint is spent. */
-export function paintBurst() {
-  if (G.state !== 'play' || G.paintGauge < 100) return;
-  G.paintGauge = 0; G.bursts++;
-  const p = G.player.pos; const RR = 15; const dmg = 40 + G.level * 8;
-  let hit = 0;
-  enemies.query(p.x, p.z, RR, (i) => {
-    if (side(enemies.x[i], enemies.z[i]) !== 1) return;
-    const d = Math.hypot(enemies.x[i] - p.x, enemies.z[i] - p.z);
-    setTimeoutGame(() => { if (enemies.alive[i]) hitEnemy(i, dmg * (enemies.boss[i] ? 2 : 1), enemies.x[i], enemies.z[i], { kb: 2, stun: 0.9, fx: 0xff9ac8, sound: false }); }, d * 0.03);
-    hit++;
-  });
-  const pts = consume(p.x, p.z, RR, 0.22, 56);
-  for (const [x, z] of pts) {
-    const d = Math.hypot(x - p.x, z - p.z);
-    setTimeoutGame(() => {
-      const q = new THREE.Vector3(x, 0.15, z);
-      fb('impact08', q.clone().setY(0.5), R(1.3, 2.0), { add: true, color: 0xff6fae, fps: 45, frames: 40 });
-      for (let j = 0; j < 6; j++) glint('f_pearl', q, R(0.16, 0.3), 0xff7ab4, R(0.6, 0.9), { normal: true, vel: new THREE.Vector3(R(-1.8, 1.8), R(4.5, 7.5), R(-1.8, 1.8)), g: 14, grow: -0.3 });
-      glint('f_sparkle', q.clone().setY(R(0.5, 1.6)), R(0.3, 0.5), 0xfff0f8, 0.4, { grow: 0.8 });
-    }, d * 0.03);
-  }
-  paintUniforms.uPaintBurst.value = 1;
-  decal(p, RR * 2, { ring: true, color: 0xff6fae, add: true, life: 0.7, alpha: 0.55 });
-  flash(new THREE.Vector3(p.x, 2, p.z), 0xff9ccc, 12, 0.6, 16);
-  juice.white = 0.08; shake(0.55); hitstop(0.1);
-  G.player.attack('spell', 1.2); G.player.setFace('happy', 1, 1.2);
-  sfx('boom', { vol: 0.55 }); sfx(['splash1', 'splash2', 'splash3'], { vol: 0.6 }); sfx('magic4', { vol: 0.45 });
-  ui.banner('ぬりバースト！', hit ? `${hit}体まきこんだ！` : '', 'good');
-}
-
 // ---------------------------------------------------------------- per-frame
 let aimTarget = -1;
 /** Fully automatic aim: lock the nearest enemy (sticky, so it doesn't flicker between two), turn smoothly. */
@@ -398,8 +326,8 @@ export function updateRun(rawDt: number) {
     if (G.stats.regen > 0 && G.hp < G.stats.maxHp) { G.regenAcc += G.stats.regen * dt; if (G.regenAcc >= 1) { const v = Math.floor(G.regenAcc); G.regenAcc -= v; G.hp = Math.min(G.stats.maxHp, G.hp + v); } }
   }
   for (let i = gtimers.length - 1; i >= 0; i--) { gtimers[i].t -= dt; if (gtimers[i].t <= 0) { const f = gtimers[i].fn; gtimers.splice(i, 1); f(); } }
-  updateTerritory(dt, active);
-  G.player.update(dt, wish, G.paintMove ?? 1);
+  updatePaint(dt, G.player.pos.x, G.player.pos.z, G.t);
+  G.player.update(dt, wish);
   const pp = { x: G.player.pos.x, z: G.player.pos.z }; collideObstacles(pp, 0.3); G.player.pos.x = pp.x; G.player.pos.z = pp.z;
   updateAim(dt); updateAimRing();
   if (active || G.state === 'intro') updateWeapons(dt);
@@ -434,7 +362,6 @@ export function resumeAfterChoice() {
   G.player.inv = Math.max(G.player.inv, 0.6);
 }
 function finishRun(win: boolean) {
-  (G as any).paintArea = paintStats.total;
   const earned = G.coins + G.kills / 10 | 0; meta.coins += earned; meta.runs++;
   meta.best.time = Math.max(meta.best.time, Math.min(G.t, RUN_TIME)); meta.best.kills = Math.max(meta.best.kills, G.kills); meta.best.level = Math.max(meta.best.level, G.level); if (win) meta.best.cleared++;
   save(); (G as any).earned = earned; (G as any).startCoins = startCoins; ui.results(win);

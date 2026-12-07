@@ -14,14 +14,13 @@ npm run build    # outputs to dist/ (static files; works under any path)
 |---|---|---|
 | Move | WASD / arrow keys | Drag anywhere = floating stick |
 | Attack & aim | Fully automatic (locks onto the nearest enemy) | Fully automatic |
-| Paint Burst | Space | Burst button (bottom right) |
 | Pause | Esc / P | ⏸ button |
 | Level-up | Click or keys 1–4 | Tap |
 
 Gamepads are also supported: left stick moves, A bursts, Start pauses.
 
 ## Game overview
-- **Territory paint (the core hook)**: every kill splashes our pink paint onto the meadow. On our paint you run 30% faster and attack 20% faster, while enemies are slowed 40% and take 25% more damage. Elites and bosses ooze violet goo, and from 1:15 goo rains down to take ground back; standing in it slows you. Painting fills the **Paint Burst** gauge: press Space / the burst button and every enemy standing on your paint is launched by a geyser, and the paint is spent.
+- **Kill splats**: every defeated enemy leaves a glossy pink splat on the meadow. It lingers for about 9 s, then dries up from its edges. Purely cosmetic, with no gameplay effect.
 - **5-minute run**: mini-bosses at 1:00, 2:00, 3:00 and 4:00 (Yeti → Treant → Cyclops → Cthulhu); the final boss "Golden Dragon" appears at 5:00. Defeat it to clear the stage.
 - **Events**: surround rings, bat swarms, stampedes and similar (0:42 / 1:40 / 2:30 / 3:25 / 4:25).
 - **12 weapons** (up to 6 slots, Lv1–8). A weapon at Lv8 that has its paired item evolves into its **evolved form** from a treasure chest.
@@ -50,7 +49,7 @@ Gamepads are also supported: left stick moves, A bursts, Start pauses.
 - **Protagonist**: VRoid AvatarSample_E (VRM). Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
 - **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
 - **Effects**: real flipbooks (Unity VFX image sequences) and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
-- **Paint**: a toroidal 512² grid (0.25 m cells, two channels) stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
+- **Splats**: a toroidal 512² grid (0.25 m cells) with a per-cell timestamp, stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
 - **Look**: FogExp2 + UnrealBloom + a custom "soft pink haze" pass, with drifting mist and falling cherry petals. The scattered nature props are chunked instances; trees standing between the camera and the player dissolve with dithering.
 - **Icons**: rendered at runtime from the same 3D models, with no extra image assets.
 - **Quality settings**: low (no shadows or post-processing, pixel ratio 1) / normal / high (transmission materials, 2048 shadows).
