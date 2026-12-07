@@ -1,7 +1,7 @@
 // 対局の外側: ホーム・遠征・対戦・部隊編成・図鑑・宝箱・結果。
 import { DEFS, CARD_IDS, FACTIONS, FACTION_NAME, RARITY_NAME, mainAtk, type Army, type Faction, type Rarity, type Side } from "./rules.ts";
 import { armyCards, autoArmy, canLead, factionPool, HAND_SLOTS, MAX_COPIES, prefersBack, score, totalCost } from "./decks.ts";
-import { abilityItems, attackLine, cardHtml, patternHtml, portrait, resChips } from "./card.ts";
+import { abilityItems, attackLine, cardHtml, laneText, portrait, resChips, skillLines } from "./card.ts";
 import { addXp, command, FREE_MS, grant, owned, ownedKinds, persist, rankName, resetSave, save, SHARD_COST, xpNeed } from "./save.ts";
 import * as Snd from "./audio.ts";
 import { chestSvg, coin, gem, playGacha, type ChestLook } from "./gacha.ts";
@@ -199,7 +199,7 @@ function renderHome() {
   <div class="home">
     <div class="home-hero">
       <div class="logo">盤上戦記</div>
-      <p class="sub">机の上の小さな戦場。駒を集め、部隊を組み、敵の将を討て。</p>
+      <p class="sub">5 つの戦線に兵を送り、敵の城を落とせ。カードを集め、技で戦う盤上の攻城戦。</p>
     </div>
     <div class="home-grid">
       <button class="hbtn big h-camp" data-go="campaign"><span class="ic wi" style="--ic:var(--ui-ic-camp)"></span><b>遠征</b><small>${next ? `次: ${CHAPTERS[next.chapter].name} ・ ${next.name}` : "全土を制覇した！"}</small></button>
@@ -285,7 +285,7 @@ function armyPreview(a: Army, side: Side = 1) {
     const lt = idx === a.leaderAt ? a.leader : t;
     return `<div class="pv${idx === a.leaderAt ? " ldr" : ""}">${lt ? `<img src="${portrait(lt)}" alt="${DEFS[lt].name}" title="${DEFS[lt].name}">` : ""}</div>`;
   };
-  return `<div class="armypv">${rows.map((row, r) => row.map((t, i) => cell(t, i, r)).join("")).join("")}</div>${a.hand.length ? `<div class="pvhand">控え: ${a.hand.map((t) => DEFS[t].name).join("・")}</div>` : ""}`;
+  return `<div class="armypv">${rows.map((row, r) => row.map((t, i) => cell(t, i, r)).join("")).join("")}</div>${a.hand.length ? "" : ""}`;
 }
 
 function stageModal(s: Stage) {
@@ -294,9 +294,9 @@ function stageModal(s: Stage) {
   const probs = deckProblems(me);
   const m = modal(`<div class="stagehead f-${s.faction}"><img src="${portrait(foe.leader)}" alt=""><div><span class="sn">第${s.chapter + 1}章 ${CHAPTERS[s.chapter].name}</span><h3>${s.name}</h3>
     <p>敵将 <b>${DEFS[foe.leader].name}</b> 率いる${FACTION_NAME[s.faction]}。難しさ: ${LV_NAME[s.level]}</p></div></div>
-    <div class="two"><div><h4>敵の布陣</h4>${armyPreview(foe, 1)}</div>
+    <div class="two"><div><h4>敵の手札</h4>${armyPreview(foe, 1)}</div>
     <div><h4>報酬</h4><ul class="rw"><li>${coin} 金貨 ${s.gold}</li><li>経験 ${s.xp}</li>${save.cleared[s.id] === undefined ? `<li class="first">${firstRewardHtml(s)}</li>` : ""}</ul>
-    <h4>星の条件</h4><ul class="cond"><li>★ 勝利</li><li>★ 「待った」を使わない</li><li>★ 失う味方 2 体以下</li></ul></div></div>
+    <h4>星の条件</h4><ul class="cond"><li>★ 勝利</li><li>★ 「待った」を使わない</li><li>★ 自分の城の体力 10 以上</li></ul></div></div>
     <div class="mydeck"><span>出陣する部隊: <b>${esc(me.name)}</b> (${totalCost(me)}/${command()})</span>${probs.length ? `<em class="warn">${probs.join(" / ")}</em>` : ""}
     <button class="ghost" data-go2="deck">編成する</button></div>
     <button class="big go"${probs.length ? " disabled" : ""}>出陣する</button>`, "m-stage");
@@ -327,7 +327,7 @@ function stageResult(s: Stage, r: Res) {
   const firstClear = win && save.cleared[s.id] === undefined;
   let chest: ChestKind | null = null;
   if (win) {
-    stars = 1 + (r.undos === 0 ? 1 : 0) + (r.kills[1] <= 2 ? 1 : 0);
+    stars = 1 + (r.undos === 0 ? 1 : 0) + (r.castle[0] >= 10 ? 1 : 0);
     save.cleared[s.id] = Math.max(save.cleared[s.id] ?? 0, stars);
     save.gold += s.gold;
     save.wins++;
@@ -359,7 +359,7 @@ function showResult(o: { win: boolean; draw: boolean; r: Res; stars: number; lin
   box.innerHTML = `<div class="result-box">
     <div class="result-title${o.win ? "" : " lose"}">${t}</div>
     ${o.win ? `<div class="rstars">${[1, 2, 3].map((k, i) => `<i class="${o.stars >= k ? "on" : ""}" style="animation-delay:${0.3 + i * 0.25}s">★</i>`).join("")}</div>` : ""}
-    <dl class="rstats"><dt>手数</dt><dd>${o.r.ply} 手</dd><dt>倒した敵</dt><dd>${o.r.kills[0]} 体</dd><dt>失った味方</dt><dd>${o.r.kills[1]} 体</dd><dt>待った</dt><dd>${o.r.undos} 回</dd></dl>
+    <dl class="rstats"><dt>城の体力</dt><dd>${o.r.castle[0]} 対 ${o.r.castle[1]}</dd><dt>手数</dt><dd>${Math.ceil(o.r.ply / 2)} 手番</dd><dt>倒した敵</dt><dd>${o.r.kills[0]} 体</dd><dt>失った味方</dt><dd>${o.r.kills[1]} 体</dd><dt>待った</dt><dd>${o.r.undos} 回</dd></dl>
     <ul class="rewards">${o.lines.join("")}</ul>
     <div class="title-btns">${o.buttons.map((b, i) => `<button class="${b.cls}" data-i="${i}">${b.label}</button>`).join("")}</div>
   </div>`;
@@ -444,7 +444,7 @@ function renderDeck() {
     const isL = s.k === "board" && s.i === a.leaderAt;
     const on = dsel && dsel.k === s.k && dsel.i === s.i;
     const ok = !t || usedCount(a, t) <= owned(t);
-    return `<div class="dslot${isL ? " ldr" : ""}${on ? " sel" : ""}${t ? "" : " empty"}${ok ? "" : " bad"}" data-k="${s.k}" data-i="${s.i}">${t ? cardHtml(t, { small: true }) : `<span class="ph">${s.k === "hand" ? "控え" : prefersBackSlot(s.i) ? "後衛" : "前衛"}</span>`}${isL ? `<span class="crown">将</span>` : ""}${t && !isL ? `<button class="rm" data-rm="${s.k}:${s.i}" aria-label="外す">×</button>` : ""}</div>`;
+    return `<div class="dslot${isL ? " ldr" : ""}${on ? " sel" : ""}${t ? "" : " empty"}${ok ? "" : " bad"}" data-k="${s.k}" data-i="${s.i}">${t ? cardHtml(t, { small: true }) : `<span class="ph">空き</span>`}${isL ? `<span class="crown">将</span>` : ""}${t && !isL ? `<button class="rm" data-rm="${s.k}:${s.i}" aria-label="外す">×</button>` : ""}</div>`;
   };
   const list = collectionList();
   root().innerHTML = `${topbar("部隊編成")}
@@ -453,10 +453,10 @@ function renderDeck() {
       <div class="dtabs">${save.decks.map((d, i) => `<button class="${i === save.active ? "on" : ""}" data-deck="${i}">${esc(d.name)}</button>`).join("")}${save.decks.length < 6 ? `<button class="add" id="dNew">＋ 新しい部隊</button>` : ""}</div>
       <div class="dhead"><input id="dName" value="${esc(a.name)}" maxlength="12" aria-label="部隊の名前">
         <div class="costbar${cost > cmd ? " over" : ""}"><i style="width:${Math.min(100, (cost / cmd) * 100)}%"></i><span>コスト ${cost} / 指揮力 ${cmd}</span></div></div>
-      <div class="dboard"><div class="rowlbl">前の段</div>${[5, 6, 7, 8, 9].map((i) => slotHtml({ k: "board", i })).join("")}
-        <div class="rowlbl">奥の段</div>${[0, 1, 2, 3, 4].map((i) => slotHtml({ k: "board", i })).join("")}</div>
-      <div class="dhand"><div class="rowlbl">控え</div>${Array.from({ length: HAND_SLOTS }, (_, i) => slotHtml({ k: "hand", i })).join("")}</div>
-      <p class="dtip">${dsel ? "もう 1 か所を押すと入れ替え。右のカードを押すとここに置く。" : "マスを押して選ぶ → 別のマスで入れ替え、カードを押して配置。将のマスを選んで Lv2 以上のカードを押すと将を交代。"}</p>
+      <div class="dboard"><div class="rowlbl">手札</div>${[5, 6, 7, 8, 9].map((i) => slotHtml({ k: "board", i })).join("")}
+        <div class="rowlbl"></div>${[0, 1, 2, 3, 4].map((i) => slotHtml({ k: "board", i })).join("")}</div>
+      <div class="dhand"><div class="rowlbl"></div>${Array.from({ length: HAND_SLOTS }, (_, i) => slotHtml({ k: "hand", i })).join("")}</div>
+      <p class="dtip">${dsel ? "もう 1 か所を押すと入れ替え。右のカードを押すとここに置く。" : "将と手札のカードがすべて対局の手札になる。枠を押してからカードを押すと入れる。将の枠を選んで Lv2 以上のカードを押すと将を交代。"}</p>
       ${probs.length ? `<p class="warn">${probs.join("<br>")}</p>` : `<p class="okmsg">出陣できます</p>`}
       <div class="dbtns"><button class="ghost" id="dAuto">おまかせ編成</button><button class="ghost" id="dClear">空にする</button>${save.decks.length > 1 ? `<button class="ghost warnb" id="dDel">この部隊を消す</button>` : ""}</div>
     </div>
@@ -544,10 +544,6 @@ function renderDeck() {
       renderDeck();
     });
   for (const el of root().querySelectorAll<HTMLElement>(".cpick")) el.addEventListener("contextmenu", (e) => (e.preventDefault(), cardDetail(el.dataset.t!)));
-}
-
-function prefersBackSlot(i: number) {
-  return i < 5;
 }
 
 function setSlot(a: Army, s: Slot, t: string | null) {
@@ -640,7 +636,7 @@ function collectionList(): string[] {
     if (filt.r !== "all" && d.rarity !== filt.r) return false;
     if (filt.lv >= 0 && (filt.lv === 4 ? d.level < 4 : d.level !== filt.lv)) return false;
     if (q) {
-      const hay = [d.name, d.en, d.title, ...abilityItems(d)].join(" ").toLowerCase();
+      const hay = [d.name, d.en, d.title, ...abilityItems(d), ...skillLines(t).flat()].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -704,8 +700,9 @@ function cardDetail(t: string) {
       <div class="ribbon">${FACTION_NAME[d.faction]} · ${RARITY_NAME[d.rarity]} · Lv${d.level} · コスト ${d.cost}</div>
       <h3>${d.name}<small>${d.en}${d.title ? ` ・ ${d.title}` : ""}</small></h3>
       <div class="stats"><span class="hpv">体力 <b>${d.hp}</b></span>${resChips(d) ? `<span class="reslist">${resChips(d)}</span>` : ""}${attackLine(d, "melee")}${attackLine(d, "ranged")}</div>
-      <div class="body"><ul class="abil">${abilityItems(d).join("") || `<li class="none">特別な能力はない</li>`}</ul>
-      <div class="pattern-wrap">${patternHtml(t)}<div class="legend"><i class="lg mv"></i>移動 <i class="lg at"></i>近接 <i class="lg rg"></i>遠隔</div></div></div>
+      <div class="lane">${laneText(t)}</div>
+      <h4>技</h4><ul class="skills">${skillLines(t).map((k) => `<li><b>【${k[0]}】${k[1]}</b>${k[2]}</li>`).join("") || `<li class="none">技はない(レア以上のカードにある)</li>`}</ul>
+      <h4>能力</h4><div class="body"><ul class="abil">${abilityItems(d).join("") || `<li class="none">特別な能力はない</li>`}</ul></div>
       ${d.desc ? `<p class="desc">${esc(d.desc).replace(/\n+/g, "<br>")}</p>` : ""}
       <h4>系統</h4>${evoTree(t)}
     </div></div>`, "detailm");

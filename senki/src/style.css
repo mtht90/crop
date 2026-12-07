@@ -213,7 +213,7 @@ button:focus-visible { outline: 3px solid var(--gold2); outline-offset: 2px; }
 @media (max-width: 700px) {
   #hint { top: 112px; font-size: 11px; padding: 4px 10px; width: calc(100vw - 16px); }
   #hint .do { font-size: 12px; }
-  #info.mini { bottom: 128px; }
+  #info.mini { bottom: 168px; }
   #info.mini .infocard, #info.mini .body, #info.mini .flavor, #info.mini .reslist, #info.mini .ribbon, #info.mini h2 small, #info.mini .atkrow .nm2 { display: none; }
   #info.mini .sheet { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; padding: 6px 44px 6px 12px; }
   #info.mini h2 { font-size: 17px; margin: 0; }
@@ -221,4 +221,44 @@ button:focus-visible { outline: 3px solid var(--gold2); outline-offset: 2px; }
   #info.mini .stats > * { margin: 0; }
   #info.mini .sheet::after { content: "タップで詳しく ▾"; position: absolute; right: 46px; bottom: 2px; font-size: 9px; opacity: 0.55; }
   #info.mini .close { top: 50%; transform: translateY(-50%); }
+}
+
+/* ───── 縦列の攻城戦 ───── */
+.hpbar.castle { height: 18px; }
+.hpbar.castle span { line-height: 18px; font-size: 12px; font-weight: 700; }
+.army.danger .hpbar.castle { animation: danger 1s ease-in-out infinite; }
+@keyframes danger { 50% { box-shadow: inset 0 0 0 1px #ff6a55, 0 0 12px #ff3b2a; } }
+.army.hit .hpbar.castle { animation: castleHit 0.5s ease-out; }
+@keyframes castleHit { 20% { transform: translateX(-4px); filter: brightness(1.8); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } }
+.pass { display: block; margin: 6px auto 0; padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(240, 207, 122, 0.7); background: rgba(40, 22, 12, 0.85); color: var(--parch); font: 700 13px var(--ui); cursor: pointer; }
+.pass:disabled { opacity: 0.4; cursor: default; }
+.pass:not(:disabled):hover { background: rgba(90, 50, 20, 0.95); }
+.hcard.wait { position: relative; filter: grayscale(0.85) brightness(0.55); pointer-events: none; }
+.hcard.wait .back { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) rotate(calc(-1 * var(--rot, 0deg))); padding: 3px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.75); color: #fff; font: 700 12px var(--ui); white-space: nowrap; filter: none; }
+.skills { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; flex: 1; }
+.skills b { display: block; color: #9a5a00; }
+.skills .none { color: #7a6650; font-size: 12.5px; }
+.stats .cond.shield { color: #2f6fc9; font-weight: 700; }
+.stats .cond.buff { color: #c2410c; font-weight: 700; }
+#skillToasts { position: fixed; left: 50%; top: 120px; transform: translateX(-50%); z-index: 9; display: grid; gap: 6px; pointer-events: none; }
+.stoast { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(30, 18, 8, 0.95), rgba(60, 36, 14, 0.9)); border: 1px solid #d9b25a; color: var(--parch); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); animation: toastIn 0.3s ease-out; transition: opacity 0.4s, transform 0.4s; }
+.stoast.foe { border-color: #ff7b6b; }
+.stoast.out { opacity: 0; transform: translateY(-8px); }
+.stoast img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 2px solid #d9b25a; }
+.stoast.foe img { border-color: #ff7b6b; }
+.stoast small { display: block; font-size: 11px; opacity: 0.8; }
+.stoast b { font: 700 15px var(--display); color: #ffd98a; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
+@media (max-width: 760px) {
+  #skillToasts { top: 100px; }
+  .stoast b { font-size: 13px; }
+  .pass { display: inline-block; margin: 0 0 0 8px; padding: 4px 12px; }
+  #info .skills { font-size: 12.5px; }
+}
+@media (max-width: 980px) and (min-width: 761px) {
+  .pass { display: inline-block; margin: 0 0 0 8px; }
+}
+@media (max-width: 760px) {
+  #hand .hand-label small { display: none; }
+  #info { bottom: 176px; }
 }

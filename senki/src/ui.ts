@@ -1,6 +1,6 @@
 // 画面の DOM 部分(情報パネル・持ち駒・HUD・告知・攻撃予測)。
-import { DEFS, maxHp, MAX_PLY, LEADER_BONUS, leaderOf, type AttackKind, type Side, type State } from "./rules.ts";
-import { abilityItems, attackLine, cardHtml, patternHtml, portrait, resChips, spText } from "./card.ts";
+import { DEFS, MAX_PLY, CASTLE_HP, type AttackKind, type Side, type State } from "./rules.ts";
+import { abilityItems, attackLine, cardHtml, laneText, portrait, resChips, skillLines, spText } from "./card.ts";
 
 export { portrait };
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,8 +11,11 @@ export interface InfoTarget {
   hp?: number;
   poison?: boolean;
   slow?: boolean;
+  shield?: boolean;
   leader?: boolean;
   inHand?: boolean;
+  max?: number;
+  atk?: number;
 }
 
 export function showInfo(it: InfoTarget | null, playerSide: Side) {
@@ -32,28 +35,29 @@ export function showInfo(it: InfoTarget | null, playerSide: Side) {
     });
   }
   const d = DEFS[it.t];
-  const max = d.hp + (it.leader ? LEADER_BONUS : 0);
+  const max = it.max ?? d.hp;
   const hp = it.hp ?? max;
   box.hidden = false;
   $("infoCard").innerHTML = cardHtml(it.t, { hp, poison: it.poison, hurt: hp < max });
   const rib = $("infoRibbon");
   const mine = it.side === playerSide;
   rib.className = `ribbon ${mine ? "" : "foe"}`;
-  rib.textContent = `${mine ? "味方" : "敵"} · ${d.title || "Lv" + d.level}${it.leader ? " · 将" : ""}${it.inHand ? " · 持ち駒" : ""}`;
+  rib.textContent = `${mine ? "味方" : "敵"} · ${d.title || "Lv" + d.level} · ${laneText(it.t)}${it.leader ? " · 将" : ""}${it.inHand ? " · 手札" : ""}`;
   $("infoName").innerHTML = `${d.name}<small>${d.en}</small>`;
   const st = [`<span class="hpv">体力 <b>${hp}</b>/${max}</span>`];
   if (it.poison) st.push(`<span class="cond poison">毒</span>`);
-  if (it.slow) st.push(`<span class="cond slow">減速</span>`);
+  if (it.slow) st.push(`<span class="cond slow">足止め</span>`);
+  if (it.shield) st.push(`<span class="cond shield">盾</span>`);
+  if (it.atk) st.push(`<span class="cond buff">攻撃 +${it.atk}</span>`);
   const rc = resChips(d);
   if (rc) st.push(`<span class="reslist">${rc}</span>`);
   $("infoStats").innerHTML = st.join("") + attackLine(d, "melee") + attackLine(d, "ranged") + (!d.melee && !d.ranged ? `<div class="atkrow"><span class="k">攻撃</span>なし</div>` : "");
   const ab = abilityItems(d);
-  if (it.leader) ab.unshift(`<li class="ldr"><b>将</b>倒されると負け。体力 +${LEADER_BONUS}</li>`);
-  if (d.promo.length) ab.push(`<li class="promo"><b>昇格</b>敵陣の奥 2 段で ${d.promo.map((p) => `「${DEFS[p].name}」`).join("か")}になる</li>`);
   if (!d.melee) ab.push(`<li><b>非力</b>近接攻撃も近接の反撃もできない</li>`);
   if (!ab.length) ab.push(`<li class="none">特別な能力はない</li>`);
   $("infoAbil").innerHTML = ab.join("");
-  $("infoPattern").innerHTML = patternHtml(it.t);
+  const sk = skillLines(it.t);
+  $("infoSkills").innerHTML = sk.length ? sk.map((k) => `<li><b>【${k[0]}】${k[1]}</b>${k[2]}</li>`).join("") : `<li class="none">技はない(レア以上のカードにある)</li>`;
   $("infoFlavor").textContent = d.flavor || d.desc.split("\n")[0] || "";
 }
 
@@ -62,8 +66,9 @@ export function renderHand(st: State, playerSide: Side, selected: string | null,
   const hand = st.hands[playerSide];
   const counts = new Map<string, number>();
   for (const t of hand) counts.set(t, (counts.get(t) ?? 0) + 1);
-  if (!counts.size) {
-    wrap.innerHTML = `<div class="empty">倒した敵がここに加わります</div>`;
+  const waits = st.waits[playerSide];
+  if (!counts.size && !waits.length) {
+    wrap.innerHTML = `<div class="empty">手札はすべて出陣中</div>`;
     return;
   }
   wrap.innerHTML = "";
@@ -85,27 +90,35 @@ export function renderHand(st: State, playerSide: Side, selected: string | null,
     b.addEventListener("pointerleave", () => onHover(null));
     wrap.appendChild(b);
   }
+  // 戻ってくるのを待っているカード
+  for (const w of waits) {
+    const b = document.createElement("div");
+    b.className = "hcard wait";
+    b.style.setProperty("--i", String(i++));
+    b.innerHTML = cardHtml(w.t, { small: true, noCost: true }) + `<span class="back">あと ${w.n} 手番</span>`;
+    wrap.appendChild(b);
+  }
+  wrap.style.setProperty("--n", String(i));
 }
 
 export function renderHud(st: State, playerSide: Side, busy: boolean) {
   const foe = (1 - playerSide) as Side;
   for (const [id, s] of [["armyMe", playerSide], ["armyFoe", foe]] as const) {
     const el = $(id);
-    const L = leaderOf(st, s);
-    const lt = L?.t ?? st.leaders[s];
-    const max = L ? maxHp(L) : DEFS[lt].hp + LEADER_BONUS;
-    const hp = L?.hp ?? 0;
+    const lt = st.leaders[s];
+    const hp = st.castle[s];
     (el.querySelector(".ldr") as HTMLImageElement).src = portrait(lt);
     el.querySelector(".nm")!.textContent = `${st.names[s]} · ${DEFS[lt].name}`;
-    (el.querySelector(".hpbar i") as HTMLElement).style.width = `${(hp / max) * 100}%`;
-    el.querySelector(".hpbar span")!.textContent = `${hp} / ${max}`;
+    (el.querySelector(".hpbar i") as HTMLElement).style.width = `${(hp / CASTLE_HP) * 100}%`;
+    el.querySelector(".hpbar span")!.textContent = `城 ${hp} / ${CASTLE_HP}`;
+    el.classList.toggle("danger", hp <= 5);
   }
   const fh = $("foeHand");
   fh.innerHTML = st.hands[foe].map((t) => `<img src="${portrait(t)}" alt="${DEFS[t].name}" title="${DEFS[t].name}">`).join("");
   const turn = $("turn");
   const mine = st.turn === playerSide;
   turn.className = `turn ${mine ? "mine" : "foe"}`;
-  turn.querySelector(".ply")!.textContent = `第 ${st.ply + 1} 手 / ${MAX_PLY}`;
+  turn.querySelector(".ply")!.textContent = `残り ${Math.ceil((MAX_PLY - st.ply) / 2)} 手番`;
   turn.querySelector(".who")!.textContent = st.winner !== null ? "決着" : mine ? (busy ? "…" : "あなたの番") : "敵の番";
 }
 
@@ -135,9 +148,6 @@ export function showForecast(pos: { x: number; y: number } | null, html = "") {
 export interface Fc {
   dealt: number;
   ret: number;
-  first: boolean;
-  berserk: boolean;
-  extra: string[];
   kills: boolean;
 }
 
@@ -148,10 +158,7 @@ export function forecastHtml(attacker: string, target: string, kind: AttackKind,
   const dies = fc.ret >= attackerHp;
   const lines = [`<b>${a.name}</b> の${label} → <b>${d.name}</b>`];
   lines.push(`与える <span class="k">${fc.dealt}</span> ダメージ${kill ? ` <span class="kill">撃破！</span>` : ` (残り ${targetHp - fc.dealt})`}`);
-  if (fc.ret > 0) lines.push(`<span class="r">${fc.first ? "先に" : ""}反撃 ${fc.ret}${dies ? " ・ やられる！" : ""}</span>`);
-  else lines.push(`<span class="r">反撃なし</span>`);
-  if (fc.berserk) lines.push(`<span class="x">狂戦: どちらかが倒れるまで最大 4 合</span>`);
-  if (fc.extra.length) lines.push(`<span class="chips">${fc.extra.map((s) => `<em class="chip">${spText(s)[0]}</em>`).join("")}</span>`);
+  lines.push(fc.ret > 0 ? `<span class="r">反撃 ${fc.ret}${dies ? " ・ やられる！" : ""}</span>` : `<span class="r">反撃なし</span>`);
   return lines.join("<br>");
 }
 
@@ -212,4 +219,21 @@ export function abilityListHtml(): string {
   const keys = ["leadership", "skirmish", "fly", "teleport", "steadfast", "guard", "conceal", "heal1", "heal2", "cures", "regen1", "regen2", "feed",
     "firststrike", "charge", "backstab", "berserk", "drain", "poison", "slow", "plague", "marksman", "swarm", "knockback", "cleave", "pierce", "splash", "breath", "magic"];
   return keys.map((k) => spText(k)).map(([n, d]) => `<div><dt>${n}</dt><dd>${d}</dd></div>`).join("");
+}
+
+/** 技が起きたことを、カードの絵と技の名前で知らせる(画面の端に積み重なる)。 */
+export function skillToast(t: string, text: string, mine: boolean) {
+  let box = document.getElementById("skillToasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "skillToasts";
+    document.body.appendChild(box);
+  }
+  const el = document.createElement("div");
+  el.className = `stoast ${mine ? "mine" : "foe"} f-${DEFS[t].faction}`;
+  el.innerHTML = `<img src="${portrait(t)}" alt=""><span><small>${mine ? "味方" : "敵"} ${DEFS[t].name}</small><b>${text}</b></span>`;
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild!.remove();
+  setTimeout(() => el.classList.add("out"), 1800);
+  setTimeout(() => el.remove(), 2300);
 }

@@ -25,11 +25,11 @@
 <header id="hud" hidden>
   <div class="army me" id="armyMe">
     <img class="ldr" alt="">
-    <div class="meta"><b class="nm"></b><div class="hpbar"><i></i><span></span></div></div>
+    <div class="meta"><b class="nm"></b><div class="hpbar castle"><i></i><span></span></div></div>
   </div>
   <div class="turn" id="turn"><span class="ply"></span><b class="who"></b></div>
   <div class="army foe" id="armyFoe">
-    <div class="meta"><b class="nm"></b><div class="hpbar"><i></i><span></span></div><div class="foehand" id="foeHand" title="敵の持ち駒"></div></div>
+    <div class="meta"><b class="nm"></b><div class="hpbar castle"><i></i><span></span></div><div class="foehand" id="foeHand" title="敵の手札"></div></div>
     <img class="ldr" alt="">
   </div>
   <div class="tools">
@@ -48,10 +48,7 @@
     <div class="stats" id="infoStats"></div>
     <div class="body">
       <ul class="abil" id="infoAbil"></ul>
-      <div class="pattern-wrap">
-        <div id="infoPattern"></div>
-        <div class="legend"><i class="lg mv"></i>移動 <i class="lg at"></i>近接 <i class="lg rg"></i>遠隔</div>
-      </div>
+      <ul class="skills" id="infoSkills"></ul>
     </div>
     <p class="flavor" id="infoFlavor"></p>
   </div>
@@ -59,7 +56,7 @@
 </section>
 
 <section id="hand" hidden>
-  <div class="hand-label">持ち駒 <small>盤へドラッグして出陣</small></div>
+  <div class="hand-label">手札 <small>好きな列の自陣へドラッグして出陣</small><button id="passBtn" class="pass">出さずに進軍</button></div>
   <div id="handCards"></div>
 </section>
 
@@ -90,27 +87,27 @@
     <div class="help-grid">
       <section>
         <h3>勝ち方</h3>
-        <p>敵の<b>将</b>(冠のついた駒)の体力を 0 にすれば勝ち。自分の将が倒れたら負け。将は体力が 3 多い。</p>
-        <h3>1 手でできること</h3>
-        <p>自分の番には、次のどれか <b>1 つ</b>だけを行います。</p>
-        <ul>
-          <li><b>移動</b>: 駒を選ぶと動けるマスが青く光ります。</li>
-          <li><b>攻撃</b>: 攻撃できる敵に ✕ が付きます(赤は近接、橙は遠隔)。</li>
-          <li><b>出陣</b>: 持ち駒を選び、自陣の手前 3 段の空きマスに置きます。</li>
-        </ul>
-        <h3>将棋らしさ</h3>
-        <ul>
-          <li><b>持ち駒</b>: 倒した敵は自分の持ち駒になり、味方として出陣できます。</li>
-          <li><b>昇格(成り)</b>: 敵陣の奥 2 段に入ると上位の兵種に昇格し、体力も全回復。昇格先が複数あれば選べます。</li>
-        </ul>
+        <p>盤の 5 つの<b>縦列</b>がそれぞれの戦線です。兵が敵陣の端を越えると、その兵の攻撃力 +1 だけ敵の<b>城</b>(体力 15)を削ります。敵の城を 0 にすれば勝ち。20 手番ずつで決着しなければ、城の体力が多い方の勝ち。</p>
+        <h3>1 手番の流れ</h3>
+        <ol>
+          <li><b>出陣</b>: 手札から 1 枚選び、好きな列の自陣の一番手前に置く(出さずに進軍してもよい)。</li>
+          <li><b>進軍</b>: 自分の兵が前にいるものから順に自動で動く。届く敵がいれば攻撃、いなければ前進して、届けば攻撃。</li>
+        </ol>
+        <p>倒れた兵のカードは 3 手番後に、城へ突入した兵は次の手番に手札へ戻ります。判断は「どの列に、何を出すか」だけ。</p>
       </section>
       <section>
+        <h3>技</h3>
+        <p>レア以上のカードには技があり、決まった時に自動で起きます。</p>
+        <ul>
+          <li><b>【出陣時】</b>盤に置いたとき</li>
+          <li><b>【撃破時】</b>敵を倒したとき</li>
+          <li><b>【倒れた時】</b>自分が倒れたとき</li>
+          <li><b>【毎ターン】</b>自分の手番の始めに</li>
+        </ul>
         <h3>戦い</h3>
-        <p>駒には<b>攻撃力</b>(赤丸)と<b>体力</b>(ハート)があります。攻撃された駒は、届くなら<b>反撃</b>します。近接攻撃で敵を倒すと、そのマスへ進みます。</p>
-        <p>攻撃には<b>斬・突・打・火・冷・秘</b>の属性があり、駒ごとに得意・苦手があります(骨は突に強く打に弱い、など)。カードの赤い/緑の印を見て相性を突きましょう。</p>
-        <p><b>遠隔</b>は決まった方向へ飛び、間に駒がいると止まります。<b>魔法</b>は決まったマスへ間の駒を越えて届きます。<b>薙ぎ払い・貫通・炎の息・爆炎</b>は複数の敵を巻き込み、<b>強打</b>は敵を押し出します。</p>
+        <p><b>近接</b>は正面の敵を攻撃し、反撃を受けます。<b>遠隔</b>は射程(2〜3 マス)内の一番近い敵を、味方越しに撃てます。<b>魔法</b>は射程 +1。攻撃には<b>斬・突・打・火・冷・秘</b>の属性があり、得意・苦手があります。</p>
         <h3>集めて、組む</h3>
-        <p>遠征や対戦で金貨を集め、宝箱からカードを手に入れます。部隊編成で将 1 体と駒を盤の 2 段・控え 2 枚に並べます。合計コストは<b>指揮力</b>まで。階級が上がると指揮力が増えます。</p>
+        <p>遠征や対戦で金貨を集め、宝箱からカードを手に入れます。部隊編成で将 1 体とカードを選びます。将も手札に入る切り札です。合計コストは<b>指揮力</b>まで。</p>
       </section>
       <section class="wide">
         <h3>能力</h3>
@@ -118,7 +115,7 @@
       </section>
       <section class="wide">
         <h3>操作</h3>
-        <p>クリック(タップ)で選択。何もないところを押すか Esc で解除。敵の駒を選ぶと、その駒の攻撃範囲が赤く表示されます。U キーで「待った」。</p>
+        <p>手札のカードを盤の光る列へドラッグ(またはカードを押してからマスを押す)で出陣。盤の兵を押すと、その兵の攻撃が届くマスと技が見られます。U キーで「待った」。</p>
       </section>
     </div>
   </div>

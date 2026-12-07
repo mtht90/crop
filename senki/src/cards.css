@@ -49,6 +49,8 @@
 .tcard .rx span { font: 500 0.45em/1.32 var(--ui); color: #ddd5c6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tcard .rx span:nth-child(n + 3) { display: none; }
 .tcard .rx b { font-weight: 900; color: #fff; margin-right: 0.35em; }
+.tcard .rx .sk b, .tcard .kw em.sk { color: #ffd98a; }
+.tcard .kw em.sk { background: rgba(255, 200, 90, 0.12); }
 .tcard .no { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0.62em; text-align: center; font: 700 0.42em/1 var(--ui); letter-spacing: 0.12em; color: rgba(230, 220, 200, 0.45); }
 
 /* 数字: 宝珠(コスト)・左下の攻撃・右下の体力 */

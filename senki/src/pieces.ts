@@ -1,7 +1,7 @@
 // 盤上の駒: Wesnoth のユニット画像を切り抜いた「紙の立ち絵」+ 陣営色の台座 + 攻撃/体力バッジ。
 import * as THREE from "three";
 import { asset } from "./assets.ts";
-import { DEFS, mainAtk, maxHp, type Side, type Sprite, type Unit } from "./rules.ts";
+import { DEFS, mainAtk, type Side, type Sprite, type Unit } from "./rules.ts";
 import { badgeCanvas, crownCanvas, starCanvas } from "./textures.ts";
 import { fxTex, tex as extTex } from "./ext.ts";
 import { TILE_TOP, type World } from "./scene.ts";
@@ -266,6 +266,8 @@ export class Piece {
   private crown: THREE.Sprite;
   private sheet!: Sprite;
   leader = false;
+  max = 1;
+  atkBonus = 0;
   private k = SCALE * PX;
   slow = false;
   t: string;
@@ -286,7 +288,8 @@ export class Piece {
     this.y = u.y;
     this.hp = u.hp;
     this.poison = u.poison;
-    this.leader = !!u.leader;
+    this.max = u.mhp;
+    this.atkBonus = u.atk;
     this.slow = !!u.slow;
     this.group.userData.uid = u.uid;
     this.group.userData.cellRef = () => [this.x, this.y];
@@ -393,8 +396,9 @@ export class Piece {
   }
 
   refreshBadges() {
-    const max = maxHp({ t: this.t, leader: this.leader } as Unit);
-    (this.atkBadge.material as THREE.SpriteMaterial).map = badgeTex("atk", mainAtk(this.t) + (this.buff ? 1 : 0), this.buff ? "buff" : "normal");
+    const max = this.max;
+    const up = this.atkBonus + (this.buff ? 1 : 0);
+    (this.atkBadge.material as THREE.SpriteMaterial).map = badgeTex("atk", mainAtk(this.t) + up, up > 0 ? "buff" : "normal");
     (this.hpBadge.material as THREE.SpriteMaterial).map = badgeTex("hp", Math.max(0, this.hp), this.poison ? "poison" : this.slow ? "slow" : this.hp < max ? "hurt" : "normal");
     this.atkBadge.material.needsUpdate = this.hpBadge.material.needsUpdate = true;
   }
@@ -428,6 +432,14 @@ export class Piece {
     this.refreshBadges();
   }
 
+  /** 体力の上限・技で上がった攻撃・将の印を状態に合わせる。 */
+  setStats(max: number, atk: number, leader: boolean) {
+    this.crown.visible = this.leader = leader;
+    if (max === this.max && atk === this.atkBonus) return;
+    this.max = max;
+    this.atkBonus = atk;
+    this.refreshBadges();
+  }
   setBuff(on: boolean) {
     if (on === this.buff) return;
     this.buff = on;
@@ -529,7 +541,7 @@ export class Piece {
   async promoteTo(t: string) {
     await tween(260, (k) => this.bob.scale.set(1 - k * 0.9, 1 + k * 0.3, 1));
     this.setType(t);
-    this.hp = maxHp({ t, leader: this.leader } as Unit);
+    this.hp = this.max = DEFS[t].hp;
     this.poison = false;
     this.slow = false;
     this.refreshBadges();

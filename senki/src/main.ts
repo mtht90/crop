@@ -15,7 +15,7 @@ import { uiImages, applyUiVars } from "./skin.ts";
 import { renderChests } from "./chestart.ts";
 import { armyCards } from "./decks.ts";
 import * as R from "./rules.ts";
-import type { Action, Army, AttackKind, GameEvent, Side, State, Unit } from "./rules.ts";
+import type { Action, Army, GameEvent, Side, State, Unit } from "./rules.ts";
 import * as UI from "./ui.ts";
 import { onFrame, setSpeed, step, tween, wait, ease } from "./tween.ts";
 import * as Snd from "./audio.ts";
@@ -34,7 +34,7 @@ export interface BattleCfg {
   level: Level;
   music?: string;
   title?: string;
-  onEnd: (r: { winner: Side | -1; ply: number; kills: [number, number]; undos: number }) => void;
+  onEnd: (r: { winner: Side | -1; ply: number; kills: [number, number]; castle: [number, number]; undos: number }) => void;
 }
 let cfg: BattleCfg | null = null;
 type Sel = { uid: number } | { hand: string } | null;
@@ -46,7 +46,6 @@ let phase: Phase = "loading";
 let sel: Sel = null;
 let history: State[] = [];
 let undos = 0;
-let lastCpu: Action | null = null;
 let lastCells: [number, number][] = [];
 let token = 0;
 const prefs = loadPrefs();
@@ -78,7 +77,7 @@ function askCpu(s: State): Promise<Think> {
   const id = ++reqId;
   return new Promise((res) => {
     pending.set(id, res);
-    worker.postMessage({ id, st: s, level: cfg?.level ?? "normal", avoid: lastCpu });
+    worker.postMessage({ id, st: s, level: cfg?.level ?? "normal", avoid: null });
   });
 }
 
@@ -103,6 +102,7 @@ function syncViews(s: State, rebuild = false) {
       p.group.scale.setScalar(1);
       p.setHp(u.hp, u.poison);
     }
+    p.setStats(u.mhp, u.atk, u.t === s.leaders[u.s] && !u.token);
     p.setSlow(!!u.slow);
     p.faceDefault();
     p.setBuff(R.leadershipBonus(s, u) > 0);
@@ -119,6 +119,7 @@ function refreshUI() {
   UI.renderHand(st, PS, sel && "hand" in sel ? sel.hand : null, phase === "player", pickHand, hoverHand, startHandDrag);
   renderHint();
   ($("undoBtn") as HTMLButtonElement).disabled = phase !== "player" || history.length === 0;
+  ($("passBtn") as HTMLButtonElement).disabled = phase !== "player";
 }
 
 function selectedUnit(): Unit | undefined {
@@ -130,31 +131,23 @@ function refreshHighlights() {
   for (const [x, y] of lastCells) world.highlight(x, y, "last");
   const u = selectedUnit();
   if (u) {
-    if (u.s === PS && phase === "player") {
-      for (const m of R.moveOptions(st, u)) world.highlight(m.x, m.y, "move");
-      const opts = R.attackOptions(st, u);
-      for (const o of opts) world.highlight(o.x, o.y, opts.some((q) => q.target === o.target && q.kind === "melee") ? "attack" : "ranged");
-    } else {
-      // 敵(または相手番の駒)は届く範囲を表示
-      const th = R.threatCells(st, u);
-      for (const m of R.moveOptions(st, u)) world.highlight(m.x, m.y, "reach");
-      for (const [x, y] of [...th.melee, ...th.ranged]) world.highlight(x, y, "threat");
-    }
+    // 盤の兵: 攻撃の届くマスを表示
+    for (const [x, y] of R.threatCells(st, u)) world.highlight(x, y, "threat");
     world.highlight(u.x, u.y, "select");
-  } else if (sel && "hand" in sel) {
-    for (const [x, y] of R.deployCells(st, PS)) world.highlight(x, y, "deploy");
+  } else if (sel && "hand" in sel && phase === "player") {
+    for (const [x, y] of R.deployCells(st, PS, sel.hand)) world.highlight(x, y, "deploy");
   }
 }
 
 function infoFor(u: Unit | undefined) {
   if (!u) return UI.showInfo(null, PS);
-  UI.showInfo({ t: u.t, side: u.s, hp: u.hp, poison: u.poison, slow: u.slow, leader: u.leader }, PS);
+  UI.showInfo({ t: u.t, side: u.s, hp: u.hp, max: u.mhp, atk: u.atk, poison: u.poison, slow: u.slow, shield: u.shield, leader: u.t === st.leaders[u.s] && !u.token }, PS);
 }
 
 function setSel(s: Sel) {
   sel = s;
   if (s && "uid" in s) infoFor(R.byUid(st, s.uid));
-  else if (s && "hand" in s) UI.showInfo({ t: s.hand, side: PS, inHand: true }, PS);
+  else if (s && "hand" in s) UI.showInfo({ t: s.hand, side: PS, inHand: true, leader: s.hand === st.leaders[PS] }, PS);
   else UI.showInfo(null, PS);
   UI.showForecast(null);
   refreshHighlights();
@@ -179,7 +172,7 @@ function target(cx: number, cy: number): [number, number] | null {
   const h = world.pick(cx, cy);
   if (h.tile && phase === "player") {
     const k = world.kindAt(h.tile[0], h.tile[1]);
-    if (k === "move" || k === "deploy" || k === "attack" || k === "ranged") return h.tile;
+    if (k === "deploy") return h.tile;
   }
   return h.cell;
 }
@@ -187,34 +180,13 @@ function bindInput() {
   const cv = world.renderer.domElement;
   cv.addEventListener("pointerdown", (e) => {
     downAt = { x: e.clientX, y: e.clientY };
-    if (phase !== "player" || !e.isPrimary) return;
-    // 自分の駒を押したらドラッグの準備(動かさなければ普通のタップ)
-    const h = world.pick(e.clientX, e.clientY);
-    const u = h.uid !== null ? R.byUid(st, h.uid) : undefined;
-    if (u && u.s === PS) {
-      drag = { kind: "unit", uid: u.uid, sx: e.clientX, sy: e.clientY, on: false };
-      cv.setPointerCapture(e.pointerId);
-    }
   });
   cv.addEventListener("pointerup", (e) => {
-    if (drag?.kind === "unit") {
-      const d = drag;
-      drag = null;
-      if (d.on) {
-        downAt = null;
-        return void endUnitDrag(d.uid, e.clientX, e.clientY);
-      }
-    }
     if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 12) return;
     downAt = null;
     onClick(target(e.clientX, e.clientY), e.clientX, e.clientY);
   });
-  cv.addEventListener("pointercancel", () => {
-    if (drag?.kind === "unit") cancelUnitDrag(drag.uid);
-    drag = null;
-  });
   cv.addEventListener("pointermove", (e) => {
-    if (drag?.kind === "unit") return void moveUnitDrag(e);
     if (e.pointerType !== "mouse") return;
     onHover(target(e.clientX, e.clientY));
   });
@@ -233,7 +205,7 @@ function bindInput() {
 }
 
 // ───────── ドラッグで動かす・置く ─────────
-type Drag = { kind: "unit"; uid: number; sx: number; sy: number; on: boolean } | { kind: "hand"; t: string; sx: number; sy: number; on: boolean; ghost: HTMLElement | null };
+type Drag = { kind: "hand"; t: string; sx: number; sy: number; on: boolean; ghost: HTMLElement | null };
 let drag: Drag | null = null;
 let noClickUntil = 0;
 const DRAG_START = 10;
@@ -253,44 +225,6 @@ function dragHover(cx: number, cy: number) {
   if (!cell) return;
   const k = world.kindAt(cell[0], cell[1]);
   if (!k) world.highlight(cell[0], cell[1], "hover");
-  const me = selectedUnit();
-  const tg = R.unitAt(st, cell[0], cell[1]);
-  if (me && tg && (k === "attack" || k === "ranged")) {
-    const html = R.attackOptions(st, me).filter((o) => o.target === tg).map((o) => UI.forecastHtml(me.t, tg.t, o.kind, R.forecast(st, me, tg, o.kind), tg.hp, me.hp)).join("<hr style='border:0;border-top:1px solid rgba(240,207,122,.3);margin:6px 0'>");
-    if (html) UI.showForecast(world.toScreen(views.get(tg.uid)!.worldTop), html);
-  }
-}
-
-function moveUnitDrag(e: PointerEvent) {
-  const d = drag as Extract<Drag, { kind: "unit" }>;
-  if (!d.on) {
-    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < DRAG_START) return;
-    d.on = true;
-    if (!(sel && "uid" in sel && sel.uid === d.uid)) setSel({ uid: d.uid });
-    Snd.tick("click");
-    $("gl").classList.add("dragging");
-  }
-  const p = views.get(d.uid);
-  const g = world.groundPoint(e.clientX, e.clientY);
-  if (p && g) p.group.position.set(g.x, 0.28, g.z);
-  dragHover(e.clientX, e.clientY);
-}
-
-function cancelUnitDrag(uid: number) {
-  const u = R.byUid(st, uid);
-  const p = views.get(uid);
-  if (u && p) p.group.position.copy(world.cellPos(u.x, u.y));
-  $("gl").classList.remove("dragging");
-  world.clearHighlights(["hover"]);
-  hoverCell = "";
-}
-
-async function endUnitDrag(uid: number, cx: number, cy: number) {
-  const cell = world.tileAt(cx, cy);
-  const k = dropKind(cell);
-  cancelUnitDrag(uid);
-  if (cell && (k === "move" || k === "attack" || k === "ranged")) return onClick(cell, cx, cy);
-  if (k !== "select") Snd.tick("deny");
 }
 
 /** 持ち駒のカードを押した: 上へ(またはマウスで)引き出すとドラッグ開始。横に動かすと手札のスクロール。 */
@@ -344,12 +278,12 @@ function renderHint() {
   let h = "";
   if (phase === "player") {
     const u = selectedUnit();
-    if (sel && "hand" in sel) h = "光るマス(自陣の手前 3 段)へ置くと出陣";
-    else if (u && u.s === PS) h = "<i class='hm'></i>青い輪へ移動 ・ <i class='ha'></i>赤い印の敵を攻撃(ドラッグでも OK)";
-    else if (u) h = "赤いマス = この敵の攻撃が届く範囲";
-    else h = "駒をドラッグして移動・攻撃 ・ 持ち駒は盤へドラッグして出陣";
+    if (sel && "hand" in sel) h = "光る列の自陣へ置くと出陣 → 兵が自動で進軍";
+    else if (u) h = "光るマス = この兵の攻撃が届くところ";
+    else h = "手札を好きな列へドラッグして出陣 ・ 出さずに進軍もできる";
   } else if (phase === "cpu") h = "敵が考えています…";
-  el.innerHTML = h ? `<span class="goal"><b>勝利条件</b>敵の将<i class="hc"></i>を倒す</span><span class="do">${h}</span>` : "";
+  else if (phase === "anim") h = "進軍中…";
+  el.innerHTML = h ? `<span class="goal"><b>勝利条件</b>敵陣の端を越えて城<i class="hc"></i>を落とす</span><span class="do">${h}</span>` : "";
   el.hidden = !h;
 }
 
@@ -368,18 +302,10 @@ function onHover(cell: [number, number] | null) {
   const [x, y] = cell;
   if (!world.kindAt(x, y)) world.highlight(x, y, "hover");
   const target = R.unitAt(st, x, y);
-  const me = selectedUnit();
-  if (phase === "player" && me && me.s === PS && target && target.s !== PS) {
-    const kinds = R.attackOptions(st, me).filter((o) => o.target === target);
-    if (kinds.length) {
-      const html = kinds.map((k) => UI.forecastHtml(me.t, target.t, k.kind, R.forecast(st, me, target, k.kind), target.hp, me.hp)).join("<hr style='border:0;border-top:1px solid rgba(240,207,122,.3);margin:6px 0'>");
-      UI.showForecast(world.toScreen(views.get(target.uid)!.worldTop), html);
-    }
-  }
   if (!sel) infoFor(target);
 }
 
-async function onClick(cell: [number, number] | null, cx: number, cy: number) {
+async function onClick(cell: [number, number] | null, _cx = 0, _cy = 0) {
   if (phase === "title" || phase === "loading" || phase === "over") return;
   if (!cell) {
     if (phase === "player") setSel(null);
@@ -395,35 +321,6 @@ async function onClick(cell: [number, number] | null, cx: number, cy: number) {
   const kind = world.kindAt(x, y);
   if (sel && "hand" in sel) {
     if (kind === "deploy") return act({ k: "deploy", t: sel.hand, x, y });
-  } else if (sel && "uid" in sel) {
-    const me = R.byUid(st, sel.uid)!;
-    if (me.s === PS) {
-      if (kind === "move") {
-        const promo = await pickPromo({ k: "move", uid: me.uid, x, y }, cx, cy);
-        if (promo === null) return;
-        return act({ k: "move", uid: me.uid, x, y, promo });
-      }
-      if ((kind === "attack" || kind === "ranged") && u) {
-        const opts = R.attackOptions(st, me).filter((o) => o.target === u);
-        let k: AttackKind | null = opts[0].kind;
-        if (opts.length > 1) {
-          UI.showForecast(null);
-          k = await UI.choose({ x: cx, y: cy }, opts.map((o) => {
-            const fc = R.forecast(st, me, u, o.kind);
-            const label = o.kind === "melee" ? "近接攻撃" : R.DEFS[me.t].ranged?.magic ? "魔法攻撃" : R.DEFS[me.t].ranged?.breath ? "炎の息" : "遠隔攻撃";
-            return { v: o.kind, label, sub: `与 ${fc.dealt}${fc.dealt >= u.hp ? " 撃破" : ""} / 反撃 ${fc.ret}` };
-          }));
-          if (!k) return;
-        }
-        let promo: string | undefined = undefined;
-        if (R.forecast(st, me, u, k).kills) {
-          const p = await pickPromo({ k: "attack", uid: me.uid, x, y, kind: k }, cx, cy);
-          if (p === null) return;
-          promo = p;
-        }
-        return act({ k: "attack", uid: me.uid, x, y, kind: k, promo });
-      }
-    }
   }
   if (u) {
     Snd.tick("click");
@@ -433,19 +330,6 @@ async function onClick(cell: [number, number] | null, cx: number, cy: number) {
     if (sel) Snd.tick("hover");
     setSel(null);
   }
-}
-
-/** 昇格先が複数あるなら選ばせる。null は取り消し。 */
-async function pickPromo(a: Action, cx: number, cy: number): Promise<string | undefined | null> {
-  if (a.k === "deploy") return undefined;
-  const list = R.legalActions(st)
-    .filter((l) => l.k === a.k && l.uid === a.uid && l.x === a.x && l.y === a.y && (l.k !== "attack" || a.k !== "attack" || l.kind === a.kind))
-    .map((l) => (l as { promo?: string }).promo)
-    .filter((p): p is string => !!p);
-  if (list.length <= 1) return list[0];
-  UI.showForecast(null);
-  Snd.sfx("fanfare", 0.35);
-  return UI.choose({ x: cx, y: cy }, list.map((t) => ({ v: t, img: UI.portrait(t), label: R.DEFS[t].name, sub: `${R.DEFS[t].title} · 体力 ${R.DEFS[t].hp} · 攻 ${R.mainAtk(t)}` })), "昇格先を選ぶ");
 }
 
 // ───────── 手の実行 ─────────
@@ -458,10 +342,8 @@ async function act(a: Action) {
   await perform(a);
 }
 
-function cellsOf(a: Action, before: State): [number, number][] {
-  if (a.k === "deploy") return [[a.x, a.y]];
-  const u = R.byUid(before, a.uid)!;
-  return [[u.x, u.y], [a.x, a.y]];
+function cellsOf(a: Action): [number, number][] {
+  return a.k === "deploy" ? [[a.x, a.y]] : [];
 }
 
 async function perform(a: Action) {
@@ -472,7 +354,7 @@ async function perform(a: Action) {
   refreshUI();
   const ev: GameEvent[] = [];
   const next = R.apply(st, a, ev);
-  lastCells = cellsOf(a, st);
+  lastCells = cellsOf(a);
   for (const [x, y] of lastCells) world.highlight(x, y, "last");
   await play(ev, st, next);
   if (my !== token) return;
@@ -498,29 +380,19 @@ async function cpuTurn() {
   if (my !== token) return;
   const a = r.action;
   // 何をするか一瞬見せる
-  if (a.k !== "deploy") {
-    const u = R.byUid(st, a.uid)!;
-    world.highlight(u.x, u.y, "select");
-    world.highlight(a.x, a.y, a.k === "attack" ? "attack" : "move");
-    infoFor(u);
-  } else {
+  if (a.k === "deploy") {
     world.highlight(a.x, a.y, "deploy");
-    UI.showInfo({ t: a.t, side: CS, inHand: true }, PS);
+    UI.showInfo({ t: a.t, side: CS, inHand: true, leader: a.t === st.leaders[CS] }, PS);
+    await wait(620);
+  } else {
+    UI.banner("敵は様子見", "出陣せずに進軍", "foe");
+    await wait(400);
   }
-  await wait(520);
   if (my !== token) return;
-  lastCpu = a.k === "move" ? reverseOf(a) : null;
   UI.showInfo(null, PS);
   await perform(a);
   if (my !== token) return;
   if ((phase as Phase) === "player") UI.banner("あなたの番", "", "mine");
-}
-
-/** 直前の CPU の移動を打ち消す手(元のマスへ戻る)。 */
-function reverseOf(a: Action): Action | null {
-  if (a.k !== "move") return null;
-  const u = R.byUid(st, a.uid)!;
-  return { k: "move", uid: a.uid, x: u.x, y: u.y };
 }
 
 function undo() {
@@ -528,7 +400,6 @@ function undo() {
   st = history.pop()!;
   undos++;
   lastCells = [];
-  lastCpu = null;
   syncViews(st, true);
   setSel(null);
   Snd.tick("click");
@@ -558,10 +429,25 @@ function popup(pos: THREE.Vector3, text: string, color: string, big = false) {
   });
 }
 
+const TRIG = { deploy: "出陣時", death: "倒れた時", kill: "撃破時", turn: "毎ターン" } as const;
+
+/** side の城(盤の外の端)の位置。 */
+function castlePos(x: number, side: Side) {
+  return world.cellPos(x, side === CS ? R.ROWS - 0.2 : -0.8, 0.55);
+}
+
+function flashCastle(side: Side) {
+  const el = $(side === PS ? "armyMe" : "armyFoe");
+  el.classList.remove("hit");
+  void el.offsetWidth;
+  el.classList.add("hit");
+}
+
 async function play(events: GameEvent[], before: State, after: State) {
   const hands: [string[], string[]] = [before.hands[0].slice(), before.hands[1].slice()];
+  const castle: [number, number] = [before.castle[0], before.castle[1]];
   const showHands = () => {
-    const tmp = { ...after, hands } as State;
+    const tmp = { ...after, hands, castle, winner: null } as State;
     UI.renderHand(tmp, PS, null, false, pickHand, hoverHand);
     UI.renderHud(tmp, PS, true);
   };
@@ -572,18 +458,7 @@ async function play(events: GameEvent[], before: State, after: State) {
         const p = views.get(e.uid)!;
         const pts = e.path.map(([x, y]) => world.cellPos(x, y));
         if (R.DEFS[p.t].group === "horse") Snd.sfx("canter", 0.6);
-        if (e.tele) {
-          Snd.sfx("magic", 0.6);
-          world.glyph(p.group.position.clone(), 0xb48cff, 600);
-          await tween(260, (k) => p.group.scale.set(1 - k * 0.9, 1 + k * 0.6, 1 - k * 0.9), ease.inCubic);
-          p.group.position.copy(pts[pts.length - 1]);
-          world.glyph(p.group.position.clone(), 0xb48cff, 600);
-          world.burst(p.chest, 0xc9a8ff, 16, { speed: 0.6, up: 1.2, size: 0.14 });
-          await tween(300, (k) => p.group.scale.set(0.1 + k * 0.9, 1.6 - k * 0.6, 0.1 + k * 0.9), ease.outBack);
-          p.group.scale.setScalar(1);
-        } else if (e.jump) {
-          await p.hop(pts[pts.length - 1], 520, 1.0);
-        } else if (e.fly || pts.length > 3) {
+        if (e.fly || pts.length > 3) {
           await p.hop(pts[pts.length - 1], 220 + 110 * pts.length, e.fly ? 0.55 : 0.22);
         } else {
           for (let i = 1; i < pts.length; i++) await p.hop(pts[i], 200, 0.2);
@@ -636,7 +511,7 @@ async function play(events: GameEvent[], before: State, after: State) {
         const p = views.get(e.uid)!;
         world.burst(p.chest, 0x9fdcff, 16, { speed: 0.5, up: 0.4, g: 0.6, size: 0.14, life: 0.9 });
         world.glyph(p.group.position.clone(), 0x8fd0ff, 700);
-        popup(p.worldTop, "減速", "#9fdcff");
+        popup(p.worldTop, "足止め", "#9fdcff");
         Snd.sfx("slowed", 0.8);
         p.setSlow(true);
         await wait(260);
@@ -657,13 +532,9 @@ async function play(events: GameEvent[], before: State, after: State) {
         Snd.sfx(R.DEFS[p.t].sfx.die, 0.9);
         const scr = world.toScreen(p.chest);
         world.burst(p.chest, 0xfff0d0, 18, { speed: 1.2, up: 1.2, size: 0.12 });
+        void scr;
         await p.die();
         views.delete(e.uid);
-        if (e.toHand) {
-          await UI.flyCard(e.toHand, scr, e.by === PS ? $("handCards") : $("foeHand"));
-          hands[e.by].push(e.toHand);
-          showHands();
-        }
         break;
       }
       case "plague": {
@@ -677,25 +548,16 @@ async function play(events: GameEvent[], before: State, after: State) {
         await p.dropIn();
         break;
       }
-      case "promote": {
-        const p = views.get(e.uid)!;
-        await ensureSheet(e.to, p.side);
-        Snd.sfx("fanfare", 0.8);
-        world.pillar(p.group.position, 0xffd36b, 1100);
-        world.burst(p.chest, 0xffd36b, 30, { speed: 1.4, up: 2.2, size: 0.16, life: 1.1 });
-        await p.promoteTo(e.to);
-        UI.banner("昇格！", `${R.DEFS[e.from].name} → ${R.DEFS[e.to].name}`, "gold");
-        await wait(400);
-        break;
-      }
       case "deploy": {
         const u = after.units.find((x) => x.uid === e.uid)!;
         await ensureSheet(u.t, u.s);
         const p = new Piece(world, u);
         views.set(u.uid, p);
-        const i = hands[e.side].indexOf(e.t);
-        if (i >= 0) hands[e.side].splice(i, 1);
-        showHands();
+        if (!e.token) {
+          const i = hands[e.side].indexOf(e.t);
+          if (i >= 0) hands[e.side].splice(i, 1);
+          showHands();
+        }
         Snd.sfx("gold", 0.7);
         world.pillar(p.group.position, e.side === PS ? 0x6fa8ff : 0xff6f5f, 700);
         await p.dropIn();
@@ -727,6 +589,102 @@ async function play(events: GameEvent[], before: State, after: State) {
         await wait(380);
         break;
       }
+      case "skill": {
+        const p = views.get(e.uid);
+        const pos = p ? p.worldTop : world.cellPos(e.x, e.y, 1.1);
+        Snd.sfx("magic", 0.7);
+        world.pillar(p ? p.group.position : world.cellPos(e.x, e.y), 0xffd36b, 800);
+        world.glyph(world.cellPos(e.x, e.y), 0xffd36b, 800);
+        popup(pos.clone().add(new THREE.Vector3(0, 0.25, 0)), `【${TRIG[e.trig]}】${e.name}`, "#ffd98a", true);
+        if (e.side === PS || e.trig !== "turn") UI.skillToast(e.t, `【${TRIG[e.trig]}】${e.name}`, e.side === PS);
+        await wait(560);
+        break;
+      }
+      case "zap": {
+        const d = views.get(e.to);
+        if (!d) break;
+        const a = views.get(e.from);
+        const from = a ? a.chest : d.chest.clone().add(new THREE.Vector3(0, 1.4, 0));
+        if (e.fx === "blast") world.burst(from, 0xff7a2a, 24, { speed: 1.6, up: 1, size: 0.2, life: 0.7, grow: 1 });
+        else await world.projectile(from, d.chest, e.fx === "curse" ? "dark" : e.fx === "gust" ? "cold" : "magic");
+        if (e.blocked) {
+          popup(d.worldTop, "盾で防いだ", "#9fd8ff");
+          Snd.sfx("magic", 0.4, 1.4);
+        } else {
+          d.flash(0xfff2b0);
+          d.hitShake();
+          world.burst(d.chest, 0xffe6a0, 14, { speed: 1.4, up: 1, size: 0.13, life: 0.6 });
+          popup(d.worldTop, `-${e.dmg}`, e.hpAfter <= 0 ? "#ffd84a" : "#ff6a55");
+          Snd.sfx(R.DEFS[d.t].sfx.hit, 0.8);
+          d.setHp(e.hpAfter);
+        }
+        await wait(260);
+        break;
+      }
+      case "buff": {
+        const p = views.get(e.uid);
+        if (!p) break;
+        p.setStats(p.max, p.atkBonus + e.atk, p.leader);
+        world.burst(p.chest, 0xff7a5a, 14, { speed: 0.5, up: 1.4, g: -0.6, size: 0.15, life: 0.9 });
+        popup(p.worldTop, `攻撃 +${e.atk}`, "#ffb08a");
+        Snd.sfx("fanfare", 0.25);
+        await wait(240);
+        break;
+      }
+      case "shield": {
+        const p = views.get(e.uid);
+        if (!p) break;
+        world.glyph(p.group.position.clone(), 0x8fd0ff, 700);
+        world.burst(p.chest, 0xbfe6ff, 12, { speed: 0.4, up: 0.8, g: -0.3, size: 0.14, life: 0.8 });
+        popup(p.worldTop, "盾", "#9fd8ff");
+        await wait(200);
+        break;
+      }
+      case "castle": {
+        const p = views.get(e.uid);
+        const x = p ? p.x : 2;
+        const at = castlePos(x, e.side);
+        if (p && !e.skill) {
+          await p.lunge(at, 0.9);
+        } else if (p) {
+          await world.projectile(p.chest, at, "fire");
+        }
+        castle[e.side] = e.hpAfter;
+        showHands();
+        world.burst(at, 0xffb070, 30, { speed: 2, up: 1.6, size: 0.2, life: 0.8 });
+        world.burst(at, 0x9a8a78, 18, { speed: 1, up: 0.8, g: 1.5, size: 0.25, life: 1, grow: 1 });
+        world.ringWave(at.clone().setY(0.05), 0xffd36b, 1.8, 520);
+        world.shake(0.22);
+        Snd.sfx("rumble", 0.9);
+        popup(at.clone().add(new THREE.Vector3(0, 0.6, 0)), `城 -${e.dmg}`, "#ffd84a", true);
+        flashCastle(e.side);
+        await wait(520);
+        break;
+      }
+      case "leave": {
+        const p = views.get(e.uid);
+        if (!p) break;
+        await tween(260, (k) => p.group.scale.setScalar(Math.max(0.001, 1 - k)), ease.inCubic);
+        p.dispose();
+        views.delete(e.uid);
+        break;
+      }
+      case "mend": {
+        const at = castlePos(2, e.side);
+        castle[e.side] = e.hpAfter;
+        showHands();
+        world.burst(at, 0x9dffb0, 20, { speed: 0.6, up: 1.6, g: -0.6, size: 0.18, life: 1 });
+        popup(at.clone().add(new THREE.Vector3(0, 0.6, 0)), `城 +${e.amount}`, "#7dff8f", true);
+        Snd.sfx("heal", 0.6);
+        await wait(380);
+        break;
+      }
+      case "return": {
+        hands[e.side].push(e.t);
+        showHands();
+        break;
+      }
+      case "turn":
       case "win":
         break;
     }
@@ -771,7 +729,8 @@ async function strikeAnim(e: Extract<GameEvent, { e: "strike" }>, breathTo: numb
     if (type === "fire") world.burst(d.chest, 0xff6a20, 12, { speed: 0.5, up: 1.6, g: -1, size: 0.22, life: 0.7, grow: 1 });
     if (type === "cold") world.burst(d.chest, 0xe8f8ff, 10, { speed: 0.9, up: 0.4, g: 1.5, size: 0.1, life: 0.9 });
     world.shake(big ? 0.14 : 0.07);
-    popup(d.worldTop, `-${e.dmg}`, e.hpAfter <= 0 ? "#ffd84a" : "#ff6a55", e.hpAfter <= 0 || big);
+    if (e.blocked) popup(d.worldTop, "盾で防いだ", "#9fd8ff");
+    else popup(d.worldTop, `-${e.dmg}`, e.hpAfter <= 0 ? "#ffd84a" : "#ff6a55", e.hpAfter <= 0 || big);
     const fx = e.effect && EFFECT_TEXT[e.effect];
     if (fx && fx[0]) wait(120).then(() => popup(d.worldTop.add(new THREE.Vector3(0, 0.28, 0)), fx[0], fx[1]));
     Snd.sfx(R.DEFS[d.t].sfx.hit, 0.85);
@@ -850,6 +809,12 @@ export async function showDiorama(a: Army, b: Army) {
   await preloadSheets([...armyCards(a), ...armyCards(b), a.leader, b.leader], undefined, false);
   if (my !== token) return;
   st = R.newGame([a, b], 0);
+  // 飾りとして、両軍の兵を戦線に並べる
+  for (const s of [0, 1] as Side[])
+    st.hands[s].slice(0, R.COLS).forEach((t, x) => {
+      const y = s === 0 ? 1 + (x % 2) : R.ROWS - 2 - (x % 2);
+      st.units.push({ uid: st.nextUid++, t, s, x, y, hp: R.DEFS[t].hp, mhp: R.DEFS[t].hp, atk: 0, poison: false });
+    });
   history = [];
   lastCells = [];
   syncViews(st, true);
@@ -874,7 +839,6 @@ export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void
   history = [];
   undos = 0;
   lastCells = [];
-  lastCpu = null;
   sel = null;
   syncViews(st, true);
   world.orbit = 0;
@@ -886,13 +850,6 @@ export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void
   refreshUI();
   Snd.playMusic(c.music ?? "battle1");
   UI.banner(c.title ?? "対局開始", `${c.me.name} 対 ${c.foe.name} ・ あなたの先手`);
-  // 盤上の駒が一斉に立ち上がる
-  let i = 0;
-  for (const p of views.values()) {
-    const d = i++ * 40;
-    p.group.scale.setScalar(0.001);
-    wait(d).then(() => tween(380, (k) => p.group.scale.setScalar(Math.max(0.001, k)), ease.outBack));
-  }
 }
 
 async function endGame() {
@@ -905,17 +862,16 @@ async function endGame() {
   const draw = w === -1;
   if (win) {
     Snd.playMusic("victory", false);
-    const L = R.leaderOf(st, PS);
-    if (L) for (let i = 0; i < 4; i++) wait(i * 250).then(() => world.burst(views.get(L.uid)!.worldTop, [0xffd36b, 0x8fd3ff, 0xff8f8f, 0xa6ff9a][i], 36, { speed: 2.2, up: 3, size: 0.16, life: 1.4 }));
+    for (let i = 0; i < 4; i++) wait(i * 250).then(() => world.burst(castlePos(1 + i * 0.7, CS), [0xffd36b, 0x8fd3ff, 0xff8f8f, 0xa6ff9a][i], 36, { speed: 2.2, up: 3, size: 0.16, life: 1.4 }));
   } else Snd.playMusic("defeat", false);
-  UI.banner(draw ? "引き分け" : win ? "勝利" : "敗北", draw ? "決着がつかなかった" : win ? "敵の将を討ち取った！" : "将が討たれた…", win ? "gold" : "foe");
+  UI.banner(draw ? "引き分け" : win ? "勝利" : "敗北", draw ? "城の体力が並んだ" : win ? (st.castle[CS] <= 0 ? "敵の城を落とした！" : "城の守りで勝った！") : st.castle[PS] <= 0 ? "城が落とされた…" : "城の体力で負けた…", win ? "gold" : "foe");
   await wait(1700);
   const c = cfg;
   if (!c) return;
   $("hud").hidden = true;
   $("hand").hidden = true;
   UI.showInfo(null, PS);
-  c.onEnd({ winner: w, ply: st.ply, kills: st.kills, undos });
+  c.onEnd({ winner: w, ply: st.ply, kills: st.kills, castle: st.castle, undos });
 }
 
 function surrender() {
@@ -930,7 +886,7 @@ function surrender() {
   UI.showInfo(null, PS);
   UI.showForecast(null);
   world.clearHighlights();
-  c.onEnd({ winner: CS, ply: st.ply, kills: st.kills, undos });
+  c.onEnd({ winner: CS, ply: st.ply, kills: st.kills, castle: [0, st.castle[1]], undos });
 }
 
 // ───────── メニュー類 ─────────
@@ -938,6 +894,11 @@ function bindMenus() {
   $("helpClose").addEventListener("click", () => ($("help").hidden = true));
   $("help").addEventListener("click", (e) => e.target === $("help") && ($("help").hidden = true));
   $("undoBtn").addEventListener("click", () => undo());
+  $("passBtn").addEventListener("click", () => {
+    if (phase !== "player") return;
+    Snd.tick("click");
+    act({ k: "pass" });
+  });
   $("infoClose").addEventListener("click", () => (phase === "player" ? setSel(null) : UI.showInfo(null, PS)));
   const menuLabels = () => {
     $("mMusic").textContent = `BGM: ${Snd.audioPrefs.music ? "オン" : "オフ"}`;

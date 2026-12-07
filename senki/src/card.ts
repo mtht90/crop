@@ -1,12 +1,13 @@
 // カードの見た目(盤の情報パネル・持ち駒・図鑑・編成・宝箱で共通)。
 import { asset } from "./assets.ts";
-import { ABILITY_TEXT, CARD_IDS, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, type DmgType, type Special, type UnitDef } from "./rules.ts";
+import { ABILITY_TEXT, CARD_IDS, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, rangeOf, speedOf, type DmgType, type Special, type UnitDef } from "./rules.ts";
+import { skillsOf, skillText, tokenOf, TRIGGER_NAME } from "./skills.ts";
 
 export const portrait = (t: string) => asset(`assets/portraits/${t}.webp`);
 
 export const SPECIAL_EXTRA: Record<string, [string, string]> = {
-  breath: ["炎の息", "直線上の敵すべてに同じだけ当たる(味方は焼かない)"],
-  magic: ["魔法", "間の駒を越えて届く"],
+  breath: ["炎の息", "射程内のこの列の敵すべてに当たる(味方は焼かない)"],
+  magic: ["魔法", "射程 +1"],
 };
 
 export function spText(s: string): [string, string] {
@@ -40,6 +41,19 @@ function nameLen(n: string) {
   return Math.max(4, Math.round(k * 10) / 10);
 }
 
+/** カードの技(【出陣時】などの見出しと説明)。 */
+export function skillLines(t: string): [string, string, string][] {
+  return skillsOf(t).map((k) => [TRIGGER_NAME[k.trig], k.name, skillText(k, DEFS[tokenOf(DEFS[t].faction)]?.name)]);
+}
+
+/** 攻撃の届き方と足の速さの短い説明。 */
+export function laneText(t: string): string {
+  const d = DEFS[t];
+  const r = rangeOf(t);
+  const parts = [d.melee ? "近接" : "", r ? `射程${r}` : "", speedOf(t) > 1 ? "速足" : ""].filter(Boolean);
+  return parts.join("・") || "攻撃なし";
+}
+
 /** カードの文字欄に出す能力(名前と説明、最大 3 つ)。 */
 function keywords(d: UnitDef): [string, string][] {
   const out: [string, string][] = [];
@@ -61,10 +75,14 @@ export function cardHtml(t: string, o: CardOpts = {}): string {
   const ty = mainType(d);
   const name = locked ? "？？？" : d.name;
   const kw = locked ? [] : keywords(d);
-  const role = d.ranged ? (d.ranged.magic ? "魔法" : d.ranged.breath ? "息" : "遠隔") : "近接";
+  const sk = locked ? [] : skillLines(t);
+  const role = laneText(t);
   const no = String(CARD_IDS.indexOf(t) + 1).padStart(3, "0");
-  const text = kw.length
-    ? `<span class="kw">${kw.map((k) => `<em>${k[0]}</em>`).join("")}</span><span class="rx">${kw.map((k) => `<span><b>${k[0]}</b>${k[1]}</span>`).join("")}</span>`
+  // 技を先に、能力をその後に(小さいカードでは見出しだけ)
+  const rx = [...sk.map((k) => `<span class="sk"><b>【${k[0]}】${k[1]}</b>${k[2]}</span>`), ...kw.map((k) => `<span><b>${k[0]}</b>${k[1]}</span>`)];
+  const chips = [...sk.map((k) => `<em class="sk">【${k[0]}】${k[1]}</em>`), ...kw.map((k) => `<em>${k[0]}</em>`)].slice(0, 3);
+  const text = rx.length
+    ? `<span class="kw">${chips.join("")}</span><span class="rx">${rx.join("")}</span>`
     : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`;
   return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""} ${o.cls ?? ""}" data-t="${t}">
   <div class="frame"><div class="face">

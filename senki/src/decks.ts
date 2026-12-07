@@ -34,7 +34,7 @@ export const STARTERS: Record<"kingdom" | "undead", Army> = {
     leader: "dark_sorcerer",
     leaderAt: LEADER_SLOT,
     board: row(["skeleton_rider", "dark_adept", null, "skeleton_archer", "ghost"], ["skeleton", null, "ghoul", null, "skeleton"]),
-    hand: ["walking_corpse"],
+    hand: ["walking_corpse", "skeleton_archer"],
   },
 };
 
