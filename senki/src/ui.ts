@@ -67,12 +67,16 @@ export function renderHand(st: State, playerSide: Side, selected: string | null,
     return;
   }
   wrap.innerHTML = "";
+  wrap.style.setProperty("--n", String(counts.size));
+  let i = 0;
   for (const [t, n] of counts) {
     const b = document.createElement("button");
     const d = DEFS[t];
     b.className = `hcard${selected === t ? " sel" : ""}`;
     b.disabled = !enabled;
     b.dataset.t = t;
+    // 手札のように扇形に広げる位置
+    b.style.setProperty("--i", String(i++));
     b.innerHTML = cardHtml(t, { count: n, small: true, noCost: true });
     b.setAttribute("aria-label", `持ち駒 ${d.name}${n > 1 ? ` ${n} 枚` : ""}`);
     b.addEventListener("click", () => onPick(t));

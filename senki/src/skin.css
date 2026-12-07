@@ -45,11 +45,11 @@
 .chest.peek .lid { transform: translateY(-5%) rotate(-3deg); }
 .chest.peek .seam { opacity: 0.9; }
 
-/* ───── カードの裏 ───── */
-.gcard .back { display: grid; place-content: center; justify-items: center; gap: 0.4em; background: var(--ui-leather) center / 16em, #5a1c22; background-blend-mode: multiply; }
-.gcard .back::before { content: ""; position: absolute; inset: 0; border: 1.1em solid transparent; border-image: var(--ui-frame-gold) 30 / 1.1em round; }
-.gcard.r-R .back::before { border-image-source: var(--ui-frame-silver); }
-.gcard.r-L .back::before { border-image-source: var(--ui-frame-rose); }
+/* ───── カードの裏(表と同じダマスク織と金の二重線) ───── */
+.gcard .back { display: grid; place-content: center; justify-items: center; gap: 0.5em; border-radius: 0.6em; background: radial-gradient(ellipse at 50% 42%, rgba(120, 30, 40, 0.55), transparent 70%), var(--ui-mat-damask) center / 7em, #1a1016; background-blend-mode: normal, luminosity; box-shadow: 0 0 0 0.07em #000, inset 0 0 2em rgba(0, 0, 0, 0.7); }
+.gcard .back::before { content: ""; position: absolute; inset: 0.7em; border: 0.3em solid transparent; border-image: var(--ui-nine-gilt) 8 / 0.3em stretch; filter: sepia(0.4) saturate(1.8) brightness(1.2); }
+.gcard.r-R .back::before { filter: grayscale(1) brightness(1.6); }
+.gcard.r-L .back::before { animation: huecycle 2.4s linear infinite; }
 .gcard .back .laurel { width: 5em; height: 5em; background: var(--ui-laurel) center / contain no-repeat; filter: drop-shadow(0 0 0.3em rgba(255, 210, 120, 0.6)); }
 .gcard.r-R .back .laurel { background-image: var(--ui-laurel-silver); }
 .gcard.r-L .back .laurel { animation: huecycle 2.4s linear infinite; }

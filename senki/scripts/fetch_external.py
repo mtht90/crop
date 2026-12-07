@@ -61,7 +61,9 @@ PH_MODELS = {
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
-PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "metal_plate", "velour_velvet"]
+PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02"]
+# カードなど UI に貼る素材(色の絵だけ、512px)
+PH_MAT = ["floral_jacquard"]
 PH_HDRI = "reading_room"
 
 
@@ -103,6 +105,13 @@ def polyhaven():
             im = Image.open(io.BytesIO(get(files[key]["1k"]["jpg"]["url"])))
             save_img(im, p, 84)
         print("texture", t)
+    for t in PH_MAT:
+        p = os.path.join(OUT, "ext", "mat", t + ".jpg")
+        if os.path.exists(p):
+            continue
+        files = json.loads(get(f"https://api.polyhaven.com/files/{t}"))
+        save_img(fit(Image.open(io.BytesIO(get((files.get("Diffuse") or files.get("Color") or files.get("diff"))["1k"]["jpg"]["url"]))), 512), mk(p), 85)
+        print("material", t)
     p = os.path.join(OUT, "world", "hdri", PH_HDRI + ".hdr")
     if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -239,6 +248,9 @@ W_COPY = [
     "icons/coins_copper.png", "icons/letter_and_ale.png", "icons/key_silver.png", "icons/helmet_crested.png", "icons/potion_red_small.png",
     "icons/ring_gold.png", "icons/jewelry_ring_prismatic.png",
     "misc/laurel.png", "misc/laurel-silver.png", "misc/laurel-bronze.png",
+    # カードの攻撃の絵(ダメージの種類ごと)
+    "attacks/sword-human.png", "attacks/spear.png", "attacks/mace.png", "attacks/fireball.png", "attacks/iceball.png", "attacks/faerie-fire.png",
+    "icons/potion_red_medium.png",
     # 光輪・投射物(連番)
     *[f"halo/holy/light-beam-{i}.png" for i in range(1, 8)], *[f"halo/holy/halo{i}.png" for i in range(1, 7)],
     *[f"halo/elven/faerie-fire-halo{i}.png" for i in range(1, 8)], *[f"halo/elven/ice-halo{i}.png" for i in range(1, 10)],
@@ -251,6 +263,8 @@ W_COPY = [
     *[f"projectiles/icemissile-n-{i}.png" for i in range(1, 8)], *[f"projectiles/fireball-impact-{i}.png" for i in range(1, 17)],
     *[f"projectiles/whitemissile-impact-{i}.png" for i in range(1, 9)], *[f"projectiles/fire-breath-n-{i}.png" for i in range(1, 6)],
 ]
+# カードの枠: Wesnoth のダイアログ枠の部品(角・辺)を 9 分割の 1 枚にまとめる
+W_NINE = ["opaque"]
 W_UI = ["misc/leader-crown.png", "misc/icon-advance.png", "misc/orb@2x.png"]
 W_ART = {  # 物語の絵(背景)と羊皮紙の地図
     "story/landscape-castle.webp": 1280, "story/landscape-battlefield.webp": 1280, "story/landscape-hills-01.webp": 1280,
@@ -296,6 +310,11 @@ def wesnoth():
     for rel in W_UI:
         im = Image.open(os.path.join(UI_I, rel)).convert("RGBA")
         im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()).save(mk(os.path.join(OUT, "ext", "w", rel)))
+    for k in W_NINE:
+        p = mk(os.path.join(OUT, "ext", "nine", k + ".png"))
+        im, cut = nine(os.path.join(UI_I, "dialogs", k))
+        im.save(p)
+        print("nine", k, im.size, cut)
     for rel, mx in W_ART.items():
         p = os.path.join(OUT, "ext", "art", os.path.basename(rel))
         if not os.path.exists(p):
@@ -303,6 +322,28 @@ def wesnoth():
     for name, rel in W_SOUNDS.items():
         to_mp3(os.path.join(WES, rel), os.path.join(OUT, "ext", "sfx", name + ".mp3"))
     print("wesnoth ok")
+
+
+def nine(base: str, mid=48):
+    """角 4・辺 4 の部品を、辺を繰り返し並べて 1 枚の画像にする。返り値は (画像, (上, 右, 下, 左) の切り幅)。"""
+    part = lambda k: Image.open(f"{base}-border-{k}.png").convert("RGBA")
+    tl, tr, bl, br = part("topleft"), part("topright"), part("botleft"), part("botright")
+    t, b, l, r = part("top"), part("bottom"), part("left"), part("right")
+    L, R = max(tl.width, bl.width, l.width), max(tr.width, br.width, r.width)
+    T, B = max(tl.height, tr.height, t.height), max(bl.height, br.height, b.height)
+    W, H = L + mid + R, T + mid + B
+    im = Image.new("RGBA", (W, H))
+    for x in range(L, L + mid, t.width):
+        im.paste(t.crop((0, 0, min(t.width, L + mid - x), t.height)), (x, 0))
+    for x in range(L, L + mid, b.width):
+        im.paste(b.crop((0, 0, min(b.width, L + mid - x), b.height)), (x, H - b.height))
+    for y in range(T, T + mid, l.height):
+        im.paste(l.crop((0, 0, l.width, min(l.height, T + mid - y))), (0, y))
+    for y in range(T, T + mid, r.height):
+        im.paste(r.crop((0, 0, r.width, min(r.height, T + mid - y))), (W - r.width, y))
+    for piece, xy in ((tl, (0, 0)), (tr, (W - tr.width, 0)), (bl, (0, H - bl.height)), (br, (W - br.width, H - br.height))):
+        im.paste(piece, xy)
+    return im, (T, R, B, L)
 
 
 def mk(p: str) -> str:

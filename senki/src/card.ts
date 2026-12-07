@@ -1,6 +1,6 @@
 // カードの見た目(盤の情報パネル・持ち駒・図鑑・編成・宝箱で共通)。
 import { asset } from "./assets.ts";
-import { ABILITY_TEXT, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, type DmgType, type Special, type UnitDef } from "./rules.ts";
+import { ABILITY_TEXT, CARD_IDS, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, type DmgType, type Special, type UnitDef } from "./rules.ts";
 
 export const portrait = (t: string) => asset(`assets/portraits/${t}.webp`);
 
@@ -40,12 +40,12 @@ function nameLen(n: string) {
   return Math.max(4, Math.round(k * 10) / 10);
 }
 
-/** カードの下の文字欄に出す能力の名前(最大 3 つ)。 */
-function keywords(d: UnitDef): string[] {
-  const out: string[] = [];
+/** カードの文字欄に出す能力(名前と説明、最大 3 つ)。 */
+function keywords(d: UnitDef): [string, string][] {
+  const out: [string, string][] = [];
   const add = (k: string) => {
-    const n = spText(k)[0];
-    if (n && !out.includes(n)) out.push(n);
+    const t = spText(k);
+    if (t[0] && !out.some((o) => o[0] === t[0])) out.push(t);
   };
   for (const a of d.abilities) add(a);
   if (d.ranged?.magic) add("magic");
@@ -59,21 +59,24 @@ export function cardHtml(t: string, o: CardOpts = {}): string {
   const locked = o.count === 0;
   const hp = o.hp ?? d.hp;
   const ty = mainType(d);
-  const lv = Math.max(0, Math.min(4, d.level));
   const name = locked ? "？？？" : d.name;
   const kw = locked ? [] : keywords(d);
   const role = d.ranged ? (d.ranged.magic ? "魔法" : d.ranged.breath ? "息" : "遠隔") : "近接";
+  const no = String(CARD_IDS.indexOf(t) + 1).padStart(3, "0");
+  const text = kw.length
+    ? `<span class="kw">${kw.map((k) => `<em>${k[0]}</em>`).join("")}</span><span class="rx">${kw.map((k) => `<span><b>${k[0]}</b>${k[1]}</span>`).join("")}</span>`
+    : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`;
   return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""} ${o.cls ?? ""}" data-t="${t}">
   <div class="frame"><div class="face">
     <div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
-    <span class="lv" title="Lv${d.level}">${lv === 0 ? `<i class="st dim"></i>` : `<i class="st"></i>`.repeat(lv)}</span>
     <span class="nm" style="--nl:${nameLen(name)}"><span>${name}</span></span>
-    <div class="txt"><span class="ty">${FACTION_NAME[d.faction]}・${role}</span>${kw.length ? `<span class="kw">${kw.map((k) => `<em>${k}</em>`).join("")}</span>` : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`}</div>
-    <span class="rg" title="${RARITY_NAME[d.rarity]}"></span>
+    <div class="ty"><span>${FACTION_NAME[d.faction]}・${role}・Lv${d.level}</span><i class="rg" title="${RARITY_NAME[d.rarity]}"></i></div>
+    <div class="txt">${text}</div>
+    <span class="no">${no} / ${CARD_IDS.length}</span>
   </div>
   ${o.noCost ? "" : `<span class="cost" title="コスト"><b>${d.cost}</b></span>`}
-  <span class="atk${ty ? " t-" + ty : ""}"><b>${mainAtk(t)}</b>${ty ? `<i>${DMG_NAME[ty]}</i>` : ""}</span>
-  <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}"><b>${hp}</b></span>
+  <span class="atk${ty ? " t-" + ty : ""}" title="攻撃${ty ? "(" + DMG_NAME[ty] + ")" : ""}"><b>${mainAtk(t)}</b></span>
+  <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}" title="体力"><b>${hp}</b></span>
   ${o.count && o.count > 1 ? `<span class="cnt">×${o.count}</span>` : ""}
   ${o.isNew ? `<span class="new">NEW</span>` : ""}
   </div></div>`;
