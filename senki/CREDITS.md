@@ -18,7 +18,7 @@
 ## Poly Haven
 
 `public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン・小さな木・岩・苔むした岩・切り株・樽・シダ・枯れ木・草・たき火・崖の岩・岩・石・タンポポ)、
-PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02・leafy_grass・brown_mud_dry・cobblestone_floor_01)、
+PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02・leafy_grass・cobblestone_floor_01)、
 地形の地面(rocky_terrain_02・dry_ground_rocks・brown_mud_leaves_01・aerial_grass_rock・aerial_rocks_02・river_small_rocks・grassy_cobblestone、水面のさざ波に coast_sand_01 の凹凸)、
 カードの地のダマスク織(`ext/mat/floral_jacquard`)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
 

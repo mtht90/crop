@@ -1087,7 +1087,8 @@ async function boot() {
     for (const v of views.values()) v.p.update(t, world.camera.position);
     if (phase === "battle") updateHud();
   });
-  await document.fonts.load('900 20px "Zen Maru Gothic"').catch(() => {});
+  // 字の読み込みは待ちすぎない(外部の字が使えない所でも開くように)
+  await Promise.race([document.fonts.load('900 20px "Zen Maru Gothic"').catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
   await loadPacks((k) => ($("loadBar").style.width = `${Math.round(k * 50)}%`));
   await loadExt(world.renderer, [...worldImages(), ...uiImages()], (k) => ($("loadBar").style.width = `${Math.round(50 + k * 30)}%`));
   applyUiVars();
@@ -1118,4 +1119,8 @@ async function boot() {
   window.addEventListener("pointerdown", () => Snd.unlockAudio().then(() => phase === "title" && Snd.playMusic("title")), { once: true });
 }
 
-boot();
+boot().catch((e) => {
+  console.error(e);
+  const t = document.getElementById("loadText");
+  if (t) t.textContent = `読み込みに失敗しました。再読み込みしてください(${String((e as Error)?.message ?? e).slice(0, 120)})`;
+});

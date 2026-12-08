@@ -379,7 +379,7 @@ float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }`,
     // 台の余白: 木・岩・切り株(戦場の外だけ、点対称)
     const R = this.rnd;
     const kinds: [ModelName, number, "x" | "y" | "max", number][] = [
-      ["tree_small_02", 1.4, "y", 5], ["boulder_01", 0.42, "max", 3], ["rock_moss_set_01", 0.5, "max", 2], ["tree_stump_01", 0.36, "max", 2],
+      ["tree_small_02__lod", 1.4, "y", 5], ["boulder_01", 0.42, "max", 3], ["rock_moss_set_01", 0.5, "max", 2], ["tree_stump_01", 0.36, "max", 2],
       ["fern_02", 0.42, "max", 4], ["shrub_02", 0.55, "x", 3],
     ];
     for (const [name, size, axis, n] of kinds)

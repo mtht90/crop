@@ -11,7 +11,7 @@ const E = "assets/ext/";
 export const MODELS = [
   "treasure_chest", "wooden_candlestick", "book_encyclopedia_set_01", "seadogs_compass", "brass_goblets", "kite_shield",
   "modular_fort_01", "shrub_02", "magnifying_glass_01", "ornate_medieval_dagger", "Lantern_01",
-  "tree_small_02", "boulder_01", "rock_moss_set_01", "tree_stump_01", "wooden_barrels_01", "fern_02", "dead_tree_trunk",
+  "boulder_01", "rock_moss_set_01", "tree_stump_01", "wooden_barrels_01", "fern_02",
   "grass_medium_01", "shrub_04",
   // 地形
   "tree_small_02__lod", "namaqualand_cliff_01", "namaqualand_boulder_02", "rock_07", "stone_01",
@@ -147,7 +147,7 @@ export async function loadExt(renderer: THREE.WebGLRenderer, imagesToLoad: strin
 /** 3D 用の画像の一覧(PBR・地形・切り絵・粒子・投射物・光輪)。 */
 export function worldImages(): string[] {
   const l: string[] = [];
-  for (const t of ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01"]) for (const k of ["diff", "nor", "arm"]) l.push(`${W}tex/${t}_${k}.jpg`);
+  for (const t of ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "cobblestone_floor_01"]) for (const k of ["diff", "nor", "arm"]) l.push(`${W}tex/${t}_${k}.jpg`);
   for (const f of FX) l.push(`${E}fx/${f}.png`);
   for (const t of GROUND_TEX) l.push(`${W}tex/${t}_diff.jpg`);
   l.push(`${W}tex/rocky_terrain_02_nor.jpg`, `${W}tex/coast_sand_01_nor.jpg`);

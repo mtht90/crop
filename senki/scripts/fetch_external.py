@@ -59,13 +59,11 @@ PH_MODELS = {
     "ornate_medieval_dagger": (512, 0.5),
     "Lantern_01": (512, 0.4),
     # 戦場の木・岩・小物
-    "tree_small_02": (512, 0.02, True),  # 葉が多いので強く減らしてまとめる
     "boulder_01": (512, 0.3),
     "rock_moss_set_01": (512, 0.3),
     "tree_stump_01": (512, 0.3),
     "wooden_barrels_01": (512, 0.3),
     "fern_02": (512, 0.3),
-    "dead_tree_trunk": (512, 0.3),
     # 地形: 草むら(身を隠せる)・木箱(壁)
     "grass_medium_01": (512, 0.04, True),
     "shrub_04": (512, 0.06, True),
@@ -80,7 +78,7 @@ PH_MODELS = {
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
-PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01",
+PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "cobblestone_floor_01",
           # 地形の地面: 草地・道・森の土・丘・岩山・川底・村の石畳・水面のさざ波(砂の波紋)
           "rocky_terrain_02", "dry_ground_rocks", "brown_mud_leaves_01", "aerial_grass_rock", "aerial_rocks_02", "river_small_rocks", "grassy_cobblestone", "coast_sand_01"]
 # 地形の地面は色の絵だけ(草地は凹凸も、水面のさざ波は砂の波紋の凹凸だけ)
