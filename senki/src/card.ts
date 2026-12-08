@@ -1,7 +1,9 @@
 // カードの見た目(盤の情報パネル・持ち駒・図鑑・編成・宝箱で共通)。
 import { asset } from "./assets.ts";
-import { ABILITY_TEXT, CARD_IDS, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, mainAtk, rangeOf, speedOf, type DmgType, type Special, type UnitDef } from "./rules.ts";
+import { ABILITY_TEXT, CARD_IDS, DEFS, DMG_NAME, FACTION_NAME, RARITY_NAME, rangeOf, speedOf, type DmgType, type Special, type UnitDef } from "./rules.ts";
 import { skillsOf, skillText, tokenOf, TRIGGER_NAME } from "./skills.ts";
+import { hitOf, hpOf } from "./td.ts";
+import attackIcons from "./attack_icons.json" with { type: "json" };
 
 export const portrait = (t: string) => asset(`assets/portraits/${t}.webp`);
 
@@ -70,33 +72,67 @@ function keywords(d: UnitDef): [string, string][] {
   return out.slice(0, 3);
 }
 
+const ICONS = attackIcons as Record<string, { melee?: string; ranged?: string }>;
+const atkIcon = (n?: string) => (n ? asset(`assets/ext/w/attacks/${n}.png`) : "");
+export const typeIcon = (ty: string) => asset(`assets/ext/w/profiles/${ty}.png`);
+
+/** 攻撃の行(絵・名前・属性・ダメージ)。 */
+function attackRow(t: string, kind: "melee" | "ranged"): string {
+  const d = DEFS[t];
+  const a = d[kind];
+  if (!a) return "";
+  const ic = atkIcon(ICONS[t]?.[kind]);
+  const sp = a.sp.map((x) => spText(x)[0]).filter(Boolean);
+  if (kind === "ranged" && d.ranged?.magic) sp.unshift("魔法");
+  return `<div class="at ${kind}">${ic ? `<img class="ai" src="${ic}" alt="" draggable="false">` : `<i class="ai"></i>`}<span class="an"><b>${a.name}</b><small><img src="${typeIcon(a.type)}" alt="">${DMG_NAME[a.type]}・${kind === "melee" ? "近接" : `射程${rangeOf(t)}`}${sp.length ? "・" + sp.join("・") : ""}</small></span><b class="dm">${hitOf(t, kind)}</b></div>`;
+}
+
+/** 弱点(受けるダメージが増える属性)と抵抗(減る属性)。 */
+function resRow(d: UnitDef): string {
+  const weak = Object.entries(d.res).filter(([, v]) => (v ?? 0) > 0).sort((a, b) => b[1]! - a[1]!).slice(0, 1);
+  const strong = Object.entries(d.res).filter(([, v]) => (v ?? 0) < 0).sort((a, b) => a[1]! - b[1]!).slice(0, 1);
+  const ic = (l: [string, number | undefined][], sign: string) =>
+    l.length ? l.map(([k, v]) => `<em><img src="${typeIcon(k)}" alt="${DMG_NAME[k as DmgType]}">${sign}${Math.abs(v!) * 20}%</em>`).join("") : `<em class="none">なし</em>`;
+  const spd = speedOf(d.id) > 1 ? "●●" : "●";
+  return `<div class="ft"><span><small>弱点</small>${ic(weak, "+")}</span><span><small>抵抗</small>${ic(strong, "−")}</span><span><small>速さ</small><em class="spd">${spd}</em></span></div>`;
+}
+
 export function cardHtml(t: string, o: CardOpts = {}): string {
   const d = DEFS[t];
   const locked = o.count === 0;
-  const hp = o.hp ?? d.hp;
+  const max = hpOf(t);
+  const hp = o.hp ?? max;
   const ty = mainType(d);
   const name = locked ? "？？？" : d.name;
-  const kw = locked ? [] : keywords(d);
+  const kw = locked ? [] : keywords(d).filter(([n]) => !["魔法"].includes(n));
   const sk = locked ? [] : skillLines(t);
-  const role = laneText(t);
   const no = String(CARD_IDS.indexOf(t) + 1).padStart(3, "0");
-  // 技を先に、能力をその後に(小さいカードでは見出しだけ)
-  const rx = [...sk.map((k) => `<span class="sk"><b>【${k[0]}】${k[1]}</b>${k[2]}</span>`), ...kw.map((k) => `<span><b>${k[0]}</b>${k[1]}</span>`)];
-  const chips = [...sk.map((k) => `<em class="sk">【${k[0]}】${k[1]}</em>`), ...kw.map((k) => `<em>${k[0]}</em>`)].slice(0, 3);
-  const text = rx.length
-    ? `<span class="kw">${chips.join("")}</span><span class="rx">${rx.join("")}</span>`
-    : `<span class="kw none">${locked ? "" : "特別な能力なし"}</span>`;
-  return `<div class="tcard f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""}${o.mana !== undefined ? " hand" : ""} ${o.cls ?? ""}" data-t="${t}">
+  const main: "melee" | "ranged" | null = !d.melee && !d.ranged ? null : (d.ranged?.dmg ?? 0) > (d.melee?.dmg ?? 0) ? "ranged" : "melee";
+  const from = d.from?.[0] ? DEFS[d.from[0]]?.name : "";
+  const body = locked
+    ? ""
+    : [
+        ...sk.slice(0, 1).map((k) => `<div class="ab"><span class="lab">技</span><b>${k[1]}</b><small>【${k[0]}】${k[2]}</small></div>`),
+        attackRow(t, "melee"),
+        attackRow(t, "ranged"),
+        kw.length ? `<div class="kwl">${kw.map((k) => `<span title="${k[1]}">${k[0]}</span>`).join("")}</div>` : "",
+      ].join("");
+  const hpCls = o.poison ? " poison" : o.hurt || hp < max ? " hurt" : "";
+  return `<div class="tcard pk f-${d.faction} r-${d.rarity}${locked ? " locked" : ""}${o.small ? " small" : ""}${o.mana !== undefined ? " hand" : ""} ${o.cls ?? ""}" data-t="${t}">
   <div class="frame"><div class="face">
+    <div class="hd">
+      <span class="nm" style="--nl:${nameLen(name)}"><span>${name}</span></span>
+      <span class="hpv${hpCls}"><small>HP</small><b>${hp}</b></span>
+      ${ty ? `<img class="tyi" src="${typeIcon(ty)}" alt="${DMG_NAME[ty]}">` : ""}
+    </div>
     <div class="art"><img src="${portrait(t)}" alt="" loading="lazy" draggable="false"></div>
-    <span class="nm" style="--nl:${nameLen(name)}"><span>${name}</span></span>
-    <div class="ty"><span>${FACTION_NAME[d.faction]}・${role}・Lv${d.level}</span><i class="rg" title="${RARITY_NAME[d.rarity]}"></i></div>
-    <div class="txt">${text}</div>
-    <span class="no">${no} / ${CARD_IDS.length}</span>
+    <div class="strip"><span>Lv${d.level}・${FACTION_NAME[d.faction]}・${d.title || laneText(t)}${from && !locked ? `・${from}から昇格` : ""}</span></div>
+    <div class="body">${body}</div>
+    ${locked ? "" : resRow(d)}
+    <div class="cr"><small>Illus. Wesnoth</small><i class="rg" title="${RARITY_NAME[d.rarity]}"></i><small>${no}/${CARD_IDS.length}</small></div>
+    <div class="mini">${main ? `<img class="ai" src="${atkIcon(ICONS[t]?.[main])}" alt=""><b>${hitOf(t, main)}</b>${ty ? `<img class="tyi" src="${typeIcon(d[main]!.type)}" alt="">` : ""}` : ""}<span class="mhp${hpCls}"><small>HP</small>${hp}</span></div>
   </div>
   ${o.mana !== undefined ? `<span class="cost mana" title="兵糧"><b>${o.mana}</b></span>` : o.noCost ? "" : `<span class="cost" title="コスト"><b>${d.cost}</b></span>`}
-  <span class="atk${ty ? " t-" + ty : ""}" title="攻撃${ty ? "(" + DMG_NAME[ty] + ")" : ""}"><b>${mainAtk(t)}</b></span>
-  <span class="hp${o.poison ? " poison" : o.hurt || hp < d.hp ? " hurt" : ""}" title="体力"><b>${hp}</b></span>
   ${o.count && o.count > 1 ? `<span class="cnt">×${o.count}</span>` : ""}
   ${o.isNew ? `<span class="new">NEW</span>` : ""}
   </div></div>`;

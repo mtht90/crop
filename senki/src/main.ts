@@ -603,10 +603,10 @@ function renderHand() {
   $("nextCard").innerHTML = nx ? `<small>次</small><img src="${portrait(nx)}" alt="${DEFS[nx].name}"><b>${TD.manaCost(nx)}</b>` : "";
 }
 
-/** 強い時間帯の印(昼・夜・薄明)。 */
+/** 強い時間帯の印(昼・夜)。 */
 function roleHint(t: string) {
   const al = TD.alignOf(t);
-  return al === "lawful" ? "昼" : al === "chaotic" ? "夜" : al === "liminal" ? "薄" : "";
+  return al === "lawful" ? "昼" : al === "chaotic" ? "夜" : "";
 }
 
 function pickCard(t: string) {

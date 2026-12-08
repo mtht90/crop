@@ -140,12 +140,10 @@ export class World {
   private sky = { cur: 1, want: 1 };
   /** 時間帯ごとの光(Wesnoth の時間帯の色合いに寄せた): 主光の色・強さ、空の色・強さ、環境光、露出。 */
   private static readonly SKY = [
-    { key: 0xffc8a8, k: 1.6, hemi: 0xffd8c0, h: 0.32, env: 0.45, exp: 0.95, rim: 0x9fb8ff },
-    { key: 0xfff0d8, k: 2.9, hemi: 0xfff0d8, h: 0.5, env: 0.7, exp: 1.15, rim: 0x8fb2ff },
-    { key: 0xffe2bd, k: 2.8, hemi: 0xffe7c4, h: 0.46, env: 0.66, exp: 1.12, rim: 0x8fb2ff },
-    { key: 0xff9a60, k: 1.5, hemi: 0xffb890, h: 0.3, env: 0.4, exp: 0.92, rim: 0x7f90ff },
-    { key: 0x8fa8ff, k: 0.95, hemi: 0x4a5a9a, h: 0.34, env: 0.28, exp: 0.88, rim: 0x5a6aff },
-    { key: 0x7a90f0, k: 0.8, hemi: 0x3a4480, h: 0.3, env: 0.24, exp: 0.85, rim: 0x4a5aee },
+    // 昼
+    { key: 0xfff0d8, k: 2.9, hemi: 0xfff0d8, h: 0.55, env: 0.72, exp: 1.15, rim: 0x8fb2ff },
+    // 夜: 月明かり。青くするが、盤も兵もはっきり見える明るさに
+    { key: 0xc4d2ff, k: 2.1, hemi: 0x9aa8e0, h: 0.55, env: 0.6, exp: 1.08, rim: 0x7f9aff },
   ];
   /** 時間帯(td.ts の TOD の番号)を切り替える。光は数秒かけて移る。 */
   setDaylight(i: number, instant = false) {

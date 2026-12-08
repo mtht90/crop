@@ -8,7 +8,7 @@
 .hcard.td .tcard { --w: 108px; }
 .hcard.td .role:empty { display: none; }
 /* 時間帯の印: 右上の小さな紋 */
-.hcard.td .role { position: absolute; right: 4px; top: 4px; z-index: 6; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 900 12px/1 var(--display); color: #fff; background: radial-gradient(circle at 35% 30%, #6a5a3a, #1c140a); box-shadow: 0 0 0 1.5px #d9b25a, 0 2px 4px rgba(0, 0, 0, 0.6); }
+.hcard.td .role { position: absolute; right: 6px; top: 17%; z-index: 6; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 900 12px/1 var(--display); color: #fff; background: radial-gradient(circle at 35% 30%, #6a5a3a, #1c140a); box-shadow: 0 0 0 1.5px #d9b25a, 0 2px 4px rgba(0, 0, 0, 0.6); }
 .hcard.td .tcard .cnt ~ .role, .hcard.td .tcard:has(.cnt) + .fillup + .role { top: 26px; }
 .hcard.td .fillup { position: absolute; left: 3px; right: 3px; top: 3px; height: 0; max-height: calc(100% - 6px); border-radius: 7px; background: rgba(10, 6, 20, 0.6); pointer-events: none; z-index: 7; }
 .hcard.td.poor { filter: saturate(0.55) brightness(0.9); }
@@ -16,22 +16,6 @@
 .hcard.td.sel { filter: drop-shadow(0 0 10px rgba(255, 200, 80, 0.95)); }
 
 /* 手札のカード(TCG の見た目): 絵を大きく、名前の帯、技・能力を 1 つ、左上に兵糧、下の角に攻撃と体力 */
-.tcard.hand .art { inset: 0 0 31% 0; }
-.tcard.hand .art img { object-position: 50% 10%; }
-.tcard.hand .face::before { height: 36%; }
-.tcard.hand .nm { top: 64%; left: 0.4em; right: 0.4em; justify-content: center; padding: 0.12em 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.55) 15%, rgba(0, 0, 0, 0.55) 85%, transparent); border-top: 0.06em solid color-mix(in srgb, var(--rim) 70%, transparent); border-bottom: 0.06em solid color-mix(in srgb, var(--rim) 70%, transparent); }
-.tcard.hand .nm span { font-size: min(1.3em, calc(9.2em / var(--nl))); text-align: center; }
-.tcard.hand .ty, .tcard.hand .no, .tcard.hand .rx { display: none; }
-.tcard.hand .txt { top: calc(64% + 1.75em); bottom: 0.4em; left: 2.35em; right: 2.35em; justify-content: center; align-items: center; }
-.tcard.hand .kw { justify-content: center; flex-wrap: nowrap; overflow: hidden; }
-.tcard.hand .kw em { font-size: 0.68em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.tcard.hand .kw em:nth-child(n + 2) { display: none; }
-.tcard.hand .kw.none { font-size: 0.6em; text-align: center; }
-.tcard.hand .cost { width: 2.6em; height: 2.6em; top: 0.2em; left: 0.2em; }
-.tcard.hand .cost b { font-size: 1.45em; }
-.tcard.hand .cost.short b { color: #c9b8e8; }
-.tcard.hand .cnt { font-size: 0.85em; }
-.tcard.hand .atk, .tcard.hand .hp { width: 2.1em; height: 2.1em; bottom: 0.3em; }
 
 /* 次のカード */
 .nextcard { display: grid; justify-items: center; gap: 2px; padding: 4px 6px 6px; border-radius: 10px; background: rgba(20, 12, 6, 0.72); border: 1px solid rgba(240, 207, 122, 0.35); color: #f3e6c8; align-self: center; }

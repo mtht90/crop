@@ -13,7 +13,7 @@
 `public/assets/ext/w/`(地形・風景・アイテム・アイコン・光輪・投射物・印)、`public/assets/ext/art/`(物語の絵・大陸の地図)、
 `public/assets/ext/sfx/` のうち `chest_open`・`holy_big`・`missile`・`windup`・`bell`・`gamestart`・`expand`・`select_unit`・`w_button`・`timer` も
 同じく Battle for Wesnoth の素材です(加工: 余白の切り落とし、縮小、MP3 化。`scripts/fetch_external.py`)。
-カードの絵の背景 `ext/cardbg/`(物語の絵を正方形に切り出し)と、カードの金の二重線 `ext/nine/`(ダイアログ枠の角・辺の部品を 1 枚にまとめたもの)、攻撃の絵 `ext/w/attacks/` も Wesnoth の素材です。
+カードの絵の背景 `ext/cardbg/`(物語の絵を正方形に切り出し)と、カードの金の二重線 `ext/nine/`(ダイアログ枠の角・辺の部品を 1 枚にまとめたもの)、攻撃の絵 `ext/w/attacks/`(各カードの攻撃の行に、その兵の Wesnoth の攻撃の絵を出す)と、属性の印 `ext/w/profiles/`(Wesnoth の icons/profiles)も Wesnoth の素材です。`scripts/card_icons.py` で集めます。
 
 ## Poly Haven
 

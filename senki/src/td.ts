@@ -20,7 +20,7 @@ export const MANA_MAX = 10;
 export const MANA_START = 5;
 export const MANA_RATE = 1 / 2.4;
 export const HAND_SIZE = 4;
-export const PHASE_LEN = 15;
+export const PHASE_LEN = 30;
 export const FORT_HP = 380;
 export const KEEP_HP = 680;
 const FORT_HIT = 11;
@@ -36,12 +36,8 @@ const DT = 1 / 30;
 
 export type Align = "lawful" | "chaotic" | "neutral" | "liminal";
 export const TOD = [
-  { id: "dawn", name: "夜明け", lawful: 0, img: "schedule-dawn" },
-  { id: "morning", name: "朝", lawful: 25, img: "schedule-morning" },
-  { id: "afternoon", name: "昼", lawful: 25, img: "schedule-afternoon" },
-  { id: "dusk", name: "夕暮れ", lawful: 0, img: "schedule-dusk" },
-  { id: "firstwatch", name: "宵", lawful: -25, img: "schedule-firstwatch" },
-  { id: "secondwatch", name: "深夜", lawful: -25, img: "schedule-secondwatch" },
+  { id: "day", name: "昼", lawful: 25, img: "schedule-afternoon" },
+  { id: "night", name: "夜", lawful: -25, img: "schedule-firstwatch" },
 ] as const;
 export const ALIGN_NAME: Record<Align, string> = { lawful: "秩序", chaotic: "混沌", neutral: "中立", liminal: "境界" };
 
@@ -110,7 +106,6 @@ export function todBonus(align: Align, tod: number): number {
   const l = TOD[tod].lawful;
   if (align === "lawful") return l;
   if (align === "chaotic") return -l;
-  if (align === "liminal") return l === 0 ? 25 : 0;
   return 0;
 }
 
