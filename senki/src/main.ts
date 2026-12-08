@@ -18,6 +18,7 @@ import { armyCards } from "./decks.ts";
 import { DEFS, type Army, type Side, type Unit } from "./rules.ts";
 import { tokenOf } from "./skills.ts";
 import * as TD from "./td.ts";
+import { TER_NAME, HILL_RANGE, defMul, speedMul, hides } from "./terrain.ts";
 import type { Battle, Ent, Level, TdEvent, Where } from "./td.ts";
 import * as UI from "./ui.ts";
 import { cardHtml, portrait } from "./card.ts";
@@ -43,6 +44,8 @@ export interface BattleCfg {
   level: Level;
   music?: string;
   title?: string;
+  /** 戦場のマップ(省略すると毎回抽選)。 */
+  map?: string;
   onEnd: (r: BattleResult) => void;
 }
 let cfg: BattleCfg | null = null;
@@ -123,7 +126,9 @@ function placeView(v: View, e: Ent, dt: number) {
     if (Math.abs(e.x - v.lx) > 0.002) v.p.face(g.position.x + (e.x - v.lx) * 10);
   }
   const hop = e.kind === "troop" && moved > 0.0005 ? Math.abs(Math.sin(v.walk)) * 0.07 : 0;
-  const base = e.kind === "troop" ? 0.07 : 0.11 + world.fortTop[e.fort];
+  // 兵は地面の高さに(浅瀬では腰まで水に浸かる)
+  const wade = e.kind === "troop" && !TD.isFlying(e.t) && battle?.terAt(e) === "water" ? 0.05 : 0;
+  const base = e.kind === "troop" ? world.groundY(e.x, e.z) - wade : 0.11 + world.fortTop[e.fort];
   g.position.set(e.x + v.off.x, base + hop + v.off.y, e.z + v.off.z);
   v.lx = e.x;
   v.lz = e.z;
@@ -131,6 +136,8 @@ function placeView(v: View, e: Ent, dt: number) {
 
 function syncViews(dt: number) {
   if (!battle) return;
+  // 森の木は、兵のまわりで透ける
+  world.tv?.setSeers(battle.ents.filter((e) => e.kind === "troop" && e.hp > 0));
   for (const e of battle.ents) {
     const v = views.get(e.id);
     if (!v || v.dying) continue;
@@ -310,6 +317,15 @@ function handleEvent(ev: TdEvent) {
       const v = views.get(ev.id);
       if (v) void world.pillar(v.p.group.position, ev.s === PS ? 0x6fa8ff : 0xff6f5f, 800);
       if (!demo) popup(fortPoint(ev.s, 2).add(new THREE.Vector3(0, 1.4, 0)), ev.s === PS ? "本陣が目覚めた" : "敵の本陣が目覚めた", "#ffd84a", true);
+      break;
+    }
+    case "vil": {
+      world.tv?.setOwner(ev.s, PS);
+      if (!demo && ev.s !== -1) {
+        const mine = ev.s === PS;
+        UI.banner(mine ? "村を取った" : "村を取られた", mine ? "兵糧の増え方 +25%" : "敵の兵糧の増え方 +25%", mine ? "gold" : "foe");
+        sfx(mine ? "coins" : "rumble", 0.5);
+      }
       break;
     }
     case "overtime": {
@@ -546,21 +562,44 @@ function whereAt(t: string, cx: number, cy: number): { w: Where; x: number; z: n
   return w ? { w, x: w.x, z: w.z } : null;
 }
 
-// 置き場所の目印
+// 置き場所の目印と、その地形がこの兵にどう効くかの札
 let marker: THREE.Mesh | null = null;
-function showMarker(x: number, z: number, ok: boolean, group = 1) {
+let terTip: HTMLElement | null = null;
+function showTerTip(t: string, x: number, z: number) {
+  if (!battle) return;
+  terTip ??= document.body.appendChild(Object.assign(document.createElement("div"), { id: "terTip" }));
+  const ter = battle.ter.at(x, z);
+  const d = DEFS[t], fly = TD.isFlying(t);
+  const dm = defMul(d.group, ter, fly), sp = speedMul(d.group, ter, fly);
+  const parts: string[] = [];
+  const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
+  if (Math.abs(dm - 1) > 0.01) parts.push(`<span class="${dm < 1 ? "good" : "bad"}">受けるダメージ ×${fmt(dm)}</span>`);
+  if (Math.abs(sp - 1) > 0.01) parts.push(`<span class="${sp > 1 ? "good" : "bad"}">速さ ×${fmt(sp)}</span>`);
+  if (ter === "hill" && d.ranged && !fly) parts.push(`<span class="good">射程 +${HILL_RANGE}</span>`);
+  if (hides(d.group, ter, fly)) parts.push(`<span class="good">身を隠せる</span>`);
+  if (ter === "vil" && !fly) parts.push(`<span class="good">回復・踏めば村を取れる</span>`);
+  if (fly && ter !== "plain") parts.push(`<span>飛ぶので地形の影響なし</span>`);
+  if (!parts.length) parts.push(`<span>影響なし</span>`);
+  terTip.innerHTML = `<b>${TER_NAME[ter]}</b>${parts.join("")}`;
+  const p = world.toScreen(world.cellPos(x, z));
+  terTip.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 26px)`;
+  terTip.hidden = false;
+}
+function showMarker(x: number, z: number, ok: boolean, group = 1, t?: string) {
+  if (t) showTerTip(t, x, z);
   if (!marker) {
     marker = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: fxTex("magic_02"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     marker.renderOrder = 3;
     world.fxLayer.add(marker);
   }
   marker.visible = true;
-  marker.position.set(x, 0.1, z);
+  marker.position.set(x, world.groundY(x, z) + 0.04, z);
   marker.scale.setScalar(group > 1 ? 1.4 : 0.95);
   (marker.material as THREE.MeshBasicMaterial).color.setHex(ok ? 0xffd36b : 0xff5a48);
 }
 function hideMarker() {
   if (marker) marker.visible = false;
+  if (terTip) terTip.hidden = true;
 }
 
 function tryDeploy(t: string, w: Where): boolean {
@@ -602,7 +641,7 @@ function startDrag(t: string, e: PointerEvent, el: HTMLElement) {
     }
     d.ghost!.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -110%) scale(0.8)`;
     const w = whereAt(t, ev.clientX, ev.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(t), TD.groupOf(t));
+    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(t), TD.groupOf(t), t);
     else hideMarker();
   };
   const end = (ev: PointerEvent | null) => {
@@ -648,7 +687,7 @@ function bindInput() {
   cv.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || !selCard || drag) return;
     const w = whereAt(selCard, e.clientX, e.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(selCard), TD.groupOf(selCard));
+    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(selCard), TD.groupOf(selCard), selCard);
     else hideMarker();
   });
   cv.addEventListener("contextmenu", (e) => {
@@ -703,9 +742,13 @@ function typesFor(armies: Army[]) {
   return [...out].filter((t) => DEFS[t]);
 }
 
-function newBattle(a: Army, b: Army, cpu: (Level | null)[]) {
+function newBattle(a: Army, b: Army, cpu: (Level | null)[], map?: string) {
   clearViews();
-  battle = new TD.Battle([a, b], { cpu });
+  // 試験用: ?map=valley などでマップを決める
+  map ??= new URLSearchParams(location.search).get("map") ?? undefined;
+  battle = new TD.Battle([a, b], { cpu, map });
+  world.setMap(battle.ter.def.id);
+  world.tv?.setOwner(-1, PS);
   world.setDaylight(0, true);
   for (const e of battle.ents) void spawnView(e, false);
   battle.events.length = 0;
@@ -744,7 +787,7 @@ export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void
   await preloadSheets(typesFor([c.me, c.foe]), onProgress);
   if (my !== token) return;
   cfg = c;
-  newBattle(c.me, c.foe, [null, c.level]);
+  newBattle(c.me, c.foe, [null, c.level], c.map);
   selCard = null;
   lastHudKey = "";
   world.orbit = 0;
@@ -756,7 +799,11 @@ export async function startBattle(c: BattleCfg, onProgress?: (k: number) => void
   phase = "battle";
   renderHint();
   Snd.playMusic(c.music ?? "battle1");
-  UI.banner(c.title ?? "合戦開始", `${c.me.name} 対 ${c.foe.name} ・ ${TD.TOD[0].name}から`);
+  const mp = battle!.ter.def;
+  UI.banner(c.title ?? "合戦開始", `${c.me.name} 対 ${c.foe.name} ・ 戦場「${mp.name}」`);
+  wait(2600).then(() => {
+    if (battle?.ter.def === mp && phase === "battle") UI.banner(`戦場「${mp.name}」`, mp.tip);
+  });
 }
 
 async function endGame() {
@@ -879,7 +926,7 @@ async function boot() {
     (window as unknown as { __senki: unknown }).__senki = {
       battle: () => battle,
       phase: () => phase,
-      screen: (x: number, z: number) => world.toScreen(new THREE.Vector3(x, 0.07, z)),
+      screen: (x: number, z: number) => world.toScreen(world.cellPos(x, z)),
       deploy: (t: string, w: Where) => battle?.deploy(PS, t, w),
       forts: TD.FORTS,
       world: () => world,

@@ -4,7 +4,7 @@ import { asset } from "./assets.ts";
 import { DEFS, mainAtk, type Side, type Sprite, type Unit } from "./rules.ts";
 import { badgeCanvas, crownCanvas, starCanvas } from "./textures.ts";
 import { fxTex, tex as extTex } from "./ext.ts";
-import { TILE_TOP, type World } from "./scene.ts";
+import { type World } from "./scene.ts";
 import { ease, tween, wait } from "./tween.ts";
 
 export { mainAtk };
@@ -560,9 +560,10 @@ export class Piece {
       this.mat.opacity = 1 - Math.max(0, (k - 0.5) * 2);
       this.mat.transparent = true;
     }, ease.inCubic);
+    const y0 = this.group.position.y;
     await tween(260, (k) => {
       this.group.scale.setScalar(1 - k);
-      this.group.position.y = TILE_TOP - k * 0.1;
+      this.group.position.y = y0 - k * 0.1;
     });
     this.dispose();
   }

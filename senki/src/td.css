@@ -91,3 +91,10 @@
 .army.foe .crowns i.on { color: #ff8a6a; text-shadow: 0 0 6px rgba(255, 110, 80, 0.9), 0 1px 2px #000; }
 .turn.tod .clock.ot { color: #ff7a5a; }
 .turn.tod .clock.ot::before { content: "延長 "; font-size: 12px; }
+
+/* 置き場所の地形の札: その兵にどう効くか */
+#terTip { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; max-width: 230px; padding: 5px 10px 6px; border-radius: 10px; background: rgba(20, 12, 6, 0.86); border: 1px solid rgba(240, 207, 122, 0.5); color: #f3e6c8; font: 700 12px/1.35 var(--ui); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+#terTip[hidden] { display: none; }
+#terTip b { width: 100%; text-align: center; font: 900 14px var(--display); color: #ffe08a; }
+#terTip .good { color: #9fe39a; }
+#terTip .bad { color: #ff9a84; }

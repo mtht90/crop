@@ -69,11 +69,23 @@ PH_MODELS = {
     # 地形: 草むら(身を隠せる)・木箱(壁)
     "grass_medium_01": (512, 0.04, True),
     "shrub_04": (512, 0.06, True),
-    "wooden_crate_02": (512, 0.5),
+    # 地形: 森の木、岩山、丘の石、野の草花、村のたき火
+    "tree_small_02__lod": (512, 0.004, True, 0.05),
+    "namaqualand_cliff_01": (1024, 0.015, True),
+    "namaqualand_boulder_02": (512, 0.015, True),
+    "rock_07": (512, 0.05, True),
+    "stone_01": (512, 0.015, True),
+    "dandelion_01": (512, 0.012, True),
+    "stone_fire_pit": (512, 1.0),
 }
 # glTF を meshopt 圧縮の .glb にまとめる道具(npm の @gltf-transform/cli)
 GLTF_TRANSFORM = os.environ.get("GLTF_TRANSFORM", "gltf-transform")
-PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01"]
+PH_TEX = ["dark_wood", "brown_leather", "fabric_leather_02", "leafy_grass", "brown_mud_dry", "cobblestone_floor_01",
+          # 地形の地面: 草地・道・森の土・丘・岩山・川底・村の石畳・水面のさざ波(砂の波紋)
+          "rocky_terrain_02", "dry_ground_rocks", "brown_mud_leaves_01", "aerial_grass_rock", "aerial_rocks_02", "river_small_rocks", "grassy_cobblestone", "coast_sand_01"]
+# 地形の地面は色の絵だけ(草地は凹凸も、水面のさざ波は砂の波紋の凹凸だけ)
+PH_TEX_KINDS = {"rocky_terrain_02": "diff nor", "dry_ground_rocks": "diff", "brown_mud_leaves_01": "diff", "aerial_grass_rock": "diff",
+                "aerial_rocks_02": "diff", "river_small_rocks": "diff", "grassy_cobblestone": "diff", "coast_sand_01": "nor"}
 # カードなど UI に貼る素材(色の絵だけ、512px)
 PH_MAT = ["floral_jacquard"]
 PH_HDRI = "reading_room"
@@ -84,8 +96,10 @@ def polyhaven():
         glb = os.path.join(OUT, "world", "models", m + ".glb")
         if os.path.exists(glb):
             continue
+        # 名前の "__" より後は同じモデルの別の軽さ(例: tree_small_02__lod は森にたくさん並べる用)
+        src = m.split("__")[0]
         dst = os.path.join(KEN, "ph", m)
-        info = json.loads(get(f"https://api.polyhaven.com/files/{m}"))["gltf"]["1k"]["gltf"]
+        info = json.loads(get(f"https://api.polyhaven.com/files/{src}"))["gltf"]["1k"]["gltf"]
         gltf = json.loads(get(info["url"]))
         os.makedirs(dst, exist_ok=True)
         rename = {}
@@ -106,12 +120,14 @@ def polyhaven():
                 img["mimeType"] = "image/jpeg"
         json.dump(gltf, open(os.path.join(dst, m + ".gltf"), "w"), separators=(",", ":"))
         subprocess.run([GLTF_TRANSFORM, "optimize", os.path.join(dst, m + ".gltf"), mk(glb), "--compress", "meshopt",
-                        "--simplify-ratio", str(ratio), "--simplify-error", "0.01" if heavy else "0.002", "--texture-compress", "false",
+                        "--simplify-ratio", str(ratio), "--simplify-error", str(heavy[1]) if len(heavy) > 1 else "0.01" if heavy else "0.002", "--texture-compress", "false",
                         "--join", "true" if heavy else "false", "--flatten", "true" if heavy else "false", "--instance", "false"], check=True, capture_output=True)
         print("model", m)
     for t in PH_TEX:
         files = json.loads(get(f"https://api.polyhaven.com/files/{t}"))
         for kind, key in (("diff", "Diffuse"), ("nor", "nor_gl"), ("arm", "arm")):
+            if kind not in PH_TEX_KINDS.get(t, "diff nor arm").split():
+                continue
             p = os.path.join(OUT, "world", "tex", f"{t}_{kind}.jpg")
             if os.path.exists(p):
                 continue
@@ -244,11 +260,7 @@ def kenney():
 # ───────── Wesnoth ─────────
 WI = os.path.join(WES, "data", "core", "images")
 UI_I = os.path.join(WES, "images")
-W_TILES = {  # 盤のマス: 六角形の中の正方形を切り出す
-    "grass1": "terrain/grass/green.png", "grass2": "terrain/grass/green2.png", "grass3": "terrain/grass/green3.png",
-    "dirt1": "terrain/flat/dirt.png", "dirt2": "terrain/flat/dirt2.png", "dirt3": "terrain/flat/dirt3.png",
-    "water1": "terrain/water/coast-tile.png", "water2": "terrain/water/ford-tile.png",
-}
+W_TILES: dict[str, str] = {}  # 盤のマス(いまは使っていない。地面は Poly Haven の絵を塗る)
 W_COPY = [
     "misc/time-schedules/default/schedule-dawn.png", "misc/time-schedules/default/schedule-morning.png", "misc/time-schedules/default/schedule-afternoon.png",
     "misc/time-schedules/default/schedule-dusk.png", "misc/time-schedules/default/schedule-firstwatch.png", "misc/time-schedules/default/schedule-secondwatch.png",

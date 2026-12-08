@@ -12,16 +12,18 @@
 
 `public/assets/ext/w/`(地形・風景・アイテム・アイコン・光輪・投射物・印)、`public/assets/ext/art/`(物語の絵・大陸の地図)、
 `public/assets/ext/sfx/` のうち `chest_open`・`holy_big`・`missile`・`windup`・`bell`・`gamestart`・`expand`・`select_unit`・`w_button`・`timer` も
-同じく Battle for Wesnoth の素材です(加工: 余白の切り落とし、マスの正方形の切り出し、縮小、MP3 化。`scripts/fetch_external.py`)。
+同じく Battle for Wesnoth の素材です(加工: 余白の切り落とし、縮小、MP3 化。`scripts/fetch_external.py`)。
 カードの絵の背景 `ext/cardbg/`(物語の絵を正方形に切り出し)と、カードの金の二重線 `ext/nine/`(ダイアログ枠の角・辺の部品を 1 枚にまとめたもの)、攻撃の絵 `ext/w/attacks/` も Wesnoth の素材です。
 
 ## Poly Haven
 
-`public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン・小さな木・岩・苔むした岩・切り株・樽・シダ・枯れ木)、
-PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02・leafy_grass・brown_mud_dry・cobblestone_floor_01)、カードの地のダマスク織(`ext/mat/floral_jacquard`)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
+`public/assets/world/` の 3D モデル(宝箱・燭台・百科事典・羅針盤・杯・凧形の盾・石の砦・低木・虫眼鏡・短剣・ランタン・小さな木・岩・苔むした岩・切り株・樽・シダ・枯れ木・草・たき火・崖の岩・岩・石・タンポポ)、
+PBR テクスチャ(dark_wood・brown_leather・fabric_leather_02・leafy_grass・brown_mud_dry・cobblestone_floor_01)、
+地形の地面(rocky_terrain_02・dry_ground_rocks・brown_mud_leaves_01・aerial_grass_rock・aerial_rocks_02・river_small_rocks・grassy_cobblestone、水面のさざ波に coast_sand_01 の凹凸)、
+カードの地のダマスク織(`ext/mat/floral_jacquard`)、HDRI(reading_room)は [Poly Haven](https://polyhaven.com/) の素材です。
 
 - ライセンス: CC0(パブリックドメイン)
-- 加工内容: テクスチャの縮小と JPEG 化、面数の削減と meshopt 圧縮の GLB 化(`scripts/fetch_external.py`)。宝箱は読み込み時に描いて UI の絵にする(`src/chestart.ts`)
+- 加工内容: テクスチャの縮小と JPEG 化、面数の削減と meshopt 圧縮の GLB 化(`scripts/fetch_external.py`。森に並べる木は同じ小さな木をさらに軽くしたもの)。宝箱は読み込み時に描いて UI の絵にする(`src/chestart.ts`)。地形の地面は 7 枚の地面の絵をマップの形に合わせて混ぜて塗る(`src/terrainview.ts`)
 
 ## Kenney
 

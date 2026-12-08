@@ -6,7 +6,9 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { FORTS, FORT_R, HALF_W, HALF_D, RECTS, BUSHES } from "./td.ts";
+import { FORTS, FORT_R, HALF_W, HALF_D } from "./td.ts";
+import { terrainOf } from "./terrain.ts";
+import { TerrainView, fitModel } from "./terrainview.ts";
 import { envMap, fxTex, model, part, tex, type FxName, type ModelName } from "./ext.ts";
 import { onFrame, tween, ease } from "./tween.ts";
 
@@ -51,21 +53,6 @@ function pbr(name: string, repeat: number, extra: THREE.MeshStandardMaterialPara
   const normalMap = tex(`${WP}${name}_nor.jpg`, { repeat, srgb: false });
   const arm = tex(`${WP}${name}_arm.jpg`, { repeat, srgb: false });
   return new THREE.MeshStandardMaterial({ map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, ...extra });
-}
-
-/** モデルを指定の大きさに合わせる(axis の長さが size になる)。 */
-function fitModel(o: THREE.Object3D, size: number, axis: "x" | "y" | "z" | "max" = "y") {
-  const b = new THREE.Box3().setFromObject(o);
-  const s = b.getSize(new THREE.Vector3());
-  const L = axis === "max" ? Math.max(s.x, s.y, s.z) : s[axis];
-  o.scale.multiplyScalar(size / L);
-  // 足元を y=0、中心を原点へ
-  const b2 = new THREE.Box3().setFromObject(o);
-  const c = b2.getCenter(new THREE.Vector3());
-  const g = new THREE.Group();
-  o.position.sub(new THREE.Vector3(c.x, b2.min.y, c.z));
-  g.add(o);
-  return g;
 }
 
 export class World {
@@ -122,12 +109,28 @@ export class World {
     this.buildBoard();
     this.buildCastles();
     this.buildProps();
+    this.setMap("valley");
     this.built = true;
   }
 
-  /** 戦場の座標 (x, z) の地面の点。 */
+  /** 地形(マップ)を作り直す。 */
+  tv: TerrainView | null = null;
+  setMap(id: string) {
+    if (this.tv?.ter.def.id === id) return;
+    if (this.tv) {
+      this.scene.remove(this.tv.group);
+      this.tv.dispose();
+    }
+    this.tv = new TerrainView(terrainOf(id), SLAB_W, SLAB_D, TILE_TOP);
+    this.scene.add(this.tv.group);
+  }
+  /** 地面の高さ。 */
+  groundY(x: number, z: number) {
+    return this.tv ? this.tv.heightAt(x, z) : TILE_TOP;
+  }
+  /** 戦場の座標 (x, z) の地面の点(h は平地での高さ)。 */
   cellPos(x: number, z: number, h = TILE_TOP): THREE.Vector3 {
-    return new THREE.Vector3(x, h, z);
+    return new THREE.Vector3(x, this.groundY(x, z) + h - TILE_TOP, z);
   }
 
   // ───────── 構築 ─────────
@@ -184,7 +187,7 @@ export class World {
     sc.near = 1;
     sc.far = 40;
     key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.02;
+    key.shadow.normalBias = 0.045;
     key.shadow.radius = 4;
     this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x8fb2ff, 0.5);
@@ -211,100 +214,13 @@ export class World {
     // 草地(Poly Haven の leafy_grass)
     const edge = pbr("brown_leather", 0.6, { color: 0x6a3a2a });
     const grass = pbr("leafy_grass", 3.2, { color: 0xd8e0c8 });
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(SLAB_W, 0.12, SLAB_D), [edge, edge, grass, edge, edge, edge]);
-    ground.position.y = TILE_TOP - 0.06;
+    // 地形の地面(terrainview)の下の土台。浅瀬のくぼみより下に天面を置く
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(SLAB_W, 0.2, SLAB_D), [edge, edge, grass, edge, edge, edge]);
+    ground.position.y = TILE_TOP - 0.17 - 0.1;
     ground.receiveShadow = true;
     this.scene.add(ground);
-    this.buildField();
-    this.buildTerrain();
     this.buildForts();
-    this.buildScenery();
   }
-
-  /** 戦場の線: 真ん中の境目(土の細い帯)と、戦場の縁。 */
-  private buildField() {
-    const mud = pbr("brown_mud_dry", 1, { color: 0xb8a890, polygonOffset: true, polygonOffsetFactor: -2 });
-    for (const m of [mud.map, mud.normalMap, mud.aoMap, mud.roughnessMap]) if (m) m.repeat.set(4, 0.15);
-    const mid = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, 0.14).rotateX(-Math.PI / 2), mud);
-    mid.position.y = TILE_TOP + 0.006;
-    mid.receiveShadow = true;
-    this.scene.add(mid);
-    // 縁取り(戦場と余白の境の暗い線)
-    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x3a2a18, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
-    for (const sx of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.PlaneGeometry(0.08, HALF_D * 2).rotateX(-Math.PI / 2), edgeMat);
-      e.position.set(sx * HALF_W, TILE_TOP + 0.005, 0);
-      this.scene.add(e);
-    }
-  }
-
-  /** 地形: 木箱の壁(Poly Haven の木箱)、池(Wesnoth の浅瀬の絵と苔むした岩)、草むら(Poly Haven の草と低木)。 */
-  private buildTerrain() {
-    let seed = 11;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const shadow = (o: THREE.Object3D) =>
-      o.traverse((c) => {
-        const m = c as THREE.Mesh;
-        if (m.isMesh) m.castShadow = m.receiveShadow = true;
-      });
-    for (const r of RECTS) {
-      if (r.kind === "wall") {
-        // 長い辺に沿って木箱を並べ、ところどころ 2 段に積む
-        const along = r.w >= r.d ? "x" : "z";
-        const len = Math.max(r.w, r.d), thick = Math.min(r.w, r.d);
-        const n = Math.max(1, Math.round(len / thick));
-        const size = len / n;
-        for (let i = 0; i < n; i++) {
-          const off = -len / 2 + size * (i + 0.5);
-          for (let h = 0; h < (i % 2 === 0 ? 2 : 1); h++) {
-            const o = fitModel(model("wooden_crate_02"), size * (h ? 0.86 : 0.98), "x");
-            o.position.set(r.x + (along === "x" ? off : 0), TILE_TOP - 0.01 + h * size * 0.96, r.z + (along === "z" ? off : 0));
-            o.rotation.y = (rnd() - 0.5) * 0.25 + (h ? 0.4 : 0);
-            shadow(o);
-            this.scene.add(o);
-          }
-        }
-      } else {
-        // 池: 岸の土、水面(Wesnoth の浅瀬)、縁の岩
-        const mud = pbr("brown_mud_dry", 1, { color: 0x8a7a60, polygonOffset: true, polygonOffsetFactor: -2 });
-        const shore = new THREE.Mesh(new THREE.PlaneGeometry(r.w + 0.3, r.d + 0.3).rotateX(-Math.PI / 2), mud);
-        shore.position.set(r.x, TILE_TOP + 0.008, r.z);
-        shore.receiveShadow = true;
-        const wt = tex("w/tile/water1.png", { repeat: 1 }).clone();
-        wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
-        wt.repeat.set(r.w / 0.5, r.d / 0.5);
-        wt.needsUpdate = true;
-        const water = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: wt, color: 0xb8e8ff }));
-        water.position.set(r.x, TILE_TOP + 0.02, r.z);
-        this.waters.push(wt);
-        this.scene.add(shore, water);
-        for (const [cx, cz] of [[-1, -1], [1, 1], [1, -1]] as const) {
-          const o = fitModel(model("rock_moss_set_01"), 0.38 + rnd() * 0.15, "max");
-          o.position.set(r.x + (cx * r.w) / 2, TILE_TOP - 0.02, r.z + (cz * r.d) / 2);
-          o.rotation.y = rnd() * Math.PI * 2;
-          shadow(o);
-          this.scene.add(o);
-        }
-      }
-    }
-    // 草むら: 円の中に草の株と低木を詰める
-    for (const b of BUSHES) {
-      const under = new THREE.Mesh(new THREE.CircleGeometry(b.r + 0.05, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f4a1c, roughness: 1, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-      under.position.set(b.x, TILE_TOP + 0.005, b.z);
-      this.scene.add(under);
-      const n = Math.round(b.r * b.r * 26);
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * b.r * 0.92;
-        const kind: ModelName = rnd() < 0.7 ? "grass_medium_01" : "shrub_04";
-        const o = fitModel(model(kind), kind === "shrub_04" ? 0.42 + rnd() * 0.12 : 0.36 + rnd() * 0.14, kind === "shrub_04" ? "x" : "y");
-        o.position.set(b.x + Math.cos(a) * d, TILE_TOP - 0.01, b.z + Math.sin(a) * d);
-        o.rotation.y = rnd() * Math.PI * 2;
-        shadow(o);
-        this.scene.add(o);
-      }
-    }
-  }
-  private waters: THREE.Texture[] = [];
 
   /** 砦: 石畳の台に Poly Haven の丸い塔。上に射手(本陣は将)が立つ。 */
   fortTop: number[] = [0.62, 0.62, 0.8];
@@ -363,43 +279,6 @@ export class World {
 
   private zoneMeshes: THREE.Mesh[] = [];
   private hintOn = false;
-
-  /** 木・岩・切り株・樽を、道と陣地をよけて置く(並びは毎回同じ)。 */
-  private buildScenery() {
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const kinds: [ModelName, number, "x" | "y" | "max", number][] = [
-      ["tree_small_02", 1.5, "y", 4], ["boulder_01", 0.45, "max", 3], ["rock_moss_set_01", 0.55, "max", 2], ["tree_stump_01", 0.4, "max", 2],
-      ["fern_02", 0.45, "max", 4], ["wooden_barrels_01", 0.45, "max", 1], ["shrub_02", 0.6, "x", 3],
-    ];
-    const taken: [number, number, number][] = [];
-    // 戦場の外(左右の余白)だけに置く
-    const free = (x: number, z: number, r: number) =>
-      Math.abs(x) - r > HALF_W + 0.05 && Math.abs(x) < BOARD_W / 2 - 0.15 && Math.abs(z) < BOARD_D / 2 - 1.2 && taken.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r);
-    for (const [name, size, axis, n] of kinds) {
-      // 点対称に置くと、どちらの陣地も同じ条件になる
-      for (let i = 0; i < n; i++) {
-        let tries = 0;
-        while (tries++ < 60) {
-          const x = (rnd() < 0.5 ? -1 : 1) * (HALF_W + 0.1 + rnd() * (BOARD_W / 2 - HALF_W - 0.2)), z = (rnd() - 0.5) * (BOARD_D - 2.4);
-          const r = Math.min(size * 0.3, 0.3);
-          if (!free(x, z, r) || !free(-x, -z, r)) continue;
-          for (const sg of [1, -1]) {
-            const o = fitModel(model(name), size * (0.85 + rnd() * 0.3), axis);
-            o.position.set(x * sg, TILE_TOP - 0.01, z * sg);
-            o.rotation.y = rnd() * Math.PI * 2;
-            o.traverse((c) => {
-              const m = c as THREE.Mesh;
-              if (m.isMesh) m.castShadow = m.receiveShadow = true;
-            });
-            this.scene.add(o);
-            taken.push([x * sg, z * sg, r]);
-          }
-          break;
-        }
-      }
-    }
-  }
 
   /** Poly Haven の石の砦(modular_fort_01)の部品で城壁を組む。 */
   private buildCastles() {
@@ -508,6 +387,8 @@ export class World {
     }
     this.zoneMeshes = [];
     this.hintOn = !!zones;
+    // 地形があれば地面にじかに塗る(丘や岩山にめり込まない)
+    if (this.tv) return this.tv.setZones(zones);
     if (!zones) return;
     const ok = new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
     const ng = new THREE.MeshBasicMaterial({ color: 0x8a1a10, transparent: true, opacity: 0.28, depthWrite: false });
@@ -554,6 +435,10 @@ export class World {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
+    if (this.tv) {
+      const hit = this.ray.intersectObject(this.tv.ground, false)[0];
+      if (hit) return hit.point;
+    }
     return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3());
   }
 
@@ -594,7 +479,7 @@ export class World {
     const mat = new THREE.SpriteMaterial({ map: frames[0], color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     const s = new THREE.Sprite(mat);
     s.center.set(0.5, 0.04);
-    s.position.copy(pos).setY(TILE_TOP);
+    s.position.copy(pos).setY(this.groundY(pos.x, pos.z));
     this.fxLayer.add(s);
     await tween(dur, (k) => {
       mat.map = frames[Math.min(frames.length - 1, Math.floor(k * frames.length * 1.6) % frames.length)];
@@ -610,7 +495,7 @@ export class World {
     const mat = new THREE.MeshBasicMaterial({ map: fxTex("circle_04"), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
     m.rotation.x = -Math.PI / 2;
-    m.position.copy(pos).setY(TILE_TOP + 0.02);
+    m.position.copy(pos).setY(this.groundY(pos.x, pos.z) + 0.02);
     this.fxLayer.add(m);
     await tween(dur, (k) => {
       m.scale.setScalar(0.3 + k * size);
@@ -746,7 +631,7 @@ export class World {
     const mat = new THREE.MeshBasicMaterial({ map: fxTex("magic_02"), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
     m.rotation.x = -Math.PI / 2;
-    m.position.copy(pos).setY(TILE_TOP + 0.03);
+    m.position.copy(pos).setY(this.groundY(pos.x, pos.z) + 0.03);
     this.fxLayer.add(m);
     await tween(dur, (k) => {
       m.scale.setScalar(1.1 - k * 0.4);
@@ -771,7 +656,7 @@ export class World {
     }
     // 出陣の案内のゆらぎ
     if (this.hintOn && this.zoneMeshes[0]) (this.zoneMeshes[0].material as THREE.MeshBasicMaterial).opacity = 0.14 + 0.06 * Math.sin(t * 4);
-    for (const w of this.waters) w.offset.set(Math.sin(t * 0.4) * 0.05, t * 0.04);
+    this.tv?.update(t);
     this.updateDaylight(dt);
     // パーティクル
     for (let i = this.particles.length - 1; i >= 0; i--) {
