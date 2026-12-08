@@ -201,7 +201,9 @@ button:focus-visible { outline: 3px solid var(--gold2); outline-offset: 2px; }
 #gl { touch-action: none; }
 #gl.dragging { cursor: grabbing; }
 .hcard { touch-action: pan-x; cursor: grab; }
-.hcard.dragghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0.92; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55)); transition: none; }
+.hcard.dragghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0.95; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55)); transition: opacity 0.12s; }
+.hcard.dragghost.mini { opacity: 0; }
+.hcard.lifted { opacity: 0.35; filter: grayscale(0.6); }
 #hint { position: fixed; left: 50%; top: 82px; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 14px; row-gap: 2px; width: max-content; max-width: min(640px, calc(100vw - 24px)); padding: 6px 16px; border-radius: 12px; background: rgba(16, 9, 5, 0.8); border: 1px solid rgba(240, 207, 122, 0.35); color: #f3e6c8; font-size: 13px; text-align: center; pointer-events: none; }
 #hint .goal { white-space: nowrap; opacity: 0.9; }
 #hint b { font: 700 11px var(--ui); letter-spacing: 0.1em; color: #f0cf7a; margin-right: 6px; }

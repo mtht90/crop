@@ -223,17 +223,20 @@ export function abilityListHtml(): string {
 
 /** 技が起きたことを、カードの絵と技の名前で知らせる(画面の端に積み重なる)。 */
 export function skillToast(t: string, text: string, mine: boolean) {
-  let box = document.getElementById("skillToasts");
+  // 味方は左、敵は右に小さく(顔と技の名前だけ)
+  const id = mine ? "skillToasts" : "skillToastsFoe";
+  let box = document.getElementById(id);
   if (!box) {
     box = document.createElement("div");
-    box.id = "skillToasts";
+    box.id = id;
+    box.className = "stoasts";
     document.body.appendChild(box);
   }
   const el = document.createElement("div");
   el.className = `stoast ${mine ? "mine" : "foe"} f-${DEFS[t].faction}`;
-  el.innerHTML = `<img src="${portrait(t)}" alt=""><span><small>${mine ? "味方" : "敵"} ${DEFS[t].name}</small><b>${text}</b></span>`;
+  el.innerHTML = `<img src="${portrait(t)}" alt="${DEFS[t].name}"><b>${text}</b>`;
   box.appendChild(el);
-  while (box.children.length > 3) box.firstElementChild!.remove();
+  while (box.children.length > 2) box.firstElementChild!.remove();
   setTimeout(() => el.classList.add("out"), 1800);
   setTimeout(() => el.remove(), 2300);
 }

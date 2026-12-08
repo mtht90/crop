@@ -98,3 +98,25 @@
 #terTip b { width: 100%; text-align: center; font: 900 14px var(--display); color: #ffe08a; }
 #terTip .good { color: #9fe39a; }
 #terTip .bad { color: #ff9a84; }
+
+/* 地形の札は短い印だけ */
+#terTip { flex-wrap: nowrap; gap: 6px; padding: 3px 9px; font: 900 13px/1.2 var(--ui); align-items: baseline; }
+#terTip b { width: auto; font: 900 12px var(--ui); color: #f0cf7a; }
+
+/* 兵糧が足りない時は棒を揺らす */
+#mana.deny { animation: manaDeny 0.42s ease-out; }
+@keyframes manaDeny { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 7px; } 60% { translate: -5px; } 80% { translate: 3px; } }
+#mana.deny .mbar { box-shadow: 0 0 0 2px #ff5a48, 0 0 14px rgba(255, 90, 72, 0.7); }
+
+/* 時刻が変わった時は時計を光らせるだけ */
+.turn.pulse { animation: todPulse 0.9s ease-out; }
+@keyframes todPulse { 0% { scale: 1; box-shadow: 0 0 0 rgba(255, 220, 140, 0); } 25% { scale: 1.12; box-shadow: 0 0 26px rgba(255, 220, 140, 0.85); } 100% { scale: 1; box-shadow: 0 0 0 rgba(255, 220, 140, 0); } }
+
+/* 技の知らせは左右の端に小さく */
+.stoasts { position: fixed; top: 128px; z-index: 9; display: grid; gap: 5px; pointer-events: none; }
+#skillToasts { left: 10px; transform: none; justify-items: start; }
+#skillToastsFoe { right: 10px; justify-items: end; }
+.stoasts .stoast { gap: 7px; padding: 3px 12px 3px 3px; font-size: 13px; }
+.stoasts .stoast img { width: 28px; height: 28px; }
+#skillToastsFoe .stoast { flex-direction: row-reverse; padding: 3px 3px 3px 12px; }
+@media (max-width: 700px) { .stoasts { top: 150px; } .stoasts .stoast { font-size: 11px; } }

@@ -7,7 +7,7 @@ import "./skin.css";
 import "./td.css";
 import * as THREE from "three";
 import { World } from "./scene.ts";
-import { ensureSheet, Piece, preloadSheets } from "./pieces.ts";
+import { ensureSheet, ghostSprite, Piece, preloadSheets } from "./pieces.ts";
 import type { Projectile } from "./scene.ts";
 import * as Meta from "./meta.ts";
 import { loadPacks } from "./assets.ts";
@@ -80,6 +80,8 @@ interface View {
   p: Piece;
   /** 演出で一時的にずらす量(突き・着地)。 */
   off: THREE.Vector3;
+  /** 打たれてのけぞる量。 */
+  kb: THREE.Vector3;
   dying: boolean;
   lx: number;
   lz: number;
@@ -102,7 +104,7 @@ async function spawnView(e: Ent, animate = true) {
   p.useBar();
   p.setStats(e.mhp, 0, e.kind === "keep");
   p.setHp(Math.ceil(e.hp), e.poison);
-  const v: View = { p, off: new THREE.Vector3(), dying: false, lx: e.x, lz: e.z, walk: Math.random() * 6, ready: true };
+  const v: View = { p, off: new THREE.Vector3(), kb: new THREE.Vector3(), dying: false, lx: e.x, lz: e.z, walk: Math.random() * 6, ready: true };
   views.set(e.id, v);
   placeView(v, e, 0);
   if (!animate) return;
@@ -111,6 +113,7 @@ async function spawnView(e: Ent, animate = true) {
   tween(380, (k) => (v.off.y = 2.2 * (1 - k)), ease.inCubic).then(() => {
     v.off.y = 0;
     world.ringWave(p.group.position, 0xffe2a0, 1.4, 480);
+    if (e.kind === "troop") void world.ringWave(p.group.position, e.s === PS ? 0x6fa8ff : 0xff6f5f, 0.9, 360);
     world.burst(p.group.position.clone().setY(0.15), 0xe8d6b0, 12, { speed: 1.2, up: 0.5, g: 2, size: 0.11, life: 0.5 });
     if (!quiet) Snd.tick("place");
   });
@@ -129,7 +132,7 @@ function placeView(v: View, e: Ent, dt: number) {
   // 兵は地面の高さに(浅瀬では腰まで水に浸かる)
   const wade = e.kind === "troop" && !TD.isFlying(e.t) && battle?.terAt(e) === "water" ? 0.05 : 0;
   const base = e.kind === "troop" ? world.groundY(e.x, e.z) - wade : 0.11 + world.fortTop[e.fort];
-  g.position.set(e.x + v.off.x, base + hop + v.off.y, e.z + v.off.z);
+  g.position.set(e.x + v.off.x + v.kb.x, base + hop + v.off.y, e.z + v.off.z + v.kb.z);
   v.lx = e.x;
   v.lz = e.z;
 }
@@ -191,6 +194,42 @@ function popup(pos: THREE.Vector3, text: string, color: string, big = false) {
   });
 }
 
+/** ダメージの数字: 弾けるように出て、少し跳ねて消える(絵は使い回す)。 */
+const numTex = new Map<string, THREE.Texture>();
+let nums = 0;
+function dmgPop(pos: THREE.Vector3, n: number, k: number, color = "#ff6a55", sign = "") {
+  if (nums > 10) return;
+  const key = sign + n + color;
+  let tex = numTex.get(key);
+  if (!tex) {
+    if (numTex.size > 200) {
+      for (const t of numTex.values()) t.dispose();
+      numTex.clear();
+    }
+    tex = new THREE.CanvasTexture(popupCanvas(sign + n, color));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    numTex.set(key, tex);
+  }
+  nums++;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  const s = new THREE.Sprite(mat);
+  s.renderOrder = 20;
+  const sc = 0.42 + k * 0.3;
+  const x0 = pos.x + (Math.random() - 0.5) * 0.25, y0 = pos.y + 0.05, z0 = pos.z;
+  const dx = (Math.random() - 0.5) * 0.35;
+  world.fxLayer.add(s);
+  tween(650, (q) => {
+    const pop = q < 0.18 ? 1.5 - (q / 0.18) * 0.5 : 1;
+    s.scale.set(sc * pop, (sc * pop) / 2, 1);
+    s.position.set(x0 + dx * q, y0 + Math.sin(Math.min(1, q * 1.4) * Math.PI) * 0.22 + q * 0.12, z0);
+    mat.opacity = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+  }).then(() => {
+    nums--;
+    world.fxLayer.remove(s);
+    mat.dispose();
+  });
+}
+
 /** 効果音を鳴らしすぎない(同じ音は 80ms 空ける、全体でも 100ms に 5 つまで)。 */
 const lastSfx = new Map<string, number>();
 let sfxWindow: number[] = [];
@@ -223,9 +262,6 @@ function projectileOf(t: string): Projectile {
 }
 
 const HIT_COLOR: Record<string, number> = { blade: 0xffe0b0, pierce: 0xfff4d0, impact: 0xffd09a, fire: 0xff8a3a, cold: 0xa8e4ff, arcane: 0xfff2b0 };
-const FX_TEXT: Record<string, string> = { cleave: "薙ぎ払い", splash: "爆炎", pierce: "貫通" };
-const STATUS_TEXT = { poison: ["毒", "#c58bff"], slow: ["足止め", "#9fdcff"], shield: ["盾", "#9fd8ff"], buff: ["強化", "#ffb08a"] } as const;
-const TRIG = { deploy: "出陣時", death: "倒れた時", kill: "撃破時", turn: "10 秒ごと" } as const;
 
 function fortPoint(s: Side, i: number) {
   const [x, z] = TD.FORTS[s][i];
@@ -256,18 +292,42 @@ function handleEvent(ev: TdEvent) {
       if (!to) break;
       const def = DEFS[a.t];
       if (ev.kind === "melee") {
-        void v.p.playFrames("melee", 380);
         sfx(def.sfx.melee ?? "sword", 0.55);
+        if (tgt) v.p.face(tgt.p.group.position.x);
         const dir = to.clone().sub(v.p.group.position).setY(0);
-        const len = Math.min(0.45, dir.length() * 0.4);
-        dir.normalize().multiplyScalar(len);
-        tween(140, (k) => v.off.set(dir.x * k, v.off.y, dir.z * k), ease.inCubic).then(() =>
-          tween(200, (k) => v.off.set(dir.x * (1 - k), v.off.y, dir.z * (1 - k)), ease.outCubic),
-        );
+        const len = Math.min(0.42, dir.length() * 0.42);
+        dir.normalize();
+        // 構え(引いてためる) → 踏み込み(伸びて前のめり) → 戻る
+        void (async () => {
+          await tween(90, (k) => {
+            v.off.set(-dir.x * 0.07 * k, v.off.y, -dir.z * 0.07 * k);
+            v.p.pose(1 + 0.08 * k, 1 - 0.1 * k, -0.12 * k);
+          }, ease.outQuad);
+          void v.p.playFrames("melee", 300);
+          await tween(110, (k) => {
+            const d = -0.07 + (len + 0.07) * k;
+            v.off.set(dir.x * d, v.off.y, dir.z * d);
+            v.p.pose(1.08 - 0.14 * k, 0.9 + 0.18 * k, -0.12 + 0.34 * k);
+          }, ease.inCubic);
+          await wait(60);
+          await tween(200, (k) => {
+            v.off.set(dir.x * len * (1 - k), v.off.y, dir.z * len * (1 - k));
+            v.p.pose(0.94 + 0.06 * k, 1.08 - 0.08 * k, 0.22 * (1 - k));
+          }, ease.outCubic);
+          v.p.pose(1, 1, 0);
+        })();
       } else {
         void v.p.playFrames("ranged", 460);
         sfx(def.sfx.ranged ?? "bow", 0.5);
+        if (tgt) v.p.face(tgt.p.group.position.x);
+        const back = v.p.group.position.clone().sub(to).setY(0).normalize().multiplyScalar(0.06);
+        void tween(260, (k) => {
+          const r = Math.sin(Math.min(1, k * 2.2) * Math.PI) * (1 - k * 0.3);
+          v.off.set(back.x * r, v.off.y, back.z * r);
+          v.p.pose(1 - 0.05 * r, 1 + 0.06 * r, -0.1 * r);
+        }).then(() => v.p.pose(1, 1, 0));
         const from = v.p.chest;
+        if (def.ranged?.magic) world.impact(from.clone().lerp(to, 0.08), HIT_COLOR[def.ranged.type] ?? 0xfff2b0, 0.15);
         if (def.ranged?.breath) void world.breath(from, to);
         else void world.projectile(from, to, projectileOf(a.t));
       }
@@ -277,14 +337,29 @@ function handleEvent(ev: TdEvent) {
       const v = views.get(ev.id);
       if (!v || v.dying) break;
       if (ev.blocked) {
-        popup(v.p.worldTop, "盾", "#9fd8ff");
+        world.aura(v.p.chest, "shield");
         break;
       }
-      v.p.flash(ev.type === "fire" ? 0xff9a50 : ev.type === "cold" ? 0x9fdcff : 0xffffff, 180);
+      const col = HIT_COLOR[ev.type] ?? 0xffe0b0;
+      const by = views.get(ev.by);
+      const src = by ? by.p.chest : v.p.chest.clone().add(new THREE.Vector3(0, 0, v.p.side === PS ? -1 : 1));
+      const troop = b.byId(ev.id)?.kind === "troop";
+      const k = Math.min(1, ev.dmg / 40);
+      v.p.flash(ev.type === "fire" ? 0xff9a50 : ev.type === "cold" ? 0x9fdcff : 0xffffff, 200);
       void v.p.hitShake();
-      world.burst(v.p.chest, HIT_COLOR[ev.type] ?? 0xffe0b0, ev.dmg >= 20 ? 14 : 7, { speed: 1.4, up: 1, size: 0.11, life: 0.5 });
-      popup(v.p.worldTop, `-${ev.dmg}`, "#ff6a55");
-      if (ev.fx && FX_TEXT[ev.fx]) popup(v.p.worldTop.add(new THREE.Vector3(0, 0.22, 0)), FX_TEXT[ev.fx], "#ffe6a0");
+      world.impact(v.p.chest, col, k);
+      if (ev.kind === "melee" && (ev.type === "blade" || ev.type === "impact" || ev.fx === "cleave")) world.slash(v.p.chest, src, col, 0.55 + k * 0.35, ev.fx === "cleave");
+      if (ev.fx === "splash") world.blastRing(v.p.chest, 0xff8a3a);
+      if (ev.fx === "pierce") world.impact(v.p.chest, 0xfff4d0, 0.3);
+      // のけぞり(兵だけ)
+      if (troop && !ev.fx) {
+        const kd = v.p.group.position.clone().sub(src).setY(0).normalize().multiplyScalar(0.06 + k * 0.1);
+        void tween(200, (q) => {
+          const r = Math.sin(q * Math.PI) * (1 - q * 0.4);
+          v.kb.set(kd.x * r, 0, kd.z * r);
+        }).then(() => v.kb.set(0, 0, 0));
+      }
+      dmgPop(v.p.worldTop, ev.dmg, k);
       sfx(DEFS[v.p.t].sfx.hit, 0.5);
       break;
     }
@@ -293,7 +368,8 @@ function handleEvent(ev: TdEvent) {
       if (!v || v.dying) break;
       v.dying = true;
       sfx(DEFS[v.p.t].sfx.die, 0.7);
-      world.burst(v.p.chest, 0xfff0d0, 14, { speed: 1.1, up: 1.1, size: 0.11 });
+      world.burst(v.p.chest, 0xfff0d0, 10, { speed: 1.1, up: 1.1, size: 0.11 });
+      world.soul(v.p.group.position, v.p.side === PS ? 0x8fbfff : 0xff8a7a);
       views.delete(ev.id);
       void v.p.die();
       break;
@@ -316,21 +392,21 @@ function handleEvent(ev: TdEvent) {
     case "wake": {
       const v = views.get(ev.id);
       if (v) void world.pillar(v.p.group.position, ev.s === PS ? 0x6fa8ff : 0xff6f5f, 800);
-      if (!demo) popup(fortPoint(ev.s, 2).add(new THREE.Vector3(0, 1.4, 0)), ev.s === PS ? "本陣が目覚めた" : "敵の本陣が目覚めた", "#ffd84a", true);
+      if (v) void world.ringWave(v.p.group.position, 0xffd36b, 2.6, 700);
       break;
     }
     case "vil": {
       world.tv?.setOwner(ev.s, PS);
       if (!demo && ev.s !== -1) {
         const mine = ev.s === PS;
-        UI.banner(mine ? "村を取った" : "村を取られた", mine ? "兵糧の増え方 +25%" : "敵の兵糧の増え方 +25%", mine ? "gold" : "foe");
+        UI.banner(mine ? "村を取った" : "村を取られた", "", mine ? "gold" : "foe");
         sfx(mine ? "coins" : "rumble", 0.5);
       }
       break;
     }
     case "overtime": {
       if (!demo) {
-        UI.banner("延長戦", "先に砦を落とした方が勝ち ・ 兵糧 2 倍", "gold");
+        UI.banner("延長戦", "先に砦を落とせば勝ち", "gold");
         sfx("fanfare", 0.5);
       }
       break;
@@ -339,11 +415,11 @@ function handleEvent(ev: TdEvent) {
       const v = views.get(ev.id);
       const pos = v ? v.p.worldTop : null;
       if (pos) {
-        popup(pos.clone().add(new THREE.Vector3(0, 0.3, 0)), ev.name, "#ffd98a", true);
         void world.glyph(v!.p.group.position.clone(), 0xffd36b, 700);
+        world.burst(v!.p.chest, 0xffd36b, 8, { speed: 0.4, up: 1.4, g: -0.3, size: 0.1, life: 0.7, tex: "star_06" });
       }
       sfx("magic", 0.55);
-      if (!demo && (ev.s === PS || ev.trig !== "turn")) UI.skillToast(ev.t, `【${TRIG[ev.trig]}】${ev.name}`, ev.s === PS);
+      if (!demo && (ev.s === PS || ev.trig !== "turn")) UI.skillToast(ev.t, ev.name, ev.s === PS);
       break;
     }
     case "zap": {
@@ -354,11 +430,11 @@ function handleEvent(ev: TdEvent) {
       const fx = ev.fx;
       if (fx === "blast") world.burst(from, 0xff7a2a, 20, { speed: 1.5, up: 1, size: 0.18, life: 0.6, grow: 1 });
       const land = () => {
-        if (ev.dmg === 0) return popup(d.p.worldTop, "盾", "#9fd8ff");
+        if (ev.dmg === 0) return world.aura(d.p.chest, "shield");
         d.p.flash(0xfff2b0, 200);
         void d.p.hitShake();
-        world.burst(d.p.chest, 0xffe6a0, 12, { speed: 1.3, up: 1, size: 0.12, life: 0.55 });
-        popup(d.p.worldTop, `-${ev.dmg}`, "#ffb04a");
+        world.impact(d.p.chest, 0xffe6a0, Math.min(1, ev.dmg / 40));
+        dmgPop(d.p.worldTop, ev.dmg, Math.min(1, ev.dmg / 40), "#ffb04a");
       };
       if (fx === "blast") land();
       else void world.projectile(from, d.p.chest, fx === "curse" ? "dark" : fx === "gust" ? "cold" : "magic").then(land);
@@ -367,7 +443,7 @@ function handleEvent(ev: TdEvent) {
     case "heal": {
       const v = views.get(ev.id);
       if (!v || ev.amt < 4) break;
-      popup(v.p.worldTop, `+${ev.amt}`, "#7dff8f");
+      dmgPop(v.p.worldTop, ev.amt, 0.2, "#7dff8f", "+");
       world.burst(v.p.chest, 0x9dffb0, 8, { speed: 0.4, up: 1, g: -0.6, size: 0.13, life: 0.8 });
       break;
     }
@@ -379,8 +455,7 @@ function handleEvent(ev: TdEvent) {
     case "status": {
       const v = views.get(ev.id);
       if (!v) break;
-      const [txt, col] = STATUS_TEXT[ev.what];
-      popup(v.p.worldTop.add(new THREE.Vector3(0, 0.2, 0)), txt, col);
+      world.aura(v.p.chest, ev.what);
       if (ev.what === "poison") sfx("poison", 0.5);
       if (ev.what === "slow") sfx("slowed", 0.5);
       break;
@@ -392,7 +467,7 @@ function handleEvent(ev: TdEvent) {
         if (v.dying) return;
         void v.p.promoteTo(ev.t);
         void world.pillar(v.p.group.position, 0xffd36b, 900);
-        popup(v.p.worldTop.add(new THREE.Vector3(0, 0.35, 0)), `昇格 ${DEFS[ev.t].name}`, "#ffd84a", true);
+        popup(v.p.worldTop.add(new THREE.Vector3(0, 0.35, 0)), "昇格", "#ffd84a", true);
         sfx("fanfare", 0.4);
       });
       break;
@@ -400,10 +475,11 @@ function handleEvent(ev: TdEvent) {
     case "tod": {
       world.setDaylight(ev.i);
       if (!demo) {
-        const t = TD.TOD[ev.i];
-        const sub = t.lawful > 0 ? "秩序の兵が強い(混沌は弱い)" : t.lawful < 0 ? "混沌の兵が強い(秩序は弱い)" : "境界の兵が強い";
-        UI.banner(t.name, sub, t.lawful < 0 ? "foe" : "");
         renderTod();
+        const el = $("turn");
+        el.classList.remove("pulse");
+        void el.offsetWidth;
+        el.classList.add("pulse");
       }
       break;
     }
@@ -539,16 +615,18 @@ function pickCard(t: string) {
   setSel(selCard === t ? null : t);
 }
 
-function setSel(t: string | null) {
+function setSel(t: string | null, quiet = false) {
   selCard = t;
   for (const b of $("handCards").querySelectorAll<HTMLElement>(".hcard")) b.classList.toggle("sel", b.dataset.t === t);
   if (t && battle) {
-    UI.showInfo({ t, side: PS, inHand: true }, PS);
+    if (quiet) UI.showInfo(null, PS);
+    else UI.showInfo({ t, side: PS, inHand: true }, PS);
     world.showDeployHint(battle.zones(PS, t));
   } else {
     UI.showInfo(null, PS);
     world.showDeployHint(null);
     hideMarker();
+    hidePreview();
   }
   renderHint();
 }
@@ -573,16 +651,20 @@ function showTerTip(t: string, x: number, z: number) {
   const dm = defMul(d.group, ter, fly), sp = speedMul(d.group, ter, fly);
   const parts: string[] = [];
   const fmt = (v: number) => (Math.round(v * 100) / 100).toString();
-  if (Math.abs(dm - 1) > 0.01) parts.push(`<span class="${dm < 1 ? "good" : "bad"}">受けるダメージ ×${fmt(dm)}</span>`);
-  if (Math.abs(sp - 1) > 0.01) parts.push(`<span class="${sp > 1 ? "good" : "bad"}">速さ ×${fmt(sp)}</span>`);
-  if (ter === "hill" && d.ranged && !fly) parts.push(`<span class="good">射程 +${HILL_RANGE}</span>`);
-  if (hides(d.group, ter, fly)) parts.push(`<span class="good">身を隠せる</span>`);
-  if (ter === "vil" && !fly) parts.push(`<span class="good">回復・踏めば村を取れる</span>`);
-  if (fly && ter !== "plain") parts.push(`<span>飛ぶので地形の影響なし</span>`);
-  if (!parts.length) parts.push(`<span>影響なし</span>`);
+  // 短い印だけ: 守 ↑↓ / 速 ↑↓ / 射 ↑ / 隠 / 癒
+  const arrow = (good: boolean, strong: boolean) => (good ? (strong ? "⇧" : "↑") : strong ? "⇩" : "↓");
+  if (Math.abs(dm - 1) > 0.01) parts.push(`<span class="${dm < 1 ? "good" : "bad"}" title="受けるダメージ ×${fmt(dm)}">守${arrow(dm < 1, Math.abs(dm - 1) >= 0.3)}</span>`);
+  if (Math.abs(sp - 1) > 0.01) parts.push(`<span class="${sp > 1 ? "good" : "bad"}" title="速さ ×${fmt(sp)}">速${arrow(sp > 1, Math.abs(sp - 1) >= 0.3)}</span>`);
+  if (ter === "hill" && d.ranged && !fly) parts.push(`<span class="good">射↑</span>`);
+  if (hides(d.group, ter, fly)) parts.push(`<span class="good">隠</span>`);
+  if (ter === "vil" && !fly) parts.push(`<span class="good">癒</span>`);
+  if (!parts.length && ter === "plain") {
+    terTip.hidden = true;
+    return;
+  }
   terTip.innerHTML = `<b>${TER_NAME[ter]}</b>${parts.join("")}`;
   const p = world.toScreen(world.cellPos(x, z));
-  terTip.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 26px)`;
+  terTip.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 18px)`;
   terTip.hidden = false;
 }
 function showMarker(x: number, z: number, ok: boolean, group = 1, t?: string) {
@@ -606,7 +688,10 @@ function tryDeploy(t: string, w: Where): boolean {
   if (!battle) return false;
   if (battle.mana[PS] < TD.manaCost(t)) {
     Snd.tick("deny");
-    UI.banner("兵糧が足りない", `あと ${Math.ceil(TD.manaCost(t) - battle.mana[PS])}`, "foe");
+    const m = $("mana");
+    m.classList.remove("deny");
+    void m.offsetWidth;
+    m.classList.add("deny");
     return false;
   }
   const e = battle.deploy(PS, t, w);
@@ -615,34 +700,111 @@ function tryDeploy(t: string, w: Where): boolean {
     return false;
   }
   Snd.tick("click");
+  deployedOnce = true;
   setSel(null);
   return true;
 }
 
 // ───────── 入力 ─────────
 let noClickUntil = 0;
+let deployedOnce = false;
 let drag: { t: string; sx: number; sy: number; on: boolean; ghost: HTMLElement | null } | null = null;
+
+// 置く前の下見(半透明の兵と、射程の輪)
+let preview: { t: string; g: THREE.Group; sprites: THREE.Sprite[]; offs: [number, number][]; reach: THREE.Mesh | null } | null = null;
+function showPreview(t: string, x: number, z: number, ok: boolean) {
+  if (preview && preview.t !== t) hidePreview(true);
+  if (!preview) {
+    const g = new THREE.Group();
+    const n = TD.groupOf(t);
+    const sprites: THREE.Sprite[] = [];
+    const offs: [number, number][] = [];
+    for (let k = 0; k < n; k++) {
+      const s = ghostSprite(t, PS);
+      if (!s) continue;
+      const a = (k / n) * Math.PI * 2 + 0.5, r = n > 1 ? 0.38 : 0;
+      offs.push([Math.cos(a) * r, Math.sin(a) * r]);
+      s.scale.multiplyScalar(SIZE.troop);
+      sprites.push(s);
+      g.add(s);
+    }
+    let reach: THREE.Mesh | null = null;
+    const rr = TD.rangedReach(t);
+    if (rr > 0) {
+      reach = new THREE.Mesh(new THREE.RingGeometry(rr - 0.03, rr, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.35, depthWrite: false }));
+      reach.renderOrder = 3;
+      g.add(reach);
+    }
+    world.fxLayer.add(g);
+    preview = { t, g, sprites, offs, reach };
+  }
+  const gy = world.groundY(x, z);
+  preview.g.position.set(x, gy, z);
+  preview.g.visible = true;
+  const tt = performance.now() / 1000;
+  preview.sprites.forEach((s, i) => {
+    const [ox, oz] = preview!.offs[i];
+    s.position.set(ox, world.groundY(x + ox, z + oz) - gy + 0.1 + Math.sin(tt * 5 + i) * 0.03, oz);
+    s.material.opacity = ok ? 0.8 : 0.4;
+    s.material.color.setHex(ok ? 0xffffff : 0xff9080);
+  });
+  if (preview.reach) {
+    preview.reach.position.y = 0.05;
+    const rr = TD.rangedReach(t) + (battle?.ter.at(x, z) === "hill" && !TD.isFlying(t) ? HILL_RANGE : 0);
+    preview.reach.scale.setScalar(rr / TD.rangedReach(t));
+  }
+}
+function hidePreview(dispose = false) {
+  if (!preview) return;
+  preview.g.visible = false;
+  if (!dispose) return;
+  world.fxLayer.remove(preview.g);
+  for (const s of preview.sprites) {
+    s.material.map?.dispose();
+    s.material.dispose();
+  }
+  if (preview.reach) {
+    preview.reach.geometry.dispose();
+    (preview.reach.material as THREE.Material).dispose();
+  }
+  preview = null;
+}
+
+/** 指の下に隠れないよう、タッチの時は少し上を狙う。 */
+const aimY = (ev: PointerEvent) => ev.clientY - (ev.pointerType === "touch" ? 36 : 0);
+const overHand = (ev: PointerEvent) => ev.clientY > $("hand").getBoundingClientRect().top - 6;
 
 function startDrag(t: string, e: PointerEvent, el: HTMLElement) {
   if (phase !== "battle" || !e.isPrimary) return;
   drag = { t, sx: e.clientX, sy: e.clientY, on: false, ghost: null };
+  void ensureSheet(t, PS);
   const move = (ev: PointerEvent) => {
     const d = drag;
     if (!d) return;
     if (!d.on) {
-      if (Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < 10) return;
+      if (Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < 8) return;
       d.on = true;
-      setSel(t);
+      setSel(t, true);
+      el.classList.add("lifted");
       const g = el.cloneNode(true) as HTMLElement;
       g.className = "hcard td dragghost";
       g.style.width = `${el.getBoundingClientRect().width}px`;
       document.body.appendChild(g);
       d.ghost = g;
     }
-    d.ghost!.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -110%) scale(0.8)`;
-    const w = whereAt(t, ev.clientX, ev.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(t), TD.groupOf(t), t);
-    else hideMarker();
+    const inHand = overHand(ev);
+    const w = inHand ? null : whereAt(t, ev.clientX, aimY(ev));
+    // 戦場の上では札は小さく薄く、兵の下見を見せる
+    d.ghost!.classList.toggle("mini", !!w);
+    d.ghost!.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -60%) scale(0.9)`;
+    if (w) {
+      const ok = battle!.mana[PS] >= TD.manaCost(t);
+      showMarker(w.x, w.z, ok, TD.groupOf(t), t);
+      showPreview(t, w.x, w.z, ok);
+    } else {
+      hideMarker();
+      hidePreview();
+    }
   };
   const end = (ev: PointerEvent | null) => {
     removeEventListener("pointermove", move);
@@ -650,13 +812,15 @@ function startDrag(t: string, e: PointerEvent, el: HTMLElement) {
     removeEventListener("pointercancel", cancel);
     const d = drag;
     drag = null;
+    el.classList.remove("lifted");
     if (!d || !d.on) return;
     d.ghost?.remove();
     noClickUntil = performance.now() + 300;
     hideMarker();
-    const w = ev ? whereAt(t, ev.clientX, ev.clientY) : null;
+    hidePreview();
+    // 手札の上で離したら取りやめ
+    const w = ev && !overHand(ev) ? whereAt(t, ev.clientX, aimY(ev)) : null;
     if (w && tryDeploy(t, w.w)) return;
-    if (!w) Snd.tick("deny");
     setSel(null);
   };
   const cancel = () => end(null);
@@ -687,8 +851,14 @@ function bindInput() {
   cv.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || !selCard || drag) return;
     const w = whereAt(selCard, e.clientX, e.clientY);
-    if (w) showMarker(w.x, w.z, battle!.mana[PS] >= TD.manaCost(selCard), TD.groupOf(selCard), selCard);
-    else hideMarker();
+    const ok = battle!.mana[PS] >= TD.manaCost(selCard);
+    if (w) {
+      showMarker(w.x, w.z, ok, TD.groupOf(selCard), selCard);
+      showPreview(selCard, w.x, w.z, ok);
+    } else {
+      hideMarker();
+      hidePreview();
+    }
   });
   cv.addEventListener("contextmenu", (e) => {
     e.preventDefault();
@@ -714,8 +884,12 @@ function renderHint() {
     el.hidden = true;
     return;
   }
-  const h = selCard ? "金色の所に置くと兵が出る ・ 兵は近くの敵か、一番近い砦へ自分で向かう" : "カードを自陣へドラッグ ・ 兵糧は時間でたまる";
-  el.innerHTML = `<span class="goal"><b>勝利条件</b>敵の本陣を落とす(3 分で決着しなければ王冠の多い方)</span><span class="do">${h}</span>`;
+  // 最初に兵を出すまでだけ、短く案内する
+  if (deployedOnce) {
+    el.hidden = true;
+    return;
+  }
+  el.innerHTML = `<span class="do">${selCard ? "光っている所に置く" : "カードを戦場へドラッグ"}</span>`;
   el.hidden = false;
 }
 
@@ -930,6 +1104,7 @@ async function boot() {
       deploy: (t: string, w: Where) => battle?.deploy(PS, t, w),
       forts: TD.FORTS,
       world: () => world,
+      slow: (k: number) => setSpeed(k),
       skip: (sec: number) => {
         for (let i = 0; i < sec * 10 && battle && battle.winner === null; i++) {
           battle.step(0.1);

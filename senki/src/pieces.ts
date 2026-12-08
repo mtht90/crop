@@ -235,6 +235,23 @@ export async function standCanvas(t: string, side: Side = 0, scale = 2): Promise
   return processSheet(one, side, scale);
 }
 
+/** 置く前の下見に使う、半透明の立ち絵(シートは読込済みであること)。 */
+export function ghostSprite(t: string, side: Side): THREE.Sprite | null {
+  const c = cache.get(t + ":" + side);
+  if (!c) return null;
+  const sp = DEFS[t].sprite;
+  const tex = c.tex.clone();
+  tex.needsUpdate = true;
+  tex.repeat.set(1 / sp.n, 1);
+  tex.offset.x = sp.frames.stand[0] / sp.n;
+  const k = spriteScale(sp) * SCALE * PX;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.6, depthWrite: false, alphaTest: 0.2 }));
+  s.center.set(0.5, sp.foot);
+  s.scale.set(sp.fw * k, sp.fh * k, 1);
+  s.renderOrder = 6;
+  return s;
+}
+
 const badgeTexCache = new Map<string, THREE.Texture>();
 function badgeTex(kind: "atk" | "hp", v: number, state: Parameters<typeof badgeCanvas>[2]) {
   const key = `${kind}${v}${state}`;
@@ -512,6 +529,12 @@ export class Piece {
   async flash(color = 0xffffff, dur = 260) {
     this.mat.emissive.setHex(color);
     await tween(dur, (k) => (this.mat.emissiveIntensity = GLOW + (1 - k) * 0.8));
+  }
+
+  /** 攻撃の構え・ふんばり(つぶし・伸ばし・前のめり)。 */
+  pose(sx: number, sy: number, lean = 0) {
+    this.bob.scale.set(sx, sy, 1);
+    this.bob.rotation.z = -lean * this.flip;
   }
 
   async hitShake() {

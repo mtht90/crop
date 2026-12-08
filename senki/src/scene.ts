@@ -10,7 +10,7 @@ import { FORTS, FORT_R, HALF_W, HALF_D } from "./td.ts";
 import { terrainOf } from "./terrain.ts";
 import { TerrainView, fitModel } from "./terrainview.ts";
 import { envMap, fxTex, model, part, tex, type FxName, type ModelName } from "./ext.ts";
-import { onFrame, tween, ease } from "./tween.ts";
+import { onFrame, tween, ease, speed } from "./tween.ts";
 
 export const TILE_TOP = 0.07;
 /** 台の広さ(戦場は td.ts の座標そのまま。左右の余白に木や岩を置く)。 */
@@ -626,6 +626,91 @@ export class World {
     light.dispose();
   }
 
+  /** 一枚の光る絵をしばらく出して消す(斬撃・衝撃・閃光の共通部品)。 */
+  private flashSprite(pos: THREE.Vector3, name: FxName, color: number, o: { size: number; dur: number; rot?: number; spin?: number; grow?: number; sx?: number; opacity?: number; ease?: (k: number) => number }) {
+    const mat = new THREE.SpriteMaterial({ map: fxTex(name), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, rotation: o.rot ?? 0 });
+    const s = new THREE.Sprite(mat);
+    s.position.copy(pos);
+    s.renderOrder = 7;
+    this.fxLayer.add(s);
+    const a0 = o.opacity ?? 1;
+    return tween(o.dur, (k) => {
+      const e = (o.ease ?? ease.outCubic)(k);
+      const sz = o.size * (1 + (o.grow ?? 0.6) * e);
+      s.scale.set(sz * (o.sx ?? 1), sz, 1);
+      mat.rotation = (o.rot ?? 0) + (o.spin ?? 0) * e;
+      mat.opacity = a0 * (k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75);
+    }).then(() => {
+      this.fxLayer.remove(s);
+      mat.dispose();
+    });
+  }
+
+  /** 斬撃の弧: from(攻め手)から at(当たった所)へ振り抜く向きで。 */
+  slash(at: THREE.Vector3, from: THREE.Vector3, color: number, size = 0.8, wide = false) {
+    // slash_02 は下向きにふくらむ弧: 振り抜く向きにふくらむよう回す
+    const rot = this.screenAngle(from, at) + Math.PI + (Math.random() - 0.5) * 0.9;
+    const p = at.clone().lerp(from, 0.1);
+    const sz = size * (wide ? 1.45 : 1.1);
+    void this.flashSprite(p, "slash_02", color, { size: sz, dur: 240, rot, spin: wide ? 0.8 : 0.45, grow: 0.45, sx: wide ? 1.3 : 1 });
+    void this.flashSprite(p, "slash_02", 0xffffff, { size: sz * 0.8, dur: 150, rot, spin: 0.45, grow: 0.35, opacity: 0.85, sx: wide ? 1.3 : 1 });
+  }
+
+  /** 当たった瞬間の閃光と火花(強さ k は 0〜1)。 */
+  impact(at: THREE.Vector3, color: number, k = 0.5) {
+    void this.flashSprite(at, "star_09", color, { size: 0.45 + k * 0.5, dur: 150 + k * 70, rot: Math.random() * Math.PI, grow: 0.8 });
+    void this.flashSprite(at, "scorch_02", 0xffffff, { size: 0.38 + k * 0.45, dur: 110, rot: Math.random() * Math.PI, grow: 0.5, opacity: 0.7 });
+    this.burst(at, color, 4 + Math.round(k * 8), { speed: 1.8 + k * 1.2, up: 0.9, g: 4, size: 0.06, life: 0.32, tex: "star_06", spread: 0.05 });
+    if (k > 0.75) this.shake(0.05 + (k - 0.75) * 0.2);
+  }
+
+  /** 倒れた時: 土煙と、立ち上って消える魂の光。 */
+  soul(pos: THREE.Vector3, color: number) {
+    const g = pos.clone();
+    this.burst(g.clone().setY(this.groundY(g.x, g.z) + 0.12), 0x9a8a70, 8, { speed: 0.9, up: 0.5, g: 1, size: 0.16, life: 0.7, tex: "smoke_04", grow: 1.2 });
+    void this.ringWave(g, color, 1.1, 420);
+    const mat = new THREE.SpriteMaterial({ map: fxTex("light_01"), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const s = new THREE.Sprite(mat);
+    s.position.copy(g).setY(g.y + 0.35);
+    this.fxLayer.add(s);
+    const y0 = s.position.y;
+    void tween(900, (k) => {
+      s.position.y = y0 + k * 1.1;
+      s.position.x = g.x + Math.sin(k * 9) * 0.05;
+      s.scale.set(0.28 * (1 - k * 0.5), 0.5 * (1 - k * 0.3), 1);
+      mat.opacity = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.9;
+    }).then(() => {
+      this.fxLayer.remove(s);
+      mat.dispose();
+    });
+  }
+
+  /** 状態の変化を文字ではなく光で(毒・足止め・盾・強化)。 */
+  aura(pos: THREE.Vector3, what: "poison" | "slow" | "shield" | "buff") {
+    const c = pos.clone();
+    if (what === "poison") {
+      void this.flashSprite(c, "light_01", 0x9be36a, { size: 0.7, dur: 450, grow: 0.3, opacity: 0.6 });
+      this.burst(c, 0xa6ff6a, 10, { speed: 0.4, up: 1, g: -0.4, size: 0.14, life: 0.9, tex: "circle_05" });
+      this.burst(c, 0xb07cff, 6, { speed: 0.35, up: 0.8, g: -0.3, size: 0.15, life: 0.8, tex: "circle_05" });
+    } else if (what === "slow") {
+      void this.ringWave(c, 0x9fdcff, 1.5, 500);
+      void this.flashSprite(c, "star_08", 0xbfe8ff, { size: 0.6, dur: 380, grow: 0.4, spin: 1 });
+      this.burst(c, 0xcff0ff, 10, { speed: 0.6, up: 0.3, g: 0.6, size: 0.12, life: 0.55, tex: "star_06" });
+    } else if (what === "shield") {
+      void this.flashSprite(c, "light_03", 0x8fd0ff, { size: 0.9, dur: 520, grow: 0.25, opacity: 0.85 });
+      this.burst(c, 0xbfe6ff, 6, { speed: 0.5, up: 0.4, g: 0, size: 0.1, life: 0.5, tex: "star_06" });
+    } else {
+      this.burst(c.clone().setY(c.y - 0.25), 0xffa860, 10, { speed: 0.25, up: 1.6, g: -0.6, size: 0.12, life: 0.7, tex: "flame_05" });
+      void this.flashSprite(c, "light_01", 0xff9a50, { size: 0.8, dur: 380, grow: 0.3, opacity: 0.6 });
+    }
+  }
+
+  /** 爆ぜる炎の輪(巻き込み攻撃)。 */
+  blastRing(at: THREE.Vector3, color: number) {
+    void this.ringWave(at, color, 1.9, 380);
+    this.burst(at, color, 10, { speed: 1.6, up: 0.6, g: 1, size: 0.16, life: 0.45, tex: "fire_01", grow: 0.8 });
+  }
+
   /** 地面に浮かぶ魔法陣(範囲攻撃・状態異常)。 */
   async glyph(pos: THREE.Vector3, color: number, dur = 600) {
     const mat = new THREE.MeshBasicMaterial({ map: fxTex("magic_02"), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -659,14 +744,15 @@ export class World {
     this.tv?.update(t);
     this.updateDaylight(dt);
     // パーティクル
+    const pdt = dt * speed;
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-      p.life -= dt;
-      p.v.y -= p.g * dt;
-      p.s.position.addScaledVector(p.v, dt);
+      p.life -= pdt;
+      p.v.y -= p.g * pdt;
+      p.s.position.addScaledVector(p.v, pdt);
       const k = Math.max(0, p.life / p.max);
       p.s.material.opacity = k;
-      p.s.material.rotation += p.spin * dt;
+      p.s.material.rotation += p.spin * pdt;
       p.s.scale.setScalar(p.size * (1 + (1 - k) * p.grow));
       if (p.life <= 0) {
         this.fxLayer.remove(p.s);
