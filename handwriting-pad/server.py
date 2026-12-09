@@ -141,12 +141,19 @@ class PcControl:
 
 
 class App:
-    def __init__(self, data_dir, pc_control):
+    def __init__(self, data_dir, pc_control, sim=None, window_title="ClassRoom|MetaMoJi", input_kind="pen"):
         self.data_dir = data_dir
         self.store = SampleStore(os.path.join(data_dir, "samples.json"))
         self.hub = Hub()
         self.pc = PcControl(pc_control)
         self.pages_dir = os.path.join(data_dir, "pages")
+        try:
+            from printsheet.controller import PrintController
+            self.printer = PrintController(self.store, lambda ev, d: self.hub.send(None, ev, d),
+                                           sim_image=sim, window_title=window_title, injector=input_kind)
+        except ImportError as e:
+            self.printer = None
+            self.printer_error = f"プリント機能には追加のライブラリが必要です: pip install -r requirements.txt ({e})"
 
 
 COMMANDS = {"clear", "undo", "redo", "prev_page", "next_page", "new_page", "save", "newline", "grid", "train_end"}
@@ -199,6 +206,12 @@ def make_handler(app: App):
                     return self._static("pad.html")
                 if p == "/admin":
                     return self._static("admin.html")
+                if p == "/print":
+                    return self._static("print.html")
+                if p == "/api/print/status":
+                    if not app.printer:
+                        return self._json({"available": False, "error": app.printer_error})
+                    return self._json(app.printer.status())
                 if p.startswith("/static/"):
                     return self._static(p[len("/static/"):])
                 if p == "/events":
@@ -322,7 +335,33 @@ def make_handler(app: App):
         app.pc.run(str(b.get("action", "")), str(b.get("text", ""))[:5000])
         return {"ok": True}
 
+    def _printer():
+        if not app.printer:
+            raise RuntimeError(app.printer_error)
+        return app.printer
+
+    def api_print_capture(b):
+        return _printer().capture()
+
+    def api_print_preview(b):
+        return _printer().preview(int(b["capture_id"]), b.get("jobs", []), float(b.get("variation", 0.5)))
+
+    def api_print_write(b):
+        return _printer().write(int(b["plan_id"]), float(b.get("speed", 2.5)))
+
+    def api_print_stop(b):
+        return _printer().stop()
+
+    def api_print_snapshot(b):
+        from printsheet.controller import snapshot
+        return {"image": snapshot(_printer())}
+
     ROUTES = {
+        "/api/print/capture": api_print_capture,
+        "/api/print/preview": api_print_preview,
+        "/api/print/write": api_print_write,
+        "/api/print/stop": api_print_stop,
+        "/api/print/snapshot": api_print_snapshot,
         "/api/sample": api_sample,
         "/api/sample/delete": api_delete_sample,
         "/api/synthesize": api_synthesize,
@@ -360,9 +399,13 @@ def main():
     ap.add_argument("--data", default=os.path.join(ROOT, "data"), help="学習データの保存先")
     ap.add_argument("--pc-control", action="store_true",
                     help="iPad から PC への文字入力・キー操作を許可する(pyautogui, pyperclip が必要)")
+    ap.add_argument("--classroom-title", default="ClassRoom|MetaMoJi",
+                    help="書き込む ClassRoom のウィンドウ名の一部(| で区切って複数指定)")
+    ap.add_argument("--input", choices=["pen", "mouse"], default="pen", help="ClassRoom への入力方法")
+    ap.add_argument("--sim", metavar="画像", help="ClassRoom の画面の代わりに画像ファイルを使う(試験用)")
     args = ap.parse_args()
 
-    app = App(args.data, args.pc_control)
+    app = App(args.data, args.pc_control, args.sim, args.classroom_title, args.input)
     httpd = ThreadingHTTPServer((args.host, args.port), make_handler(app))
     httpd.daemon_threads = True
 
@@ -372,6 +415,9 @@ def main():
     for a in lan_addresses() or ["<このPCのIPアドレス>"]:
         print(f"  iPad (Safari) で開く : http://{a}:{args.port}/")
     print(f"  PC の操作画面         : http://localhost:{args.port}/admin")
+    print(f"  プリントに書く        : /print (iPad・PC どちらからでも)")
+    st = app.printer.status() if app.printer else {"available": False, "error": app.printer_error}
+    print(f"  プリント機能          : {('有効 (' + str(st['backend']) + ' / 入力: ' + str(st['input']) + ')') if st['available'] else st['error']}")
     print(f"  学習データ            : {app.store.path}")
     print(f"  PC 操作               : {'有効' if app.pc.enabled else '無効'}" + ("" if app.pc.enabled or not args.pc_control else f"({app.pc.error})"))
     print("  終了するには Ctrl+C")
