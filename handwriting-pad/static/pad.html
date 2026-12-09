@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="手書きパッド">
+<title>手書きパッド</title>
+<style>
+  :root { --bar: #f6f5f1; --line: #dedbd2; --ink: #222; --accent: #2f5bd3; --paper: #fffef9; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--ink); overscroll-behavior: none; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0; display: flex; align-items: center; gap: 6px; background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; z-index: 10; scrollbar-width: none; }
+  #bar::-webkit-scrollbar { display: none; }
+  .sep { width: 1px; height: 30px; background: var(--line); flex: none; margin: 0 2px; }
+  button, .btn { flex: none; height: 40px; min-width: 40px; padding: 0 12px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-size: 15px; color: var(--ink); font-family: inherit; }
+  button:active { background: #ececec; }
+  button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .35; }
+  .swatch { width: 30px; height: 30px; min-width: 30px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .swatch.on { box-shadow: 0 0 0 3px var(--accent); }
+  #width { width: 90px; flex: none; }
+  #pageLabel { flex: none; font-size: 14px; min-width: 44px; text-align: center; }
+  #conn { flex: none; font-size: 13px; padding: 0 8px; white-space: nowrap; }
+  #conn::before { content: "●"; margin-right: 4px; color: #c33; }
+  #conn.ok::before { color: #2a2; }
+  #stage { position: fixed; left: 0; right: 0; bottom: 0; top: calc(56px + env(safe-area-inset-top)); touch-action: none; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .panel { position: fixed; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.15); padding: 14px; }
+  .hidden { display: none !important; }
+  #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: rgba(30,30,30,.88); color: #fff; padding: 10px 18px; border-radius: 22px; font-size: 15px; z-index: 50; pointer-events: none; transition: opacity .3s; }
+  /* 認識結果 */
+  #recog { left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); width: min(640px, 94vw); }
+  #recogText { width: 100%; font-size: 22px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; min-height: 54px; -webkit-user-select: text; user-select: text; font-family: inherit; }
+  #cands { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; max-height: 30vh; overflow: auto; }
+  .cand { display: flex; gap: 2px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .cand button { height: 34px; min-width: 34px; padding: 0 6px; font-size: 18px; border: none; }
+  .cand button.first { background: #eef2ff; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  /* 学習 */
+  #train { inset: calc(56px + env(safe-area-inset-top)) 0 0 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #fbfaf6; }
+  #trainTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #trainMain { display: flex; gap: 24px; align-items: center; }
+  #model { font-size: min(22vh, 20vw); width: min(30vh, 26vw); height: min(30vh, 26vw); display: flex; align-items: center; justify-content: center; color: #bbb; border: 1px dashed #ccc; border-radius: 12px; background: #fff; line-height: 1; }
+  #trainBox { position: relative; width: min(56vh, 56vw); height: min(56vh, 56vw); background: #fff; border: 2px solid #999; border-radius: 6px; touch-action: none; }
+  #trainBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #trainInfo { font-size: 16px; color: #555; text-align: center; }
+  #trainInfo b { font-size: 20px; color: var(--ink); }
+  select, input[type=text], input[type=number] { height: 40px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; background: #fff; font-family: inherit; }
+  input[type=text] { -webkit-user-select: text; user-select: text; }
+  /* 設定・PC */
+  #settings, #pcPanel { right: 10px; top: calc(66px + env(safe-area-inset-top)); width: 320px; }
+  #settings label { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; gap: 8px; font-size: 15px; }
+  #pcPanel .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #pcPanel .keys button { padding: 0 4px; font-size: 14px; }
+  h3 { margin: 0 0 8px; font-size: 16px; }
+  .note { font-size: 12px; color: #777; margin-top: 8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="tPen" class="on" title="ペン">✎ ペン</button>
+  <button id="tEraser" title="消しゴム(なぞった線を消す)">消しゴム</button>
+  <button id="tCursor" title="PC が書き始める位置をタップで指定">⌖ 書く位置</button>
+  <div class="sep"></div>
+  <button class="swatch on" data-color="#222222" style="background:#222"></button>
+  <button class="swatch" data-color="#1a2a6c" style="background:#1a2a6c"></button>
+  <button class="swatch" data-color="#c62828" style="background:#c62828"></button>
+  <button class="swatch" data-color="#2e7d32" style="background:#2e7d32"></button>
+  <input id="width" type="range" min="1" max="16" step="0.5" value="3" title="太さ">
+  <div class="sep"></div>
+  <button id="bUndo" title="元に戻す(2 本指タップ)">↶</button>
+  <button id="bRedo" title="やり直し(3 本指タップ)">↷</button>
+  <button id="bClear" title="このページを全消去">全消去</button>
+  <div class="sep"></div>
+  <button id="bPrev">◀</button>
+  <span id="pageLabel">1/1</span>
+  <button id="bNext">▶</button>
+  <button id="bNew" title="新しいページ">＋</button>
+  <div class="sep"></div>
+  <button id="bGrid" title="マス目">マス目</button>
+  <button id="bRecog" title="書いた文字をテキストに変換">認識</button>
+  <button id="bTrain" title="自分の筆跡を登録">学習</button>
+  <button id="bSave" title="PNG で保存(PC にも保存)">保存</button>
+  <button id="bPc" title="PC を操作">PC操作</button>
+  <button id="bSettings" title="設定">⚙</button>
+  <span id="conn">未接続</span>
+</div>
+
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <canvas id="ink"></canvas>
+  <canvas id="overlay" style="pointer-events:none"></canvas>
+</div>
+
+<!-- 認識結果 -->
+<div id="recog" class="panel hidden">
+  <h3>認識結果</h3>
+  <textarea id="recogText" rows="2"></textarea>
+  <div id="cands"></div>
+  <div class="row">
+    <button id="rPc">PC に入力</button>
+    <button id="rCopy">コピー</button>
+    <button id="rNeat" title="書いた文字を、学習した自分の筆跡で書き直す">清書</button>
+    <button id="rTrain" title="間違えた文字をこの筆跡で学習">この字で学習</button>
+    <button id="rClose">閉じる</button>
+  </div>
+  <div class="note">候補をタップすると文字を差し替えます。「この字で学習」は、修正後の文字と書いた線の数が同じとき、そのまま学習データに追加します。</div>
+</div>
+
+<!-- 学習 -->
+<div id="train" class="panel hidden">
+  <div id="trainTop">
+    <select id="trainSet"></select>
+    <input id="trainCustom" type="text" placeholder="好きな文字を入力" style="width:200px" class="hidden">
+    <label>回数 <input id="trainRepeat" type="number" min="1" max="10" value="2" style="width:60px"></label>
+    <button id="trainStart">この文字で始める</button>
+  </div>
+  <div id="trainMain">
+    <div id="model">あ</div>
+    <div id="trainBox"><canvas id="trainGuide"></canvas><canvas id="trainInk"></canvas></div>
+  </div>
+  <div id="trainInfo"></div>
+  <div class="row">
+    <button id="trainBack">◀ 前へ</button>
+    <button id="trainRedo">書き直す</button>
+    <button id="trainSkip">スキップ</button>
+    <button id="trainOk" class="on">登録して次へ ▶</button>
+    <button id="trainEnd">学習を終わる</button>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div id="settings" class="panel hidden">
+  <h3>設定</h3>
+  <label>指で描かない(ペンのみ)
+    <select id="palm"><option value="auto">自動(ペン検出時)</option><option value="on">常に</option><option value="off">指でも描く</option></select>
+  </label>
+  <label>マス目の大きさ <input id="gridSize" type="range" min="40" max="160" value="90"></label>
+  <label>清書の揺らぎ <input id="variation" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  <label>書く速さ <input id="speed" type="range" min="0.3" max="4" step="0.1" value="1"></label>
+  <div class="note">
+    ジェスチャー: 2 本指タップ = 元に戻す / 3 本指タップ = やり直し<br>
+    「書く位置」でタップした場所から、PC から送られた文字を書きます。<br>
+    ホーム画面に追加すると全画面で使えます(共有 → ホーム画面に追加)。
+  </div>
+</div>
+
+<!-- PC 操作 -->
+<div id="pcPanel" class="panel hidden">
+  <h3>PC 操作</h3>
+  <div class="keys">
+    <button data-pc="escape">Esc</button><button data-pc="up">↑</button><button data-pc="backspace">⌫</button><button data-pc="tab">Tab</button>
+    <button data-pc="left">←</button><button data-pc="down">↓</button><button data-pc="right">→</button><button data-pc="enter">Enter</button>
+    <button data-pc="copy">コピー</button><button data-pc="paste">貼付け</button><button data-pc="undo">取消</button><button data-pc="selectall">全選択</button>
+    <button data-pc="space">空白</button><button data-pc="save">保存</button>
+  </div>
+  <div id="pcNote" class="note"></div>
+</div>
+
+<div id="toast" style="opacity:0"></div>
+
+<script src="/static/charsets.js"></script>
+<script src="/static/pad.js"></script>
+</body>
+</html>

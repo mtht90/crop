@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手書きパッド - PC 操作画面</title>
+<style>
+  :root { --line: #dedbd2; --accent: #2f5bd3; --muted: #6b6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; background: #f4f3ef; color: #222; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 22px; background: #fff; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 19px; margin: 0; }
+  #conn { font-size: 14px; color: var(--muted); }
+  #conn::before { content: "●"; color: #c33; margin-right: 5px; }
+  #conn.ok::before { color: #2a2; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  textarea { width: 100%; min-height: 110px; font-size: 18px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; }
+  button { height: 36px; padding: 0 14px; border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  button:hover { background: #f3f3f3; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  label { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  input[type=text], input[type=number], select { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font-size: 15px; font-family: inherit; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .warn { color: #b25b00; font-size: 13px; }
+  #chars { display: flex; flex-wrap: wrap; gap: 4px; max-height: 260px; overflow: auto; margin-top: 10px; }
+  .ch { width: 46px; height: 50px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; background: #fafaf7; }
+  .ch small { font-size: 10px; color: var(--muted); }
+  .ch.sel { outline: 2px solid var(--accent); }
+  #samples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .sample { position: relative; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .sample button { position: absolute; top: 2px; right: 2px; height: 22px; padding: 0 6px; font-size: 12px; }
+  #preview { width: 100%; min-height: 160px; border: 1px solid var(--line); border-radius: 8px; background: #fffef9; margin-top: 10px; }
+  #log { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow: auto; }
+  #log li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+  #log li span.t { color: var(--muted); font-size: 12px; flex: none; }
+  #log li span.x { flex: 1; font-size: 17px; white-space: pre-wrap; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✎ 手書きパッド - PC 操作画面</h1>
+  <span id="conn">接続中…</span>
+  <span id="pads" class="muted"></span>
+</header>
+<main>
+  <section>
+    <h2>iPad に手書きで書く</h2>
+    <textarea id="text" placeholder="ここに入力した文章を、学習したあなたの筆跡で iPad に書きます">こんにちは</textarea>
+    <div class="row">
+      <label>文字の大きさ <input id="size" type="range" min="20" max="160" value="56"><span id="sizeV">56</span></label>
+      <label>速さ <input id="speed" type="range" min="0.3" max="5" step="0.1" value="1"><span id="speedV">1.0</span></label>
+    </div>
+    <div class="row">
+      <label>揺らぎ <input id="variation" type="range" min="0" max="1" step="0.05" value="0.5"><span id="varV">0.5</span></label>
+      <label>色 <input id="color" type="color" value="#1a2a6c"></label>
+      <label><input id="newline" type="checkbox" checked> 改行してから書く</label>
+    </div>
+    <div class="row">
+      <button class="primary" id="write">iPad に書く (Ctrl+Enter)</button>
+      <button id="previewBtn">ここでプレビュー</button>
+    </div>
+    <div id="missing" class="warn"></div>
+    <svg id="preview"></svg>
+  </section>
+
+  <section>
+    <h2>iPad の操作</h2>
+    <div class="grid4">
+      <button data-cmd="undo">↶ 元に戻す</button>
+      <button data-cmd="redo">↷ やり直し</button>
+      <button data-cmd="clear">全消去</button>
+      <button data-cmd="newline">改行</button>
+      <button data-cmd="prev_page">◀ 前のページ</button>
+      <button data-cmd="next_page">次のページ ▶</button>
+      <button data-cmd="new_page">＋ 新しいページ</button>
+      <button data-cmd="grid">マス目 切替</button>
+      <button data-cmd="save">PNG 保存</button>
+      <button data-cmd="train_end">学習画面を閉じる</button>
+    </div>
+    <p class="muted">保存した画像は <code>data/pages/</code> に入ります。</p>
+    <div id="saved" class="muted"></div>
+
+    <h2 style="margin-top:20px">iPad で認識した文字</h2>
+    <ul id="log"><li class="muted">まだありません。iPad で書いて「認識」を押してください。</li></ul>
+  </section>
+
+  <section>
+    <h2>筆跡の学習</h2>
+    <div class="row">
+      <select id="set"></select>
+      <input id="custom" type="text" placeholder="学習させたい文字" style="flex:1;min-width:140px">
+      <label>回数 <input id="repeat" type="number" value="2" min="1" max="10" style="width:56px"></label>
+      <button class="primary" id="train">iPad で学習を始める</button>
+    </div>
+    <p class="muted">同じ文字を 2〜3 回ずつ書くと、書くたびに自然な揺らぎが出て、認識の精度も上がります。</p>
+    <div class="row"><b id="total"></b><span class="muted">文字をクリックすると登録した筆跡を確認・削除できます。</span></div>
+    <div id="chars"></div>
+    <div id="samples"></div>
+  </section>
+</main>
+
+<script src="/static/charsets.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+async function api(path, body) {
+  const r = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || r.statusText);
+  return d;
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// --- 書く ---
+for (const [id, out, f] of [['size', 'sizeV', (v) => v], ['speed', 'speedV', (v) => (+v).toFixed(1)], ['variation', 'varV', (v) => v]]) {
+  $('#' + id).oninput = (e) => ($('#' + out).textContent = f(e.target.value));
+}
+function params() {
+  return { text: $('#text').value, size: +$('#size').value, speed: +$('#speed').value, variation: +$('#variation').value, color: $('#color').value, newline: $('#newline').checked };
+}
+async function write() {
+  try {
+    const d = await api('/api/write', params());
+    $('#missing').textContent = (d.pads ? '' : 'iPad が接続されていません。 ') + (d.missing.length ? `未学習の文字(フォントで代用): ${d.missing.join('')}` : '');
+  } catch (e) { $('#missing').textContent = e.message; }
+}
+$('#write').onclick = write;
+$('#text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); write(); } });
+
+function strokePath(pts, ox, oy, s) {
+  return pts.map((p, i) => `${i ? 'L' : 'M'}${(ox + p[0] * s).toFixed(s < 5 ? 4 : 1)},${(oy + p[1] * s).toFixed(s < 5 ? 4 : 1)}`).join('');
+}
+$('#previewBtn').onclick = async () => {
+  const p = params();
+  const d = await api('/api/synthesize', { text: p.text, variation: p.variation });
+  const svg = $('#preview'), W = svg.clientWidth, size = Math.min(p.size, 80);
+  let x = 12, y = 12, html = '';
+  for (const g of d.glyphs) {
+    if (g.newline) { x = 12; y += size * 1.35; continue; }
+    if (x + g.advance * size > W - 12 && x > 12) { x = 12; y += size * 1.35; }
+    if (g.fallback) html += `<text x="${x}" y="${y + size * 0.8}" font-size="${size * 0.9}" fill="#bbb">${esc(g.char)}</text>`;
+    for (const s of g.strokes || []) html += `<path d="${strokePath(s, x, y, size)}" fill="none" stroke="${p.color}" stroke-width="${Math.max(1.5, size * 0.045)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    x += g.advance * size;
+  }
+  svg.setAttribute('height', y + size * 1.4);
+  svg.innerHTML = html;
+  $('#missing').textContent = d.missing.length ? `未学習の文字(灰色): ${d.missing.join('')}` : '';
+};
+
+// --- 操作 ---
+for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => api('/api/command', { cmd: b.dataset.cmd }).catch((e) => alert(e.message));
+
+// --- 学習 ---
+const set = $('#set');
+for (const [k, v] of Object.entries(CHARSETS)) set.add(new Option(`${v.label}(${[...v.chars].length})`, k));
+set.add(new Option('右の欄に入力した文字', 'custom'));
+set.add(new Option('未学習の文字だけ(右の欄の文章から)', 'missing'));
+let counts = {};
+$('#train').onclick = async () => {
+  let chars = set.value === 'custom' || set.value === 'missing' ? $('#custom').value : CHARSETS[set.value].chars;
+  if (set.value === 'missing') chars = [...new Set([...chars])].filter((c) => !counts[c] && c.trim()).join('');
+  try {
+    const d = await api('/api/train', { chars, repeat: +$('#repeat').value });
+    if (!d.pads) alert('iPad が接続されていません');
+  } catch (e) { alert(e.message); }
+};
+let selected = null;
+function renderChars() {
+  const keys = Object.keys(counts);
+  $('#total').textContent = `学習済み ${keys.length} 文字 / ${keys.reduce((a, k) => a + counts[k], 0)} サンプル`;
+  $('#chars').innerHTML = keys.map((c) => `<div class="ch${c === selected ? ' sel' : ''}" data-c="${esc(c)}">${esc(c)}<small>${counts[c]}</small></div>`).join('');
+  for (const el of document.querySelectorAll('.ch')) el.onclick = () => showSamples(el.dataset.c);
+}
+async function showSamples(ch) {
+  selected = ch; renderChars();
+  const d = await api('/api/samples/' + encodeURIComponent(ch));
+  $('#samples').innerHTML = d.samples.map((strokes, i) => `<div class="sample"><svg width="90" height="90" viewBox="0 0 1 1">${
+    strokes.map((s) => `<path d="${strokePath(s, 0, 0, 1)}" fill="none" stroke="#222" stroke-width="0.03" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+  }</svg><button data-i="${i}">×</button></div>`).join('') + (d.samples.length ? `<button id="delAll">「${esc(ch)}」を全部削除</button>` : '');
+  for (const b of document.querySelectorAll('.sample button')) b.onclick = async () => { await api('/api/sample/delete', { char: ch, index: +b.dataset.i }); await refresh(); showSamples(ch); };
+  const da = $('#delAll');
+  if (da) da.onclick = async () => { if (confirm(`「${ch}」の筆跡を全部削除しますか?`)) { await api('/api/sample/delete', { char: ch }); selected = null; $('#samples').innerHTML = ''; refresh(); } };
+}
+async function refresh() {
+  const d = await api('/api/samples');
+  counts = d.samples; renderChars();
+}
+
+// --- リアルタイム ---
+function connect() {
+  const es = new EventSource('/events?role=admin');
+  es.onopen = () => { $('#conn').classList.add('ok'); $('#conn').textContent = 'サーバー接続中'; refresh(); };
+  es.onerror = () => { $('#conn').classList.remove('ok'); $('#conn').textContent = '再接続中…'; };
+  es.addEventListener('status', (e) => { const d = JSON.parse(e.data); $('#pads').textContent = `iPad: ${d.pads} 台接続`; });
+  es.addEventListener('samples', (e) => { counts = JSON.parse(e.data); renderChars(); });
+  es.addEventListener('saved', (e) => { $('#saved').textContent = '保存しました: data/pages/' + JSON.parse(e.data).file; });
+  es.addEventListener('recognized', (e) => {
+    const d = JSON.parse(e.data), log = $('#log');
+    if (log.querySelector('.muted')) log.innerHTML = '';
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="t">${d.time}</span><span class="x"></span><button>コピー</button>`;
+    li.querySelector('.x').textContent = d.text;
+    li.querySelector('button').onclick = () => navigator.clipboard.writeText(d.text);
+    log.prepend(li);
+  });
+}
+connect();
+</script>
+</body>
+</html>
