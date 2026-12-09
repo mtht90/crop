@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from handwriting import CHAR_PAUSE_MS, SampleStore, bbox, is_wide, synthesize
+from handwriting import CHAR_PAUSE_MS, bbox, is_wide, synthesize
 
 LINE_GAP = 1.3        # 横書きの行の間隔(文字サイズに対する比)
 COL_GAP = 1.3         # 縦書きの列の間隔
@@ -71,7 +71,7 @@ def _fits(glyphs, rect_w, rect_h, size, vertical):
     return len(lines) * size * LINE_GAP - (LINE_GAP - 1) * size <= rect_h + 1e-6
 
 
-def layout(text, store: SampleStore, rect, vertical=None, size=None, variation=0.5,
+def layout(text, source, rect, vertical=None, size=None, variation=0.5,
            align="auto", min_size=10, max_size=None, seed=None, kind="box"):
     """テキストを rect={x,y,w,h}(画面のピクセル)の中に配置する。
 
@@ -89,7 +89,11 @@ def layout(text, store: SampleStore, rect, vertical=None, size=None, variation=0
     if vertical is None:
         vertical = rh > 1.8 * rw and all(is_wide(c) or c.isspace() for c in text)
 
-    glyphs = synthesize(text, store, variation, seed=seed)
+    # source: engine.Engine(未学習の文字も推定できる)または SampleStore
+    if hasattr(source, "synthesize"):
+        glyphs = source.synthesize(text, variation, seed=seed)
+    else:
+        glyphs = synthesize(text, source, variation, seed=seed)
     missing = sorted({g["char"] for g in glyphs if g.get("fallback")})
     if missing:
         raise LayoutError("まだ学習していない文字があります: " + "".join(missing))
@@ -162,7 +166,8 @@ def layout(text, store: SampleStore, rect, vertical=None, size=None, variation=0
             end = max(end, pts[-1][2])
             strokes.append(pts)
         t = end + CHAR_PAUSE_MS
-    return {"strokes": strokes, "size": round(s, 1), "vertical": bool(vertical), "missing": missing}
+    estimated = sorted({g["char"] for g in glyphs if g.get("estimated")})
+    return {"strokes": strokes, "size": round(s, 1), "vertical": bool(vertical), "missing": missing, "estimated": estimated}
 
 
 def densify(strokes, step=2.0):

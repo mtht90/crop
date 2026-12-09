@@ -228,7 +228,7 @@ async function preview() {
       jobs: jobs.map((j) => ({ rect: j.rect, text: j.text, kind: j.kind, align: j.align, size: j.size, label: j.label, vertical: j.vertical === 'auto' ? 'auto' : j.vertical === 'v' })),
     });
     d.results.forEach((r, i) => {
-      const m = r.ok ? { ok: true, text: `${r.vertical ? '縦書き' : '横書き'}・文字の大きさ ${r.size}px` } : { ok: false, text: r.error };
+      const m = r.ok ? { ok: true, text: `${r.vertical ? '縦書き' : '横書き'}・文字の大きさ ${r.size}px` + (r.estimated ? `(書き癖から推定した文字: ${r.estimated})` : '') } : { ok: false, text: r.error };
       const mm = !r.ok && /学習していない文字があります: (.+)$/.exec(r.error);
       if (mm) m.missing = mm[1];
       jobs[i].msg = m;

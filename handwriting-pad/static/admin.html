@@ -100,6 +100,8 @@
     <p class="muted">同じ文字を 2〜3 回ずつ書くと、書くたびに自然な揺らぎが出て、認識の精度も上がります。</p>
     <div class="row"><b id="total"></b><span class="muted">文字をクリックすると登録した筆跡を確認・削除できます。</span></div>
     <div id="chars"></div>
+    <h2 style="margin-top:16px">学んだ書き癖</h2>
+    <div id="style" class="muted">読み込み中…</div>
     <div id="samples"></div>
   </section>
 </main>
@@ -126,7 +128,7 @@ function params() {
 async function write() {
   try {
     const d = await api('/api/write', params());
-    $('#missing').textContent = (d.pads ? '' : 'iPad が接続されていません。 ') + (d.missing.length ? `未学習の文字(フォントで代用): ${d.missing.join('')}` : '');
+    $('#missing').textContent = (d.pads ? '' : 'iPad が接続されていません。 ') + (d.missing.length ? `書けない文字(フォントで代用): ${d.missing.join('')} ` : '') + (d.estimated.length ? `書き癖から推定した文字: ${d.estimated.join('')}` : '');
   } catch (e) { $('#missing').textContent = e.message; }
 }
 $('#write').onclick = write;
@@ -149,7 +151,7 @@ $('#previewBtn').onclick = async () => {
   }
   svg.setAttribute('height', y + size * 1.4);
   svg.innerHTML = html;
-  $('#missing').textContent = d.missing.length ? `未学習の文字(灰色): ${d.missing.join('')}` : '';
+  $('#missing').textContent = (d.missing.length ? `書けない文字(灰色): ${d.missing.join('')} ` : '') + (d.estimated.length ? `書き癖から推定した文字: ${d.estimated.join('')}` : '');
 };
 
 // --- 操作 ---
@@ -189,6 +191,21 @@ async function showSamples(ch) {
 async function refresh() {
   const d = await api('/api/samples');
   counts = d.samples; renderChars();
+  refreshStyle();
+}
+const CAT = { all: '全体', kanji: '漢字', kana: 'かな', latin: '英数字', other: '記号' };
+async function refreshStyle() {
+  const d = await api('/api/style');
+  const box = $('#style');
+  if (d.font_loading) { box.textContent = '骨格フォントを読み込み中…'; setTimeout(refreshStyle, 2000); return; }
+  let html = d.font_chars ? `<p>学習していない文字も、骨格フォント(${d.font_chars} 字)にあなたの書き癖をかけて書きます。「最小セット」を 1〜2 回書くだけで使えます。</p>` : `<p class="warn">${esc(d.font_error || '')}</p>`;
+  const rows = Object.entries(d.style || {});
+  if (rows.length) {
+    const keys = Object.keys(rows[0][1]);
+    html += '<table style="border-collapse:collapse;font-size:13px"><tr><th></th>' + keys.map((k) => `<th style="padding:2px 6px">${k}</th>`).join('') + '</tr>' +
+      rows.map(([c, v]) => `<tr><td style="padding:2px 6px"><b>${CAT[c] || c}</b></td>` + keys.map((k) => `<td style="padding:2px 6px;text-align:right">${v[k]}</td>`).join('') + '</tr>').join('') + '</table>';
+  }
+  box.innerHTML = html;
 }
 
 // --- リアルタイム ---
@@ -197,7 +214,7 @@ function connect() {
   es.onopen = () => { $('#conn').classList.add('ok'); $('#conn').textContent = 'サーバー接続中'; refresh(); };
   es.onerror = () => { $('#conn').classList.remove('ok'); $('#conn').textContent = '再接続中…'; };
   es.addEventListener('status', (e) => { const d = JSON.parse(e.data); $('#pads').textContent = `iPad: ${d.pads} 台接続`; });
-  es.addEventListener('samples', (e) => { counts = JSON.parse(e.data); renderChars(); });
+  es.addEventListener('samples', (e) => { counts = JSON.parse(e.data); renderChars(); refreshStyle(); });
   es.addEventListener('saved', (e) => { $('#saved').textContent = '保存しました: data/pages/' + JSON.parse(e.data).file; });
   es.addEventListener('recognized', (e) => {
     const d = JSON.parse(e.data), log = $('#log');

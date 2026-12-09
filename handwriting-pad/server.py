@@ -29,6 +29,25 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from handwriting import SampleStore, recognize, synthesize
 
+try:
+    from engine import Engine
+except ImportError:  # numpy がなくても、学習した文字だけで動かす
+    class Engine:  # type: ignore[no-redef]
+        def __init__(self, store, font_path=None, use_font=True):
+            import threading
+            self.store = store
+            self.font = type("NoFont", (), {"ready": threading.Event(), "error": "numpy がないため、書き癖の推定は使えません(pip install -r requirements.txt)", "__len__": lambda s: 0})()
+            self.font.ready.set()
+
+        def synthesize(self, text, variation=0.5, seed=None):
+            return synthesize(text, self.store, variation, seed)
+
+        def recognize(self, strokes, grid=None):
+            return recognize(strokes, self.store, grid)
+
+        def status(self):
+            return {"font_chars": 0, "font_loading": False, "font_error": self.font.error, "style": {}}
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 MIME = {
@@ -141,15 +160,16 @@ class PcControl:
 
 
 class App:
-    def __init__(self, data_dir, pc_control, sim=None, window_title="ClassRoom|MetaMoJi", input_kind="pen"):
+    def __init__(self, data_dir, pc_control, sim=None, window_title="ClassRoom|MetaMoJi", input_kind="pen", use_font=True):
         self.data_dir = data_dir
         self.store = SampleStore(os.path.join(data_dir, "samples.json"))
+        self.engine = Engine(self.store, os.path.join(data_dir, "strokefont.json.gz"), use_font=use_font)
         self.hub = Hub()
         self.pc = PcControl(pc_control)
         self.pages_dir = os.path.join(data_dir, "pages")
         try:
             from printsheet.controller import PrintController
-            self.printer = PrintController(self.store, lambda ev, d: self.hub.send(None, ev, d),
+            self.printer = PrintController(self.engine, lambda ev, d: self.hub.send(None, ev, d),
                                            sim_image=sim, window_title=window_title, injector=input_kind)
         except ImportError as e:
             self.printer = None
@@ -223,6 +243,8 @@ def make_handler(app: App):
                 if m:
                     ch = unquote(m.group(1))
                     return self._json({"char": ch, "samples": app.store.get(ch)})
+                if p == "/api/style":
+                    return self._json(app.engine.status())
                 if p == "/api/status":
                     return self._json(app.hub.counts())
                 return self._json({"error": "not found"}, 404)
@@ -285,8 +307,9 @@ def make_handler(app: App):
 
     def api_synthesize(b):
         text = str(b.get("text", ""))[:2000]
-        glyphs = synthesize(text, app.store, float(b.get("variation", 0.5)))
-        return {"glyphs": glyphs, "missing": sorted({g["char"] for g in glyphs if g.get("fallback")})}
+        glyphs = app.engine.synthesize(text, float(b.get("variation", 0.5)))
+        return {"glyphs": glyphs, "missing": sorted({g["char"] for g in glyphs if g.get("fallback")}),
+                "estimated": sorted({g["char"] for g in glyphs if g.get("estimated")})}
 
     def api_write(b):
         """コンピュータから iPad に手書きで書かせる。"""
@@ -299,7 +322,7 @@ def make_handler(app: App):
             "newline": bool(b.get("newline", False)),
         }
         n = app.hub.send("pad", "write", payload)
-        return {"ok": True, "pads": n, "missing": res["missing"]}
+        return {"ok": True, "pads": n, "missing": res["missing"], "estimated": res["estimated"]}
 
     def api_command(b):
         cmd = b.get("cmd")
@@ -315,7 +338,7 @@ def make_handler(app: App):
         return {"ok": True, "pads": app.hub.send("pad", "train", {"chars": chars, "repeat": reps})}
 
     def api_recognize(b):
-        res = recognize(b.get("strokes", []), app.store, b.get("grid"))
+        res = app.engine.recognize(b.get("strokes", []), b.get("grid"))
         if res.get("text"):
             app.hub.send("admin", "recognized", {"text": res["text"], "time": dt.datetime.now().strftime("%H:%M:%S")})
         return res
@@ -403,9 +426,10 @@ def main():
                     help="書き込む ClassRoom のウィンドウ名の一部(| で区切って複数指定)")
     ap.add_argument("--input", choices=["pen", "mouse"], default="pen", help="ClassRoom への入力方法")
     ap.add_argument("--sim", metavar="画像", help="ClassRoom の画面の代わりに画像ファイルを使う(試験用)")
+    ap.add_argument("--no-font", action="store_true", help="骨格フォント(KanjiVG)を使わず、学習した文字だけで書く")
     args = ap.parse_args()
 
-    app = App(args.data, args.pc_control, args.sim, args.classroom_title, args.input)
+    app = App(args.data, args.pc_control, args.sim, args.classroom_title, args.input, use_font=not args.no_font)
     httpd = ThreadingHTTPServer((args.host, args.port), make_handler(app))
     httpd.daemon_threads = True
 
@@ -419,6 +443,8 @@ def main():
     st = app.printer.status() if app.printer else {"available": False, "error": app.printer_error}
     print(f"  プリント機能          : {('有効 (' + str(st['backend']) + ' / 入力: ' + str(st['input']) + ')') if st['available'] else st['error']}")
     print(f"  学習データ            : {app.store.path}")
+    app.engine.font.ready.wait(60)
+    print(f"  骨格フォント          : " + (f"{len(app.engine.font)} 字(未学習の文字も書き癖から推定して書けます)" if len(app.engine.font) else str(app.engine.font.error)))
     print(f"  PC 操作               : {'有効' if app.pc.enabled else '無効'}" + ("" if app.pc.enabled or not args.pc_control else f"({app.pc.error})"))
     print("  終了するには Ctrl+C")
     print("=" * 60)

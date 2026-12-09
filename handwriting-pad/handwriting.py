@@ -117,6 +117,7 @@ class SampleStore:
         self.lock = threading.RLock()
         self.samples: dict[str, list[dict]] = {}
         self._feature_cache: dict[str, list] = {}
+        self.version = 0
         self.load()
 
     def load(self):
@@ -146,6 +147,7 @@ class SampleStore:
                 {"strokes": [[[round(v, 4) for v in p] for p in s] for s in strokes], "created": time.time()}
             )
             self._feature_cache.pop(char, None)
+            self.version += 1
             self.save()
             return len(self.samples[char])
 
@@ -163,6 +165,7 @@ class SampleStore:
                 if not lst:
                     del self.samples[char]
             self._feature_cache.pop(char, None)
+            self.version += 1
             self.save()
             return True
 
@@ -255,10 +258,11 @@ def make_variant(samples, variation=0.5, rng=None):
     return out
 
 
-def synthesize(text, store: SampleStore, variation=0.5, seed=None):
+def synthesize(text, store: SampleStore, variation=0.5, seed=None, estimate=None):
     """テキストを学習した筆跡のグリフ列に変換する。
 
-    返り値: [{"char", "advance", "strokes" | "fallback" | "newline"}]
+    estimate(ch, variation, rng): 学習していない文字を、書き癖から推定して作る関数(style.py)。
+    返り値: [{"char", "advance", "strokes" | "fallback" | "newline", "estimated"?}]
     座標はマス目 1 = 文字サイズ。iPad 側で配置・アニメーションする。
     """
     rng = random.Random(seed)
@@ -276,10 +280,15 @@ def synthesize(text, store: SampleStore, variation=0.5, seed=None):
             glyphs.append({"char": ch, "advance": 1.0, "strokes": []})
             continue
         samples = store.get(ch)
-        if not samples:
-            glyphs.append({"char": ch, "fallback": True, "advance": 1.0 if is_wide(ch) else 0.55})
-            continue
-        strokes = make_variant(samples, variation, rng)
+        estimated = False
+        if samples:
+            strokes = make_variant(samples, variation, rng)
+        else:
+            strokes = estimate(ch, variation, rng) if estimate else None
+            if not strokes:
+                glyphs.append({"char": ch, "fallback": True, "advance": 1.0 if is_wide(ch) else 0.55})
+                continue
+            estimated = True
         if is_wide(ch):
             advance = 1.0
         else:
@@ -292,6 +301,7 @@ def synthesize(text, store: SampleStore, variation=0.5, seed=None):
                 "char": ch,
                 "advance": round(advance, 4),
                 "strokes": [[[round(v, 4) for v in p] for p in s] for s in strokes],
+                **({"estimated": True} if estimated else {}),
             }
         )
     return glyphs
@@ -367,15 +377,82 @@ def glyph_distance(f, g, full=True):
     return d
 
 
-def classify(strokes, templates, top=5):
-    """1 文字分のストロークを分類し、候補 [(文字, 距離)] を返す。"""
-    if not templates or not strokes:
+BASE_PENALTY = 1.08  # 自分の手本と骨格フォントが同じくらい近いときは、手本を優先する
+SMALL_KANA = set("ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ")
+
+
+def script_of(ch):
+    o = ord(ch)
+    if ch.isdigit():
+        return "digit"
+    if ch.isascii():
+        return "latin"
+    if 0x3040 <= o <= 0x309F:
+        return "hira"
+    if 0x30A0 <= o <= 0x30FF:
+        return "kata"
+    if 0x4E00 <= o <= 0x9FFF:
+        return "kanji"
+    return "other"
+
+
+def _size_adjust(cands, rel_h, heights=None):
+    """字の高さを手がかりにする。
+
+    - 小さい「っ」「ャ」などは、行の高さに比べて小さく書かれたときだけ候補にする
+    - 「o」と「0」のように形が同じ字は、本来の高さ(骨格フォント)に近いほうを選ぶ
+    """
+    if rel_h is None:
+        return cands
+    out = []
+    for ch, d in cands:
+        if ch in SMALL_KANA:
+            d += 0.06 if rel_h > 0.62 else -0.02
+        elif heights and ch in heights:
+            d += 0.05 * abs(math.log(max(rel_h, 0.05) / heights[ch]))
+        out.append((ch, d))
+    return sorted(out, key=lambda kv: kv[1])
+
+
+def _context_rerank(chars):
+    """前後の文字の種類(英字・かな・漢字)に合う候補を、僅差なら優先する。"""
+    votes = {}
+    for c in chars:
+        if c["candidates"]:
+            sc = script_of(c["candidates"][0][0])
+            votes[sc] = votes.get(sc, 0) + 1
+    if len(chars) < 2 or not votes:
+        return chars
+    main = max(votes, key=votes.get)
+    if votes[main] < len(chars) / 2:
+        return chars
+    for c in chars:
+        cands = c["candidates"]
+        if not cands or script_of(cands[0][0]) == main:
+            continue
+        alt = next(((ch, d) for ch, d in cands if script_of(ch) == main), None)
+        if alt and alt[1] - cands[0][1] < 0.08:
+            c["char"] = alt[0]
+            c["candidates"] = [list(alt)] + [x for x in cands if x[0] != alt[0]]
+    return chars
+
+
+def classify(strokes, templates, top=5, base=None):
+    """1 文字分のストロークを分類し、候補 [(文字, 距離)] を返す。
+
+    base: 骨格フォントの索引(engine.BaseIndex)。学習していない文字も候補にする。
+    """
+    if (not templates and base is None) or not strokes:
         return []
     f = glyph_features(strokes)
-    rough = sorted(((glyph_distance(f, g, full=False), ch, g) for ch, g in templates), key=lambda r: r[0])
+    rough = [(glyph_distance(f, g, full=False), ch, g, 1.0) for ch, g in templates]
+    if base is not None:
+        learned = {ch for ch, _ in templates}
+        rough += [(d * BASE_PENALTY, ch, g, BASE_PENALTY) for d, ch, g in base.candidates(f, 10) if ch not in learned]
+    rough.sort(key=lambda r: r[0])
     best: dict[str, float] = {}
-    for _, ch, g in rough[: max(12, top * 3)]:
-        d = glyph_distance(f, g, full=True)
+    for _, ch, g, k in rough[: max(10, top * 2)]:
+        d = glyph_distance(f, g, full=True) * k
         if d < best.get(ch, 1e9):
             best[ch] = d
     return sorted(best.items(), key=lambda kv: kv[1])[:top]
@@ -420,7 +497,7 @@ def _group_columns(strokes):
     return groups
 
 
-def _recognize_line(strokes, templates):
+def _recognize_line(strokes, templates, base=None, order=None):
     groups = _group_columns(strokes)
     if not groups:
         return "", []
@@ -433,9 +510,14 @@ def _recognize_line(strokes, templates):
     def span(i, j):
         if (i, j) not in cache:
             ss = [s for g in groups[i:j] for s in g["strokes"]]
+            if order:
+                ss.sort(key=lambda s: order.get(id(s), 0))  # 書いた順(筆順)に戻す
             w = groups[j - 1]["x1"] - groups[i]["x0"]
-            cands = classify(ss, templates)
-            cost = cands[0][1] if cands else 1.0
+            cands = classify(ss, templates, base=base)
+            _, sy0, _, sy1 = bbox(ss)
+            cands = _size_adjust(cands, (sy1 - sy0) / line_h, getattr(base, "heights", None))
+            # 何個のかたまりをまとめたかで重み付けする(無理に 1 文字へまとめない)
+            cost = (cands[0][1] if cands else 1.0) * (j - i)
             # 行の高さより極端に横長になる結合は 1 文字としては不自然
             if j - i > 1 and w > 1.3 * line_h:
                 cost += 1.0
@@ -460,23 +542,26 @@ def _recognize_line(strokes, templates):
 
     gaps = [groups[parts[k][0]]["x0"] - groups[parts[k - 1][1] - 1]["x1"] for k in range(1, len(parts))]
     med_gap = sorted(gaps)[len(gaps) // 2] if gaps else 0.0
-    text = ""
-    chars = []
+    chars, spaces = [], []
     prev_x1 = None
     for i, j in parts:
         cands = span(i, j)[1]
         gx0 = groups[i]["x0"]
         # 文字間のすき間が、ふだんのすき間より明らかに広ければ空白とみなす
-        if prev_x1 is not None and gx0 - prev_x1 > max(0.35 * line_h, 2.2 * max(med_gap, 0.0)):
-            text += " "
+        spaces.append(prev_x1 is not None and gx0 - prev_x1 > max(0.35 * line_h, 2.2 * max(med_gap, 0.0)))
         prev_x1 = groups[j - 1]["x1"]
-        ch = cands[0][0] if cands else "?"
-        text += ch
-        chars.append({"char": ch, "candidates": [[c, round(d, 3)] for c, d in cands]})
+        chars.append({"char": cands[0][0] if cands else "?", "candidates": [[c, round(d, 3)] for c, d in cands]})
+    _context_rerank(chars)
+    # 空白は英数字どうしの間だけ(日本語の文には空白を入れない)
+    text = ""
+    for k, (sp, c) in enumerate(zip(spaces, chars)):
+        if sp and k and c["char"].isascii() and chars[k - 1]["char"].isascii():
+            text += " "
+        text += c["char"]
     return text, chars
 
 
-def recognize(strokes, store: SampleStore, grid=None):
+def recognize(strokes, store: SampleStore, grid=None, base=None):
     """手書きのストロークをテキストに変換する。
 
     grid: {"x": 原点x, "y": 原点y, "size": マスの大きさ} を渡すとマス目単位で切り分ける。
@@ -485,7 +570,7 @@ def recognize(strokes, store: SampleStore, grid=None):
     templates = store.templates()
     if not strokes:
         return {"text": "", "chars": []}
-    if not templates:
+    if not templates and base is None:
         return {"text": "", "chars": [], "error": "まだ文字を学習していません。「学習」から文字を登録してください。"}
 
     if grid and float(grid.get("size", 0)) > 4:
@@ -506,16 +591,17 @@ def recognize(strokes, store: SampleStore, grid=None):
                 if c not in cols:
                     line += "　"
                     continue
-                cands = classify(cols[c], templates)
+                cands = classify(cols[c], templates, base=base)
                 ch = cands[0][0] if cands else "?"
                 line += ch
                 chars.append({"char": ch, "candidates": [[a, round(d, 3)] for a, d in cands]})
             lines.append(line)
         return {"text": "\n".join(lines), "chars": chars}
 
+    order = {id(s): i for i, s in enumerate(strokes)}
     lines, chars = [], []
     for line_strokes in _group_lines(strokes):
-        t, c = _recognize_line(line_strokes, templates)
+        t, c = _recognize_line(line_strokes, templates, base, order)
         lines.append(t)
         chars.extend(c)
     return {"text": "\n".join(lines), "chars": chars}

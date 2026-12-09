@@ -46,7 +46,7 @@ class SimInjector:
     name = "シミュレーション"
 
     def __init__(self, screen: SimScreen, color=(150, 60, 20)):
-        self.screen, self.color, self.last, self.width = screen, color, None, 2.5
+        self.screen, self.color, self.last, self.width = screen, color, None, 1.6
 
     def hover(self, x, y):
         self.last = None
@@ -147,7 +147,8 @@ class PrintController:
             except LayoutError as e:
                 results.append({"ok": False, "error": str(e), "label": j.get("label")})
                 continue
-            results.append({"ok": True, "size": res["size"], "vertical": res["vertical"], "label": j.get("label")})
+            results.append({"ok": True, "size": res["size"], "vertical": res["vertical"], "label": j.get("label"),
+                            "estimated": "".join(res["estimated"])})
             all_strokes.append({"rect": rect, "strokes": res["strokes"]})
         plan_id = next(self.ids)
         with self.lock:
