@@ -21,7 +21,6 @@ export const ICONS = {
   bombIcon: u('unlit-bomb'),
   star: u('star-formation'),
   clockBoost: u('stopwatch'),
-  fire: u('fire-ring'),
   img: {
     bomb: img(u('unlit-bomb')),
     star: img(u('star-formation')),

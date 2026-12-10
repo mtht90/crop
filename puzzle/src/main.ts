@@ -1,5 +1,3 @@
-import '@fontsource/m-plus-rounded-1c/500.css';
-import '@fontsource/m-plus-rounded-1c/800.css';
 import './style.css';
 import {
   CHARS, GACHA_COST, MAX_LV, addExp, applyMissions, charById, checkLogin, expNeed, loadChars, loadSave,
@@ -352,7 +350,7 @@ function credits() {
   fetch(`${import.meta.env.BASE_URL}audio/credits.json`)
     .then((r) => r.json())
     .then((list: { use: string; title: string; author: string; license: string }[]) => {
-      $(el, '#audioCred').innerHTML = `<h4>音楽・効果音(OpenGameArt)</h4><ul>${list.map((a) => `<li>${a.use}: 「${a.title}」 by ${a.author}(${a.license})</li>`).join('')}</ul>`;
+      $(el, '#audioCred').innerHTML = `<h4>音楽・効果音</h4><ul>${list.map((a) => `<li>${a.use}: 「${a.title}」 by ${a.author}(${a.license})</li>`).join('')}</ul>`;
     })
     .catch(() => ($(el, '#audioCred').innerHTML = ''));
   $(el, '[data-act=close]').addEventListener('click', () => (click(), el.remove()));

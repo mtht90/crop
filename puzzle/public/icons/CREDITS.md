@@ -1,0 +1,2 @@
+- *.svg(pause.svg 以外): game-icons.net — Lorc(unlit-bomb, stopwatch, trophy, scroll-unfurled)、Delapouite(star-formation, two-coins, speaker, speaker-off, present, upgrade)。CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+- pause.svg: Kenney "Mobile Controls" CC0(KENNEY_LICENSE.txt)

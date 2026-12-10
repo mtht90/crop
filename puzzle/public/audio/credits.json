@@ -1,0 +1,7 @@
+[
+ { "use": "ゲームのBGM", "title": "Happy Adventure (Loop)", "author": "TinyWorlds", "license": "CC0", "url": "https://opengameart.org/content/happy-adventure-loop" },
+ { "use": "ホームのBGM", "title": "Shop Theme (Buy Something!)", "author": "Cleyton Kauffman", "license": "CC0", "url": "https://opengameart.org/content/shop-theme" },
+ { "use": "消える音", "title": "Pop sounds", "author": "cogitollc", "license": "CC0", "url": "https://opengameart.org/content/pop-sounds" },
+ { "use": "タイムアップ", "title": "Steam whistle", "author": "OpenGameArt", "license": "CC0", "url": "https://opengameart.org/content/steam-whistle" },
+ { "use": "つなぐ音・ボタン・ボム・フィーバー・スキル・コイン・ガチャ・レベルアップ・スタート", "title": "SFX Kit", "author": "Wyzowl", "license": "CC0", "url": "https://github.com/wyzowl/sfx-kit" }
+]

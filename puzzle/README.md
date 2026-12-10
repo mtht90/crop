@@ -57,8 +57,9 @@ GitHub Pages では `/puzzle/` に公開されます(`.github/workflows/pages.ym
 | 素材 | 出典 | ライセンス |
 |---|---|---|
 | キャラクター(顔アイコンの元) | 上の表の VRoid Hub モデル | 再配布・改変可・クレジット不要 |
-| 効果音・BGM | `public/audio/credits.json` を参照(OpenGameArt) | CC0 |
+| BGM | Happy Adventure (Loop)(TinyWorlds)、Shop Theme(Cleyton Kauffman)— OpenGameArt | CC0 |
+| 効果音 | Pop sounds(cogitollc)、Steam whistle — OpenGameArt / [SFX Kit](https://github.com/wyzowl/sfx-kit)(Wyzowl、npm `@fastmotion/sfx` から取得) | CC0 |
 | アイコン(ボム・スター・時計・コイン など) | [game-icons.net](https://game-icons.net/)(Lorc、Delapouite) | CC BY 3.0 |
 | 一時停止アイコン | [Kenney](https://kenney.nl) Mobile Controls | CC0 |
-| フォント M PLUS Rounded 1c | [@fontsource](https://fontsource.org/fonts/m-plus-rounded-1c) | SIL OFL |
+| フォント M PLUS Rounded 1c | [Google Fonts](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | SIL OFL |
 | 顔の撮影 | [three.js](https://threejs.org/)、[@pixiv/three-vrm](https://github.com/pixiv/three-vrm) | MIT |
