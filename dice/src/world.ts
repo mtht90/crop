@@ -387,6 +387,9 @@ export class World {
     put('statue', -5.5, -3.2, 1.4, 0.3, 1.3);
     // 建物(お店)のある所はふさぐ
     used.push(...this.blocked);
+    // 表彰台(スタートの南)と、それを写すカメラの通り道も空けておく
+    const sp = this.board.nodes[this.board.start].pos;
+    used.push([sp.x, sp.z + 5, 5.5], [sp.x, sp.z + 10, 5.5], [sp.x, sp.z + 15, 5]);
     // 木: 盤のまわりに森、内側にもぽつぽつ
     const trees = ['tree1', 'tree2', 'tree3', 'tree1', 'tree2', 'sakura'];
     for (let i = 0; i < 260 && used.length < 140; i++) {

@@ -1017,7 +1017,7 @@ export class Game {
     this.cam.overview(1.6);
     await this.ui.banner('ゲーム終了!', 'ボーナススターの発表です', '#ff5d6c', 2000);
     const bonus: [string, string, (p: PState) => number][] = [
-      ['ダイス王', 'サイコロをいちばん たくさん使った', (p) => p.stats.diceUsed],
+      ['ダイス王', 'とくべつなサイコロを いちばん たくさん使った', (p) => p.stats.diceUsed],
       ['あるき王', 'いちばん たくさん 歩いた', (p) => p.stats.steps],
       ['コイン王', 'いちばん たくさんコインを 持っていた', (p) => p.stats.maxCoins],
     ];
@@ -1025,6 +1025,10 @@ export class Game {
       const best = Math.max(...this.st.players.map(f));
       const win = this.st.players.map((_, k) => k).filter((k) => f(this.P(k)) === best);
       await this.ui.say(`<b>${title}</b> ― ${desc}人は…`, { icon: 'crown', name: 'ボーナス' }, 1800);
+      if (best <= 0 || win.length === this.st.players.length) {
+        await this.ui.say('みんな同じ!今回はなし', { icon: 'crown', name: 'ボーナス' }, 1400);
+        continue;
+      }
       for (const k of win) {
         this.cam.track(() => this.pieces[k].pos, new THREE.Vector3(0, 4, 6.4), 2.6);
         await this.wait(800);

@@ -332,7 +332,7 @@ function results(st: GState) {
     pc.ring.visible = false;
     pc.setMood(r === 0 ? 'happy' : r === 3 ? 'sad' : 'idle', 999);
   });
-  cam.at(c.clone().add(new THREE.Vector3(0, 1.1, 0)), new THREE.Vector3(0, 1.6, 7.5), 1.6);
+  cam.at(c.clone().add(new THREE.Vector3(0, -0.7, 0)), new THREE.Vector3(0, 2.3, 13.5), 1.6);
   const win = order[0];
   audio.play('fanfare');
   audio.play('applause', 0.6, 1, 0.5);
@@ -343,7 +343,7 @@ function results(st: GState) {
       const p = st.players[i];
       return `<div class="rrow r${rank[k]}" style="--c:${CHARS[p.char].color}"><span class="rk">${rank[k]}</span><img src="${thumbUrl(p.char)}"><b>${CHARS[p.char].name}${p.human ? '<i class="you">YOU</i>' : ''}</b>
       <span class="st">${ico('star')}${p.stars}</span><span class="co">${ico('coins')}${p.coins}</span>
-      <small>サイコロ ${p.stats.diceUsed}回・${p.stats.steps}マス・最高 ${p.stats.maxCoins}コイン</small></div>`;
+      <small>とくべつサイコロ ${p.stats.diceUsed}回・${p.stats.steps}マス・最高 ${p.stats.maxCoins}コイン</small></div>`;
     }).join('')}</div>
     <div class="row"><button class="again big">${ico('roll')}もう一度</button><button class="totitle">タイトルへ</button></div></div>`);
   $('#screens').appendChild(s);
