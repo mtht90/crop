@@ -1,0 +1,50 @@
+{
+ "characters": [
+  {
+   "id": "kuroha",
+   "name": "クロハ",
+   "color": "#5b8cff",
+   "vrm": "../volley/public/vrm/free5.vrm",
+   "author": "animefreak",
+   "model": "FREE 5",
+   "camera": {
+    "zoom": 1.05
+   }
+  },
+  {
+   "id": "kon",
+   "name": "コン",
+   "color": "#ff9b3d",
+   "vrm": "../volley/public/vrm/kitsune.vrm",
+   "author": "심심양이",
+   "model": "여우녀",
+   "camera": {
+    "zoom": 1.0,
+    "up": 0.02
+   }
+  },
+  {
+   "id": "kii",
+   "name": "キイ",
+   "color": "#3ccf7a",
+   "vrm": "../volley/public/vrm/ki.vrm",
+   "author": "6",
+   "model": "Ki",
+   "camera": {
+    "zoom": 1.05
+   }
+  },
+  {
+   "id": "neon",
+   "name": "ネオン",
+   "color": "#ff5fb4",
+   "vrm": "../volley/public/vrm/neon-neko.vrm",
+   "author": "Just Ruchu",
+   "model": "Neon neko free cat girl",
+   "camera": {
+    "zoom": 1.05,
+    "up": 0.01
+   }
+  }
+ ]
+}
