@@ -2,6 +2,15 @@
 import * as THREE from 'three';
 import { firstMesh, model } from './assets';
 import { STAR_FACE, type DiceDef, type Shape } from './defs';
+import DIE_MODELS from './dice-models.json';
+
+// Blender で作ったサイコロ(scripts/make_dice.py)。ゲームのサイコロ → モデル
+export const DIE_MODEL: Record<string, string> = {
+  normal: 'normal', steady: 'pita', gamble: 'gamble', double: 'double', triple: 'double', icosa: 'icosa', star: 'star',
+};
+export const DIE_MODEL_NAMES = [...new Set(Object.values(DIE_MODEL))].map((k) => 'die_' + k);
+type ModelFace = { v: number | string; n: number[]; u: number[] };
+const SYMBOL: Record<string, number> = { star: STAR_FACE };
 
 const FACE_COUNT: Record<Shape, number> = { d4: 4, d6: 6, d8: 8, d12: 12, d20: 20 };
 const DECAL: Record<Shape, number> = { d4: 0.36, d6: 0.66, d8: 0.4, d12: 0.36, d20: 0.27 };
@@ -142,6 +151,27 @@ export class DieView {
   private scaleT = 1;
   result = 0;
   constructor(public def: DiceDef, size = 0.9) {
+    const key = DIE_MODEL[def.id];
+    const meta = key ? (DIE_MODELS as Record<string, { faces: ModelFace[] }>)[key] : undefined;
+    const mdl = key ? model('die_' + key) : undefined;
+    if (meta && mdl && mdl.children.length) {
+      // 作り込んだモデル: 面の向きと目は dice-models.json から
+      this.faces = meta.faces.map((f) => {
+        const n = new THREE.Vector3().fromArray(f.n), u = new THREE.Vector3().fromArray(f.u);
+        return { n, u, c: n.clone().multiplyScalar(0.5) };
+      });
+      this.values = meta.faces.map((f) => (typeof f.v === 'number' ? f.v : SYMBOL[f.v] ?? 0));
+      mdl.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+      this.body.add(mdl);
+      // モデルは本体の一番長い所が 1。いままでの形とだいたい同じ大きさに
+      const k = size * 0.8;
+      this.body.scale.setScalar(k);
+      this.body.userData.base = k;
+      this.root.add(this.body);
+      this.body.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6));
+      this.axis.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      return;
+    }
     const { geo, faces } = analyze(def.shape);
     this.faces = faces;
     // 面に目を割りふる(向かい合う面が並んでいる順番)

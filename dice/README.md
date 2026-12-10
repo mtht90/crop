@@ -74,7 +74,7 @@ CC0 はモーションだけです(VRM 用の人型モーションで、CC0 以�
 | 素材 | 作者 | 配布元 | ライセンス |
 | --- | --- | --- | --- |
 | Ultimate Modular RPG Village(建物・木・岩・花・小物・家具) | Zsky | OpenGameArt | CC BY 4.0 |
-| 3d Dice(4・6・8・12・20 面) | victorzzt | OpenGameArt | CC BY 4.0 |
+| 3d Dice(4・6・8・12・20 面。Blender 製でないサイコロだけ) | victorzzt | OpenGameArt | CC BY 4.0 |
 | Low poly, flat textured, treasure chest. | Skeleton64 | OpenGameArt | CC BY 4.0 |
 | Star | JeremyWoods | OpenGameArt | CC BY 3.0 |
 
@@ -129,4 +129,4 @@ M PLUS Rounded 1c / Dela Gothic One(SIL Open Font License 1.1)
 
 three.js(MIT)、@pixiv/three-vrm(MIT)
 
-アプリのアイコン(`public/icons`)だけはこのゲーム用に描いたものです。
+アプリのアイコン(`public/icons`)と、`scripts/make_dice.py` で Blender から作ったサイコロ(`public/assets/models/die_*.glb`、見本 `design/dice-lineup.jpg`)は、このゲーム用に作ったものです。

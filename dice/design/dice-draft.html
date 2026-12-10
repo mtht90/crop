@@ -47,8 +47,8 @@ h2{font-size:24px;margin:0 0 2px}
 .card[data-s=maybe]{box-shadow:0 0 0 4px var(--may),0 6px 0 #0003}
 .card[data-s=no]{opacity:.5}
 .top{display:flex;gap:12px;align-items:center}
-.die{flex:none;width:72px;height:72px}
-.nm{font-family:"Dela Gothic One";font-size:20px;line-height:1.15}
+.die{flex:none;width:96px;height:96px;object-fit:contain}
+.nm{font-family:"Dela Gothic One";font-size:17px;line-height:1.2}
 .pr{font-size:13px;color:var(--mut)}
 .faces{display:flex;flex-wrap:wrap;gap:4px}
 .faces span{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px;background:#24203a0f;border:1.5px solid #24203a26}
@@ -75,7 +75,7 @@ textarea{width:100%;min-height:120px;font:16px/1.6 inherit;font-family:inherit;b
 <body>
 <header>
   <h1>サイコロ・ドラフト</h1>
-  <p class="lead">「数字の範囲がちがうだけ」をやめて、<b>使い方で性格が出るサイコロ</b>を集めました。気に入ったものを「採用」に。10〜12個くらいに絞れたら、その組み合わせでゲームを作り直します。</p>
+  <p class="lead">「数字の範囲がちがうだけ」をやめて、<b>使い方で性格が出るサイコロ</b>を集めました。絵はぜんぶ Blender で作った実物のモデルです。気に入ったものを「採用」に。10〜12個くらいに絞れたら、その組み合わせでゲームを作り直します。</p>
 </header>
 <div class="bar"><div class="barin">
   <div class="count"><b id="nYes">0</b><span>採用 ・ まよう <span id="nMay">0</span></span></div>
@@ -135,11 +135,13 @@ function dieSvg(d) {
     : `<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-family="Dela Gothic One, sans-serif" font-size="${m.length > 1 ? 34 : 46}" fill="${d.ink}">${esc(m)}</text>`;
   return `<svg class="die" viewBox="-6 -6 116 120" aria-hidden="true"><rect x="2" y="10" width="96" height="96" rx="20" fill="#0003"/><rect x="0" y="0" width="100" height="100" rx="20" fill="${d.c}" stroke="#24203a" stroke-width="4"/><rect x="8" y="6" width="84" height="20" rx="10" fill="#fff" opacity=".28"/>${inner}</svg>`;
 }
+// Blender で作ったサイコロの絵(dice/<id>.webp)。無いときは描いた絵
+function pic(d) { return `<img class="die" src="dice/${d.id}.webp" alt="" loading="lazy" onerror="this.outerHTML=this.dataset.svg" data-svg="${esc(dieSvg(d))}">`; }
 function card(d) {
   const s = d.fixed ? 'yes' : picks[d.id] || '';
   const faces = d.faces.map((f) => `<span class="${(d.sp || []).includes(f) ? 'sp' : ''}">${esc(f)}</span>`).join('');
   const btns = d.fixed ? '<div class="fixed">固定で採用</div>' : `<div class="pick">${[['yes', '採用'], ['maybe', 'まよう'], ['no', 'いらない']].map(([v, l]) => `<button data-id="${d.id}" data-v="${v}" aria-pressed="${s === v}">${l}</button>`).join('')}</div>`;
-  return `<article class="card" data-s="${s}" style="--c:${d.c}"><div class="top">${dieSvg(d)}<div><div class="nm">${esc(d.name)}</div><div class="pr">${typeof d.price === 'number' ? d.price + ' コイン' : esc(d.price)}</div></div></div>
+  return `<article class="card" data-s="${s}" style="--c:${d.c}"><div class="top">${pic(d)}<div><div class="nm">${esc(d.name)}</div><div class="pr">${typeof d.price === 'number' ? d.price + ' コイン' : esc(d.price)}</div></div></div>
     <div class="faces" aria-label="面">${faces}</div><p class="eff">${esc(d.eff)}</p><p class="why">${esc(d.why)}</p>${btns}</article>`;
 }
 function render() {

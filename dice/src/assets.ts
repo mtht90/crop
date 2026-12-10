@@ -22,7 +22,8 @@ export async function loadModel(name: string): Promise<THREE.Object3D> {
         const mats = Array.isArray(m.material) ? m.material : [m.material];
         for (const mt of mats) {
           const s = mt as THREE.MeshStandardMaterial;
-          s.metalness = Math.min(s.metalness ?? 0, 0.35);
+          // サイコロ(Blender で作った物)は金属の質感をそのまま使う
+          if (!name.startsWith('die_')) s.metalness = Math.min(s.metalness ?? 0, 0.35);
           // 葉っぱ(透明テクスチャ)は切り抜きにして両面描画
           if (s.map && (s.transparent || s.alphaTest > 0 || /leaf|Material\.001/i.test(s.name))) {
             s.transparent = false; s.alphaTest = 0.5; s.side = THREE.DoubleSide;

@@ -14,7 +14,7 @@ import { CHARS, DICE, ITEMS, SPACE, STAR_PRICE, type SpaceType } from './defs';
 import { loadRig } from './pieces';
 import type { Rig } from './rig';
 import type { Level } from './ai';
-import { DieView } from './dice';
+import { DieView, DIE_MODEL_NAMES } from './dice';
 
 const BASE = import.meta.env.BASE_URL;
 const canvas = $<HTMLCanvasElement>('#c');
@@ -86,7 +86,7 @@ async function boot() {
     document.fonts.load('800 20px "M PLUS Rounded 1c"').catch(() => {}),
   ]);
   await Promise.all([
-    preload(MODEL_NAMES, (k) => (bar.style.width = `${Math.round(k * 90)}%`)),
+    preload([...MODEL_NAMES, ...DIE_MODEL_NAMES], (k) => (bar.style.width = `${Math.round(k * 90)}%`)),
     loadMotions(`${BASE}assets/anim/motions.json`).catch((e) => console.warn('motions', e)),
   ]);
   world = new World();
