@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ダイスパーティ企画ドラフト</title>
+<meta name="claude:search" content="3Dすごろくゲームを作り直す前の企画ドラフト。サイコロの振り方、高低差のあるステージ、出目が面白いサイコロのラインナップ、素材と品質の方針を、案ごとに選んでメモを残せる。緑のフェルト地に、机の上のジオラマを横から見た断面図が載った企画書。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE 企画書。遊びの話だが判断を求める文書なので、結論→案→選ぶ の順で落ち着いて
+   IDEA ゲーム卓に広げた企画シート。緑のフェルト、象牙色のサイコロ、赤い1の目
+   PICTURE 机の上のジオラマを横から見た断面図。段を登るコースと手前のダイストレイ
+   COLOUR フェルト緑の地(昼夜共通)、象牙、木の茶、赤をアクセント
+   TYPE Dela Gothic One(見出し・出目) + M PLUS Rounded 1c(本文)
+   LAYOUT 上に題と結論、その下に断面図を全幅。以下は節ごとに本文と選択欄。600px未満は一列 */
+:root{color-scheme:dark;--bg:#17402f;--bg2:#1d4c39;--card:#f3ecdd;--ink:#f6f1e4;--sub:#bcd3c4;--line:#2f6a52;--wood:#c98a4e;--wood2:#8d5a2e;--red:#e8433a;--cink:#2a221a;--yes:#7fd6a0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.dl{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;letter-spacing:-.01em}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--ink)}
+.sub{color:var(--sub)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:#123426;border-block:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--bg2);font-size:14px}
+nav.scroll a:hover{background:var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.fig{background:linear-gradient(#2a5c46,#17402f);border-radius:18px;overflow:hidden;margin-top:22px}
+.fig svg{display:block;width:100%;height:auto}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px 22px;list-style:none;padding:16px 4px 0;margin:0}
+.legend li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card);color:var(--cink);font:800 14px/26px "M PLUS Rounded 1c";text-align:center}
+.alt{background:var(--bg2)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin:18px 0 8px}
+.opt{background:var(--card);color:var(--cink);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;border:3px solid transparent}
+.opt b.t{font-size:18px}
+.opt p{margin:0;font-size:15px;line-height:1.6}
+.opt .rec{align-self:flex-start;background:var(--red);color:#fff;border-radius:6px;padding:0 8px;font-size:13px}
+.opt[data-on=true]{border-color:var(--red)}
+.opt button,.btn{margin-top:auto;min-height:44px;border-radius:10px;border:2px solid var(--cink);background:transparent;color:var(--cink);font:800 15px "M PLUS Rounded 1c";cursor:pointer}
+.opt button[aria-pressed=true]{background:var(--cink);color:var(--card)}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}
+textarea{width:100%;min-height:70px;font:16px/1.5 "M PLUS Rounded 1c";border-radius:10px;border:2px solid var(--line);background:#0f2f22;color:var(--ink);padding:10px}
+label.n{display:block;font-size:14px;color:var(--sub);margin:12px 0 4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sub);font-weight:500}
+.dice{display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:12px;margin-top:16px}
+.die{background:var(--card);color:var(--cink);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.die[data-k=no]{opacity:.45}
+.die .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.die b{font-size:17px}
+.die small{font-size:13px;color:#6b5d4b;white-space:nowrap}
+.faces{display:flex;gap:5px;flex-wrap:wrap}
+.f{width:36px;height:36px;border-radius:8px;background:#fffaf0;border:1.5px solid #cdbf9f;display:grid;place-items:center;font:400 15px/1 "Dela Gothic One",sans-serif;color:var(--cink)}
+.f.r{color:var(--red)}.f.s{font-size:12px}
+.die p{margin:0;font-size:14.5px;line-height:1.55}
+.die .kp{display:flex;gap:6px}
+.die .kp button{flex:1;min-height:40px;border-radius:8px;border:1.5px solid #b9aa88;background:#fffaf0;color:var(--cink);font:800 14px "M PLUS Rounded 1c";cursor:pointer}
+.die .kp button[aria-pressed=true]{background:var(--cink);color:var(--card);border-color:var(--cink)}
+.bug{border-left:4px solid var(--red);padding:2px 0 2px 16px}
+.bar{position:sticky;bottom:0;background:#0e2b1f;border-top:1px solid var(--line);padding:12px max(5vw,16px);display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:6}
+.bar .btn{border-color:var(--card);color:var(--card);padding:0 18px;margin:0}
+.bar .btn.main{background:var(--card);color:var(--cink)}
+#save{color:var(--sub);font-size:14px;margin-left:auto}
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--card);color:var(--cink);padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+ol.steps{padding-left:1.4em;margin:0}ol.steps li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}.path-tok{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l)"：";color:var(--sub)}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>作り直し企画ドラフト：<br>机の上の立体すごろく</h1>
+<p class="lead">次の4つを作り直します。サイコロは「頭の上を叩く」のをやめて<b>トレイに投げる</b>方式にします。ステージは<b>机の上に積んだ本や箱を登っていく立体コース</b>にします。サイコロは<b>出目そのものが面白いもの</b>に絞ります。立体物はステージ・小物・サイコロまで全部<b>Blenderで同じ作風に統一</b>します。案ごとに選んでメモを残してもらえれば、その内容で作り始めます。</p>
+<p class="sub">選んだ結果とメモは自動で保存され、こちらで読めます。最後に「まとめをコピー」でチャットに貼ることもできます。</p>
+<div class="fig" aria-label="ステージ断面図: 机の上の高さ4段のコースと、手前のダイストレイ">
+<svg viewBox="0 0 1000 470" role="img" aria-hidden="true">
+<defs>
+<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79a5c"/><stop offset="1" stop-color="#9c6332"/></linearGradient>
+<linearGradient id="bk1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9584f"/><stop offset="1" stop-color="#b23a33"/></linearGradient>
+<linearGradient id="bk2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f86c6"/><stop offset="1" stop-color="#335f99"/></linearGradient>
+<linearGradient id="bk3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9b949"/><stop offset="1" stop-color="#c79329"/></linearGradient>
+<linearGradient id="mug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f0e6"/><stop offset="1" stop-color="#cfc7b6"/></linearGradient>
+<g id="dot"><circle r="9" fill="#f6f1e4" stroke="#2a221a" stroke-width="2"/></g>
+</defs>
+<!-- 机 -->
+<rect x="0" y="380" width="1000" height="90" fill="url(#wd)"/>
+<rect x="0" y="380" width="1000" height="6" fill="#e7b47c"/>
+<!-- ノートの段 (1) -->
+<rect x="250" y="335" width="230" height="45" rx="4" fill="#ece5d3"/><rect x="250" y="335" width="230" height="8" fill="#fffaf0"/>
+<rect x="258" y="346" width="214" height="3" fill="#cfc5ad"/><rect x="258" y="356" width="214" height="3" fill="#cfc5ad"/><rect x="258" y="366" width="214" height="3" fill="#cfc5ad"/>
+<!-- 本の塔 (2) -->
+<rect x="470" y="300" width="210" height="80" rx="4" fill="url(#bk1)"/>
+<rect x="485" y="240" width="190" height="60" rx="4" fill="url(#bk2)"/>
+<rect x="478" y="200" width="200" height="40" rx="4" fill="url(#bk3)"/>
+<rect x="470" y="300" width="210" height="6" fill="#ef8a80"/><rect x="485" y="240" width="190" height="6" fill="#8cb5e6"/><rect x="478" y="200" width="200" height="6" fill="#f7d98a"/>
+<!-- マグの塔 (3) -->
+<rect x="700" y="130" width="130" height="250" rx="16" fill="url(#mug)"/>
+<path d="M830 190 q60 0 60 60 t-60 60" fill="none" stroke="#cfc7b6" stroke-width="16"/>
+<ellipse cx="765" cy="130" rx="65" ry="12" fill="#fffaf0"/>
+<!-- 定規のすべり台 -->
+<path d="M700 160 L880 378" stroke="#f1d86b" stroke-width="14" stroke-linecap="round"/>
+<path d="M705 165 L877 372" stroke="#2a221a" stroke-width="1.5" stroke-dasharray="3 9"/>
+<!-- 鉛筆の橋 -->
+<rect x="430" y="196" width="60" height="9" fill="#f0b23c" transform="rotate(-2 430 200)"/>
+<!-- コース(点線) -->
+<path id="route" d="M60 372 C150 372 200 372 250 338 L470 334 C480 330 470 300 480 300 L520 298 C540 280 540 250 560 240 L600 238 C610 220 620 210 640 200 L700 196 C720 160 740 140 765 128" fill="none" stroke="#f6f1e4" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>
+<circle class="path-tok" r="10" fill="#e8433a"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#route"/></animateMotion></circle>
+<!-- 星の祭壇 -->
+<path d="M765 70 l9 19 21 3 -15 15 4 21 -19 -10 -19 10 4 -21 -15 -15 21 -3z" fill="#ffd45c" stroke="#2a221a" stroke-width="2"/>
+<!-- ダイストレイ -->
+<path d="M60 430 L300 430 L320 455 L40 455 Z" fill="#5a3a1f"/>
+<rect x="66" y="410" width="228" height="22" rx="5" fill="#2f6a52"/>
+<g transform="translate(150 404) rotate(-14)"><rect x="-17" y="-17" width="34" height="34" rx="7" fill="#f6f1e4" stroke="#2a221a" stroke-width="2"/><circle r="5" fill="#e8433a"/></g>
+<g transform="translate(220 412) rotate(22)"><rect x="-13" y="-13" width="26" height="26" rx="6" fill="#f6f1e4" stroke="#2a221a" stroke-width="2"/><circle cx="-5" cy="-5" r="3" fill="#2a221a"/><circle cx="5" cy="5" r="3" fill="#2a221a"/></g>
+<!-- 番号 -->
+<g font-family="M PLUS Rounded 1c" font-weight="800" font-size="16" text-anchor="middle" fill="#2a221a">
+<use href="#dot" x="80" y="350"/><text x="80" y="356">1</text>
+<use href="#dot" x="365" y="312"/><text x="365" y="318">2</text>
+<use href="#dot" x="580" y="180"/><text x="580" y="186">3</text>
+<use href="#dot" x="765" y="40"/><text x="765" y="46">4</text>
+<use href="#dot" x="900" y="300"/><text x="900" y="306">5</text>
+<use href="#dot" x="350" y="440"/><text x="350" y="446">6</text>
+</g>
+</svg>
+</div>
+<ol class="legend">
+<li><span class="num">1</span><span>スタート：机の上の広いマス目。分かれ道とショップがある</span></li>
+<li><span class="num">2</span><span>ノートの段：消しゴムの階段で登る。低い段</span></li>
+<li><span class="num">3</span><span>本の塔：3冊重ね。鉛筆の橋でつながる中段</span></li>
+<li><span class="num">4</span><span>マグの頂上：★の祭壇。ここで★を取る</span></li>
+<li><span class="num">5</span><span>定規のすべり台：頂上から一気に下へ戻る近道</span></li>
+<li><span class="num">6</span><span>ダイストレイ：全員が手前のトレイにサイコロを投げ入れる</span></li>
+</ol>
+</div>
+</header>
+
+<nav class="scroll" aria-label="目次"><a href="#roll">振り方</a><a href="#stage">ステージ</a><a href="#dice">サイコロ</a><a href="#origin">似すぎ対策</a><a href="#art">素材と品質</a><a href="#bug">キャラ不具合</a><a href="#next">進め方</a></nav>
+
+<section class="band" id="roll"><div class="wrap">
+<h2>振り方は「トレイに投げる」にして、出目は物理で決める</h2>
+<p>頭の上のブロックを叩く演出はやめます。サイコロを手に持ち、スワイプの向きと強さでトレイに投げます。転がって止まった面がそのまま出目です。止まる前の「どの面だ…」の間がこのゲームの山場になり、Blenderで作ったサイコロも一番よく見せられます。</p>
+<div class="opts" data-q="roll">
+<div class="opt" data-v="A"><span class="rec">おすすめ</span><b class="t">A　トレイに投げる</b><p>スワイプで投げる。強さで転がり方が変わる。2個投げならぶつかり合う。CPUも同じトレイに投げるので見ていて分かりやすい。</p><button type="button" data-v="A">これにする</button></div>
+<div class="opt" data-v="B"><b class="t">B　ダイスタワーに落とす</b><p>机の上の塔に入れると中の段を落ちて出てくる。毎回同じ見せ方で安定するが、プレイヤーの手応えは薄い。</p><button type="button" data-v="B">これにする</button></div>
+<div class="opt" data-v="C"><b class="t">C　カップで振って伏せる</b><p>長押しで振り、離すと伏せる。開けるまで出目が分からない。複数個を同時に振るのに向く。</p><button type="button" data-v="C">これにする</button></div>
+</div>
+<label class="n" for="n-roll">振り方へのメモ</label><textarea id="n-roll" data-n="roll" placeholder="例：Aで。CPUの投げは早送りで"></textarea>
+</div></section>
+
+<section class="band alt" id="stage"><div class="wrap">
+<h2>ステージは高さ4段、登るほど★に近づく</h2>
+<p>平らな島をやめ、高低差のあるコースにします。下から順に机の上 → ノート → 本の塔 → マグの頂上と登り、★は頂上にしかありません。下りは定規のすべり台で一気に戻れます。キャラは「机の上で小さくなった」という設定にして、文房具がそのまま地形になります。</p>
+<h3>高さがあるから生まれる遊び</h3>
+<p>階段の手前で出目が足りないと段の途中で止まり、次のターンも登りからです。ぴったりの目でエレベーターのマスに止まると一段上がれます。すべり台は大きい目なら頂上を通り越して下まで行ってしまう、というように、<b>同じ目でも高さによって意味が変わる</b>ようにします。</p>
+<div class="opts" data-q="stage">
+<div class="opt" data-v="A"><span class="rec">おすすめ</span><b class="t">A　机の上のジオラマ</b><p>本・ノート・マグ・定規・鉛筆が地形。ダイストレイが机の上にあって世界観がつながる。上の断面図がこの案。</p><button type="button" data-v="A">これにする</button></div>
+<div class="opt" data-v="B"><b class="t">B　空に浮かぶ段々島</b><p>滝と段々畑の浮島。つり橋と気球で段を移る。見た目は華やかだが、よくある方向。</p><button type="button" data-v="B">これにする</button></div>
+<div class="opt" data-v="C"><b class="t">C　からくり時計塔</b><p>塔の内側をらせんに登る。歯車が回ると道が変わる。縦長で、カメラの見せ方に工夫がいる。</p><button type="button" data-v="C">これにする</button></div>
+</div>
+<label class="n" for="n-stage">ステージへのメモ</label><textarea id="n-stage" data-n="stage" placeholder="例：Aで。もう少し広く、分かれ道を多めに"></textarea>
+</div></section>
+
+<section class="band" id="dice"><div class="wrap">
+<h2>サイコロは「出目」で選ぶ。コインの効果は全部なくす</h2>
+<p>コインが増える・奪うといった効果は入れません。どのサイコロも<b>面に書かれた目</b>だけで個性を出します。ふつうのサイコロを基準に、狙い撃ち、大博打、後ろに戻る、上の段へ跳ぶ、などをそろえました。サイコロはショップで買えるまま残します。各サイコロに「入れる / いらない」を付けてください。</p>
+<div class="dice" id="dlist"></div>
+<label class="n" for="n-dice">サイコロへのメモ（足したい目のアイデアなど）</label><textarea id="n-dice" data-n="dice" placeholder="例：ゼロか十は0を2面に"></textarea>
+</div></section>
+
+<section class="band alt" id="origin"><div class="wrap">
+<h2>似すぎている要素は、振り方以外も全部変える</h2>
+<p>ゲームのルールそのものに著作権はありませんが、見た目や演出の特徴をまとめてなぞると、そのゲームのまねに見えてしまいます。今の版からは次のように変えます。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>今の版</th><th>変更後</th></tr></thead>
+<tbody>
+<tr><td>頭上のブロックを叩いて出目を出す</td><td>トレイに投げて、物理で止まった面が出目</td></tr>
+<tr><td>青マス・赤マスでコインが増減</td><td>マスは「登る・落ちる・分かれ道・ショップ・できごと」が中心。色はマスの役割ごとに別デザイン</td></tr>
+<tr><td>★をコインで買う</td><td>★は頂上の祭壇にあり、たどり着いたら取れる。ぴったり止まると2個</td></tr>
+<tr><td>最後に追加の★（ボーナス）</td><td>なくして、結果画面の称号の表示だけにする</td></tr>
+<tr><td>手に入れたときの決めポーズや効果音の流れ</td><td>投げる・転がる・止まるの音を中心にして、独自の流れに作り直す</td></tr>
+</tbody></table></div>
+<div class="opts" data-q="origin">
+<div class="opt" data-v="A"><b class="t">この方向でOK</b><p>表のとおりに変える。</p><button type="button" data-v="A">これにする</button></div>
+<div class="opt" data-v="B"><b class="t">★の取り方は別案がほしい</b><p>メモに希望を書いてください。</p><button type="button" data-v="B">これにする</button></div>
+</div>
+<label class="n" for="n-origin">メモ</label><textarea id="n-origin" data-n="origin"></textarea>
+</div></section>
+
+<section class="band" id="art"><div class="wrap">
+<h2>立体物はキャラ以外すべてBlenderで作り、作風をそろえる</h2>
+<p>今の版は、作者も作風もばらばらの外部モデルを混ぜていたため、統一感がなく安っぽく見えていました。キャラ（VRoid Hubのモデル）と音・フォント以外は、全部Blenderで同じ作り方にします。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>項目</th><th>作り方</th><th>品質の決め手</th></tr></thead>
+<tbody>
+<tr><td>地形（本・ノート・マグ・定規）</td><td>Blenderで作る</td><td>角の丸め、紙の厚みと小口、表紙の布目。影の焼き込み（ベイク）で立体感を出す</td></tr>
+<tr><td>マス</td><td>Blenderで作る</td><td>役割ごとの形と刻印（上り・下り・分かれ道）。色だけに頼らない</td></tr>
+<tr><td>サイコロ</td><td>今のBlender製を作り直す</td><td>出目の面を新しい目に合わせ、刻印を深く・太くして遠くからも読めるように</td></tr>
+<tr><td>小物（ショップの屋台、祭壇、トレイ）</td><td>Blenderで作る</td><td>木・布・金属の質感をそろえる</td></tr>
+<tr><td>キャラ</td><td>VRoid Hub（今のまま）</td><td>小さく見えるので、カメラを寄せて顔を見せる場面を増やす</td></tr>
+<tr><td>光と色</td><td>ゲーム側</td><td>机のライトひとつの温かい光、柔らかい影、少しだけ背景ぼかし</td></tr>
+</tbody></table></div>
+<div class="opts" data-q="art">
+<div class="opt" data-v="A"><span class="rec">おすすめ</span><b class="t">全部Blenderで統一</b><p>キャラ・音・フォント以外は自作。</p><button type="button" data-v="A">これにする</button></div>
+<div class="opt" data-v="B"><b class="t">外部素材も使う</b><p>使ってよい作者・サイトがあればメモに。</p><button type="button" data-v="B">これにする</button></div>
+</div>
+<label class="n" for="n-art">メモ</label><textarea id="n-art" data-n="art"></textarea>
+</div></section>
+
+<section class="band alt" id="bug"><div class="wrap">
+<h2>キャラが出ないのは、読み込みに失敗すると黙って人形に替えていたため</h2>
+<div class="bug">
+<p>アーティファクト版ではキャラのモデル（VRM、1体10MB前後）を別の保存場所から取り寄せています。ここで失敗すると、エラーを出さずにのっぺりした人形に差し替える作りでした。手元の開発環境では読み込めていて、アーティファクト上での確認を私がしていなかったのが原因です。</p>
+<p>作り直しでは次の3つを入れます。①失敗したら画面に理由を出して「もう一度読み込む」ボタンを付ける。②モデルを軽くして（テクスチャ縮小）読み込みを速く・確実にする。③タイトル画面にキャラの読み込み状況を出して、全員そろうまで開始を待つ。</p>
+</div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+<h2>進め方：ステージと振り方を先に見てもらう</h2>
+<ol class="steps">
+<li>このドラフトで方向を決める</li>
+<li>Blenderでステージを作り、静止画（数枚）で見てもらう</li>
+<li>投げる振り方だけを動く試作にして、手触りを確かめてもらう</li>
+<li>サイコロを新しい出目で作り直す</li>
+<li>ゲームに組み込み、アーティファクト上でキャラが出ることまで確かめて渡す</li>
+</ol>
+<label class="n" for="n-all">全体へのメモ</label><textarea id="n-all" data-n="all" placeholder="他に気になる点があれば"></textarea>
+</div></section>
+
+<div class="bar"><button class="btn main" id="copy" type="button">まとめをコピー</button><button class="btn" id="reset" type="button">選択を消す</button><span id="save"></span></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const D = [
+  { id: 'normal', name: 'ふつう', k: 'd6', f: ['1','2','3','4','5','6'], d: 'すべての基準。最初から持っている' },
+  { id: 'small', name: 'ちびすけ', k: 'd6', f: ['1','1','2','2','3','3'], d: 'すぐ先のマスを狙い撃つ。階段の手前で止まりたいときに' },
+  { id: 'zeroten', name: 'ゼロか十', k: 'd6', f: ['0','0','0','10','10','10'], d: '半分の確率で動けない。当たれば一気に十マス' },
+  { id: 'back', name: 'うしろ前', k: 'd6', f: ['-3','-2','-1','4','5','6'], d: '後ろに戻って、通り過ぎた良いマスに止まり直せる' },
+  { id: 'steady', name: 'ぴったり', k: 'd6', f: ['3','3','3','4','4','4'], d: '3か4のどちらか。先が読めるので計算して使う' },
+  { id: 'jump', name: '高とび', k: 'd6', f: ['↑','↑','2','3','4','5'], d: '↑が出たら、その場から一段上の階へ跳ぶ。高さのあるステージ用' },
+  { id: 'drop', name: 'がけっぷち', k: 'd6', f: ['↓','5','6','7','8','9'], d: '大きい目ばかり。ただし↓なら一段下へ落ちる' },
+  { id: 'again', name: 'おかわり', k: 'd6', f: ['1','2','3','4','5','+1回'], d: '最後の面が出たらもう一回投げて足す。続けば何度でも' },
+  { id: 'mirror', name: 'かがみ', k: 'd6', f: ['写','写','写','2','3','4'], d: '写が出たら、直前の人の出目をそのまま使う' },
+  { id: 'choose', name: 'えらべる', k: 'd6', f: ['?','1','1','1','1','1'], d: 'ほぼ1。でも?が出たら1〜10から好きな数を選べる' },
+  { id: 'swap', name: 'いれかえ', k: 'd6', f: ['替','1','2','3','4','5'], d: '替が出たら、いちばん近い相手と場所を入れ替える' },
+  { id: 'star', name: '★の目', k: 'd6', f: ['★','1','1','1','1','1'], d: '★が出たら祭壇の一段下までワープ。外れはほぼ1' },
+  { id: 'd8', name: '八面', k: 'd8', f: ['1','2','3','4','5','6','7','8'], d: 'ふつうより少し遠くまで。転がり方も違う' },
+  { id: 'd12', name: '十二面', k: 'd12', f: ['1','2','…','11','12'], d: '1〜12。転がりが長く、止まるまでが楽しい' },
+  { id: 'd20', name: '二十面の賭け', k: 'd20', f: ['0','×5面','6','…','20'], d: '4分の1で動けない。残りは6〜20の大移動' },
+  { id: 'grow', name: 'そだつ', k: 'd6', f: ['1','2','3','4','5','6'], d: '使うたびに全部の面が+1。3回使うと割れてなくなる' },
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'draft/plan';
+let st = { ch: {}, dice: {}, notes: {} }, db = null, loaded = !window.claude?.use, saveT;
+try { const v = JSON.parse(localStorage.getItem('dice-plan') || 'null'); if (v) st = { ch: v.ch || {}, dice: v.dice || {}, notes: v.notes || {} }; } catch {}
+const face = (x) => `<span class="f${/[↑↓?★写替]/.test(x) ? ' r' : ''}${x.length > 2 ? ' s' : ''}">${esc(x)}</span>`;
+function render() {
+  document.getElementById('dlist').innerHTML = D.map((d) => `<div class="die" data-id="${d.id}" data-k="${esc(st.dice[d.id] || '')}">
+<div class="hd"><b>${esc(d.name)}</b><small>${esc(d.k)}</small></div>
+<div class="faces">${d.f.map(face).join('')}</div><p>${esc(d.d)}</p>
+<div class="kp"><button type="button" data-id="${d.id}" data-v="yes" aria-pressed="${st.dice[d.id] === 'yes'}">入れる</button><button type="button" data-id="${d.id}" data-v="no" aria-pressed="${st.dice[d.id] === 'no'}">いらない</button></div></div>`).join('');
+  document.querySelectorAll('.opts').forEach((o) => o.querySelectorAll('.opt').forEach((c) => {
+    const on = st.ch[o.dataset.q] === c.dataset.v;
+    c.dataset.on = on; c.querySelector('button').setAttribute('aria-pressed', on);
+  }));
+  document.querySelectorAll('textarea[data-n]').forEach((t) => { t.value = st.notes[t.dataset.n] || ''; });
+}
+const toast = (t) => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); };
+function persist() {
+  try { localStorage.setItem('dice-plan', JSON.stringify(st)); } catch {}
+  if (!db || !loaded) return;
+  clearTimeout(saveT);
+  const s = document.getElementById('save'); s.textContent = '保存中…';
+  saveT = setTimeout(() => db.doc(KEY).set({ ...st, at: Date.now() }).then(() => (s.textContent = '保存しました')).catch(() => (s.textContent = '保存できませんでした')), 700);
+}
+const T = { roll: '振り方', stage: 'ステージ', origin: '似すぎ対策', art: '素材' };
+function summary() {
+  const lines = ['【企画ドラフトの結果】'];
+  for (const q in T) {
+    const o = document.querySelector(`.opts[data-q="${q}"] .opt[data-v="${st.ch[q] || '_'}"] b.t`);
+    lines.push(`${T[q]}: ${o ? o.textContent.trim() : '未選択'}${st.notes[q] ? `（${st.notes[q]}）` : ''}`);
+  }
+  const by = (v) => D.filter((d) => st.dice[d.id] === v).map((d) => d.name).join('、') || 'なし';
+  lines.push(`サイコロ 入れる: ${by('yes')}`, `サイコロ いらない: ${by('no')}`);
+  if (st.notes.dice) lines.push(`サイコロメモ: ${st.notes.dice}`);
+  if (st.notes.all) lines.push(`全体メモ: ${st.notes.all}`);
+  return lines.join('\n');
+}
+document.addEventListener('click', (e) => {
+  const ob = e.target.closest('.opt button');
+  if (ob) { const q = ob.closest('.opts').dataset.q; st.ch[q] = st.ch[q] === ob.dataset.v ? '' : ob.dataset.v; render(); persist(); return; }
+  const kb = e.target.closest('.kp button');
+  if (kb) { const id = kb.dataset.id; st.dice[id] = st.dice[id] === kb.dataset.v ? '' : kb.dataset.v; render(); persist(); }
+});
+document.addEventListener('input', (e) => { const n = e.target.dataset?.n; if (n) { st.notes[n] = e.target.value; persist(); } });
+document.getElementById('copy').addEventListener('click', () => {
+  navigator.clipboard.writeText(summary()).then(() => toast('コピーしました。チャットに貼ってください')).catch(() => toast('コピーできませんでした'));
+});
+document.getElementById('reset').addEventListener('click', () => { st = { ch: {}, dice: {}, notes: {} }; render(); persist(); toast('選択を消しました'); });
+render();
+if (window.claude?.use) {
+  const tm = setTimeout(() => { loaded = true; }, 10000);
+  window.claude.use('db').then(async (d) => {
+    if (!d) { clearTimeout(tm); loaded = true; return; }
+    db = d;
+    try {
+      const snap = await db.doc(KEY).get();
+      if (snap.exists) { const v = snap.data(); st = { ch: v.ch || {}, dice: v.dice || {}, notes: v.notes || {} }; render(); }
+      document.getElementById('save').textContent = '自動で保存されます';
+    } catch { document.getElementById('save').textContent = ''; }
+    clearTimeout(tm); loaded = true;
+  }).catch(() => { loaded = true; });
+}
+}
+</script>
+</body>
+</html>
