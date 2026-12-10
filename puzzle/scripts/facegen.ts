@@ -102,7 +102,7 @@ async function shoot(url: string, opt: Opts): Promise<Record<string, string>> {
   // どの表情も同じ切り方(ふつうの顔に合わせる)
   const b = box!;
   const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-  const sq = opt.squash ?? 0.8, wd = opt.widen ?? 1.04;
+  const sq = opt.squash ?? 0.95, wd = opt.widen ?? 1.0;
   const s = Math.min(OUT / (bw * wd), OUT / (bh * sq));
   const dw = bw * wd * s, dh = bh * sq * s;
   for (const [name, c] of Object.entries(shots)) {
@@ -110,12 +110,13 @@ async function shoot(url: string, opt: Opts): Promise<Record<string, string>> {
     o.width = o.height = OUT;
     const g = o.getContext('2d')!;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(c, b.x0, b.y0, bw, bh, (OUT - dw) / 2, OUT - dh, dw, dh); // 下にそろえる
+    const ox = (OUT - dw) / 2, oy = (OUT - dh) / 2; // まんなかにそろえる
+    g.drawImage(c, b.x0, b.y0, bw, bh, ox, oy, dw, dh);
     // 下半分をまるく切って、おもち(まんじゅう)形にする
     g.globalCompositeOperation = 'destination-in';
     g.beginPath();
-    g.rect(0, 0, OUT, OUT * 0.42);
-    g.ellipse(OUT / 2, OUT * 0.42, OUT / 2, OUT * 0.58, 0, 0, Math.PI);
+    g.rect(0, 0, OUT, oy + dh * 0.42);
+    g.ellipse(OUT / 2, oy + dh * 0.42, dw / 2, dh * 0.58, 0, 0, Math.PI);
     g.fill();
     g.globalCompositeOperation = 'source-over';
     out[name] = o.toDataURL('image/png');
