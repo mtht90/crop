@@ -1,0 +1,32 @@
+# 配信設定(Cloudflare Pages・Netlify 共通)
+# 名前に版が入るファイルは長くキャッシュ
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.woff
+  Cache-Control: public, max-age=31536000, immutable
+# キャラ・音・画像は1日
+/vrm/*
+  Cache-Control: public, max-age=86400
+/assets/audio/*
+  Cache-Control: public, max-age=86400
+/assets/tex/*
+  Cache-Control: public, max-age=86400
+/assets/anim/*
+  Cache-Control: public, max-age=86400
+# 更新をすぐ反映するもの
+/sw.js
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+/assets/models/*
+  Cache-Control: public, max-age=86400
+/assets/ui/*
+  Cache-Control: public, max-age=86400

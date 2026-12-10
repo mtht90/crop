@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b2140" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="どうぶつ大戦線" />
+  <meta name="description" content="なかまのアバターを出撃させて、魔物の城を落とす横スクロール・タワーディフェンス" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>どうぶつ大戦線</title>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- 起動中 -->
+  <section id="boot" class="screen">
+    <div class="logo"><span class="l1">どうぶつ</span><span class="l2">大戦線</span></div>
+    <div class="bar"><i id="bootBar"></i></div>
+    <p id="bootMsg">読み込み中…</p>
+  </section>
+
+  <!-- タイトル -->
+  <section id="title" class="screen" hidden>
+    <div class="logo"><span class="l1">どうぶつ</span><span class="l2">大戦線</span></div>
+    <p class="tap">タップしてスタート</p>
+    <p class="foot">3D アバター × 横スクロール タワーディフェンス</p>
+  </section>
+
+  <!-- 上のバー(メニュー共通) -->
+  <header id="topbar" hidden>
+    <button class="back" data-go="home" aria-label="もどる">◀</button>
+    <div class="xp">XP <b id="xpNum">0</b></div>
+    <div class="prog">★ <b id="progNum">0</b></div>
+    <button id="optBtn" aria-label="設定">⚙</button>
+  </header>
+
+  <!-- ホーム -->
+  <section id="home" class="screen menu" hidden>
+    <div class="logo small"><span class="l1">どうぶつ</span><span class="l2">大戦線</span></div>
+    <nav class="homeNav">
+      <button class="hb main" data-go="map"><i>⚔️</i><b>出撃</b><span>ステージをえらぶ</span></button>
+      <button class="hb" data-go="team"><i>🐾</i><b>編成・強化</b><span>キャラのレベルアップ</span></button>
+      <button class="hb" data-go="lab"><i>🔬</i><b>研究所</b><span>お金・城・どうぶつ砲</span></button>
+    </nav>
+  </section>
+
+  <section id="map" class="screen menu" hidden><div class="body"></div></section>
+  <section id="team" class="screen menu" hidden><div class="body"></div></section>
+  <section id="lab" class="screen menu" hidden><div class="body"></div></section>
+  <section id="battle" class="screen" hidden></section>
+
+  <!-- バトルの操作盤 -->
+  <div id="hud" hidden>
+    <div id="ov"></div>
+    <div class="hTop">
+      <div class="hl">
+        <button id="pauseBtn" aria-label="一時停止">Ⅱ</button>
+        <button id="spdBtn" aria-label="2倍速">×2</button>
+        <button id="camBtn" class="on" aria-label="自動カメラ">🎥</button>
+        <span id="stageName"></span>
+      </div>
+      <div class="hc">
+        <div class="bases"><div class="bh e"><i id="bh1"></i></div><div class="bh a"><i id="bh0"></i></div></div>
+        <canvas id="radar" width="300" height="30"></canvas>
+      </div>
+      <div class="hr"><div id="money">0</div></div>
+    </div>
+    <div id="banners"></div>
+    <div class="hBot">
+      <button id="walletBtn"></button>
+      <div id="units"></div>
+      <button id="cannonBtn"><b>どうぶつ砲</b><span>発射!</span></button>
+    </div>
+  </div>
+
+  <!-- 読み込み(バトル前) -->
+  <div id="loading" hidden>
+    <div class="ltitle"></div>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p>出撃準備中…</p>
+  </div>
+
+  <div id="modal" hidden><div class="box"></div></div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
