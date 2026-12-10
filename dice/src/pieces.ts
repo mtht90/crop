@@ -1,14 +1,14 @@
 // 盤の上を歩くキャラクター(VRM)。歩く・跳ぶ・喜ぶ・がっかりする
+import { res as resUrl } from './res';
 import * as THREE from 'three';
 import { Animator, loadVrmRig, mannequinRig, type Rig } from './rig';
 import type { CharInfo } from './defs';
 
-const BASE = import.meta.env.BASE_URL;
 const tmp = new THREE.Vector3();
 
 export async function loadRig(c: CharInfo, onProgress?: (k: number) => void): Promise<Rig> {
   try {
-    const res = await fetch(`${BASE}vrm/${c.file}`);
+    const res = await fetch(resUrl(`vrm/${c.file}`));
     if (!res.ok) throw new Error(String(res.status));
     const len = Number(res.headers.get('content-length') ?? 0);
     let buf: ArrayBuffer;

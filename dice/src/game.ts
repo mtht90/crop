@@ -1,4 +1,5 @@
 // ゲームの進行: ターン・サイコロ・移動・マスの効果・お店・スター・結果
+import { store } from './store';
 import * as THREE from 'three';
 import { audio } from './audio';
 import { World } from './world';
@@ -26,11 +27,11 @@ export interface GState {
 const SAVE_KEY = 'dp.save.v1';
 export function loadSave(): GState | null {
   try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as GState | null;
+    const s = JSON.parse(store.get(SAVE_KEY) ?? 'null') as GState | null;
     return s && s.v === 1 && !s.done ? s : null;
   } catch { return null; }
 }
-export function clearSave() { localStorage.removeItem(SAVE_KEY); }
+export function clearSave() { store.remove(SAVE_KEY); }
 
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -155,7 +156,7 @@ export class Game {
   }
   stop() { this.stopped = true; this.pause(false); }
 
-  save() { localStorage.setItem('dp.save.v1', JSON.stringify(this.st)); }
+  save() { store.set('dp.save.v1', JSON.stringify(this.st)); }
 
   // ---------- 表示の更新 ----------
   ranks(): number[] {

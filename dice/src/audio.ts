@@ -1,4 +1,5 @@
 // 効果音と BGM(出典は README)
+import { store } from './store';
 const BASE = import.meta.env.BASE_URL;
 const SFX = ['dice_roll', 'pop', 'coin', 'coins', 'coin_lose', 'click', 'accept', 'cancel', 'star_get', 'applause', 'shimmer',
   'item_get', 'fanfare', 'lucky', 'buy', 'turn', 'warp', 'magic', 'heal', 'step', 'jump', 'boom', 'tick', 'cheer'] as const;
@@ -13,7 +14,7 @@ class AudioSys {
   private master!: GainNode;
   private bgmSrc: { src: AudioBufferSourceNode; g: GainNode; name: Bgm } | null = null;
   private wantBgm: Bgm | null = null;
-  muted = localStorage.getItem('dp.muted') === '1';
+  muted = store.get('dp.muted') === '1';
   bgmVol = 0.42;
 
   async unlock() {
@@ -47,7 +48,7 @@ class AudioSys {
 
   setMuted(m: boolean) {
     this.muted = m;
-    localStorage.setItem('dp.muted', m ? '1' : '0');
+    store.set('dp.muted', m ? '1' : '0');
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05);
   }
 

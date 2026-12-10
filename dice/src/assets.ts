@@ -1,8 +1,8 @@
 // 3D モデル(glb)の読み込みと複製
+import { res } from './res';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const BASE = import.meta.env.BASE_URL;
 const loader = new GLTFLoader();
 const cache = new Map<string, THREE.Object3D>();
 const pending = new Map<string, Promise<THREE.Object3D>>();
@@ -12,7 +12,7 @@ export async function loadModel(name: string): Promise<THREE.Object3D> {
   if (c) return c;
   let p = pending.get(name);
   if (!p) {
-    p = loader.loadAsync(`${BASE}assets/models/${name}.glb`).then((g) => {
+    p = loader.loadAsync(res(`assets/models/${name}.glb`)).then((g) => {
       const root = g.scene;
       root.traverse((o) => {
         const m = o as THREE.Mesh;

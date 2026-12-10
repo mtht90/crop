@@ -1,10 +1,10 @@
 // 起動・タイトル・設定・結果画面と、描画ループ
+import { store } from './store';
 import * as THREE from 'three';
-import '@fontsource/m-plus-rounded-1c/500.css';
-import '@fontsource/m-plus-rounded-1c/800.css';
-import '@fontsource/dela-gothic-one/400.css';
+import './fonts';
 import './style.css';
 import { preload, MODEL_NAMES, model } from './assets';
+import { initRes } from './res';
 import { loadMotions } from './motion';
 import { World } from './world';
 import { audio } from './audio';
@@ -81,6 +81,7 @@ function loop(now: number) {
 async function boot() {
   const bar = $('#boot .bar i');
   await Promise.all([
+    initRes(),
     document.fonts.load('900 40px "Dela Gothic One"').catch(() => {}),
     document.fonts.load('800 20px "M PLUS Rounded 1c"').catch(() => {}),
   ]);
@@ -204,10 +205,10 @@ function credits() {
 // ---------- 設定 ----------
 function setup() {
   clearScreens();
-  let char = Number(localStorage.getItem('dp.char') ?? 0);
-  let turns = Number(localStorage.getItem('dp.turns') ?? 15);
-  let level = (localStorage.getItem('dp.level') ?? 'normal') as Level;
-  let fast = localStorage.getItem('dp.fast') !== '0';
+  let char = Number(store.get('dp.char') ?? 0);
+  let turns = Number(store.get('dp.turns') ?? 15);
+  let level = (store.get('dp.level') ?? 'normal') as Level;
+  let fast = store.get('dp.fast') !== '0';
   const s = el(`<div class="screen setup"><div class="sbody">
     <h2>${ico('roll')}あそぶ準備</h2>
     <h3>キャラクターを選ぶ</h3>
@@ -231,10 +232,10 @@ function setup() {
   s.querySelector('.back')!.addEventListener('click', () => { audio.play('cancel', 0.5); title(); });
   s.querySelector('.go')!.addEventListener('click', () => {
     audio.play('accept');
-    localStorage.setItem('dp.char', String(char));
-    localStorage.setItem('dp.turns', String(turns));
-    localStorage.setItem('dp.level', level);
-    localStorage.setItem('dp.fast', fast ? '1' : '0');
+    store.set('dp.char', String(char));
+    store.set('dp.turns', String(turns));
+    store.set('dp.level', level);
+    store.set('dp.fast', fast ? '1' : '0');
     const mk = (c: number, human: boolean): PState => ({
       char: c, human, node: world.board.start, coins: 10, stars: 0, dice: [], items: [],
       stats: { earned: 0, maxCoins: 10, steps: 0, diceUsed: 0, happenings: 0 },
@@ -367,6 +368,6 @@ boot().catch((e) => {
 (window as unknown as { __dp: unknown }).__dp = { get game() { return game; }, get world() { return world; }, cam, camera };
 
 // オフラインでも遊べるように(本番だけ)
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+if (import.meta.env.PROD && import.meta.env.MODE !== 'artifact' && 'serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }

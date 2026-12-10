@@ -50,8 +50,13 @@ function precacheList(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
-  plugins: [shared(), precacheList()],
-  build: { chunkSizeWarningLimit: 2000 },
+// --mode artifact … claude.ai のアーティファクトとして公開する版(dist-artifact へ。フォントは Google Fonts、オフライン用ファイルなし)
+export default defineConfig(({ mode }) => {
+  const artifact = mode === 'artifact';
+  return {
+    base: './',
+    plugins: artifact ? [shared()] : [shared(), precacheList()],
+    resolve: artifact ? { alias: [{ find: /^\.\/fonts$/, replacement: path.resolve('src/fonts-cdn.ts') }] } : {},
+    build: { chunkSizeWarningLimit: 2000, outDir: artifact ? 'dist-artifact' : 'dist' },
+  };
 });
