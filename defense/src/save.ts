@@ -17,9 +17,10 @@ const KEY = 'doubutsu-sensen-save';
 export const TEAM_SIZE = 10;
 
 function fresh(): Save {
-  const owned = UNITS.filter((u) => u.unlock === 0).map((u) => u.id);
+  // 全キャラを最初から使える。編成は最初の 5 体
+  const owned = UNITS.map((u) => u.id);
   const team: (string | null)[] = Array(TEAM_SIZE).fill(null);
-  owned.forEach((id, i) => (team[i] = id));
+  UNITS.filter((u) => u.unlock === 0).forEach((u, i) => (team[i] = u.id));
   return {
     v: 1, xp: 600, owned, lv: Object.fromEntries(owned.map((id) => [id, 1])), evo: {}, team, cleared: {}, best: {},
     research: Object.fromEntries(RESEARCH.map((r) => [r.id, 0])),
@@ -35,6 +36,8 @@ export function load(): Save {
       s.opt = { ...fresh().opt, ...s.opt };
       while (s.team.length < TEAM_SIZE) s.team.push(null);
       s.team = s.team.slice(0, TEAM_SIZE).map((id) => (id && s.owned.includes(id) ? id : null));
+      // 前のセーブにも、まだ持っていないキャラを全部足す
+      for (const u of UNITS) if (!s.owned.includes(u.id)) s.owned.push(u.id);
       for (const id of s.owned) s.lv[id] ??= 1;
       return s;
     }
