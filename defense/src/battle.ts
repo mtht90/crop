@@ -93,9 +93,8 @@ export class Battle {
   onEnd: ((r: BattleResult) => void) | null = null;
   onBoss: ((name: string) => void) | null = null;
   onBanner: ((text: string, cls?: string) => void) | null = null;
-  onUlt: ((u: UnitDef, cut: boolean) => void) | null = null;
+  onUlt: ((u: UnitDef) => void) | null = null;
   private timers: { t: number; fn: () => void }[] = [];
-  private slowmo = 0; // 必殺技のときのスロー(実時間の秒)
   private lastCut = -99;
   private loading = new Set<Promise<unknown>>();
 
@@ -293,15 +292,13 @@ export class Battle {
 
   update(realDt: number) {
     const dt = Math.min(0.1, realDt);
-    let sm = 1;
-    if (this.slowmo > 0 && !this.paused) { this.slowmo -= dt; sm = 0.18; }
     if (!this.paused) {
-      this.acc += dt * this.speed * sm;
+      this.acc += dt * this.speed;
       let n = 0;
       while (this.acc >= STEP && n < 8) { this.step(STEP); this.acc -= STEP; n++; }
       if (n === 8) this.acc = 0;
     }
-    const vdt = this.paused ? 0 : dt * this.speed * sm;
+    const vdt = this.paused ? 0 : dt * this.speed;
     for (const e of this.ents) if (e.actor) e.actor.update(vdt);
     this.fx.update(vdt);
     this.world.update(vdt, this.camX);
@@ -441,8 +438,7 @@ export class Battle {
       const c = ult!.color;
       this.fx.flash(e.x, e.actor.height * 0.6, e.z, 2.5, c, 0.5);
       this.fx.ring(e.x, e.z, 3, c, 0.5);
-      this.onUlt?.(e.u!, this.time - this.lastCut > 2.5);
-      if (this.time - this.lastCut > 2.5) { this.lastCut = this.time; this.slowmo = 0.55; }
+      if (this.time - this.lastCut > 1.5) { this.lastCut = this.time; this.onUlt?.(e.u!); }
       audio.play('powerup', { vol: 0.8, rate: 1.3 });
     }
     // 当たる瞬間(fore)に、モーションの「振り下ろし」が来るように速さを合わせる

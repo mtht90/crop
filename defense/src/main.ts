@@ -393,7 +393,7 @@ async function startBattle(st: Stage) {
   b.onEnd = (r) => onResult(r);
   b.onBoss = (name) => banner(`ボス出現!<small>${esc(name)}</small>`, 'boss');
   b.onBanner = (t, c) => banner(esc(t), c);
-  b.onUlt = (u, cut) => cutIn(u, cut);
+  b.onUlt = (u) => ultFlash(u);
   buildHud(b);
   resize();
   ld.hidden = true;
@@ -409,20 +409,11 @@ function endBattle() {
   renderer.toneMappingExposure = 1;
   overlay.clear();
 }
-// 必殺技のカットイン(画面を横切る帯 + 白い閃光)
-function cutIn(u: UnitDef, full: boolean) {
-  const U = u.ult!;
-  const c = '#' + U.color.toString(16).padStart(6, '0');
+// 必殺技: 画面が一瞬その色に光る
+function ultFlash(u: UnitDef) {
   const fl = $('#scrFlash');
-  fl.style.setProperty('--c', c);
+  fl.style.setProperty('--c', '#' + u.ult!.color.toString(16).padStart(6, '0'));
   fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
-  if (!full) return;
-  const el = document.createElement('div');
-  el.className = 'cutin';
-  el.style.setProperty('--c', c);
-  el.innerHTML = `<div class="band"><img src="${thumb('u', u.id)}" alt=""><div class="txt"><small>${esc(save.evo[u.id] ? u.name2 : u.name)}</small><b>${esc(U.name)}</b></div></div>`;
-  $('#cutins').appendChild(el);
-  setTimeout(() => el.remove(), 1300);
 }
 function banner(html: string, cls = '') {
   const el = document.createElement('div');
