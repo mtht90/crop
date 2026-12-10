@@ -1,9 +1,9 @@
 import './style.css';
 import { CalendarView } from './calendar';
 import { Camera, describeCameraError } from './camera';
-import { addPhoto, countOn, lastOn, requestPersistence } from './db';
-import { isDateKey, toDateKey } from './date';
-import { pushState, syncPush } from './push';
+import { addPhoto, lastOn, requestPersistence, shotsOn } from './db';
+import { hhmm, isDateKey, toDateKey } from './date';
+import { pushState, reportShot, syncPush } from './push';
 import { loadSettings, saveSettings, todayAt } from './settings';
 import { SettingsView } from './settingsView';
 import { Slideshow } from './show';
@@ -27,18 +27,56 @@ import { $ } from './ui';
     toastTimer = window.setTimeout(() => (t.hidden = true), 3000);
   };
 
+  /** 6〜24時のタイムライン(1マス=1時間)。撮った時間が黄緑で伸び、今の時間は白枠 */
+  const TL_FROM = 6;
+  const tl = $('timeline');
+  tl.replaceChildren(...Array.from({ length: 24 - TL_FROM }, () => document.createElement('span')));
+
+  function paintClock() {
+    $('clock').textContent = hhmm(new Date());
+  }
+
   async function refreshToday() {
-    const key = toDateKey();
-    const n = await countOn(key);
-    $('count').textContent = `今日 ${n} 枚`;
+    const now = new Date();
+    const key = toDateKey(now);
+    const shots = await shotsOn(key);
+    const n = shots.length;
+    $('count').textContent = `今日 ${n} カット`;
+    paintClock();
+
+    const perHour = new Map<number, number>();
+    for (const s of shots) {
+      const h = new Date(s.takenAt).getHours();
+      perHour.set(h, (perHour.get(h) ?? 0) + 1);
+    }
+    const nowH = now.getHours();
+    [...tl.children].forEach((el, k) => {
+      const h = TL_FROM + k;
+      const c = perHour.get(h) ?? 0;
+      el.className = [c ? 'on' : '', c > 1 ? 'many' : '', !c && h < nowH ? 'past' : '', h === nowH ? 'now' : ''].filter(Boolean).join(' ');
+    });
+    const filled = [...perHour.keys()].filter((h) => h >= TL_FROM).length;
+    tl.setAttribute('aria-label', `今日のタイムライン: ${24 - TL_FROM}時間のうち ${filled}時間で撮影`);
+    $('nudge').textContent = perHour.has(nowH) ? `${nowH}時台は撮れています ・ 無音で撮影` : `${nowH}時台はまだ ・ 1枚どうぞ`;
+
     const last = await lastOn(key);
     if (thumbUrl) URL.revokeObjectURL(thumbUrl);
     thumbUrl = last ? URL.createObjectURL(last.blob) : '';
     $('thumb').style.backgroundImage = thumbUrl ? `url("${thumbUrl}")` : '';
     $('thumb').classList.toggle('empty', !last);
-    // アプリ内リマインダー: 通知時刻を過ぎていて、今日の写真があり、まだ見ていない
+    $('thumbTime').textContent = last ? hhmm(last.takenAt) : '';
+    // アプリ内リマインダー: 通知時刻を過ぎていて、今日の写真があり、まだ再生していない
     const s = loadSettings();
-    $('reminder').hidden = !(n > 0 && s.lastViewedDay !== key && Date.now() >= todayAt(s.reminderTime).getTime());
+    $('reminder').hidden = !(n > 0 && s.lastViewedDay !== key && now.getTime() >= todayAt(s.reminderTime, now).getTime());
+  }
+
+  function bump() {
+    for (const id of ['thumb', 'count']) {
+      const el = $(id);
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
   }
 
   async function startCamera() {
@@ -64,6 +102,8 @@ import { $ } from './ui';
       const now = new Date();
       await addPhoto({ ...shot, dateKey: toDateKey(now), takenAt: now.getTime() }, thumb);
       await refreshToday();
+      bump();
+      if (loadSettings().hourlyOn) reportShot(now); // この時間の声かけを止める
       void requestPersistence();
     } catch (e) {
       toast(e instanceof Error ? e.message : '撮影に失敗しました');
@@ -80,8 +120,8 @@ import { $ } from './ui';
   }
 
   // ルーティング(location.hash)
-  //   なし / #camera … カメラ   #day-YYYY-MM-DD / #today … スライドショー
-  //   #calendar / #calendar-YYYY-MM … カレンダー   #settings … 設定
+  //   なし / #camera … カメラ   #day-YYYY-MM-DD / #today … その日のログ(再生)
+  //   #calendar / #calendar-YYYY-MM … これまでのログ   #settings … 設定
   async function route() {
     const h = location.hash.slice(1);
     const day = h === 'today' ? toDateKey() : h.startsWith('day-') && isDateKey(h.slice(4)) ? h.slice(4) : null;
@@ -112,7 +152,16 @@ import { $ } from './ui';
     else if (prev.startsWith('calendar')) cameFrom = prev;
     void route();
   });
-  $('close').addEventListener('click', () => (location.hash = cameFrom || ''));
+  const closeShow = () => (location.hash = cameFrom || '');
+  $('close').addEventListener('click', closeShow);
+  $('endClose').addEventListener('click', closeShow);
+  // 時計と「今の時間」の表示を進める(時間が変わったらタイムラインも)
+  let lastHour = new Date().getHours();
+  setInterval(() => {
+    if (screens.camera.hidden || document.hidden) return;
+    paintClock();
+    if (new Date().getHours() !== lastHour) { lastHour = new Date().getHours(); void refreshToday(); }
+  }, 10_000);
   document.addEventListener('keydown', (e) => {
     if (!screens.camera.hidden && (e.key === ' ' || e.key === 'Enter') && e.target === document.body) {
       e.preventDefault();
@@ -133,8 +182,8 @@ import { $ } from './ui';
     // 通知の購読はブラウザ側で入れ替わることがあるので、1日1回サーバーに登録し直す
     const s = loadSettings();
     const today = toDateKey();
-    if (s.pushEnabled && pushState() === 'available' && localStorage.getItem('photolog.pushSynced') !== today) {
-      syncPush(s.reminderTime).then(() => localStorage.setItem('photolog.pushSynced', today)).catch(() => {});
+    if ((s.dailyOn || s.hourlyOn) && pushState() === 'available' && localStorage.getItem('photolog.pushSynced') !== today) {
+      syncPush(s).then(() => localStorage.setItem('photolog.pushSynced', today)).catch(() => {});
     }
   }
 }

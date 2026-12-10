@@ -8,7 +8,7 @@ export function $<T extends HTMLElement = HTMLElement>(id: string): T {
 export function confirmDialog(text: string, yes = '削除'): Promise<boolean> {
   const box = $('confirm');
   $('confirmText').textContent = text;
-  $('confirmYes').textContent = yes;
+  $('confirmYesText').textContent = yes;
   box.hidden = false;
   $('confirmNo').focus();
   return new Promise((resolve) => {

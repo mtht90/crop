@@ -1,6 +1,11 @@
-# photolog-push（毎日の通知サーバー）
+# photolog-push（通知サーバー）
 
-フォトログの「毎日決まった時刻に通知」を送る Cloudflare Worker。写真は受け取らず、プッシュの宛先・時刻・タイムゾーンだけを D1 に持つ。暗号化（RFC 8291）と VAPID（RFC 8292）は WebCrypto で自前実装（`src/webpush.ts`、RFC のテストベクタで検証済み）。
+フォトログの通知を送る Cloudflare Worker。2種類:
+
+- **声かけ**: 9〜21時の各 30 分、その時間にまだ撮っていなければ「14時台のカットがまだです」
+- **今日のログ**: 毎日決めた時刻に「今日のログができました」
+
+写真は受け取らない。D1 に持つのはプッシュの宛先・通知の設定・タイムゾーン・最後に撮った時刻だけ。暗号化（RFC 8291）と VAPID（RFC 8292）は WebCrypto で自前実装（`src/webpush.ts`、RFC のテストベクタで検証済み）。
 
 ## 公開手順（初回だけ）
 
@@ -27,18 +32,22 @@ npm run deploy                             # https://photolog-push.<あなた>.w
 
 | | 本文 | |
 |---|---|---|
-| `POST /subscribe` | `{ subscription, time: 'HH:MM', tz }` | 登録・時刻変更 |
+| `POST /subscribe` | `{ subscription, tz, time: 'HH:MM', daily: bool, hourly: bool, from?: 0-23, to?: 0-23 }` | 登録・設定変更。両方 false なら削除 |
+| `POST /shot` | `{ endpoint }` | 撮った（その時間の声かけを止める） |
 | `POST /unsubscribe` | `{ endpoint }` | |
-| `POST /test` | `{ endpoint }` | すぐ1通（1分に1回まで） |
+| `POST /test` | `{ endpoint, kind?: 'daily' \| 'hourly' }` | すぐ1通（1分に1回まで） |
 | `GET /health` | | |
-| cron 毎分 | | `next_at` を過ぎた購読者に送り、翌日へ進める。6時間以上遅れた分は送らない。404/410 の宛先は削除 |
+| cron 毎分 | | ログ: `next_at` を過ぎたら送って翌日へ（6時間以上遅れた分は送らない）。声かけ: `hourly_at` を過ぎたら、その時間に撮っていなければ送って次の時間へ（20分以上遅れた分は送らない）。404/410 の宛先は削除 |
 
 宛先はブラウザのプッシュサービス（FCM / Apple / Mozilla / Windows）のみ受け付ける。
+
+`schema.sql` は声かけの追加で列が変わった。以前のスキーマで D1 を作っていたら `DROP TABLE subs;` してから流し直す（購読はアプリを開くと1日1回登録し直される）。
 
 ## 開発
 
 ```bash
-npm test          # 暗号化(RFC 8291 テストベクタ・http_ece での復号)、VAPID、時刻計算(夏時間含む)
+npm test          # 暗号化(RFC 8291 テストベクタ・http_ece での復号)、VAPID、時刻計算(夏時間・30分ずれのTZ含む)、
+                  # 声かけ/ログの送る・送らない(偽の D1 で /subscribe → /shot → cron)
 npm run typecheck
 npm run dev       # ローカル(.dev.vars に VAPID_PRIVATE_KEY=...、D1 は --local)
 ```

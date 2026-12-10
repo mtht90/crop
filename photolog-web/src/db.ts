@@ -95,6 +95,35 @@ export async function lastOn(dateKey: string): Promise<Photo | null> {
   return (cur?.value as Photo | undefined) ?? null;
 }
 
+/** その日の写真の id と撮影時刻を撮影順に。Blob は読まない(タイムライン・ログ一覧用) */
+export async function shotsOn(dateKey: string): Promise<{ id: number; takenAt: number }[]> {
+  const db = await open();
+  const idx = db.transaction(PHOTOS).objectStore(PHOTOS).index('byDate');
+  const out: { id: number; takenAt: number }[] = [];
+  await new Promise<void>((resolve, reject) => {
+    const req = idx.openKeyCursor(dayRange(dateKey));
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const cur = req.result;
+      if (!cur) return resolve();
+      out.push({ id: cur.primaryKey as number, takenAt: (cur.key as [string, number])[1] });
+      cur.continue();
+    };
+  });
+  return out;
+}
+
+/** サムネイル。無ければ元の写真から作って保存しておく(v1 の写真・復元直後など) */
+export async function thumbOf(id: number, make: (b: Blob) => Promise<Blob>): Promise<Blob | null> {
+  const t = await getThumb(id);
+  if (t) return t;
+  const p = await getPhoto(id);
+  if (!p) return null;
+  const blob = await make(p.blob);
+  await putThumb(id, blob);
+  return blob;
+}
+
 /** from〜to(両端含む)の日ごとの枚数と先頭の1枚。Blob は読まない(キーだけ走査) */
 export async function summarize(from: string, to: string): Promise<Map<string, DaySummary>> {
   const db = await open();
