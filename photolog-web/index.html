@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="フォトログ" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>フォトログ</title>
+</head>
+<body>
+  <!-- カメラ画面(起動直後) -->
+  <main id="camera" class="screen">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="flash"></div>
+    <header class="top cam-top">
+      <span class="spacer"></span>
+      <span id="count" class="pill">今日 0 枚</span>
+      <a class="icon-btn" href="#settings" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></a>
+    </header>
+    <a id="reminder" class="banner" href="#today" hidden>今日のまとめを見る ›</a>
+    <div id="notice" class="notice" hidden>
+      <p id="noticeText"></p>
+      <button id="retry" class="text-btn" type="button">カメラを起動</button>
+    </div>
+    <p id="toast" class="toast" hidden></p>
+    <footer class="bottom">
+      <button id="thumb" class="thumb" type="button" aria-label="今日の写真を見る"></button>
+      <button id="shutter" class="shutter" type="button" aria-label="撮影"><i></i></button>
+      <a class="icon-btn big" href="#calendar" aria-label="カレンダー"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></a>
+    </footer>
+  </main>
+
+  <!-- その日のスライドショー -->
+  <section id="show" class="screen" hidden>
+    <img id="showImg" alt="" />
+    <header class="top show-top">
+      <button id="close" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      <span id="showTitle" class="pill"></span>
+      <span id="showPos" class="pill"></span>
+      <button id="del" class="icon-btn" type="button" aria-label="この写真を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg></button>
+    </header>
+    <div id="showEmpty" class="notice" hidden><p>この日の写真はまだありません。</p></div>
+    <div class="tap-zones"><button id="prev" type="button" aria-label="前へ"></button><button id="pause" type="button" aria-label="一時停止/再開"></button><button id="next" type="button" aria-label="次へ"></button></div>
+    <div class="progress"><i id="bar"></i></div>
+  </section>
+
+  <!-- カレンダー -->
+  <section id="cal" class="screen page" hidden>
+    <header class="bar">
+      <a class="icon-btn" href="#" aria-label="カメラへ戻る">✕</a>
+      <button id="calPrev" class="icon-btn" type="button" aria-label="前の月">‹</button>
+      <h1 id="calTitle"></h1>
+      <button id="calNext" class="icon-btn" type="button" aria-label="次の月">›</button>
+      <span class="spacer"></span>
+    </header>
+    <p id="calSum" class="muted center"></p>
+    <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+    <div id="calGrid" class="grid"></div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="settings" class="screen page" hidden>
+    <header class="bar">
+      <a class="icon-btn" href="#" aria-label="カメラへ戻る">✕</a>
+      <h1>設定</h1>
+      <span class="spacer"></span>
+    </header>
+    <div class="sections">
+      <section class="card">
+        <h2>毎日の通知</h2>
+        <label class="row">通知する時刻 <input id="time" type="time" step="60" /></label>
+        <p id="pushStatus" class="muted"></p>
+        <div class="row-btns">
+          <button id="pushOn" class="btn" type="button">通知をオンにする</button>
+          <button id="pushOff" class="btn ghost" type="button" hidden>オフにする</button>
+          <button id="pushTest" class="btn ghost" type="button" hidden>テスト通知</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>バックアップ</h2>
+        <p class="muted">写真はこの端末のブラウザの中だけに保存されています。ブラウザのデータを消すと写真も消えるので、ときどき書き出してください。</p>
+        <div class="row-btns">
+          <button id="exportAll" class="btn" type="button">すべて書き出す</button>
+          <label class="row">月を選んで <input id="exportMonth" type="month" /></label>
+          <button id="exportOne" class="btn ghost" type="button">その月を書き出す</button>
+        </div>
+        <label class="btn ghost file">バックアップから復元<input id="importFile" type="file" accept=".zip,application/zip" /></label>
+        <p id="backupStatus" class="muted" aria-live="polite"></p>
+      </section>
+      <section class="card">
+        <h2>保存状況</h2>
+        <p id="storage" class="muted"></p>
+        <p id="install" class="muted" hidden>iPhone では Safari の共有ボタンから「ホーム画面に追加」して使ってください。写真が消えにくくなり、通知も受け取れます。</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- 確認ダイアログ -->
+  <div id="confirm" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmText">
+      <p id="confirmText"></p>
+      <div class="row-btns end">
+        <button id="confirmNo" class="btn ghost" type="button">やめる</button>
+        <button id="confirmYes" class="btn danger" type="button">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+name = "photolog-push"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+# scripts/gen-vapid.mjs で作った公開鍵。秘密鍵は `npx wrangler secret put VAPID_PRIVATE_KEY`
+VAPID_PUBLIC_KEY = ""
+VAPID_SUBJECT = "https://mtht90.github.io/crop/photolog/"
+ALLOWED_ORIGINS = "https://mtht90.github.io,http://localhost:5173,http://localhost:4173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "photolog-push"
+database_id = "" # `npx wrangler d1 create photolog-push` の結果を貼る
