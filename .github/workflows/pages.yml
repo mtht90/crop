@@ -1,13 +1,14 @@
 # GitHub Pages に公開する(1つのサイトに2つのゲームを置く)
 #   /          … ちいさな島のくらし(idle-village)
 #   /volley/   … スパイクスターズ(volley)
+#   /photolog/ … フォトログ(photolog-web)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,7 @@ jobs:
           cache-dependency-path: |
             idle-village/package-lock.json
             volley/package-lock.json
+            photolog-web/package-lock.json
 
       - name: Build idle-village
         working-directory: idle-village
@@ -46,12 +48,20 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build photolog-web
+        working-directory: photolog-web
+        run: |
+          npm ci
+          npm run build
+
       - name: Merge sites
         run: |
           mkdir -p site
           cp -r idle-village/dist/. site/
           mkdir -p site/volley
           cp -r volley/dist/. site/volley/
+          mkdir -p site/photolog
+          cp -r photolog-web/dist/. site/photolog/
 
       - uses: actions/upload-pages-artifact@v3
         with:
