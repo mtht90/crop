@@ -1,7 +1,7 @@
 // オフラインでも開けるようにするキャッシュ(写真そのものは IndexedDB にあり、ここでは扱わない)
 //   ページ本体 … ネット優先、つながらないときは保存した物
 //   それ以外 … 保存した物を優先
-const CACHE = 'photolog-v1';
+const CACHE = 'photolog-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -43,39 +43,57 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// ---- 毎日の通知(push-worker から届く) ----
-// 中身: { type: 'daily', dateKey: 'YYYY-MM-DD', url: './#day-YYYY-MM-DD', test?: boolean }
+// ---- 通知(push-worker から届く) ----
+// 今日のログ: { type: 'daily',  dateKey: 'YYYY-MM-DD', url, test? }
+// 声かけ:     { type: 'hourly', dateKey, hour: 0-23, url, test? }
 
-/** その日の枚数を IndexedDB から数える(DB がまだ無ければ作らずに 0) */
-function countOn(dateKey) {
+/** その日の撮影時刻(epoch ms)を古い順に IndexedDB から読む。DB がまだ無ければ作らずに [] */
+function timesOn(dateKey) {
   return new Promise((resolve) => {
     const req = indexedDB.open('photolog');
     req.onupgradeneeded = () => req.transaction.abort(); // 存在しない DB を空で作らない
-    req.onerror = () => resolve(0);
+    req.onerror = () => resolve([]);
     req.onsuccess = () => {
       const db = req.result;
       try {
-        const r = db.transaction('photos').objectStore('photos').index('byDate')
-          .count(IDBKeyRange.bound([dateKey, -Infinity], [dateKey, Infinity]));
-        r.onsuccess = () => { resolve(r.result); db.close(); };
-        r.onerror = () => { resolve(0); db.close(); };
-      } catch { resolve(0); db.close(); }
+        const out = [];
+        const c = db.transaction('photos').objectStore('photos').index('byDate')
+          .openKeyCursor(IDBKeyRange.bound([dateKey, -Infinity], [dateKey, Infinity]));
+        c.onsuccess = () => {
+          const cur = c.result;
+          if (!cur) { resolve(out); db.close(); return; }
+          out.push(cur.key[1]);
+          cur.continue();
+        };
+        c.onerror = () => { resolve(out); db.close(); };
+      } catch { resolve([]); db.close(); }
     };
   });
 }
+
+const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 self.addEventListener('push', (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch { /* 空でも通知は出す */ }
   const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(data.dateKey || '') ? data.dateKey : null;
+  const title = data.test ? 'フォトログ(テスト)' : 'フォトログ';
+  const base = { icon: './icons/icon-192.png', badge: './icons/icon-192.png' };
   e.waitUntil((async () => {
-    const n = dateKey ? await countOn(dateKey) : 0;
-    const body = n > 0 ? `今日は ${n} 枚撮りました。見返してみましょう。` : '今日はまだ写真がありません。1枚撮っておきませんか？';
-    await self.registration.showNotification(data.test ? 'フォトログ(テスト)' : 'フォトログ', {
-      body,
-      tag: 'daily',
-      icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
+    if (data.type === 'hourly') {
+      const hour = Number.isInteger(data.hour) ? data.hour : new Date().getHours();
+      return self.registration.showNotification(title, {
+        ...base, tag: 'hourly', renotify: true,
+        body: `${hour}時台のカットがまだです。いまの景色を1枚。`,
+        data: { url: './' },
+      });
+    }
+    const times = dateKey ? await timesOn(dateKey) : [];
+    const n = times.length;
+    const span = n > 1 ? `・${hhmm(times[0])}–${hhmm(times[n - 1])}` : n === 1 ? `・${hhmm(times[0])}` : '';
+    return self.registration.showNotification(title, {
+      ...base, tag: 'daily',
+      body: n > 0 ? `今日のログができました。${n}カット${span}` : '今日はまだ1カットもありません。1枚撮っておきませんか？',
       data: { url: n > 0 && dateKey ? `./#day-${dateKey}` : './' },
     });
   })());

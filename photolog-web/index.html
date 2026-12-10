@@ -14,101 +14,169 @@
   <title>フォトログ</title>
 </head>
 <body>
+  <!-- アイコン(Lucide, ISC License) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  </svg>
+
   <!-- カメラ画面(起動直後) -->
   <main id="camera" class="screen">
     <video id="video" autoplay playsinline muted></video>
+    <div class="shade" aria-hidden="true"></div>
     <div id="flash"></div>
-    <header class="top cam-top">
-      <span class="spacer"></span>
-      <span id="count" class="pill">今日 0 枚</span>
-      <a class="icon-btn" href="#settings" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></a>
+    <header class="cam-head">
+      <div class="cam-row">
+        <span class="pill"><i class="rec" aria-hidden="true"></i><span id="clock" class="mono">--:--</span></span>
+        <span id="count" class="chip">今日 0 カット</span>
+      </div>
+      <div class="timeline-box">
+        <div id="timeline" class="timeline" role="img"></div>
+        <div class="axis mono" aria-hidden="true"><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      </div>
+      <a id="reminder" class="play-pill" href="#today" hidden><i class="tri" aria-hidden="true"></i>今日のログを再生</a>
     </header>
-    <a id="reminder" class="banner" href="#today" hidden>今日のまとめを見る ›</a>
     <div id="notice" class="notice" hidden>
       <p id="noticeText"></p>
-      <button id="retry" class="text-btn" type="button">カメラを起動</button>
+      <button id="retry" class="btn" type="button">カメラを起動</button>
     </div>
     <p id="toast" class="toast" hidden></p>
-    <footer class="bottom">
-      <button id="thumb" class="thumb" type="button" aria-label="今日の写真を見る"></button>
-      <button id="shutter" class="shutter" type="button" aria-label="撮影"><i></i></button>
-      <a class="icon-btn big" href="#calendar" aria-label="カレンダー"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></a>
+    <footer class="cam-foot">
+      <p id="nudge" class="nudge"></p>
+      <div class="cam-btns">
+        <button id="thumb" class="thumb empty" type="button" aria-label="今日のログを再生"><span id="thumbTime" class="mono"></span></button>
+        <button id="shutter" class="shutter" type="button" aria-label="撮影(無音)"><i></i></button>
+        <a class="round" href="#calendar" aria-label="これまでのログ"><svg><use href="#i-list"/></svg></a>
+      </div>
     </footer>
   </main>
 
-  <!-- その日のスライドショー -->
+  <!-- その日のログ(再生) -->
   <section id="show" class="screen" hidden>
     <img id="showImg" alt="" />
-    <header class="top show-top">
-      <button id="close" class="icon-btn" type="button" aria-label="閉じる">✕</button>
-      <span id="showTitle" class="pill"></span>
-      <span id="showPos" class="pill"></span>
-      <button id="del" class="icon-btn" type="button" aria-label="この写真を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg></button>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="tap-zones">
+      <button id="prev" type="button" aria-label="前のカット"></button>
+      <button id="next" type="button" aria-label="次のカット(長押しで一時停止)"></button>
+    </div>
+    <header class="show-head">
+      <div id="segs" class="segs"></div>
+      <div class="show-row">
+        <button id="close" class="round dim" type="button" aria-label="閉じる"><svg><use href="#i-x"/></svg></button>
+        <h1 id="showTitle"></h1>
+        <button id="del" class="round dim" type="button" aria-label="このカットを削除"><svg><use href="#i-more"/></svg></button>
+      </div>
     </header>
-    <div id="showEmpty" class="notice" hidden><p>この日の写真はまだありません。</p></div>
-    <div class="tap-zones"><button id="prev" type="button" aria-label="前へ"></button><button id="pause" type="button" aria-label="一時停止/再開"></button><button id="next" type="button" aria-label="次へ"></button></div>
-    <div class="progress"><i id="bar"></i></div>
+    <div class="stamp" aria-live="polite">
+      <div id="showTime" class="mono"></div>
+      <div id="showPos"></div>
+    </div>
+    <div id="strip" class="strip"></div>
+    <div id="paused" class="paused-pill" hidden><svg><use href="#i-pause"/></svg>一時停止中</div>
+    <div id="showEmpty" class="notice" hidden>
+      <p>この日のカットはまだありません。</p>
+      <a class="btn" href="#">カメラへ</a>
+    </div>
+    <div id="showEnd" class="end" hidden>
+      <p class="end-kicker">THE END</p>
+      <h2 id="endTitle"></h2>
+      <p id="endSum" class="mono"></p>
+      <div class="end-btns">
+        <button id="replay" class="btn ghost" type="button"><svg><use href="#i-replay"/></svg>もう一度</button>
+        <button id="endClose" class="btn" type="button">閉じる</button>
+      </div>
+    </div>
   </section>
 
-  <!-- カレンダー -->
+  <!-- これまでのログ -->
   <section id="cal" class="screen page" hidden>
     <header class="bar">
-      <a class="icon-btn" href="#" aria-label="カメラへ戻る">✕</a>
-      <button id="calPrev" class="icon-btn" type="button" aria-label="前の月">‹</button>
-      <h1 id="calTitle"></h1>
-      <button id="calNext" class="icon-btn" type="button" aria-label="次の月">›</button>
-      <span class="spacer"></span>
+      <a class="round flat" href="#" aria-label="カメラへ戻る"><svg><use href="#i-x"/></svg></a>
+      <h1>ログ</h1>
+      <a class="round flat" href="#settings" aria-label="設定"><svg><use href="#i-gear"/></svg></a>
     </header>
-    <p id="calSum" class="muted center"></p>
-    <div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
-    <div id="calGrid" class="grid"></div>
+    <div class="month">
+      <div class="month-row">
+        <button id="calPrev" class="round bare" type="button" aria-label="前の月"><svg><use href="#i-left"/></svg></button>
+        <h2 id="calTitle"></h2>
+        <button id="calNext" class="round bare" type="button" aria-label="次の月"><svg><use href="#i-right"/></svg></button>
+        <span id="calSum" class="mono muted"></span>
+      </div>
+      <div id="monthDots" class="month-dots" aria-hidden="true"></div>
+    </div>
+    <div id="feed" class="feed"></div>
+    <p id="feedNote" class="muted center"></p>
   </section>
 
   <!-- 設定 -->
   <section id="settings" class="screen page" hidden>
     <header class="bar">
-      <a class="icon-btn" href="#" aria-label="カメラへ戻る">✕</a>
+      <a class="round flat" href="#calendar" aria-label="戻る"><svg><use href="#i-left"/></svg></a>
       <h1>設定</h1>
-      <span class="spacer"></span>
+      <span class="round-space"></span>
     </header>
     <div class="sections">
+      <p id="pushState" class="muted" hidden></p>
       <section class="card">
-        <h2>毎日の通知</h2>
-        <label class="row">通知する時刻 <input id="time" type="time" step="60" /></label>
-        <p id="pushStatus" class="muted"></p>
-        <div class="row-btns">
-          <button id="pushOn" class="btn" type="button">通知をオンにする</button>
-          <button id="pushOff" class="btn ghost" type="button" hidden>オフにする</button>
-          <button id="pushTest" class="btn ghost" type="button" hidden>テスト通知</button>
+        <div class="switch-row">
+          <div>
+            <h2><svg><use href="#i-bell"/></svg>1時間ごとに声かけ</h2>
+            <p class="muted small">9〜21時の各30分に、その時間にまだ撮っていなければ通知します。</p>
+          </div>
+          <button id="hourly" class="switch" type="button" role="switch" aria-checked="false" aria-label="1時間ごとの声かけ"><i></i></button>
         </div>
       </section>
       <section class="card">
-        <h2>バックアップ</h2>
-        <p class="muted">写真はこの端末のブラウザの中だけに保存されています。ブラウザのデータを消すと写真も消えるので、ときどき書き出してください。</p>
+        <div class="switch-row">
+          <h2><svg><use href="#i-film"/></svg>今日のログを届ける</h2>
+          <button id="daily" class="switch" type="button" role="switch" aria-checked="false" aria-label="今日のログの通知"><i></i></button>
+        </div>
+        <label class="time-row">届ける時刻 <input id="time" class="mono" type="time" step="60" /></label>
+        <p id="pushStatus" class="muted small" aria-live="polite"></p>
+        <div class="row-btns">
+          <button id="testHourly" class="btn ghost" type="button">声かけを試す</button>
+          <button id="testDaily" class="btn ghost" type="button">ログ通知を試す</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2><svg><use href="#i-down"/></svg>バックアップ</h2>
+        <p class="muted small">写真はこの端末のブラウザの中だけに保存されています。ブラウザのデータを消すと写真も消えるので、ときどき書き出してください。</p>
         <div class="row-btns">
           <button id="exportAll" class="btn" type="button">すべて書き出す</button>
-          <label class="row">月を選んで <input id="exportMonth" type="month" /></label>
-          <button id="exportOne" class="btn ghost" type="button">その月を書き出す</button>
+          <input id="exportMonth" class="mono" type="month" aria-label="書き出す月" />
+          <button id="exportOne" class="btn ghost" type="button">その月だけ</button>
         </div>
-        <label class="btn ghost file">バックアップから復元<input id="importFile" type="file" accept=".zip,application/zip" /></label>
-        <p id="backupStatus" class="muted" aria-live="polite"></p>
+        <label class="btn bare file"><svg><use href="#i-up"/></svg>バックアップから復元<input id="importFile" type="file" accept=".zip,application/zip" /></label>
+        <p id="backupStatus" class="muted small" aria-live="polite"></p>
       </section>
       <section class="card">
-        <h2>保存状況</h2>
-        <p id="storage" class="muted"></p>
-        <p id="install" class="muted" hidden>iPhone では Safari の共有ボタンから「ホーム画面に追加」して使ってください。写真が消えにくくなり、通知も受け取れます。</p>
+        <h2><svg><use href="#i-drive"/></svg>保存状況</h2>
+        <p id="storage" class="muted small"></p>
+        <p id="install" class="muted small" hidden>iPhone では Safari の共有ボタンから「ホーム画面に追加」して使ってください。写真が消えにくくなり、通知も受け取れます。</p>
       </section>
     </div>
   </section>
 
-  <!-- 確認ダイアログ -->
+  <!-- 確認(下から出るシート) -->
   <div id="confirm" class="modal" hidden>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmText">
-      <p id="confirmText"></p>
-      <div class="row-btns end">
-        <button id="confirmNo" class="btn ghost" type="button">やめる</button>
-        <button id="confirmYes" class="btn danger" type="button">削除</button>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirmText">
+      <div class="sheet-box">
+        <p id="confirmText"></p>
+        <button id="confirmYes" class="sheet-btn danger" type="button"><svg><use href="#i-trash"/></svg><span id="confirmYesText">削除</span></button>
       </div>
+      <button id="confirmNo" class="sheet-btn" type="button">やめる</button>
     </div>
   </div>
 

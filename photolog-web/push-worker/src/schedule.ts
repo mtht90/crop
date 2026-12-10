@@ -1,4 +1,4 @@
-/** タイムゾーン付きの「毎日 HH:MM」の次の時刻(UTC epoch ms)を求める */
+/** タイムゾーン付きの「毎日 HH:MM」「毎時 MM 分」の次の時刻(UTC epoch ms)を求める */
 
 export function isValidTime(s: unknown): s is string {
   return typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -53,4 +53,30 @@ export function nextOccurrence(time: string, tz: string, now: number): number {
 export function dateKeyIn(tz: string, t: number): string {
   const p = partsIn(tz, t);
   return `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+}
+
+/** 声かけを送る分(各時間の 30 分。その時間にまだ撮っていなければ送る) */
+export const NUDGE_MINUTE = 30;
+
+export function isValidHour(h: unknown): h is number {
+  return Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
+}
+
+/** now より後で、tz の時計が「from時〜to時 の NUDGE_MINUTE 分」になる最初の時刻 */
+export function nextHourly(from: number, to: number, tz: string, now: number): number {
+  const p = partsIn(tz, now);
+  for (let k = 0; k <= 48; k++) {
+    const base = new Date(Date.UTC(p.y, p.mo - 1, p.d, p.h + k));
+    const h = base.getUTCHours();
+    if (h < from || h > to) continue;
+    const t = wallToUtc(tz, base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), h, NUDGE_MINUTE);
+    if (t > now) return t;
+  }
+  throw new Error('unreachable');
+}
+
+/** tz での「日付と時」 例 '2026-12-10T14'(同じ時間に撮ったかの判定用) */
+export function hourKeyIn(tz: string, t: number): string {
+  const p = partsIn(tz, t);
+  return `${dateKeyIn(tz, t)}T${String(p.h).padStart(2, '0')}`;
 }

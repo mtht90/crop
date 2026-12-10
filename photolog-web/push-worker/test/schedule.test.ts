@@ -29,3 +29,18 @@ test('入力チェック', () => {
   assert.ok(isValidTimeZone('Asia/Tokyo'));
   assert.ok(!isValidTimeZone('Mars/Base') && !isValidTimeZone(1));
 });
+
+test('声かけ: 時間帯の中の次の HH:30、外なら翌朝', async () => {
+  const { nextHourly, hourKeyIn } = await import('../src/schedule.ts');
+  const tz = 'Asia/Tokyo';
+  // 東京 14:10 → 14:30
+  assert.equal(nextHourly(9, 21, tz, Date.UTC(2026, 11, 10, 5, 10)), Date.UTC(2026, 11, 10, 5, 30));
+  // 東京 14:30 ちょうど → 15:30
+  assert.equal(nextHourly(9, 21, tz, Date.UTC(2026, 11, 10, 5, 30)), Date.UTC(2026, 11, 10, 6, 30));
+  // 東京 21:40 → 翌 9:30
+  assert.equal(nextHourly(9, 21, tz, Date.UTC(2026, 11, 10, 12, 40)), Date.UTC(2026, 11, 11, 0, 30));
+  // 30分ずれのタイムゾーン(インド): 10:05 IST → 10:30 IST
+  assert.equal(nextHourly(9, 21, 'Asia/Kolkata', Date.UTC(2026, 11, 10, 4, 35)), Date.UTC(2026, 11, 10, 5, 0));
+  assert.equal(hourKeyIn(tz, Date.UTC(2026, 11, 10, 5, 59)), '2026-12-10T14');
+  assert.equal(hourKeyIn(tz, Date.UTC(2026, 11, 10, 15, 0)), '2026-12-11T00');
+});
