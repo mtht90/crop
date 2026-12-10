@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadMotions } from './motion';
-import { progress, url } from './assets';
+import { loadAssetMap, progress, url } from './assets';
 import { audio } from './audio';
 import { TitleView } from './title';
 import { Battle, type BattleResult } from './battle';
@@ -342,7 +342,12 @@ function openOptions(inBattle = false) {
     if (act === 'close') { closeModal(); if (battle) battle.paused = false; }
     if (act === 'retire' && battle) { closeModal(); endBattle(); show('map'); }
     if (act === 'retry' && battle) { const st = battle.setup.stage; closeModal(); endBattle(); void startBattle(st); }
-    if (act === 'reset' && confirm('セーブデータを消して最初からにしますか?')) { reset(); location.reload(); }
+    if (act === 'reset') {
+      // 2回押すと消える(確認ダイアログが使えない環境でも動くように)
+      const b = $('#modal [data-act="reset"]');
+      if (b.dataset.armed) { reset(); location.reload(); }
+      else { b.dataset.armed = '1'; b.textContent = 'もう一度押すと消えます'; }
+    }
   }, inBattle ? 'sticky' : '');
   $<HTMLInputElement>('#oBgm').addEventListener('input', (e) => { save.opt.bgm = +(e.target as HTMLInputElement).value; audio.vol.bgm = save.opt.bgm; audio.applyVol(); store(save); });
   $<HTMLInputElement>('#oSfx').addEventListener('input', (e) => { save.opt.sfx = +(e.target as HTMLInputElement).value; audio.vol.sfx = save.opt.sfx; audio.applyVol(); audio.play('coin', { vol: 0.6 }); store(save); });
@@ -595,6 +600,7 @@ async function boot() {
   applyQuality();
   const bar = $('#bootBar');
   progress.onChange = () => { bar.style.width = `${(progress.done / Math.max(1, progress.total)) * 100}%`; };
+  await loadAssetMap();
   await loadMotions(url('assets/anim/motions.json'));
   await title.load(renderer);
   await title.setCast(save.team.filter((x): x is string => !!x));

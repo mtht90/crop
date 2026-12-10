@@ -6,7 +6,17 @@ import { VRMLoaderPlugin, VRMSpringBoneCollider, VRMUtils, type VRM } from '@pix
 import { bakeClips, type ClipName } from './motion';
 
 export const BASE = import.meta.env.BASE_URL;
-export const url = (p: string) => `${BASE}${p}`;
+// 置き場所の差し替え(assetmap.json があれば、そこに書かれた URL から読む。無ければそのまま)
+const remap = new Map<string, string>();
+export async function loadAssetMap() {
+  try {
+    const r = await fetch(`${BASE}assetmap.json`, { cache: 'no-cache' });
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return;
+    const m = (await r.json()) as Record<string, string>;
+    for (const [k, v] of Object.entries(m)) if (typeof v === 'string' && /^(\/_blob\/|https:\/\/)/.test(v)) remap.set(k, v);
+  } catch { /* 無くてよい */ }
+}
+export const url = (p: string) => remap.get(p) ?? `${BASE}${p}`;
 
 const vrmLoader = new GLTFLoader();
 vrmLoader.register((parser) => new VRMLoaderPlugin(parser));
