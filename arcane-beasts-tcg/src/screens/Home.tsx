@@ -26,7 +26,7 @@ interface TileDef {
 
 let loginShown = false;
 /** UI preview variant (?ui=a|b|c) */
-const UI = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ui')) || '';
+const UI = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ui')) || 'b';
 let newsShown = false;
 
 export function Home() {
