@@ -22,7 +22,7 @@ VRoid(VRM)キャラの「顔」がぷにぷにの玉になって、ビンの中�
 
 ## キャラと顔アイコン
 
-顔アイコンは VRM から自動で撮影しています(5つの表情:ふつう・まばたき・笑顔・びっくり・かなしい)。
+顔ピースは VRM から自動で作っています。あごの下で切って頭だけを撮り、まわりを切り詰めて少しずんぐりさせ、下をまるく整えた「おもち形」(5つの表情:ふつう・まばたき・笑顔・びっくり・かなしい)。ゲームの中でキャラ色と白のふちどりを付けます。
 
 ```bash
 npm run faces          # faces.config.json の全キャラを撮る → public/faces/
@@ -30,7 +30,7 @@ npm run faces -- kon   # 1キャラだけ撮り直す
 ```
 
 キャラを増やすには `faces.config.json` に 1 行足して `npm run faces`。
-`camera.zoom`(大きいほど寄る)と `camera.up`(顔の位置を上下、メートル)で写り方を調整できます。
+`camera.chin`(切る高さ。頭のボーンからの差・m)、`camera.squash`(縦のつぶし具合)、`camera.widen`、`camera.back`(フードなど頭の後ろを切る)で形を調整できます。服・しっぽは自動で消えます。
 スキルは `src/data.ts` の `SKILLS` に書きます(書かないキャラは「ポップ」スキル)。
 
 | キャラ | スキル | モデル(VRoid Hub) | 作者 |
@@ -60,6 +60,7 @@ GitHub Pages では `/puzzle/` に公開されます(`.github/workflows/pages.ym
 | BGM | Happy Adventure (Loop)(TinyWorlds)、Shop Theme(Cleyton Kauffman)— OpenGameArt | CC0 |
 | 効果音 | Pop sounds(cogitollc)、Steam whistle — OpenGameArt / [SFX Kit](https://github.com/wyzowl/sfx-kit)(Wyzowl、npm `@fastmotion/sfx` から取得) | CC0 |
 | アイコン(ボム・スター・時計・コイン など) | [game-icons.net](https://game-icons.net/)(Lorc、Delapouite) | CC BY 3.0 |
+| ボタン・パネル・星などのUI | [Kenney UI Pack](https://opengameart.org/content/ui-pack) | CC0 |
 | 一時停止アイコン | [Kenney](https://kenney.nl) Mobile Controls | CC0 |
 | フォント M PLUS Rounded 1c | [Google Fonts](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) | SIL OFL |
 | 顔の撮影 | [three.js](https://threejs.org/)、[@pixiv/three-vrm](https://github.com/pixiv/three-vrm) | MIT |

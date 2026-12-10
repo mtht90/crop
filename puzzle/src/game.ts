@@ -96,25 +96,25 @@ export class Game {
     this.el.innerHTML = `
       <div class="ghud">
         <div class="row">
-          <div class="score"><small>SCORE</small><b id="gScore">0</b></div>
+          <div class="score panel"><small>SCORE</small><b id="gScore">0</b></div>
           <div class="bestdiff" id="gBest"></div>
-          <button class="iconbtn" id="gPause"><img src="${ICONS.pause}" alt="一時停止"></button>
+          <button class="sq blue" id="gPause" aria-label="一時停止"><img src="${ICONS.pause}" alt=""></button>
         </div>
-        <div class="timebar"><img src="${ICONS.stopwatch}"><div class="bar"><i id="gTime"></i></div><b id="gTimeN">60</b></div>
+        <div class="timebar panel"><img src="${ICONS.stopwatch}" alt=""><div class="bar"><i id="gTime"></i></div><b id="gTimeN">60</b></div>
       </div>
       <div class="stage"><canvas></canvas><div class="combo" id="gCombo"></div></div>
       <div class="gbottom">
-        <div class="fever"><span>FEVER</span><div class="bar"><i id="gFever"></i></div></div>
+        <div class="fever panel"><span>FEVER</span><div class="bar"><i id="gFever"></i></div></div>
         <button class="skill" id="gSkill" style="--c:${me.color}">
-          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="bg"/><circle cx="50" cy="50" r="46" class="fg" id="gSkillRing" pathLength="100"/></svg>
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="bg"/><circle cx="50" cy="50" r="45" class="fg" id="gSkillRing" pathLength="100"/></svg>
           <img src="${me.img.normal.src}" alt="">
           <span>${me.skill.name}</span>
         </button>
       </div>
-      <div class="pause" hidden id="gPauseMenu">
-        <div class="panel"><h2>一時停止</h2>
-          <button class="btn big" id="gResume">つづける</button>
-          <button class="btn" id="gQuit">やめる</button>
+      <div class="modal" hidden id="gPauseMenu">
+        <div class="dialog panel"><h2>一時停止</h2>
+          <button class="kbtn yellow" id="gResume">つづける</button>
+          <button class="kbtn red small" id="gQuit">やめる</button>
         </div>
       </div>`;
     for (const id of ['gScore', 'gBest', 'gTime', 'gTimeN', 'gFever', 'gSkill', 'gSkillRing', 'gCombo', 'gPauseMenu']) {
@@ -230,7 +230,7 @@ export class Game {
         p.r *= k;
       }
     }
-    this.spriteSize = Math.ceil(this.R * 1.25 * 2 * this.dpr);
+    this.spriteSize = Math.ceil(this.R * 1.25 * 2.6 * this.dpr);
     this.sprites.clear();
   }
 
@@ -247,24 +247,30 @@ export class Game {
     const r = S / 2 - S * 0.03;
     g.translate(S / 2, S / 2);
     if (p.sp === Sp.None) {
+      // 頭の形そのものがピース。まわりにキャラ色と白のふちどり
       const ch = CHARS[p.kind];
-      const grd = g.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r);
-      grd.addColorStop(0, '#ffffff');
-      grd.addColorStop(1, ch.color);
-      g.fillStyle = grd;
-      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-      g.save();
-      g.beginPath(); g.arc(0, 0, r * 0.93, 0, Math.PI * 2); g.clip();
       const im = ch.img[expr];
-      const d = r * 2.05;
-      g.drawImage(im, -d / 2, -d / 2 + r * 0.04, d, d);
-      g.restore();
-      g.lineWidth = S * 0.045;
-      g.strokeStyle = ch.color;
-      g.beginPath(); g.arc(0, 0, r * 0.96, 0, Math.PI * 2); g.stroke();
-      g.lineWidth = S * 0.018;
-      g.strokeStyle = 'rgba(255,255,255,0.95)';
-      g.beginPath(); g.arc(0, 0, r * 0.9, 0, Math.PI * 2); g.stroke();
+      const d = S * 0.84;
+      const tint = (color: string) => {
+        const t = document.createElement('canvas');
+        t.width = t.height = S;
+        const tg = t.getContext('2d')!;
+        tg.drawImage(im, (S - d) / 2, (S - d) / 2, d, d);
+        tg.globalCompositeOperation = 'source-in';
+        tg.fillStyle = color;
+        tg.fillRect(0, 0, S, S);
+        return t;
+      };
+      const ring = (t: HTMLCanvasElement, w: number, dy = 0) => {
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          g.drawImage(t, -S / 2 + Math.cos(a) * w, -S / 2 + Math.sin(a) * w + dy);
+        }
+      };
+      ring(tint('rgba(40,30,60,0.35)'), S * 0.05, S * 0.03); // 影
+      ring(tint(ch.color), S * 0.05);
+      ring(tint('#ffffff'), S * 0.022);
+      g.drawImage(im, -d / 2, -d / 2, d, d);
     } else {
       const cols: Record<number, [string, string]> = { 1: ['#5a6b9a', '#1d2342'], 2: ['#ff7a6b', '#9a1630'], 3: ['#fff38a', '#ff8a00'] };
       const [a, b] = cols[p.sp];
@@ -280,9 +286,11 @@ export class Game {
       g.strokeStyle = 'rgba(255,255,255,0.9)';
       g.beginPath(); g.arc(0, 0, r * 0.94, 0, Math.PI * 2); g.stroke();
     }
-    // つや
-    g.fillStyle = 'rgba(255,255,255,0.32)';
-    g.beginPath(); g.ellipse(-r * 0.38, -r * 0.5, r * 0.32, r * 0.17, -0.6, 0, Math.PI * 2); g.fill();
+    if (p.sp) {
+      // つや
+      g.fillStyle = 'rgba(255,255,255,0.32)';
+      g.beginPath(); g.ellipse(-r * 0.38, -r * 0.5, r * 0.32, r * 0.17, -0.6, 0, Math.PI * 2); g.fill();
+    }
     this.sprites.set(key, c);
     return c;
   }
@@ -900,7 +908,7 @@ export class Game {
       const lift = p.linked ? 1.12 : 1;
       const sq = Math.max(-0.25, Math.min(0.25, p.sq));
       const pulse = p.sp ? 1 + Math.sin(this.t * 8 + p.id) * 0.05 : 1;
-      const base = ((p.r * 2) / 0.97) * lift * pulse * (0.6 + 0.4 * pop);
+      const base = ((p.r * 2) / (p.sp ? 0.97 : 0.72)) * lift * pulse * (0.6 + 0.4 * pop);
       const dw = base * (1 + sq);
       const dh = base * (1 - sq);
       if (p.linked) {

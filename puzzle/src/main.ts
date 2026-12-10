@@ -16,13 +16,8 @@ function h(html: string): HTMLDivElement {
   return d.firstElementChild as HTMLDivElement;
 }
 
-function show(el: HTMLElement) {
-  app.querySelectorAll('.screen').forEach((s) => s.remove());
-  app.appendChild(el);
-}
-
 function toast(html: string, ms = 2200) {
-  const t = h(`<div class="toast">${html}</div>`);
+  const t = h(`<div class="toast panel">${html}</div>`);
   app.appendChild(t);
   setTimeout(() => t.classList.add('out'), ms);
   setTimeout(() => t.remove(), ms + 400);
@@ -33,65 +28,117 @@ function click() {
   audio.play('click', { vol: 0.6 });
 }
 
-const coinHtml = (n: number | string) => `<span class="coin"><img src="${ICONS.coins}" alt="">${typeof n === 'number' ? n.toLocaleString() : n}</span>`;
+const coinHtml = (n: number | string) =>
+  `<span class="coin"><img src="${ICONS.coins}" alt="">${typeof n === 'number' ? n.toLocaleString() : n}</span>`;
 
-function topBar() {
+// 顔ピース(ふちどり付き)
+const puni = (id: string, expr: 'normal' | 'happy' | 'blink' | 'wow' | 'sad' = 'normal', cls = '') => {
+  const c = charById(id);
+  return `<div class="puni ${cls}" style="--c:${c.color}"><img src="${c.img[expr].src}" alt="${c.name}"></div>`;
+};
+
+// ---------- アプリの枠(上のステータスと下のタブ) ----------
+type Tab = 'home' | 'chars' | 'gacha' | 'missions';
+let tab: Tab = 'home';
+let shell: HTMLDivElement | null = null;
+
+function statusBar() {
   const need = expNeed(save.level);
   return `
-    <div class="topbar">
-      <div class="lv"><b>Lv.${save.level}</b><div class="bar"><i style="width:${(save.exp / need) * 100}%"></i></div></div>
-      ${coinHtml(save.coins)}
-      <button class="iconbtn" data-act="mute"><img src="${save.muted ? ICONS.speakerOff : ICONS.speaker}" alt="音"></button>
-    </div>`;
+    <div class="lvbadge"><small>Lv</small><b>${save.level}</b></div>
+    <div class="exp"><div class="bar"><i style="width:${(save.exp / need) * 100}%"></i></div><small>あと ${(need - save.exp).toLocaleString()} EXP</small></div>
+    <div class="coinpill">${coinHtml(save.coins)}</div>
+    <button class="sq blue" data-act="mute" aria-label="音"><img src="${save.muted ? ICONS.speakerOff : ICONS.speaker}" alt=""></button>`;
 }
 
-function bindTop(el: HTMLElement) {
-  el.querySelector('[data-act=mute]')?.addEventListener('click', () => {
+function refreshStatus() {
+  if (!shell) return;
+  const s = $(shell, '.status');
+  s.innerHTML = statusBar();
+  $(s, '[data-act=mute]').addEventListener('click', () => {
+    click();
     save.muted = !save.muted;
     audio.setMuted(save.muted);
     persist();
-    $(el, '[data-act=mute] img').setAttribute('src', save.muted ? ICONS.speakerOff : ICONS.speaker);
+    refreshStatus();
   });
 }
 
-function missionsHtml(ms: Mission[]) {
-  return ms
-    .map((m) => `
-      <li><div class="mt">${missionText(m)}</div>
-        <div class="mp"><div class="bar"><i style="width:${Math.min(100, (m.progress / m.target) * 100)}%"></i></div>
-        <small>${Math.min(m.progress, m.target).toLocaleString()}/${m.target.toLocaleString()}</small>${coinHtml(m.reward)}</div></li>`)
-    .join('');
+const TABS: { id: Tab; name: string; icon: string }[] = [
+  { id: 'home', name: 'ホーム', icon: ICONS.house },
+  { id: 'chars', name: 'キャラ', icon: ICONS.person },
+  { id: 'gacha', name: 'ガチャ', icon: ICONS.present },
+  { id: 'missions', name: 'ミッション', icon: ICONS.scroll },
+];
+
+function openShell(t: Tab) {
+  app.querySelectorAll('.screen').forEach((s) => s.remove());
+  shell = h(`
+    <div class="screen shell">
+      <header class="status"></header>
+      <main class="content"></main>
+      <nav class="tabs">${TABS.map((x) => `
+        <button data-tab="${x.id}"><img src="${x.icon}" alt=""><span>${x.name}</span><i class="badge" hidden></i></button>`).join('')}
+      </nav>
+    </div>`);
+  shell.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.tab === tab) return;
+      click();
+      go(b.dataset.tab as Tab);
+    }),
+  );
+  app.appendChild(shell);
+  refreshStatus();
+  go(t);
+  audio.playMusic('bgm_home');
+}
+
+function go(t: Tab) {
+  if (!shell || !shell.isConnected) return openShell(t);
+  tab = t;
+  shell.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  $(shell, '[data-tab=gacha] .badge').hidden = save.coins < GACHA_COST;
+  const c = $(shell, '.content');
+  c.scrollTop = 0;
+  c.innerHTML = '';
+  const page = { home: homePage, chars: charsPage, gacha: gachaPage, missions: missionsPage }[t]();
+  page.classList.add('page');
+  c.appendChild(page);
+  refreshStatus();
 }
 
 // ---------- ホーム ----------
-function home() {
+function homePage() {
   const me = charById(save.selected);
   const lv = save.owned[me.id] ?? 1;
+  const m = save.missions[0];
   const el = h(`
-    <div class="screen home">
-      ${topBar()}
+    <div class="home">
       <h1 class="logo">まるかお<span>ポップ</span></h1>
-      <div class="hero" style="--c:${me.color}">
-        <div class="ball"><img id="heroImg" src="${me.img.normal.src}" alt=""></div>
-        <div class="name">${me.name}<small>${me.title}</small></div>
-        <div class="skillinfo">スキル <b>${me.skill.name}</b> Lv.${lv}<br><small>${me.skill.desc(lv)}</small></div>
+      <div class="hero">
+        <div class="stagelight"></div>
+        ${puni(me.id, 'normal', 'big')}
+        <div class="nameplate panel"><b>${me.name}</b><small>${me.title}</small></div>
       </div>
-      <div class="best"><img src="${ICONS.trophy}" alt="">ベスト <b>${save.best.toLocaleString()}</b></div>
-      <button class="btn play" data-act="play">あそぶ!</button>
-      <div class="row3">
-        <button class="btn sub" data-act="chars">キャラ</button>
-        <button class="btn sub gacha" data-act="gacha"><img src="${ICONS.present}" alt="">ガチャ</button>
+      <div class="skillcard panel">
+        <div class="lbl">スキル</div>
+        <div><b>${me.skill.name}</b> <span class="lv">Lv.${lv}</span><br><small>${me.skill.desc(lv)}</small></div>
       </div>
-      <section class="missions"><h3><img src="${ICONS.scroll}" alt="">ミッション</h3><ul>${missionsHtml(save.missions)}</ul></section>
+      <div class="bestrow"><img src="${ICONS.crown}" alt="">ハイスコア <b>${save.best.toLocaleString()}</b></div>
+      <button class="mini panel" data-act="mission">
+        <img src="${ICONS.scroll}" alt=""><span>${missionText(m)}</span>
+        <div class="bar"><i style="width:${Math.min(100, (m.progress / m.target) * 100)}%"></i></div>
+      </button>
       <a class="credits" data-act="credits">素材クレジット</a>
+      <button class="kbtn yellow play" data-act="play"><img src="${ICONS.play}" alt="">あそぶ</button>
     </div>`);
-  bindTop(el);
   $(el, '[data-act=play]').addEventListener('click', () => (click(), boostSheet()));
-  $(el, '[data-act=chars]').addEventListener('click', () => (click(), charsScreen()));
-  $(el, '[data-act=gacha]').addEventListener('click', () => (click(), gachaScreen()));
+  $(el, '[data-act=mission]').addEventListener('click', () => (click(), go('missions')));
   $(el, '[data-act=credits]').addEventListener('click', () => (click(), credits()));
-  // まばたき・タップで笑う
-  const img = $<HTMLImageElement>(el, '#heroImg');
+  // まばたき・タップでリアクション
+  const ball = $(el, '.puni.big');
+  const img = $<HTMLImageElement>(ball, 'img');
   let mood = 0;
   const blink = () => {
     if (!img.isConnected) return;
@@ -102,24 +149,146 @@ function home() {
     setTimeout(blink, 1800 + Math.random() * 3000);
   };
   setTimeout(blink, 1500);
-  $(el, '.ball').addEventListener('pointerdown', () => {
+  ball.addEventListener('pointerdown', () => {
     audio.unlock();
     audio.play('link', { rate: 1 + Math.random() * 0.4 });
-    const faces = [me.img.happy, me.img.wow];
-    img.src = faces[Math.floor(Math.random() * faces.length)].src;
+    img.src = (Math.random() < 0.7 ? me.img.happy : me.img.wow).src;
     mood++;
-    $(el, '.ball').classList.remove('boing');
-    void $(el, '.ball').offsetWidth;
-    $(el, '.ball').classList.add('boing');
+    ball.classList.remove('boing');
+    void ball.offsetWidth;
+    ball.classList.add('boing');
     setTimeout(() => { if (--mood <= 0) img.src = me.img.normal.src; }, 900);
   });
-  show(el);
-  audio.playMusic('bgm_home');
+  return el;
+}
+
+// ---------- ミッション ----------
+function missionsPage() {
+  const el = h(`
+    <div class="missions">
+      <h2 class="ptitle">ミッション</h2>
+      <p class="hint">クリアするとコインがもらえて、次のミッションが出てくる</p>
+      <ul>${missionList(save.missions)}</ul>
+      <div class="panel login">
+        <img src="${ICONS.present}" alt="">
+        <div><b>ログインボーナス</b><br><small>毎日あそぶとコイン。連続ログインで最大 400 まで増える(いま ${save.loginStreak}日連続)</small></div>
+      </div>
+    </div>`);
+  return el;
+}
+
+function missionList(ms: Mission[]) {
+  return ms
+    .map((m) => {
+      const k = Math.min(1, m.progress / m.target);
+      return `
+      <li class="panel ${k >= 1 ? 'done' : ''}">
+        <img class="chk" src="${k >= 1 ? ICONS.ui.checked : ICONS.ui.check}" alt="">
+        <div class="mbody"><div class="mt">${missionText(m)}</div>
+          <div class="mp"><div class="bar"><i style="width:${k * 100}%"></i></div><small>${Math.min(m.progress, m.target).toLocaleString()}/${m.target.toLocaleString()}</small></div>
+        </div>
+        <div class="reward">${coinHtml(m.reward)}</div>
+      </li>`;
+    })
+    .join('');
+}
+
+// ---------- キャラ ----------
+function charsPage() {
+  const el = h(`
+    <div class="chars">
+      <h2 class="ptitle">キャラ</h2>
+      <p class="hint">えらんだキャラの顔を消すとスキルがたまる。点数も少し高い</p>
+      <ul class="cgrid">${CHARS.map((c) => {
+        const lv = save.owned[c.id];
+        return `<li data-id="${c.id}" class="panel ${lv ? '' : 'locked'} ${save.selected === c.id ? 'sel' : ''}">
+          ${puni(c.id)}
+          <b>${lv ? c.name : '???'}</b>
+          ${lv ? `<div class="stars">${starRow(lv, MAX_LV)}</div>` : '<small>ガチャで出るよ</small>'}
+          ${save.selected === c.id ? '<i class="using">つかってる</i>' : ''}
+        </li>`;
+      }).join('')}</ul>
+      <div class="cdetail panel" id="cDetail"></div>
+    </div>`);
+  const detail = (id: string) => {
+    const c = charById(id);
+    const lv = save.owned[id];
+    $(el, '#cDetail').innerHTML = lv
+      ? `<b>${c.name}</b> <small>${c.title}</small><br>スキル「${c.skill.name}」Lv.${lv}<br><small>${c.skill.desc(lv)} / 自分の顔を ${c.skill.need(lv)}個 消すとたまる</small>`
+      : 'まだいないキャラ。ガチャで仲間にしよう';
+  };
+  detail(save.selected);
+  el.querySelectorAll<HTMLLIElement>('.cgrid li').forEach((li) =>
+    li.addEventListener('click', () => {
+      click();
+      const id = li.dataset.id!;
+      detail(id);
+      if (!save.owned[id] || save.selected === id) return;
+      save.selected = id;
+      persist();
+      go('chars');
+      const img = $<HTMLImageElement>(shell!, `.cgrid li[data-id="${id}"] img`);
+      img.src = charById(id).img.happy.src;
+      setTimeout(() => (img.src = charById(id).img.normal.src), 800);
+    }),
+  );
+  return el;
+}
+
+const starRow = (n: number, max: number) =>
+  Array.from({ length: max }, (_, i) => `<img src="${i < n ? ICONS.ui.star : ICONS.ui.starEmpty}" alt="">`).join('');
+
+// ---------- ガチャ ----------
+function gachaPage() {
+  const el = h(`
+    <div class="gachas">
+      <h2 class="ptitle">ガチャ</h2>
+      <p class="hint">新しいキャラが仲間になる。同じキャラならスキルがレベルアップ(最大Lv.${MAX_LV})</p>
+      <div class="machine">
+        <div class="capsule" id="cap"><div class="top"></div><div class="bottom"></div><div class="who"></div></div>
+      </div>
+      <div class="gres panel" id="gRes">4回続けてハズレたら、次は新キャラが必ず出る</div>
+      <button class="kbtn yellow" data-act="pull">1回ひく ${coinHtml(GACHA_COST)}</button>
+      <ul class="lineup">${CHARS.map((c) => `<li class="${save.owned[c.id] ? '' : 'locked'}">${puni(c.id)}</li>`).join('')}</ul>
+    </div>`);
+  const pullBtn = $<HTMLButtonElement>(el, '[data-act=pull]');
+  pullBtn.disabled = save.coins < GACHA_COST;
+  let busy = false;
+  pullBtn.addEventListener('click', () => {
+    if (busy) return;
+    click();
+    const r = pullGacha();
+    if (!r) return;
+    busy = true;
+    pullBtn.disabled = true;
+    refreshStatus();
+    const cap = $(el, '#cap');
+    const c = charById(r.id);
+    cap.className = 'capsule shake';
+    cap.style.setProperty('--c', c.color);
+    $(el, '#gRes').textContent = '……';
+    audio.play('gacha');
+    setTimeout(() => {
+      cap.className = 'capsule open';
+      $(el, '.who').innerHTML = puni(c.id, 'happy', 'big');
+      audio.play(r.isNew ? 'levelup' : 'coin');
+      $(el, '#gRes').innerHTML = r.isNew
+        ? `<b class="new">NEW!</b> ${c.name}が仲間になった!<br><small>スキル「${c.skill.name}」</small>`
+        : r.refund
+          ? `${c.name}(MAX)… ${coinHtml('+' + r.refund)} もどってきた`
+          : `${c.name}のスキルが <b>Lv.${r.lv}</b> になった!`;
+      busy = false;
+      pullBtn.disabled = save.coins < GACHA_COST;
+      $(el, '.lineup').innerHTML = CHARS.map((x) => `<li class="${save.owned[x.id] ? '' : 'locked'}">${puni(x.id)}</li>`).join('');
+      $(shell!, '[data-tab=gacha] .badge').hidden = save.coins < GACHA_COST;
+    }, 1400);
+  });
+  return el;
 }
 
 // ---------- アイテム選択 ----------
 const BOOSTS: { key: keyof Boosts; name: string; desc: string; cost: number; icon: string }[] = [
-  { key: 'time', name: '+10びょう', desc: 'あそぶ時間がのびる', cost: 120, icon: ICONS.clockBoost },
+  { key: 'time', name: '+10びょう', desc: 'あそぶ時間がのびる', cost: 120, icon: ICONS.stopwatch },
   { key: 'bombs', name: 'ボムスタート', desc: 'ボム2個からはじまる', cost: 100, icon: ICONS.bombIcon },
   { key: 'score', name: 'スコア+10%', desc: '点数がすこし増える', cost: 150, icon: ICONS.upgrade },
 ];
@@ -127,14 +296,14 @@ const BOOSTS: { key: keyof Boosts; name: string; desc: string; cost: number; ico
 function boostSheet() {
   const sel: Boosts = { time: false, bombs: false, score: false };
   const el = h(`
-    <div class="sheet-wrap"><div class="sheet">
-      <h2>アイテムをえらぶ</h2>
+    <div class="modal"><div class="dialog panel">
+      <h2>アイテム</h2>
       <ul class="boosts">${BOOSTS.map((b) => `
-        <li data-k="${b.key}"><img src="${b.icon}" alt=""><div><b>${b.name}</b><small>${b.desc}</small></div>${coinHtml(b.cost)}</li>`).join('')}
+        <li data-k="${b.key}"><div class="ico"><img src="${b.icon}" alt=""></div><div class="txt"><b>${b.name}</b><small>${b.desc}</small></div>${coinHtml(b.cost)}<img class="tick" src="${ICONS.ui.check}" alt=""></li>`).join('')}
       </ul>
       <div class="sum">のこり ${coinHtml(save.coins)}</div>
-      <button class="btn play" data-act="go">スタート!</button>
-      <button class="btn ghost" data-act="close">もどる</button>
+      <button class="kbtn yellow play" data-act="go"><img src="${ICONS.play}" alt="">スタート</button>
+      <button class="kbtn blue small" data-act="close">もどる</button>
     </div></div>`);
   const cost = () => BOOSTS.reduce((s, b) => s + (sel[b.key] ? b.cost : 0), 0);
   const refresh = () => {
@@ -142,6 +311,7 @@ function boostSheet() {
       const b = BOOSTS.find((x) => x.key === li.dataset.k)!;
       li.classList.toggle('on', sel[b.key]);
       li.classList.toggle('ng', !sel[b.key] && cost() + b.cost > save.coins);
+      $<HTMLImageElement>(li, '.tick').src = sel[b.key] ? ICONS.ui.checked : ICONS.ui.check;
     });
     $(el, '.sum').innerHTML = `のこり ${coinHtml(save.coins - cost())}`;
   };
@@ -155,6 +325,7 @@ function boostSheet() {
     }),
   );
   $(el, '[data-act=close]').addEventListener('click', () => (click(), el.remove()));
+  el.addEventListener('click', (e) => e.target === el && el.remove());
   $(el, '[data-act=go]').addEventListener('click', () => {
     click();
     save.coins -= cost();
@@ -170,12 +341,16 @@ let lastBoosts: Boosts = { time: false, bombs: false, score: false };
 function play(boosts: Boosts) {
   lastBoosts = boosts;
   audio.unlock();
-  const g = new Game(boosts, result, home);
-  show(g.el);
+  app.querySelectorAll('.screen').forEach((s) => s.remove());
+  shell = null;
+  const g = new Game(boosts, result, () => openShell('home'));
+  app.appendChild(g.el);
   g.start();
 }
 
 // ---------- 結果 ----------
+const STAR_SCORE = [15000, 35000, 60000];
+
 function result(r: GameEnd) {
   const prevBest = save.best;
   if (r.newBest) save.best = r.score;
@@ -186,15 +361,17 @@ function result(r: GameEnd) {
   if (lvUp) save.coins += lvUp * 200;
   const done = applyMissions(r);
   persist();
+  const stars = STAR_SCORE.filter((s) => r.score >= s).length;
   const near = !r.newBest && prevBest > 0 && r.score > prevBest * 0.8;
+  const me = charById(save.selected);
   const el = h(`
     <div class="screen result">
-      ${topBar()}
-      <div class="rpanel">
-        <h2>けっか</h2>
-        ${r.newBest ? '<div class="newbest">ベスト更新!!</div>' : ''}
+      <div class="rpanel panel">
+        <div class="rstars">${[0, 1, 2].map((i) => `<img src="${i < stars ? ICONS.ui.star : ICONS.ui.starEmpty}" style="--i:${i}" class="${i < stars ? 'got' : ''}" alt="">`).join('')}</div>
+        ${puni(me.id, stars >= 2 || r.newBest ? 'happy' : stars ? 'normal' : 'sad', 'mid')}
+        ${r.newBest ? '<div class="newbest">ハイスコア更新!</div>' : ''}
         <div class="rscore" id="rScore">0</div>
-        ${near ? `<div class="near">ベストまで あと <b>${(prevBest - r.score).toLocaleString()}</b>点!</div>` : ''}
+        ${near ? `<div class="near">ハイスコアまで あと <b>${(prevBest - r.score).toLocaleString()}</b>点!</div>` : ''}
         <ul class="rstats">
           <li>最大チェーン<b>${r.maxChain}</b></li>
           <li>最大コンボ<b>${r.maxCombo}</b></li>
@@ -202,15 +379,14 @@ function result(r: GameEnd) {
           <li>フィーバー<b>${r.fevers}</b></li>
         </ul>
         <div class="earn">${coinHtml('+' + coins)} ${lvUp ? `<span class="lvup">レベルアップ! Lv.${save.level} ${coinHtml('+' + lvUp * 200)}</span>` : ''}</div>
-        ${done.length ? `<div class="mdone"><h3>ミッション達成!</h3><ul>${done.map((m) => `<li>${missionText(m)} ${coinHtml('+' + m.reward)}</li>`).join('')}</ul></div>` : ''}
+        ${done.length ? `<div class="mdone"><b>ミッション達成!</b><ul>${done.map((m) => `<li>${missionText(m)} ${coinHtml('+' + m.reward)}</li>`).join('')}</ul></div>` : ''}
       </div>
-      <button class="btn play" data-act="again">もう一回!</button>
-      <div class="row3">
-        <button class="btn sub" data-act="home">ホーム</button>
-        <button class="btn sub gacha ${save.coins >= GACHA_COST ? 'glow' : ''}" data-act="gacha"><img src="${ICONS.present}" alt="">ガチャ</button>
+      <button class="kbtn yellow play" data-act="again"><img src="${ICONS.repeat}" alt="">もう一回</button>
+      <div class="row2">
+        <button class="kbtn blue" data-act="home">ホーム</button>
+        <button class="kbtn green ${save.coins >= GACHA_COST ? 'glow' : ''}" data-act="gacha">ガチャ</button>
       </div>
     </div>`);
-  bindTop(el);
   $(el, '[data-act=again]').addEventListener('click', () => {
     click();
     // 前回と同じアイテムを、買えるだけ買う
@@ -219,15 +395,14 @@ function result(r: GameEnd) {
     persist();
     play(b);
   });
-  $(el, '[data-act=home]').addEventListener('click', () => (click(), home()));
-  $(el, '[data-act=gacha]').addEventListener('click', () => (click(), gachaScreen()));
-  show(el);
-  // 点数をカウントアップ
+  $(el, '[data-act=home]').addEventListener('click', () => (click(), openShell('home')));
+  $(el, '[data-act=gacha]').addEventListener('click', () => (click(), openShell('gacha')));
+  app.querySelectorAll('.screen').forEach((s) => s.remove());
+  app.appendChild(el);
   const sEl = $(el, '#rScore');
   const t0 = performance.now();
-  const dur = 1200;
   const tick = (now: number) => {
-    const k = Math.min(1, (now - t0) / dur);
+    const k = Math.min(1, (now - t0) / 1200);
     sEl.textContent = Math.round(r.score * (1 - Math.pow(1 - k, 3))).toLocaleString();
     if (k < 1) requestAnimationFrame(tick);
     else {
@@ -236,123 +411,29 @@ function result(r: GameEnd) {
     }
   };
   requestAnimationFrame(tick);
-  if (done.length) setTimeout(() => audio.play('coin', { rate: 1.2 }), 1500);
-}
-
-// ---------- キャラ ----------
-function charsScreen() {
-  const el = h(`
-    <div class="screen chars">
-      ${topBar()}
-      <h2>キャラ</h2>
-      <p class="hint">えらんだキャラの顔を消すとスキルがたまる。点数も少し高い</p>
-      <ul class="cgrid">${CHARS.map((c) => {
-        const lv = save.owned[c.id];
-        return `<li data-id="${c.id}" class="${lv ? '' : 'locked'} ${save.selected === c.id ? 'sel' : ''}" style="--c:${c.color}">
-          <div class="ball"><img src="${c.img.normal.src}" alt=""></div>
-          <b>${lv ? c.name : '???'}</b>
-          ${lv ? `<small>Lv.${lv}${lv >= MAX_LV ? ' MAX' : ''}</small><small class="sk">${c.skill.name}</small>` : '<small>ガチャで出るよ</small>'}
-        </li>`;
-      }).join('')}</ul>
-      <div class="cdetail" id="cDetail"></div>
-      <button class="btn sub" data-act="back">もどる</button>
-    </div>`);
-  bindTop(el);
-  const detail = (id: string) => {
-    const c = charById(id);
-    const lv = save.owned[id];
-    $(el, '#cDetail').innerHTML = lv
-      ? `<b>${c.name}</b> - ${c.title}<br>スキル「${c.skill.name}」Lv.${lv}: ${c.skill.desc(lv)}<br><small>ゲージ: 自分の顔を ${c.skill.need(lv)}個 消すとたまる</small>`
-      : 'まだいないキャラ。ガチャで仲間にしよう';
-  };
-  detail(save.selected);
-  el.querySelectorAll<HTMLLIElement>('.cgrid li').forEach((li) =>
-    li.addEventListener('click', () => {
-      click();
-      const id = li.dataset.id!;
-      detail(id);
-      if (!save.owned[id]) return;
-      save.selected = id;
-      persist();
-      el.querySelectorAll('.cgrid li').forEach((x) => x.classList.toggle('sel', x === li));
-      $<HTMLImageElement>(li, 'img').src = charById(id).img.happy.src;
-      setTimeout(() => ($<HTMLImageElement>(li, 'img').src = charById(id).img.normal.src), 800);
-    }),
-  );
-  $(el, '[data-act=back]').addEventListener('click', () => (click(), home()));
-  show(el);
-}
-
-// ---------- ガチャ ----------
-function gachaScreen() {
-  const el = h(`
-    <div class="screen gachas">
-      ${topBar()}
-      <h2>ガチャ</h2>
-      <p class="hint">新しいキャラが仲間になる。同じキャラが出るとスキルがレベルアップ(最大Lv.${MAX_LV})</p>
-      <div class="capsule" id="cap"><div class="top"></div><div class="bottom"></div><img id="capImg" alt=""></div>
-      <div class="gres" id="gRes"></div>
-      <button class="btn play" data-act="pull">1回ひく ${coinHtml(GACHA_COST)}</button>
-      <button class="btn sub" data-act="back">もどる</button>
-    </div>`);
-  bindTop(el);
-  const pullBtn = $<HTMLButtonElement>(el, '[data-act=pull]');
-  const refresh = () => {
-    pullBtn.disabled = save.coins < GACHA_COST;
-    el.querySelector('.topbar')!.outerHTML = topBar();
-    bindTop(el);
-  };
-  let busy = false;
-  pullBtn.addEventListener('click', () => {
-    if (busy) return;
-    click();
-    const r = pullGacha();
-    if (!r) return;
-    busy = true;
-    refresh();
-    const cap = $(el, '#cap');
-    const c = charById(r.id);
-    cap.className = 'capsule shake';
-    cap.style.setProperty('--c', c.color);
-    $(el, '#gRes').innerHTML = '';
-    audio.play('gacha');
-    setTimeout(() => {
-      cap.className = 'capsule open';
-      $<HTMLImageElement>(el, '#capImg').src = c.img.happy.src;
-      audio.play(r.isNew ? 'levelup' : 'coin');
-      $(el, '#gRes').innerHTML = r.isNew
-        ? `<b class="new">NEW!</b> ${c.name}が仲間になった!<br><small>スキル「${c.skill.name}」</small>`
-        : r.refund
-          ? `${c.name}(MAX)… ${coinHtml('+' + r.refund)} もどってきた`
-          : `${c.name}のスキルが <b>Lv.${r.lv}</b> になった!`;
-      busy = false;
-    }, 1400);
-  });
-  $(el, '[data-act=back]').addEventListener('click', () => (click(), home()));
-  refresh();
-  show(el);
+  for (let i = 0; i < stars; i++) setTimeout(() => audio.play('link', { rate: 1.2 + i * 0.2 }), 400 + i * 250);
 }
 
 // ---------- クレジット ----------
 function credits() {
   const el = h(`
-    <div class="sheet-wrap"><div class="sheet credits-sheet">
+    <div class="modal"><div class="dialog panel credits-sheet">
       <h2>素材クレジット</h2>
-      <h4>キャラクター(VRoid Hub / VRM、再配布・改変可)</h4>
+      <h4>キャラクター(VRoid Hub / VRM)</h4>
       <ul>${CHARS.map((c) => `<li>${c.name}: 「${c.model}」 by ${c.author}</li>`).join('')}</ul>
-      <div id="audioCred">読み込み中…</div>
-      <h4>アイコン</h4>
-      <ul><li>game-icons.net(Lorc / Delapouite) CC BY 3.0</li><li>Kenney「Mobile Controls」CC0</li></ul>
+      <div id="audioCred"></div>
+      <h4>UI・アイコン</h4>
+      <ul><li>Kenney「UI Pack」「Mobile Controls」CC0</li><li>game-icons.net(Lorc / Delapouite)CC BY 3.0</li></ul>
       <h4>フォント</h4>
       <ul><li>M PLUS Rounded 1c(SIL OFL)</li></ul>
-      <button class="btn sub" data-act="close">とじる</button>
+      <button class="kbtn blue small" data-act="close">とじる</button>
     </div></div>`);
   fetch(`${import.meta.env.BASE_URL}audio/credits.json`)
     .then((r) => r.json())
     .then((list: { use: string; title: string; author: string; license: string }[]) => {
       $(el, '#audioCred').innerHTML = `<h4>音楽・効果音</h4><ul>${list.map((a) => `<li>${a.use}: 「${a.title}」 by ${a.author}(${a.license})</li>`).join('')}</ul>`;
     })
-    .catch(() => ($(el, '#audioCred').innerHTML = ''));
+    .catch(() => {});
   $(el, '[data-act=close]').addEventListener('click', () => (click(), el.remove()));
   app.appendChild(el);
 }
@@ -367,11 +448,9 @@ function credits() {
   }
   loadSave();
   audio.setMuted(save.muted);
-  $(app, '#loading')?.remove();
-  home();
   const bonus = checkLogin();
-  if (bonus) home();
-  if (bonus) setTimeout(() => toast(`ログインボーナス(${bonus.streak}日目) ${coinHtml('+' + bonus.coins)}`, 2800), 400);
-  // 最初のタップで音を有効にする
+  $(app, '#loading')?.remove();
+  openShell('home');
+  if (bonus) setTimeout(() => toast(`ログインボーナス ${bonus.streak}日目 ${coinHtml('+' + bonus.coins)}`, 2800), 400);
   window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 })();
