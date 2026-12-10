@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サイコロ・ドラフト</title>
+<meta name="claude:search" content="すごろくゲームに入れるサイコロを選ぶドラフト表。緑のフェルトの卓に並んだサイコロのカードを見て、それぞれ「採用・まよう・いらない」を決め、カテゴリごとの採用数を確かめながら12個前後に絞る。ボードゲームのカードドラフト風の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: パーティゲームの開発会議。にぎやかだけど、選ぶ作業はきびきび
+   IDEA: ボードゲームの卓。緑のフェルトにサイコロのカードを並べてドラフトする
+   PICTURE: 各カードの主役は、そのサイコロの「顔」となる1面を大きく描いたサイコロ
+   COLOUR and TYPE: フェルト緑 #1e5b3f が地、カードはクリーム、決定の色はオレンジ #ff8a1f。見出し Dela Gothic One、本文 M PLUS Rounded 1c
+   LAYOUT: 上に目標と集計の帯(固定)、下にカテゴリごとのカードの棚 */
+:root{color-scheme:light dark;--felt:light-dark(#1e5b3f,#123526);--felt2:light-dark(#246b4a,#17402e);--card:light-dark(#fffaf0,#f3ecdc);--ink:#24203a;--mut:#6b6580;--or:#ff8a1f;--yes:#1fa35c;--may:#e0a800;--no:#9a94a8;--paper:light-dark(#fffaf0,#1b2a22);--pink:#ff5d6c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt) radial-gradient(ellipse at 50% 0,var(--felt2),transparent 70%) no-repeat;color:#fff;font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;font-weight:500;overflow-x:clip;min-height:100vh}
+h1,h2,.dn{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400}
+header{padding:28px max(4vw,16px) 8px;max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.lead{margin:0;max-width:68ch;color:#d9eee2}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--felt) 92%,#000);backdrop-filter:blur(6px);border-bottom:1px solid #ffffff22}
+.barin{max-width:1240px;margin:auto;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.count{display:flex;gap:8px;align-items:baseline}
+.count b{font-family:"Dela Gothic One";font-size:30px;line-height:1;color:var(--or)}
+.count span{color:#d9eee2;font-size:14px}
+.meter{flex:1 1 220px;height:12px;border-radius:99px;background:#ffffff22;overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--or);border-radius:99px;transition:width .3s}
+.meter em{position:absolute;top:0;bottom:0;left:calc(var(--lo)*1%);width:calc((var(--hi) - var(--lo))*1%);background:#ffffff33;border-inline:2px solid #fff}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats span{font-size:13px;padding:3px 10px;border-radius:99px;background:#ffffff1a;white-space:nowrap}
+.cats span b{color:#ffd23f}
+.acts{display:flex;gap:8px;margin-left:auto}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.ghost{background:#ffffff1f;color:#fff;font-weight:800}
+.save{font-size:13px;color:#cfe6d8;min-width:6em}
+main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) 40px}
+section{margin-top:26px}
+h2{font-size:24px;margin:0 0 2px}
+.sub{margin:0 0 12px;color:#cfe6d8;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:14px}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:14px 14px 12px;box-shadow:0 6px 0 #0003,0 14px 30px #0002;display:flex;flex-direction:column;gap:8px;transition:transform .15s,opacity .2s;position:relative}
+.card[data-s=yes]{box-shadow:0 0 0 4px var(--yes),0 6px 0 #0003}
+.card[data-s=maybe]{box-shadow:0 0 0 4px var(--may),0 6px 0 #0003}
+.card[data-s=no]{opacity:.5}
+.top{display:flex;gap:12px;align-items:center}
+.die{flex:none;width:72px;height:72px}
+.nm{font-family:"Dela Gothic One";font-size:20px;line-height:1.15}
+.pr{font-size:13px;color:var(--mut)}
+.faces{display:flex;flex-wrap:wrap;gap:4px}
+.faces span{min-width:28px;height:28px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px;background:#24203a0f;border:1.5px solid #24203a26}
+.faces span.sp{background:var(--c);color:#fff;border-color:transparent}
+.eff{margin:0;font-weight:800;font-size:15px;line-height:1.5}
+.why{margin:0;font-size:14px;color:var(--mut);line-height:1.5}
+.tag{position:absolute;top:10px;right:12px;font-size:12px;font-weight:800;color:var(--mut)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto;padding-top:4px}
+.pick button{background:#24203a0d;color:var(--ink);font-weight:800;font-size:14px;padding:0 4px}
+.pick button[aria-pressed=true][data-v=yes]{background:var(--yes);color:#fff}
+.pick button[aria-pressed=true][data-v=maybe]{background:var(--may);color:#24203a}
+.pick button[aria-pressed=true][data-v=no]{background:var(--no);color:#fff}
+.fixed{font-size:13px;font-weight:800;color:var(--yes);margin-top:auto}
+.notes{margin-top:34px;background:var(--card);color:var(--ink);border-radius:18px;padding:18px}
+.notes h2{color:var(--ink);font-size:22px}
+textarea{width:100%;min-height:120px;font:16px/1.6 inherit;font-family:inherit;border:2px solid #24203a26;border-radius:12px;padding:10px;background:#fff;color:#24203a;resize:vertical}
+.foot{font-size:13px;color:#cfe6d8;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#24203a;color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:600px){.acts{margin-left:0;width:100%}.acts button{flex:1}.count b{font-size:26px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>サイコロ・ドラフト</h1>
+  <p class="lead">「数字の範囲がちがうだけ」をやめて、<b>使い方で性格が出るサイコロ</b>を集めました。気に入ったものを「採用」に。10〜12個くらいに絞れたら、その組み合わせでゲームを作り直します。</p>
+</header>
+<div class="bar"><div class="barin">
+  <div class="count"><b id="nYes">0</b><span>採用 ・ まよう <span id="nMay">0</span></span></div>
+  <div class="meter" style="--lo:66;--hi:80" aria-hidden="true"><em></em><i id="mFill"></i></div>
+  <div class="cats" id="cats"></div>
+  <div class="acts"><span class="save" id="save" role="status"></span><button class="ghost" id="copy">結果をコピー</button><button class="ghost" id="reset">全部もどす</button></div>
+</div></div>
+<main id="main"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const CATS = [
+  ['move', '進み方を変える', '出目そのものではなく、進み方に工夫があるもの'],
+  ['coin', 'コインを動かす', '進むかわりにお金を作る・賭ける'],
+  ['jama', 'ライバルにちょっかい', '人の邪魔をしたり、人から奪ったり'],
+  ['plan', '読みと作戦', '先を読んだ人がトクをするもの'],
+  ['big', '一発逆転', '負けている人の希望。当たればでかい'],
+];
+// c: サイコロの色、m: 絵に描く1面、sp: 特別な面(faces の中で色を付ける)
+const D = [
+  { id: 'normal', cat: 'move', name: 'ふつうのサイコロ', faces: [1,2,3,4,5,6], c: '#f4f1e8', ink: '#24203a', m: 5, price: '最初から', eff: '1〜6。何度でも使える。', why: '基準になる1個。これだけは必ず入れる。', fixed: true },
+  { id: 'twin', cat: 'move', name: 'ふたごダイス', faces: ['1-6','1-6'], c: '#ff9ec7', ink: '#6d1240', m: 'Ⅱ', price: 8, eff: '2つ振って、好きなほうの目で進む。', why: '運だけでなく「どっちに止まるか」を選ぶ楽しさ。' },
+  { id: 'wild', cat: 'move', name: 'ワイルドダイス', faces: [1,2,3,4,5,'?'], sp: ['?'], c: '#7a5cff', ink: '#fff', m: '?', price: 9, eff: '「?」が出たら、1〜10を自分で決めて進める。', why: '1/6 でピッタリ狙える。出た瞬間に盛り上がる。' },
+  { id: 'pita', cat: 'move', name: 'ピタリダイス', faces: [3,3,4,4,5,5], c: '#9be38a', ink: '#1d5a1b', m: 4, price: 5, eff: '3・4・5 しか出ない。', why: '狙ったマスに止まりやすい堅実派。' },
+  { id: 'boomerang', cat: 'move', name: 'ブーメランダイス', faces: [1,2,3,4,5,6], c: '#74e0d2', ink: '#0b4d48', m: '↩', price: 7, eff: '出た目だけ進んで、同じだけ戻ってくる。行き帰りで通った青マス1つにつき +2 コイン。', why: '動かないのにお金が増える。スター前で粘るのに使える。' },
+  { id: 'charge', cat: 'move', name: 'ためダイス', faces: [1,2,3,4,5,6], c: '#ffd34d', ink: '#6a4300', m: '+', price: 6, eff: 'このターンは動かず、出た目をためる。次のターン、ためた目＋新しい目で進む。', why: '今は動きたくない、を作戦にできる。' },
+  { id: 'rocket', cat: 'move', name: 'ロケットダイス', faces: [0,0,0,8,9,10], sp: [0], c: '#ff6b5a', ink: '#fff', m: 10, price: 7, eff: '半分は 0(不発)、半分は 8〜10。', why: '不発のときの顔芸込みで楽しい。' },
+  { id: 'snail', cat: 'coin', name: 'カタツムリダイス', faces: [1,1,2,2,3,3], c: '#b98a5a', ink: '#fff', m: 2, price: 6, eff: '1〜3 しか出ないが、止まったマスの効果が 3 倍。', why: '青マスの手前で使えば +9。赤マスなら −9 の地獄。' },
+  { id: 'bank', cat: 'coin', name: 'ちょきんダイス', faces: [1,2,3,4,5,6], c: '#f4b73a', ink: '#5a3200', m: '¥', price: 5, eff: '進まない。出た目 ×3 コインもらう。', why: '「今は動かないほうがいい」場面の逃げ道。' },
+  { id: 'scale', cat: 'coin', name: 'てんびんダイス', faces: [1,2,3,4,5,6], c: '#c7c2d6', ink: '#24203a', m: '⚖', price: 6, eff: '出た目だけ進む。偶数なら 目×2 コインもらう、奇数なら 目 コイン払う。', why: '小さな賭けを毎ターンしたい人向け。' },
+  { id: 'double', cat: 'coin', name: 'ゾロ目ダイス', faces: ['1-6','1-6'], c: '#ff9a3d', ink: '#fff', m: '⚂', price: 10, eff: '2つ振って合計で進む。ゾロ目なら +10 コインともう一回。', why: '定番。ゾロ目の連鎖が一番の見せ場になる。' },
+  { id: 'paint', cat: 'jama', name: 'ペンキダイス', faces: [1,2,3,4,5,6], c: '#3fbf6b', ink: '#fff', m: '塗', price: 8, eff: '通ったマスを自分の色に塗る。そこに止まったライバルは 3 コインあなたに払う。', why: '盤面に自分の跡が残る。後半ほど効いてくる。' },
+  { id: 'magnet', cat: 'jama', name: 'じしゃくダイス', faces: [1,2,3,4,5,6], c: '#d6385b', ink: '#fff', m: 'U', price: 9, eff: '進んだあと、5 マス以内にいるライバル 1 人を自分のマスへ引き寄せる。', why: 'スター目前の相手を引きはがせる。' },
+  { id: 'curse', cat: 'jama', name: 'のろいダイス', faces: [1,1,2,2,3,3], c: '#3b2c5e', ink: '#d8ccff', m: '☠', price: 8, eff: '自分では振らず、ライバル 1 人に押しつける。その人の次の番はこのサイコロしか振れない。', why: '狙い撃ちの妨害。相手の顔が見たくなる。' },
+  { id: 'bomb', cat: 'jama', name: 'ばくだんダイス', faces: [1,2,3,4,5,'✹'], sp: ['✹'], c: '#2b2b36', ink: '#ff5a5a', m: '✹', price: 7, eff: '✹ が出たら進まず、3 マス以内の全員(自分も)が 8 コイン失う。', why: '団子になったときに投げ込むと面白い。' },
+  { id: 'thief', cat: 'jama', name: 'おいはぎダイス', faces: [2,3,4,5,6,7], c: '#5b8cff', ink: '#fff', m: '⇉', price: 10, eff: '進む途中で追い越したライバル全員から 3 コインずつもらう。', why: '後ろにいるほど得をする。追い上げ用。' },
+  { id: 'tornado', cat: 'jama', name: 'たつまきダイス', faces: [1,2,3,4,5,6], c: '#9fd3ff', ink: '#0b3b66', m: '≋', price: 11, eff: '止まったマスの前後 2 マスにいる人を、ランダムなマスへ吹き飛ばす。', why: '盤面をリセットする混乱担当。' },
+  { id: 'oracle', cat: 'plan', name: 'よげんダイス', faces: [1,2,3,4,5,6], c: '#ffffff', ink: '#7a5cff', m: '予', price: 6, eff: '振る前に出る目を 1 つ予言。当たれば +15 コイン。外れてもふつうに進む。', why: '1/6 の賭けを毎回楽しめる。損はしない。' },
+  { id: 'compass', cat: 'plan', name: 'スターコンパス', faces: [1,2,3,4,5,6], c: '#ffd23f', ink: '#6a4300', m: '✦', price: 12, eff: 'スターまでの距離にあたる目が、ほかの目の 3 倍出やすい。', why: 'スターに届く距離なら強い。遠いとただの 1〜6。' },
+  { id: 'mimic', cat: 'plan', name: 'まねっこダイス', faces: ['同じ'], c: '#ffb0d0', ink: '#6d1240', m: '≒', price: 6, eff: '直前の人が出した目と同じだけ進む(振らない)。', why: '前の人の出目を見てから決められる。' },
+  { id: 'egg', cat: 'plan', name: 'そだつダイス', faces: [1,2,3,4,5,6], c: '#fff3c4', ink: '#6a4300', m: '+1', price: 7, eff: '使っても無くならない。使うたびに全部の目が +1(3 回まで)。', why: '早めに買って育てる楽しみ。' },
+  { id: 'star', cat: 'big', name: 'スターダイス', faces: [1,2,3,4,5,6,7,8,9,10,11,'★'], sp: ['★'], c: '#3a4bd6', ink: '#ffe24d', m: '★', price: 22, eff: '★ が出たらスターの目の前へワープ。', why: '高いけど夢がある。' },
+  { id: 'fate', cat: 'big', name: 'うんめいダイス', faces: [0,0,0,0,0,'★'], sp: ['★'], c: '#151320', ink: '#ffd23f', m: '★', price: 18, eff: '5/6 で何も起きない。1/6 でその場でスター 1 個。', why: '最後の数ターンで最下位が握るもの。' },
+  { id: 'gamble', cat: 'big', name: 'いちかばちか', faces: [1,1,1,10,10,10], c: '#2b2b36', ink: '#ff5a5a', m: 10, price: 8, eff: '1 か 10。', why: 'わかりやすい賭け。' },
+  { id: 'icosa', cat: 'big', name: '20面ダイス', faces: ['1〜20'], c: '#ff6b5a', ink: '#4d0d05', m: 20, price: 15, eff: '1〜20。一気に盤をかけ抜ける。', why: '大きなサイコロが転がる見た目の気持ちよさ。' },
+  { id: 'underdog', cat: 'big', name: 'はんげきダイス', faces: [1,2,3,4,5,6], c: '#ff5d6c', ink: '#fff', m: '↑', price: 9, eff: 'いま最下位なら出た目が 2 倍。それ以外はふつう。', why: '負けている人だけが光る。' },
+];
+const TARGET = [10, 12];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let picks = {}, note = '', loaded = false, db = null, saveT = 0;
+try { const s = JSON.parse(localStorage.getItem('dice-draft') || 'null'); if (s) { picks = s.picks || {}; note = s.note || ''; } } catch {}
+
+function dieSvg(d) {
+  const m = String(d.m), pip = typeof d.m === 'number' && d.m <= 6;
+  const P = { 1: [[50,50]], 2: [[30,30],[70,70]], 3: [[28,28],[50,50],[72,72]], 4: [[30,30],[70,30],[30,70],[70,70]], 5: [[28,28],[72,28],[50,50],[28,72],[72,72]], 6: [[30,26],[70,26],[30,50],[70,50],[30,74],[70,74]] };
+  const inner = pip ? P[d.m].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${d.ink}"/>`).join('')
+    : `<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-family="Dela Gothic One, sans-serif" font-size="${m.length > 1 ? 34 : 46}" fill="${d.ink}">${esc(m)}</text>`;
+  return `<svg class="die" viewBox="-6 -6 116 120" aria-hidden="true"><rect x="2" y="10" width="96" height="96" rx="20" fill="#0003"/><rect x="0" y="0" width="100" height="100" rx="20" fill="${d.c}" stroke="#24203a" stroke-width="4"/><rect x="8" y="6" width="84" height="20" rx="10" fill="#fff" opacity=".28"/>${inner}</svg>`;
+}
+function card(d) {
+  const s = d.fixed ? 'yes' : picks[d.id] || '';
+  const faces = d.faces.map((f) => `<span class="${(d.sp || []).includes(f) ? 'sp' : ''}">${esc(f)}</span>`).join('');
+  const btns = d.fixed ? '<div class="fixed">固定で採用</div>' : `<div class="pick">${[['yes', '採用'], ['maybe', 'まよう'], ['no', 'いらない']].map(([v, l]) => `<button data-id="${d.id}" data-v="${v}" aria-pressed="${s === v}">${l}</button>`).join('')}</div>`;
+  return `<article class="card" data-s="${s}" style="--c:${d.c}"><div class="top">${dieSvg(d)}<div><div class="nm">${esc(d.name)}</div><div class="pr">${typeof d.price === 'number' ? d.price + ' コイン' : esc(d.price)}</div></div></div>
+    <div class="faces" aria-label="面">${faces}</div><p class="eff">${esc(d.eff)}</p><p class="why">${esc(d.why)}</p>${btns}</article>`;
+}
+function render() {
+  document.getElementById('main').innerHTML = CATS.map(([k, t, sub]) => `<section><h2>${t}</h2><p class="sub">${sub}</p><div class="grid">${D.filter((d) => d.cat === k).map(card).join('')}</div></section>`).join('')
+    + `<div class="notes"><h2>メモ・自分の案</h2><p class="sub" style="color:var(--mut)">「この効果だけ変えたい」「こんなサイコロがほしい」などを自由に。</p><textarea id="note" placeholder="例: ペンキダイスは色が消えるまで 3 ターンにしたい">${esc(note)}</textarea></div>
+    <p class="foot">値段はいまの案です。決まったら遊びながら調整します。</p>`;
+  tally();
+}
+function tally() {
+  const yes = D.filter((d) => d.fixed || picks[d.id] === 'yes');
+  document.getElementById('nYes').textContent = yes.length;
+  document.getElementById('nMay').textContent = D.filter((d) => picks[d.id] === 'maybe').length;
+  document.getElementById('mFill').style.width = Math.min(100, (yes.length / 15) * 100) + '%';
+  document.getElementById('cats').innerHTML = CATS.map(([k, t]) => `<span>${t.replace(/を.*|に.*/, '')} <b>${yes.filter((d) => d.cat === k).length}</b></span>`).join('');
+}
+function summary() {
+  const by = (v) => D.filter((d) => (v === 'yes' && d.fixed) || picks[d.id] === v).map((d) => d.name).join('、') || 'なし';
+  return `【サイコロ・ドラフト結果】\n採用: ${by('yes')}\nまよう: ${by('maybe')}\nいらない: ${by('no')}\nメモ: ${note || 'なし'}`;
+}
+const toast = (t) => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1600); };
+function persist() {
+  try { localStorage.setItem('dice-draft', JSON.stringify({ picks, note })); } catch {}
+  if (!db || !loaded) return;
+  clearTimeout(saveT);
+  document.getElementById('save').textContent = '保存中…';
+  saveT = setTimeout(() => db.doc('draft/main').set({ picks, note, at: Date.now() })
+    .then(() => (document.getElementById('save').textContent = '保存しました'))
+    .catch(() => (document.getElementById('save').textContent = '保存できませんでした')), 700);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick button');
+  if (b) {
+    const id = b.dataset.id, v = b.dataset.v;
+    picks[id] = picks[id] === v ? '' : v;
+    const c = b.closest('.card');
+    c.dataset.s = picks[id];
+    c.querySelectorAll('.pick button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === picks[id])));
+    tally(); persist();
+  }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'note') { note = e.target.value; persist(); } });
+document.getElementById('copy').addEventListener('click', () => {
+  navigator.clipboard.writeText(summary()).then(() => toast('コピーしました。チャットに貼ってください')).catch(() => toast('コピーできませんでした'));
+});
+document.getElementById('reset').addEventListener('click', () => { picks = {}; note = ''; render(); persist(); toast('もどしました'); });
+render();
+// 選んだ結果は Claude が読めるように保存する(使えない所ではこのブラウザにだけ残る)
+if (window.claude?.use) {
+  const tm = setTimeout(() => { loaded = true; }, 10000);
+  window.claude.use('db').then(async (d) => {
+    if (!d) { clearTimeout(tm); return; }
+    db = d;
+    try {
+      const snap = await db.doc('draft/main').get();
+      if (snap.exists) { const v = snap.data(); picks = { ...(v.picks || {}) }; note = v.note || ''; render(); }
+      document.getElementById('save').textContent = '自動で保存されます';
+    } catch { document.getElementById('save').textContent = ''; }
+    clearTimeout(tm); loaded = true;
+  }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
