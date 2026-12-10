@@ -50,6 +50,10 @@ jobs:
 
       - name: Build photolog-web
         working-directory: photolog-web
+        env:
+          # 通知サーバー(photolog-web/push-worker)を公開したら、リポジトリの Variables に登録する
+          VITE_PUSH_API: ${{ vars.PHOTOLOG_PUSH_API }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.PHOTOLOG_VAPID_PUBLIC_KEY }}
         run: |
           npm ci
           npm run build

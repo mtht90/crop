@@ -1,5 +1,6 @@
-import { listOn, type Photo } from './db';
+import { deletePhoto, listOn, type Photo } from './db';
 import { formatDateKey } from './date';
+import { confirmDialog } from './ui';
 
 const INTERVAL_MS = 3000;
 
@@ -22,8 +23,9 @@ export class Slideshow {
     q('#prev').addEventListener('click', () => this.go(this.i - 1));
     q('#next').addEventListener('click', () => this.go(this.i + 1));
     q('#pause').addEventListener('click', () => this.togglePause());
+    q('#del').addEventListener('click', () => void this.deleteCurrent());
     document.addEventListener('keydown', (e) => {
-      if (q('#show').hidden) return;
+      if (q('#show').hidden || !q('#confirm').hidden) return;
       if (e.key === 'ArrowLeft') this.go(this.i - 1);
       if (e.key === 'ArrowRight') this.go(this.i + 1);
       if (e.key === ' ') this.togglePause();
@@ -35,10 +37,34 @@ export class Slideshow {
     this.photos = await listOn(dateKey);
     this.urls = this.photos.map((p) => URL.createObjectURL(p.blob));
     this.el.title.textContent = formatDateKey(dateKey);
-    this.el.empty.hidden = this.photos.length > 0;
-    this.el.img.hidden = this.photos.length === 0;
     this.paused = false;
+    this.showOrEmpty();
     this.go(0);
+  }
+
+  private showOrEmpty(): void {
+    const has = this.photos.length > 0;
+    this.el.empty.hidden = has;
+    this.el.img.hidden = !has;
+    q('#del').hidden = !has;
+    if (!has) {
+      this.el.img.removeAttribute('src');
+      this.el.pos.textContent = '0 枚';
+    }
+  }
+
+  private async deleteCurrent(): Promise<void> {
+    const p = this.photos[this.i];
+    if (!p) return;
+    clearTimeout(this.timer);
+    const ok = await confirmDialog('この写真を削除しますか？元に戻せません。');
+    if (!ok) return this.restartTimer();
+    await deletePhoto(p.id);
+    URL.revokeObjectURL(this.urls[this.i]);
+    this.photos.splice(this.i, 1);
+    this.urls.splice(this.i, 1);
+    this.showOrEmpty();
+    if (this.photos.length) this.go(Math.min(this.i, this.photos.length - 1));
   }
 
   close(): void {
@@ -51,7 +77,6 @@ export class Slideshow {
 
   private go(n: number): void {
     const len = this.photos.length;
-    this.el.pos.textContent = len ? `${Math.min(n, len - 1) + 1} / ${len}` : '0 枚';
     if (!len) return;
     this.i = (n + len) % len;
     this.el.pos.textContent = `${this.i + 1} / ${len}`;

@@ -49,3 +49,50 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tap-zones button { border: 0; background: transparent; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 3px); background: rgba(255,255,255,.15); }
 .progress i { display: block; height: 3px; width: 0; background: var(--accent); }
+
+/* ---- 追加: アイコン・バナー・ページ画面(下書きの UI) ---- */
+a { color: inherit; }
+.icon-btn { display: grid; place-items: center; text-decoration: none; flex: none; }
+.icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.big { width: 52px; height: 52px; }
+.icon-btn:disabled { opacity: .3; }
+.cam-top { justify-content: space-between; }
+.cam-top .spacer { width: 44px; }
+.banner { position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 64px); z-index: 2;
+  padding: 10px 18px; border-radius: 999px; background: var(--accent); color: #000; font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+.page { overflow-y: auto; background: #0d0d0d; padding: 0 0 calc(env(safe-area-inset-bottom) + 24px); }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; background: #0d0d0d;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+.bar h1 { flex: 1; margin: 0; font-size: 18px; text-align: center; }
+.bar .spacer { width: 44px; }
+.muted { color: #9a9a9a; font-size: 14px; margin: 6px 0; }
+.center { text-align: center; }
+
+.week, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 0 8px; max-width: 640px; margin: 0 auto; }
+.week { color: #777; font-size: 12px; text-align: center; padding-block: 8px 4px; }
+.day { position: relative; aspect-ratio: 1; border-radius: 8px; background: #1a1a1a center / cover no-repeat; text-decoration: none; }
+.day b { position: absolute; top: 4px; left: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px #000; }
+.day i { position: absolute; right: 4px; bottom: 4px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: rgba(0,0,0,.6);
+  font-size: 11px; font-style: normal; text-align: center; }
+.day.has { background-color: #333; }
+.day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.sections { display: grid; gap: 12px; padding: 8px 16px; max-width: 640px; margin: 0 auto; }
+.card { background: #171717; border-radius: 12px; padding: 14px 16px; }
+.card h2 { margin: 0 0 8px; font-size: 16px; }
+.row { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 44px; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.row-btns.end { justify-content: flex-end; }
+input[type=time], input[type=month] { font: inherit; font-size: 16px; color: #fff; background: #262626; border: 1px solid #333; border-radius: 8px; padding: 8px 10px; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #fff; color: #000; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; }
+.btn.ghost { background: #262626; color: #fff; }
+.btn.danger { background: #e5484d; color: #fff; }
+.btn.file { position: relative; overflow: hidden; }
+.btn.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+body.busy .btn { opacity: .5; pointer-events: none; }
+
+.modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(0,0,0,.6); padding: 24px; }
+.dialog { width: min(360px, 100%); background: #1c1c1c; border-radius: 14px; padding: 18px; }
+.dialog p { margin: 0 0 8px; }

@@ -2,7 +2,9 @@
  * カメラ: getUserMedia で映像を流し、撮影は「今の1コマを canvas に描いて JPEG にする」だけ。
  * OS のシャッター処理を通らないので、iPhone(日本)でも Android でも音は鳴らない。
  */
-export type Shot = { blob: Blob; width: number; height: number };
+import { canvasToJpeg, makeThumb } from './image';
+
+export type Shot = { blob: Blob; thumb: Blob; width: number; height: number };
 
 const JPEG_QUALITY = 0.9;
 
@@ -52,11 +54,10 @@ export class Camera {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('画像を作れませんでした');
     ctx.drawImage(v, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', JPEG_QUALITY));
-    // iOS は大きな canvas を明示的に縮めないとメモリが解放されにくい
-    canvas.width = canvas.height = 0;
-    if (!blob) throw new Error('画像を作れませんでした');
-    return { blob, width, height };
+    // サムネイルは撮った同じコマ(canvas)から作る
+    const thumb = await makeThumb(canvas, width, height);
+    const blob = await canvasToJpeg(canvas, JPEG_QUALITY);
+    return { blob, thumb, width, height };
   }
 }
 
