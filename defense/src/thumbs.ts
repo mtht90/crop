@@ -49,13 +49,15 @@ function shot(a: Actor, kind: 'u' | 'e') {
 async function run() {
   await loadMotions(url('assets/anim/motions.json'));
   const out: Record<string, string> = {};
+  const only = new URLSearchParams(location.search).get('only')?.split(',');
   for (const u of UNITS) {
+    if (only && !only.includes(u.id)) continue;
     const a = await UnitActor.create(u, false);
     a.body.rotation.y = 0.25;
     a.play('idle');
     out['u_' + u.id] = shot(a, 'u');
   }
-  for (const e of ENEMIES) {
+  for (const e of only ? [] : ENEMIES) {
     const a = await EnemyActor.create(e, 100);
     a.body.rotation.y = -0.55;
     a.play('idle');

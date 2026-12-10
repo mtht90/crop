@@ -10,7 +10,7 @@
 - **どうぶつ砲**(右下 / `Space`)はたまると発射でき、前の敵をまとめてふっとばします
 - 敵の城の体力を 0 にすると勝ち。自分の城が落ちると負け
 - ボスステージでは、敵の城を攻撃するとボスが現れ、味方が全員ふっとばされます
-- 画面のドラッグ・`←` `→` で見回し、ホイールで拡大。上の小さな地図を押すとそこへ飛びます。`🎥` で自動カメラの切り替え、`×2` で倍速
+- 画面のドラッグ・`←` `→` で見回し、ホイール・2本指・右の `＋` `－` で拡大縮小。`全体`(`Z`)で戦場をまるごと見わたせます。上の小さな地図を押すとそこへ飛びます。`🎥` で自動カメラの切り替え、`×2` で倍速
 - 勝つと XP がもらえます。XP でキャラのレベルアップ(Lv.10 で進化)、新しい仲間の解放、研究所での強化ができます
 
 ### しくみ
@@ -18,7 +18,9 @@
 - キャラは体力が減るたびに決まった回数だけ「ふっとび」ます(ノックバック)
 - 範囲攻撃・遠距離攻撃(弾・魔法・ブレス)・波動・会心・ふっとばし・動きを止める、の特殊能力があります
 - 敵の属性(🪽 空飛ぶ敵 / 💀 アンデッド / 😈 魔族)に「めっぽう強い」キャラは 2.5 倍のダメージを与え、受けるダメージが半分になります
-- 4 章 × 4 ステージ(草原・ビーチ・雪原・魔王の荒野)、各章の最後はボス戦
+- 強いキャラは数回に 1 回 **必殺技**(隕石・落雷・大斬撃・竜巻・極太ビーム・大爆発・地割れ・吹雪・火柱・百裂拳・闇の渦・大津波)をカットインつきで放ちます
+- 10 章 52 ステージ(草原・ビーチ・雪原・魔王の荒野・砂漠・さくら街道・もみじの山・たそがれ渓谷・火山・月の裏側)。ステージごとに天気(雨・雪・花びら・落ち葉・火の粉・砂ぼこり・ホタル)や時間帯(昼・夕方・夜)が変わります。各章の最後はボス戦
+- 仲間は全 47 体
 
 ## 開発
 
@@ -54,6 +56,9 @@ npm run typecheck
 
 - **100Avatars**(Polygonal Mind / VIPE) — CC0 1.0
   lilteddy, weirdcat, dogoburger, meganthefox, snailkid, coolbee, kiba, cooltiger, lilshark, cutesaurus, goodknight, two-tails, yetidude, buffedwolf, megaangel
+  追加: abissaldude, agnes, anna, badbot, baosamurai, bruno, chester, coolcyclops, coolthief, crowley, cursedamy, drakethetrader, dreameater, dreamfighter, evilpendra, fireeye, juanita, kardialtheconsumer, ladyfawn, paco, piratebot, rippedjimbo, snakebot, sportmecha
+- **Polygonal Mind** — CC0 1.0: Aurora, Orion
+- **ToxSam** — CC0 1.0: Chubby Tubby Cat, Crustybutt da king, EYE Diviner, EYE Zealot, FrostyBoogie, MaxHax
   入手元: Open Source Avatars (https://www.opensourceavatars.com/) の公開リスト(Arweave 上の VRM)。VRM 内のライセンス情報(CC0・誰でも利用可)を確認済み。テクスチャのみ縮小しています。
 
 ### モーション
@@ -70,8 +75,8 @@ npm run typecheck
 
 ### 空・地面(Poly Haven、すべて CC0 1.0 — https://polyhaven.com/)
 
-- HDRI: kloofendal_48d_partly_cloudy_puresky, kloppenheim_06_puresky, snowy_park_01, rogland_clear_night(JPG に変換)
-- テクスチャ: sparse_grass, aerial_beach_01, snow_02, rocky_terrain_02, forrest_ground_01
+- HDRI: kloofendal_48d_partly_cloudy_puresky, kloppenheim_06_puresky, snowy_park_01, rogland_clear_night, qwantani_noon_puresky, belfast_sunset_puresky, qwantani_dusk_2_puresky(JPG に変換)
+- テクスチャ: sparse_grass, aerial_beach_01, snow_02, rocky_terrain_02, forrest_ground_01, aerial_sand, dry_ground_rocks, forest_leaves_02, leaf_scattered_gravel, cracked_red_ground, burned_ground_01, dark_rock, moon_01
 
 ### 音楽
 
@@ -98,6 +103,7 @@ npm run typecheck
 ### フォント
 
 - M PLUS Rounded 1c — SIL Open Font License 1.1(@fontsource 経由)
+- Dela Gothic One(見出し・カットイン用)— SIL Open Font License 1.1(@fontsource 経由)
 
 ### ライブラリ
 

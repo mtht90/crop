@@ -320,3 +320,35 @@ small { font-size: 0.72em; }
   #units { width: min(520px, 54vw); }
   .ub .cost { font-size: 11px; }
 }
+
+/* ---- 見出し用の太いディスプレイ書体 ---- */
+:root { --display: 'Dela Gothic One', 'M PLUS Rounded 1c', system-ui, sans-serif; }
+.logo, .banner, .result h2, .chname, .stageInfo h2, .cutin b, .stage .sname, #loading .ltitle { font-family: var(--display); font-weight: 400; letter-spacing: 0.03em; }
+
+/* ---- 必殺技のカットイン ---- */
+#cutins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cutin { position: absolute; left: 0; right: 0; top: 30%; height: clamp(90px, 18vh, 150px); }
+.cutin .band { position: absolute; inset: 0; display: flex; align-items: center; gap: 18px; padding-left: 12%;
+  background: linear-gradient(100deg, transparent 0 4%, color-mix(in srgb, var(--c) 70%, #000) 4% 8%, rgba(20, 12, 40, 0.92) 8% 92%, color-mix(in srgb, var(--c) 70%, #000) 92% 96%, transparent 96%);
+  border-top: 4px solid var(--c); border-bottom: 4px solid var(--c); box-shadow: 0 0 40px var(--c);
+  animation: cutBand 1.3s both cubic-bezier(0.2, 0.9, 0.3, 1); transform-origin: center; }
+.cutin .band::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(255, 255, 255, 0.06) 22px 26px); animation: cutLines 0.5s linear infinite; }
+.cutin img { height: 150%; margin-top: -4%; filter: drop-shadow(0 0 12px var(--c)) drop-shadow(0 4px 0 #000); animation: cutImg 1.3s both cubic-bezier(0.2, 0.9, 0.3, 1); position: relative; }
+.cutin .txt { display: flex; flex-direction: column; color: #fff; position: relative; animation: cutTxt 1.3s both cubic-bezier(0.2, 0.9, 0.3, 1); }
+.cutin small { font-weight: 800; font-size: clamp(13px, 2vw, 20px); color: var(--c); letter-spacing: 0.1em; }
+.cutin b { font-size: clamp(26px, 5vw, 58px); -webkit-text-stroke: 6px #000; paint-order: stroke fill; line-height: 1.1; text-shadow: 0 0 24px var(--c); white-space: nowrap; }
+@keyframes cutBand { 0% { transform: scaleY(0) skewY(-4deg); opacity: 0; } 12% { transform: scaleY(1.15) skewY(-4deg); opacity: 1; } 22%, 78% { transform: scaleY(1) skewY(-4deg); } 100% { transform: scaleY(0) skewY(-4deg); opacity: 0; } }
+@keyframes cutImg { 0% { transform: translateX(-60vw); } 18%, 80% { transform: translateX(0); } 100% { transform: translateX(8vw); opacity: 0; } }
+@keyframes cutTxt { 0% { transform: translateX(70vw); } 20%, 80% { transform: translateX(0); } 100% { transform: translateX(-6vw); opacity: 0; } }
+@keyframes cutLines { to { background-position: 52px 0; } }
+#scrFlash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, var(--c, #fff) 60%, transparent 100%); mix-blend-mode: screen; }
+#scrFlash.on { animation: scrFlash 0.5s ease-out; }
+@keyframes scrFlash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* ---- ズーム ---- */
+#zoomBox { position: absolute; right: calc(10px + var(--safe-r)); top: 34%; display: flex; flex-direction: column; gap: 6px; }
+#zoomBox button { width: 46px; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, 0.85); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font-weight: 800; font-size: 20px; color: var(--ink); }
+#zoomBox #zAll { font-size: 12px; }
+#zoomBox button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.ultInfo { margin: 4px 0 8px; padding: 6px 10px; border-radius: 10px; background: linear-gradient(90deg, #2b2140, #4a2f7a); color: #ffe27a; font-family: var(--display); font-size: 15px; }
+.ultInfo small { margin-left: 8px; font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 800; font-size: 11px; color: #d8c8ff; }

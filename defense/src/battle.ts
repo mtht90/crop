@@ -7,7 +7,7 @@ import { audio, type Sfx } from './audio';
 import { loadModel, loadUnit } from './assets';
 import {
   ENEMY_BY_ID, UNIT_BY_ID, lvMult, walletMax, walletRate, walletUpCost, WALLET_MAX_LV,
-  type EnemyDef, type Shot, type Stage, type Trait, type UnitDef,
+  type EnemyDef, type Shot, type Stage, type Trait, type UnitDef, type Ult,
 } from './data';
 import type { Overlay } from './overlay';
 
@@ -39,6 +39,8 @@ interface Ent {
   money: number;
   hpBar: number; // 体力バーを出しておく残り時間
   lungeT: number;
+  ultN: number; // 攻撃の回数(必殺技の数え)
+  ultNow: boolean;
 }
 interface Proj {
   mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; arc: number;
@@ -47,7 +49,7 @@ interface Proj {
 interface Wave { x: number; dir: number; left: number; src: Ent; hit: Set<number>; t: number; baseHit: boolean }
 
 const STEP = 1 / 60;
-const SHOT_COLOR: Record<Shot, number> = { none: 0xffe08a, rock: 0xc9a27a, sting: 0xffe14d, magic: 0xc770ff, fire: 0xff7a2a, ice: 0x9fe8ff, holy: 0xfff2b0, spit: 0x8cff5a };
+const SHOT_COLOR: Record<Shot, number> = { none: 0xffe08a, rock: 0xc9a27a, sting: 0xffe14d, magic: 0xc770ff, fire: 0xff7a2a, ice: 0x9fe8ff, holy: 0xfff2b0, spit: 0x8cff5a, laser: 0xff4a4a, bomb: 0xffa040, dark: 0xb05aff, bolt: 0xbfe0ff, wind: 0x9cff8a, water: 0x5ab8ff };
 const ALLY_CAP = 30;
 const ENEMY_CAP = 40;
 
@@ -91,11 +93,15 @@ export class Battle {
   onEnd: ((r: BattleResult) => void) | null = null;
   onBoss: ((name: string) => void) | null = null;
   onBanner: ((text: string, cls?: string) => void) | null = null;
+  onUlt: ((u: UnitDef, cut: boolean) => void) | null = null;
+  private timers: { t: number; fn: () => void }[] = [];
+  private slowmo = 0; // 必殺技のときのスロー(実時間の秒)
+  private lastCut = -99;
   private loading = new Set<Promise<unknown>>();
 
   constructor(private renderer: THREE.WebGLRenderer, readonly setup: BattleSetup, private overlay: Overlay) {
     const st = setup.stage;
-    this.world = new World(st.env, st.len);
+    this.world = new World(st.env, st.len, { time: st.time, weather: st.weather });
     this.world.scene.add(this.fx.group);
     this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 900);
     this.xP = st.len / 2;
@@ -194,9 +200,16 @@ export class Battle {
     this.lastInput = this.time;
   }
   zoom(k: number) {
-    this.camDistTarget = THREE.MathUtils.clamp(this.camDistTarget * k, 11, 34);
+    this.camDistTarget = THREE.MathUtils.clamp(this.camDistTarget * k, 11, this.maxDist());
     this.lastInput = this.time;
   }
+  // いちばん引いたとき: 両方の城がまるごと入る距離
+  maxDist() {
+    const need = (this.xP - this.xE + 14) / 2;
+    return Math.max(34, need / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
+  }
+  setDist(d: number) { this.camDistTarget = THREE.MathUtils.clamp(d, 11, this.maxDist()); this.lastInput = this.time; }
+  get zoomLevel() { return (this.camDistTarget - 11) / (this.maxDist() - 11); }
   jumpTo(x: number) { this.camTarget = this.clampCam(x); this.lastInput = this.time; }
   private viewHalfWidth() { return this.camDist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect; }
   private clampCam(x: number) {
@@ -206,12 +219,12 @@ export class Battle {
   }
 
   // ---------- しくみ ----------
-  private makeEnt(side: 0 | 1, name: string, p: Omit<Ent, 'id' | 'side' | 'name' | 'maxHp' | 'nextKb' | 'x' | 'y' | 'z' | 'st' | 't' | 'hitDone' | 'animLen' | 'variant' | 'kbDur' | 'kbFrom' | 'kbTo' | 'dying' | 'frozen' | 'actor' | 'hpBar' | 'lungeT'>): Ent {
+  private makeEnt(side: 0 | 1, name: string, p: Omit<Ent, 'id' | 'side' | 'name' | 'maxHp' | 'nextKb' | 'x' | 'y' | 'z' | 'st' | 't' | 'hitDone' | 'animLen' | 'variant' | 'kbDur' | 'kbFrom' | 'kbTo' | 'dying' | 'frozen' | 'actor' | 'hpBar' | 'lungeT' | 'ultN' | 'ultNow'>): Ent {
     const e: Ent = {
       ...p, id: this.nextId++, side, name, maxHp: p.hp,
       nextKb: p.kb > 1 ? (p.hp * (p.kb - 1)) / p.kb : -Infinity,
       x: 0, y: 0, z: (Math.random() - 0.5) * 1.7 + (side === 0 ? 0.15 : -0.1), st: 'walk', t: 0, hitDone: false, animLen: 0, variant: 0,
-      kbDur: 0, kbFrom: 0, kbTo: 0, dying: false, frozen: 0, actor: null as unknown as Actor, hpBar: 0, lungeT: -1,
+      kbDur: 0, kbFrom: 0, kbTo: 0, dying: false, frozen: 0, actor: null as unknown as Actor, hpBar: 0, lungeT: -1, ultN: 0, ultNow: false,
     };
     this.ents.push(e);
     return e;
@@ -280,13 +293,15 @@ export class Battle {
 
   update(realDt: number) {
     const dt = Math.min(0.1, realDt);
+    let sm = 1;
+    if (this.slowmo > 0 && !this.paused) { this.slowmo -= dt; sm = 0.18; }
     if (!this.paused) {
-      this.acc += dt * this.speed;
+      this.acc += dt * this.speed * sm;
       let n = 0;
       while (this.acc >= STEP && n < 8) { this.step(STEP); this.acc -= STEP; n++; }
       if (n === 8) this.acc = 0;
     }
-    const vdt = this.paused ? 0 : dt * this.speed;
+    const vdt = this.paused ? 0 : dt * this.speed * sm;
     for (const e of this.ents) if (e.actor) e.actor.update(vdt);
     this.fx.update(vdt);
     this.world.update(vdt, this.camX);
@@ -294,8 +309,13 @@ export class Battle {
     this.syncVisuals();
   }
 
+  private later(sec: number, fn: () => void) { this.timers.push({ t: this.time + sec, fn }); }
   private step(dt: number) {
     this.time += dt;
+    if (this.timers.length) {
+      const due = this.timers.filter((t) => t.t <= this.time);
+      if (due.length) { this.timers = this.timers.filter((t) => t.t > this.time); for (const d of due) d.fn(); }
+    }
     if (this.intro > 0) {
       this.intro -= dt;
       if (this.intro <= 0) { this.onBanner?.('バトル開始!', 'start'); audio.play('gong', { vol: 0.8, jitter: 0 }); }
@@ -413,6 +433,18 @@ export class Battle {
     e.st = 'attack';
     e.t = 0;
     e.hitDone = false;
+    const ult = e.u?.ult;
+    e.ultN++;
+    e.ultNow = !!ult && e.ultN >= 2 && (e.ultN - 2) % ult.every === 0; // 2回目の攻撃で初発動、そのあとは every 回ごと
+    if (e.ultNow) {
+      // ため: 光が集まる
+      const c = ult!.color;
+      this.fx.flash(e.x, e.actor.height * 0.6, e.z, 2.5, c, 0.5);
+      this.fx.ring(e.x, e.z, 3, c, 0.5);
+      this.onUlt?.(e.u!, this.time - this.lastCut > 2.5);
+      if (this.time - this.lastCut > 2.5) { this.lastCut = this.time; this.slowmo = 0.55; }
+      audio.play('powerup', { vol: 0.8, rate: 1.3 });
+    }
     // 当たる瞬間(fore)に、モーションの「振り下ろし」が来るように速さを合わせる
     const len = e.actor.play('attack', { dur: Math.max(e.fore + 0.25, Math.min(e.rate * 0.9, e.fore * 2.2)), variant: e.variant++ });
     e.animLen = len;
@@ -420,6 +452,7 @@ export class Battle {
   }
 
   private resolveHit(a: Ent) {
+    if (a.ultNow && a.u?.ult) { a.ultNow = false; this.doUlt(a, a.u.ult); return; }
     const reach = a.range + 0.5;
     const { list, base } = this.targets(a, reach);
     const tg: (Ent | 'base')[] = [];
@@ -434,13 +467,19 @@ export class Battle {
     const first = tg[0];
     const tpos = first === 'base' ? new THREE.Vector3(a.side === 0 ? this.xE : this.xP, 2.2, 0) : new THREE.Vector3(first.x, first.actor.height * 0.55 + first.y + first.fly, first.z);
     const shot = a.shot;
-    if (shot === 'rock' || shot === 'sting' || shot === 'magic' || shot === 'spit') {
+    if (shot === 'bolt') {
+      audio.play('magic2', { vol: 0.55, rate: 1.4 });
+      for (const t of tg) this.fx.bolt(t === 'base' ? (a.side === 0 ? this.xE + 1 : this.xP - 1) : t.x, t === 'base' ? 0.5 : t.z, SHOT_COLOR.bolt, 12, 0.07);
+      for (const t of tg) this.applyHit(a, t);
+      return;
+    }
+    if (shot === 'rock' || shot === 'sting' || shot === 'magic' || shot === 'spit' || shot === 'laser' || shot === 'bomb' || shot === 'dark' || shot === 'wind' || shot === 'water') {
       const mesh = this.projMesh(shot);
       mesh.position.copy(hand);
       this.world.scene.add(mesh);
       const d = hand.distanceTo(tpos);
-      this.projs.push({ mesh, from: hand, to: tpos, t: 0, dur: Math.max(0.12, d / (shot === 'magic' ? 18 : 24)), arc: shot === 'rock' ? 1.2 : shot === 'spit' ? 0.8 : 0.2, src: a, targets: tg, color: SHOT_COLOR[shot], kind: shot });
-      audio.play(shot === 'magic' ? 'magic1' : shot === 'rock' ? 'blade' : 'magic2', { vol: 0.5 });
+      this.projs.push({ mesh, from: hand, to: tpos, t: 0, dur: Math.max(0.1, d / (shot === 'magic' || shot === 'dark' ? 18 : shot === 'laser' ? 45 : 24)), arc: shot === 'rock' || shot === 'bomb' ? 1.4 : shot === 'spit' ? 0.8 : shot === 'laser' ? 0 : 0.2, src: a, targets: tg, color: SHOT_COLOR[shot], kind: shot });
+      audio.play(shot === 'magic' || shot === 'dark' ? 'magic1' : shot === 'rock' || shot === 'bomb' ? 'blade' : 'magic2', { vol: 0.5, rate: shot === 'laser' ? 1.6 : 1 });
       return;
     }
     if (shot === 'fire' || shot === 'ice') {
@@ -458,15 +497,161 @@ export class Battle {
     for (const t of tg) this.applyHit(a, t);
   }
 
+
+  // ---------- 必殺技 ----------
+  private foesIn(a: Ent, x0: number, x1: number) {
+    const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+    return this.ents.filter((b) => b.side !== a.side && b.st !== 'dead' && b.actor && !(b.st === 'kb' && b.dying) && b.x + b.radius >= lo && b.x - b.radius <= hi);
+  }
+  private ultHit(a: Ent, list: Ent[], mul: number, o: { knock?: number; freeze?: number } = {}) {
+    for (const t of list) {
+      if (t.st === 'dead') continue;
+      this.applyHit(a, t, mul);
+      if ((t.st as St) === 'dead' || t.dying) continue;
+      if (o.freeze && t.st !== 'kb') { t.frozen = t.boss ? o.freeze * 0.4 : o.freeze; this.fx.burst(t.x, 1, t.z, 0xbff3ff, 10, 3, 0.25, 0.5); }
+      if (o.knock && !t.boss && t.st !== 'kb') this.knockback(t, o.knock);
+    }
+  }
+  private doUlt(a: Ent, U: Ult) {
+    const dir = a.side === 0 ? -1 : 1;
+    const x0 = a.x, x1 = Math.max(this.xE + 1, a.x + dir * U.reach);
+    const z = a.z, c = U.color, M = U.mul;
+    const all = () => this.foesIn(a, x0 + dir * -1, x1);
+    const baseIn = this.baseDist(a) <= U.reach;
+    const hitBase = (k: number) => { if (baseIn) this.applyHit(a, 'base', k); };
+    const near = (x: number, r: number) => this.foesIn(a, x - r, x + r);
+    const hy = a.actor.height * 0.6;
+    audio.play('boom', { vol: 0.7 });
+    switch (U.kind) {
+      case 'meteor': {
+        const n = 7;
+        for (let i = 0; i < n; i++) {
+          const x = x0 + dir * (1.5 + (U.reach - 1.5) * ((i + Math.random() * 0.6) / n));
+          this.later(0.08 * i, () => this.fx.meteor(x, (Math.random() - 0.5) * 1.6, c, 0.55, () => {
+            this.ultHit(a, near(x, 2.2), M * 0.4, { knock: i === n - 1 ? 2.5 : 0 });
+            audio.play('boom_s', { vol: 0.5 });
+          }));
+        }
+        this.later(0.9, () => hitBase(M * 0.6));
+        break;
+      }
+      case 'thunder': {
+        const n = 8;
+        for (let i = 0; i < n; i++) this.later(0.07 * i, () => {
+          const foes = all();
+          const t = foes.length ? foes[Math.floor(Math.random() * foes.length)] : null;
+          const x = t ? t.x : x0 + dir * Math.random() * U.reach;
+          this.fx.bolt(x, t ? t.z : (Math.random() - 0.5), c, 16, 0.16);
+          this.ultHit(a, near(x, 1.6), M * 0.35);
+          audio.play('magic2', { vol: 0.5, rate: 0.6 + Math.random() * 0.3 });
+        });
+        this.later(0.6, () => hitBase(M * 0.5));
+        this.fx.shake = Math.max(this.fx.shake, 0.6);
+        break;
+      }
+      case 'slash': {
+        this.fx.slashArc(x0 + dir * 1.2, hy + 0.3, z, dir, 2.6, c, 0.25);
+        this.later(0.08, () => this.fx.slashArc(x0 + dir * 1.2, hy + 0.3, z, dir, 2.4, 0xffffff, -0.35));
+        this.later(0.12, () => { this.ultHit(a, all(), M, { knock: 3 }); hitBase(M * 0.6); audio.play('slash1', { vol: 0.9, rate: 0.7 }); });
+        this.fx.shake = Math.max(this.fx.shake, 0.5);
+        break;
+      }
+      case 'barrage': {
+        const n = 14;
+        for (let i = 0; i < n; i++) this.later(0.045 * i, () => {
+          const foes = this.foesIn(a, x0, x0 + dir * U.reach);
+          const x = x0 + dir * (0.8 + Math.random() * 1.6);
+          this.fx.hit(x, 0.6 + Math.random() * hy * 1.4, z + 0.4, i % 2 ? c : 0xffffff, 1.3);
+          this.ultHit(a, foes, M / n, { knock: i === n - 1 ? 3.2 : 0 });
+          audio.play((['hit1', 'hit2', 'hit3', 'hit4'] as const)[i % 4], { vol: 0.35 });
+        });
+        this.later(0.6, () => { this.fx.ring(x0 + dir * 2, z, 5, c, 0.4); hitBase(M * 0.5); });
+        break;
+      }
+      case 'tornado': {
+        this.fx.tornado(x0 + dir, z, dir, U.reach, c, 1.4);
+        const hits = new Map<number, number>();
+        for (let i = 1; i <= 7; i++) this.later(0.2 * i, () => {
+          const x = x0 + dir + dir * U.reach * (0.2 * i / 1.4);
+          const list = near(x, 1.8).filter((t) => (hits.get(t.id) ?? 0) < 4);
+          for (const t of list) hits.set(t.id, (hits.get(t.id) ?? 0) + 1);
+          this.ultHit(a, list, M * 0.3, { knock: i === 7 ? 3 : 0 });
+        });
+        this.later(1.3, () => hitBase(M * 0.6));
+        break;
+      }
+      case 'beam': {
+        this.fx.bigBeam(x0 + dir * 0.4, x1 - dir, hy, z + 0.3, c, 1.2, 1.1);
+        audio.play('cannon', { vol: 0.8, rate: 1.2 });
+        this.later(0.15, () => { this.ultHit(a, all(), M * 0.6); hitBase(M * 0.6); });
+        this.later(0.55, () => this.ultHit(a, all(), M * 0.4, { knock: 2.5 }));
+        break;
+      }
+      case 'nova': {
+        const mx = x0 + dir * U.reach * 0.5;
+        this.fx.pillar(mx, z, 10, c);
+        this.later(0.2, () => { this.fx.nova(mx, 1.5, z, c, U.reach * 0.45); this.ultHit(a, all(), M, { knock: 2.6 }); hitBase(M * 0.6); audio.play('magic1', { vol: 1, rate: 0.6 }); });
+        break;
+      }
+      case 'quake': {
+        this.fx.quake(x0 + dir, x1, z, c);
+        this.later(0.15, () => { this.ultHit(a, all().filter((t) => !t.fly), M * 1.1, { knock: 3.5 }); this.ultHit(a, all().filter((t) => t.fly), M * 0.4); hitBase(M * 0.6); });
+        this.world.enemy.shake = 1;
+        break;
+      }
+      case 'blizzard': {
+        this.fx.iceSpikes(x0 + dir, x1, z, c);
+        this.later(0.2, () => { this.ultHit(a, all(), M, { freeze: 3.5 }); hitBase(M * 0.5); audio.play('magic2', { vol: 0.9, rate: 0.5 }); });
+        break;
+      }
+      case 'inferno': {
+        this.fx.breath(x0 + dir * 0.4, hy, z, dir, 6, c);
+        const n = 6;
+        for (let i = 0; i < n; i++) {
+          const x = x0 + dir * (1.2 + (U.reach - 1.2) * (i / (n - 1)));
+          this.later(0.1 * i, () => { this.fx.firePillar(x, z, c, 8); this.ultHit(a, near(x, 1.8), M * 0.4); audio.play('fire', { vol: 0.5 }); });
+        }
+        this.later(0.7, () => hitBase(M * 0.6));
+        break;
+      }
+      case 'dark': {
+        const mx = x0 + dir * U.reach * 0.55;
+        this.fx.darkVortex(mx, 2.2, z, c, U.reach * 0.4);
+        this.fx.slashArc(x0 + dir * 1.5, hy + 0.4, z, dir, 2.2, c, 0.6);
+        this.later(0.15, () => this.ultHit(a, all(), M * 0.3));
+        this.later(1.0, () => { this.ultHit(a, all(), M * 0.7, { knock: 3 }); hitBase(M * 0.6); audio.play('boom', { vol: 0.8 }); });
+        break;
+      }
+      case 'tsunami': {
+        this.fx.tsunami(x0 + dir, z, dir, U.reach, c);
+        const hit = new Set<number>();
+        for (let i = 1; i <= 7; i++) this.later(0.2 * i, () => {
+          const x = x0 + dir + dir * U.reach * (0.2 * i / 1.4);
+          const list = near(x, 2).filter((t) => !hit.has(t.id));
+          for (const t of list) hit.add(t.id);
+          this.ultHit(a, list, M, { knock: 3.5 });
+        });
+        this.later(1.3, () => hitBase(M * 0.6));
+        break;
+      }
+    }
+  }
+
   private projMesh(kind: Shot) {
     const c = SHOT_COLOR[kind];
+    if (kind === 'laser') {
+      const g = new THREE.CylinderGeometry(0.06, 0.06, 1.2, 6);
+      g.rotateZ(Math.PI / 2);
+      return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd0d0 }));
+    }
+    if (kind === 'bomb') return new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.4, emissive: 0xff5a1a, emissiveIntensity: 0.4 }));
     if (kind === 'rock') return new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0x9a8270, roughness: 0.9 }));
     if (kind === 'sting') {
       const g = new THREE.ConeGeometry(0.06, 0.4, 6);
       g.rotateZ(Math.PI / 2);
       return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c }));
     }
-    return new THREE.Mesh(new THREE.SphereGeometry(kind === 'magic' ? 0.24 : 0.16, 12, 8), new THREE.MeshBasicMaterial({ color: c }));
+    return new THREE.Mesh(new THREE.SphereGeometry(kind === 'magic' || kind === 'dark' || kind === 'water' ? 0.24 : kind === 'wind' ? 0.3 : 0.16, 12, 8), new THREE.MeshBasicMaterial({ color: c, transparent: kind === 'wind', opacity: 0.6 }));
   }
 
   private stepProjs(dt: number) {
@@ -476,13 +661,15 @@ export class Battle {
       const k = Math.min(1, p.t / p.dur);
       p.mesh.position.lerpVectors(p.from, p.to, k);
       p.mesh.position.y += Math.sin(k * Math.PI) * p.arc;
-      p.mesh.rotation.z += dt * 12;
+      if (p.kind !== 'laser') p.mesh.rotation.z += dt * 12;
       if (p.kind === 'sting') p.mesh.rotation.set(0, 0, p.to.x < p.from.x ? 0 : Math.PI);
-      if (p.kind !== 'rock') this.fx.trail(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, p.color, p.kind === 'magic' ? 0.45 : 0.22);
+      if (p.kind !== 'rock') this.fx.trail(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, p.color, p.kind === 'magic' || p.kind === 'dark' || p.kind === 'wind' ? 0.45 : 0.22);
       if (k >= 1) {
         this.world.scene.remove(p.mesh);
         (p.mesh as THREE.Mesh).geometry.dispose();
-        if (p.kind === 'magic') { this.fx.burst(p.to.x, p.to.y, p.to.z, p.color, 26, 5, 0.35, 0.5); this.fx.ring(p.to.x, p.to.z, 4, p.color); }
+        if (p.kind === 'magic' || p.kind === 'dark' || p.kind === 'water') { this.fx.burst(p.to.x, p.to.y, p.to.z, p.color, 26, 5, 0.35, 0.5); this.fx.ring(p.to.x, p.to.z, 4, p.color); }
+        if (p.kind === 'bomb') { this.fx.explosion(p.to.x, p.to.z, 0xffa040, 1.1); audio.play('boom_s', { vol: 0.45 }); }
+        if (p.kind === 'wind') { this.fx.burst(p.to.x, p.to.y, p.to.z, p.color, 20, 6, 0.3, 0.4); this.fx.ring(p.to.x, p.to.z, 3, p.color); }
         for (const t of p.targets) if (t === 'base' || t.st !== 'dead') this.applyHit(p.src, t);
         continue;
       }
@@ -718,6 +905,7 @@ export class Battle {
     // 縦長の画面ではもう少し引く
     const minDist = w / h < 1.3 ? 24 : 16;
     if (this.camDistTarget < minDist) this.camDistTarget = minDist;
+    this.camDistTarget = Math.min(this.camDistTarget, this.maxDist());
   }
 
   // 小さな地図用の位置(0〜1)

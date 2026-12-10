@@ -2,6 +2,7 @@
 import './style.css';
 import '@fontsource/m-plus-rounded-1c/500.css';
 import '@fontsource/m-plus-rounded-1c/800.css';
+import '@fontsource/dela-gothic-one/400.css';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -255,6 +256,7 @@ function renderDetail() {
     <div class="dHead ${own ? '' : 'locked'} ${evo ? 'evo' : ''}"><img src="${thumb('u', u.id)}" alt="">
       <div><div class="role">${esc(u.role)}</div><h2>${own ? esc(unitName(u)) : '???'}</h2>${own ? `<div class="lvBig">Lv.<b>${s.lv}</b><small>/${MAX_LV}</small>${evo ? ' <em>進化済み</em>' : ''}</div>` : ''}</div></div>
     <p class="desc">${esc(u.desc)}</p>
+    ${u.ult ? `<p class="ultInfo">⚡ 必殺技「${esc(u.ult.name)}」<small>${u.ult.every}回の攻撃ごと</small></p>` : ""}
     <div class="st">
       <span>体力</span><b>${fmt(s.hp)}</b><span>攻撃力</span><b>${fmt(s.atk)}</b>
       <span>毎秒ダメージ</span><b>${fmt(s.dps)}</b><span>射程</span><b>${u.range < 2.5 ? '近い' : u.range < 5 ? 'ふつう' : '遠い'} (${u.range}m)</b>
@@ -391,6 +393,7 @@ async function startBattle(st: Stage) {
   b.onEnd = (r) => onResult(r);
   b.onBoss = (name) => banner(`ボス出現!<small>${esc(name)}</small>`, 'boss');
   b.onBanner = (t, c) => banner(esc(t), c);
+  b.onUlt = (u, cut) => cutIn(u, cut);
   buildHud(b);
   resize();
   ld.hidden = true;
@@ -405,6 +408,21 @@ function endBattle() {
   battle = null;
   renderer.toneMappingExposure = 1;
   overlay.clear();
+}
+// 必殺技のカットイン(画面を横切る帯 + 白い閃光)
+function cutIn(u: UnitDef, full: boolean) {
+  const U = u.ult!;
+  const c = '#' + U.color.toString(16).padStart(6, '0');
+  const fl = $('#scrFlash');
+  fl.style.setProperty('--c', c);
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  if (!full) return;
+  const el = document.createElement('div');
+  el.className = 'cutin';
+  el.style.setProperty('--c', c);
+  el.innerHTML = `<div class="band"><img src="${thumb('u', u.id)}" alt=""><div class="txt"><small>${esc(save.evo[u.id] ? u.name2 : u.name)}</small><b>${esc(U.name)}</b></div></div>`;
+  $('#cutins').appendChild(el);
+  setTimeout(() => el.remove(), 1300);
 }
 function banner(html: string, cls = '') {
   const el = document.createElement('div');
@@ -553,9 +571,28 @@ canvas.addEventListener('pointermove', (e) => {
   battle.pan(e.clientX - drag.x, window.innerWidth);
   drag.x = e.clientX;
 });
-const endDrag = () => { drag = null; };
+// 2本指でつまむとズーム
+const touches = new Map<number, { x: number; y: number }>();
+let pinch = 0;
+canvas.addEventListener('pointerdown', (e) => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { drag = null; pinch = pinchDist(); } });
+canvas.addEventListener('pointermove', (e) => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2 && battle && pinch > 0) { const d = pinchDist(); battle.zoom(pinch / Math.max(1, d)); pinch = d; }
+});
+function pinchDist() { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
+const endDrag = (e: PointerEvent) => { drag = null; touches.delete(e.pointerId); if (touches.size < 2) pinch = 0; };
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
+// ズームボタン
+function zoomAll() {
+  if (!battle) return;
+  if (battle.zoomLevel > 0.85) battle.setDist(16);
+  else { battle.setDist(battle.maxDist()); battle.jumpTo((battle.xP + battle.xE) / 2); }
+}
+for (const [id, fn] of [['#zIn', () => battle?.zoom(0.8)], ['#zOut', () => battle?.zoom(1.25)], ['#zAll', zoomAll]] as const) {
+  $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); click(); fn(); });
+}
 canvas.addEventListener('wheel', (e) => { if (battle) { e.preventDefault(); battle.zoom(e.deltaY > 0 ? 1.1 : 0.9); } }, { passive: false });
 const held = new Set<string>();
 window.addEventListener('keydown', (e) => {
@@ -567,6 +604,9 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'w') battle.upgradeWallet();
   else if (k === 'escape' || k === 'p') $('#pauseBtn').click();
   else if (k === 'f') $('#spdBtn').click();
+  else if (k === '-' || k === 'q') battle.zoom(1.25);
+  else if (k === '=' || k === '+' || k === 'e') battle.zoom(0.8);
+  else if (k === 'z') zoomAll();
   held.add(k);
 });
 window.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
