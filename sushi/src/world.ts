@@ -271,7 +271,7 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   // さばく位置の目印(ベルトの上)
   const zone = new THREE.Mesh(
     new THREE.PlaneGeometry(1.72, JUDGE_W * 2),
-    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.08, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.2, depthWrite: false }),
   );
   zone.rotation.x = -Math.PI / 2;
   zone.position.set(0, BELT_Y + 0.006, JUDGE_Z);

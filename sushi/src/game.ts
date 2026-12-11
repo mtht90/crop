@@ -462,7 +462,7 @@ export class Game {
       (this.st.ring.material as THREE.MeshBasicMaterial).color.set(perfect ? 0xffd000 : inZone ? 0x3fd06a : 0xffffff);
     }
     const zm = this.st.zone.material as THREE.MeshBasicMaterial;
-    zm.opacity = inZone ? 0.16 : 0.08;
+    zm.opacity = inZone ? 0.32 : 0.2;
 
     // お客さん
     for (const c of this.customers) {
