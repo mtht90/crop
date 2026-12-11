@@ -1,0 +1,49 @@
+# すしさばき
+
+回転寿司のレーンを流れてくる寿司を、スワイプで仕分けるスマホ向けゲーム(Vite + TypeScript + three.js)。
+
+- 左右のお客さんの吹き出しに、欲しいネタが出る
+- **左 / 右にスワイプ**:そのお客さんに出す
+- **下にスワイプ**:ゴミ箱に捨てる(頼まれていないネタ用)
+- 違うお客さんに出す・頼まれたネタを捨てる・流す・待たせすぎ → ライフが減る(3つでおしまい)
+- 6組の注文を片付けるごとにレベルアップ。ネタが増え、速くなり、2品の注文も来る
+- 金の皿を正しくさばくと、しばらくレーンが遅くなる
+
+PC では矢印キー(← → ↓)でも遊べる。
+
+## 動かし方
+
+```sh
+npm install
+npm run dev        # 開発サーバー
+npm run build      # dist/ に出力
+npm run build:json # .glb を配信できない置き場所向け(.glb を埋め込み glTF の .gltf.json に変える)
+```
+
+## 素材
+
+| 使いどころ | 素材 | ライセンス |
+| --- | --- | --- |
+| 寿司ネタ(13種) | GASTRO Sushi Food Pack FREE(CGTrader) | Royalty Free No AI(**再配布不可**) |
+| お客さん | Kenney Cube Pets | CC0 |
+| 皿・しょうゆ | Kenney Food Kit | CC0 |
+| ゴミ箱・椅子 | Kenney Furniture Kit | CC0 |
+| ベルト | Kenney Conveyor Kit | CC0 |
+| ボタン・星 | Kenney UI Pack / Particle Pack | CC0 |
+| 効果音・ジングル | Kenney Interface Sounds / Impact Sounds / Music Jingles | CC0 |
+| 文字 | M PLUS Rounded 1c(使う文字だけ抜き出したもの) | SIL OFL 1.1 |
+
+### 寿司ネタのモデル(public/models/neta.glb)
+
+GASTRO の素材は再配布できないので、このリポジトリには入れていない(`.gitignore` 済み)。
+CGTrader から `GASTRO_Sushi_Food_Pack_FREE_v2.0.blend` を入手して、Blender(4.2 で確認)で変換する:
+
+```sh
+blender -b GASTRO_Sushi_Food_Pack_FREE_v2.0.blend --python scripts/convert_gastro.py -- public/models/neta.glb
+```
+
+13 種のネタを、回転・大きさを焼き込み、底面の中心を原点にして、テクスチャを 1024px の JPEG にして 1 つの GLB に書き出す。
+
+### 文字(public/fonts)
+
+画面に出す文字を増やしたら、Google Fonts の `text=` 指定で M PLUS Rounded 1c(500 / 800)を取り直す。

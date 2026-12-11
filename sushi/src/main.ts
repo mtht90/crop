@@ -1,0 +1,235 @@
+// 起動・画面の切り替え・操作・毎フレームの描画
+import './style.css';
+import * as THREE from 'three';
+import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from './world';
+import { Game, type Dir } from './game';
+import { loadAudio, unlockAudio, play } from './audio';
+import { NETA } from './neta';
+
+const BASE = import.meta.env.BASE_URL;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const canvas = $<HTMLCanvasElement>('view');
+const hud = $('hud');
+const guide = $('guide');
+const titleEl = $('title');
+const overEl = $('over');
+const startBtn = $<HTMLButtonElement>('startBtn');
+const pops = $('pops');
+const toast = $('toast');
+
+const BEST_KEY = 'sushi-sabaki-best';
+let best = Number(localStorage.getItem(BEST_KEY) ?? 0);
+$('bestTitle').textContent = best.toLocaleString();
+
+let stage: Stage;
+let game: Game;
+let paused = false;
+
+async function boot(): Promise<void> {
+  const audio = loadAudio(BASE);
+  const assets = await loadAssets(BASE, (p) => {
+    startBtn.textContent = `読み込み中… ${Math.round(p * 100)}%`;
+  });
+  await audio;
+  stage = buildStage(canvas, assets);
+  for (const t of stage.beltTiles) t.userData.z0 = t.position.z;
+
+  // タイトルにネタ一覧
+  $('netaList').innerHTML = NETA.filter((n) => n.level === 1)
+    .map((n) => `<figure><img src="${assets.icons.get(n.key)}" alt=""><figcaption>${n.name}</figcaption></figure>`)
+    .join('');
+
+  game = new Game(stage, assets, {
+    onHud: ({ score, lives, level, combo, mult }) => {
+      $('score').textContent = score.toLocaleString();
+      $('lives').innerHTML = [0, 1, 2].map((i) => `<img src="${BASE}img/${i < lives ? 'star-red' : 'star-empty'}.png" alt="">`).join('');
+      $('level').textContent = String(level);
+      $('combo').innerHTML = combo >= 2 ? `${combo} コンボ <small>×${mult.toFixed(1)}</small>` : '';
+    },
+    onPop: (text, world, kind) => popAt(text, world, kind),
+    onToast: (text) => showToast(text),
+    onOver: (s) => showOver(s),
+  }, $('bubbles'));
+
+  resize();
+  startBtn.disabled = false;
+  startBtn.textContent = 'はじめる';
+  requestAnimationFrame(loop);
+}
+
+function resize(): void {
+  if (!stage) return;
+  fitCamera(stage, window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', resize);
+
+// ---- 画面 ----
+function startGame(): void {
+  unlockAudio();
+  play('start', 0.5);
+  titleEl.hidden = true;
+  overEl.hidden = true;
+  hud.hidden = false;
+  guide.hidden = false;
+  guide.classList.remove('fade');
+  setTimeout(() => guide.classList.add('fade'), 4000);
+  game.start();
+}
+
+function showOver(s: { score: number; served: number; maxCombo: number; level: number }): void {
+  hud.hidden = true;
+  guide.hidden = true;
+  for (const c of game.customers) c.bubble.hidden = true;
+  const isBest = s.score > best;
+  if (isBest) {
+    best = s.score;
+    localStorage.setItem(BEST_KEY, String(best));
+    $('bestTitle').textContent = best.toLocaleString();
+  }
+  $('finalScore').textContent = s.score.toLocaleString();
+  $('newBest').hidden = !isBest;
+  $('statServed').textContent = String(s.served);
+  $('statCombo').textContent = String(s.maxCombo);
+  $('statLevel').textContent = String(s.level);
+  overEl.hidden = false;
+}
+
+startBtn.addEventListener('click', startGame);
+$('retryBtn').addEventListener('click', startGame);
+$('titleBtn').addEventListener('click', () => {
+  unlockAudio();
+  play('click', 0.4);
+  overEl.hidden = true;
+  titleEl.hidden = false;
+});
+
+// ---- 表示効果 ----
+const tmp = new THREE.Vector3();
+function toScreen(world: THREE.Vector3): { x: number; y: number } {
+  tmp.copy(world).project(stage.camera);
+  return { x: (tmp.x * 0.5 + 0.5) * window.innerWidth, y: (-tmp.y * 0.5 + 0.5) * window.innerHeight };
+}
+
+function popAt(text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold'): void {
+  const p = toScreen(world);
+  const el = document.createElement('div');
+  el.className = 'pop ' + kind;
+  el.textContent = text;
+  el.style.top = `${p.y}px`;
+  pops.appendChild(el);
+  const half = el.offsetWidth / 2 + 8;
+  el.style.left = `${THREE.MathUtils.clamp(p.x, half, window.innerWidth - half)}px`;
+  setTimeout(() => el.remove(), 1000);
+  if (kind === 'bad') {
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+  }
+}
+
+let toastTimer = 0;
+function showToast(text: string): void {
+  toast.innerHTML = text.split('\n').map((l, i) => (i ? `<small>${l}</small>` : l)).join('<br>');
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+// 吹き出しをお客さんの頭の上に置く
+const headPos = new THREE.Vector3();
+function placeBubbles(): void {
+  for (const c of game.customers) {
+    if (c.bubble.hidden) continue;
+    headPos.set(c.side * SEAT_X, 2.05, SEAT_Z);
+    const p = toScreen(headPos);
+    const half = c.bubble.offsetWidth / 2 + 6;
+    c.bubble.style.left = `${THREE.MathUtils.clamp(p.x, half, window.innerWidth - half)}px`;
+    c.bubble.style.top = `${p.y}px`;
+  }
+}
+
+// ---- 操作: スワイプ(と PC の矢印キー) ----
+let sx = 0;
+let sy = 0;
+let tracking = false;
+let fired = false;
+const TH = 28;
+
+function swipeDir(dx: number, dy: number): Dir | null {
+  if (Math.abs(dx) < TH && Math.abs(dy) < TH) return null;
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+  return dy > 0 ? 'down' : null;
+}
+
+window.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  if (!game?.running) return;
+  tracking = true;
+  fired = false;
+  sx = e.clientX;
+  sy = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!tracking || fired) return;
+  const d = swipeDir(e.clientX - sx, e.clientY - sy);
+  if (d) {
+    fired = true;
+    game.act(d);
+  }
+});
+window.addEventListener('pointerup', () => {
+  tracking = false;
+});
+window.addEventListener('pointercancel', () => {
+  tracking = false;
+});
+window.addEventListener('keydown', (e) => {
+  if (!game?.running) return;
+  const map: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', a: 'left', d: 'right', s: 'down' };
+  const d = map[e.key];
+  if (d) {
+    e.preventDefault();
+    game.act(d);
+  }
+});
+// スクロールや長押しメニューを止める
+document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+document.addEventListener('visibilitychange', () => {
+  paused = document.hidden;
+});
+
+// ---- ループ ----
+let last = performance.now();
+let beltPhase = 0;
+function loop(now: number): void {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!paused) {
+    game.update(dt);
+    // ベルトの模様を流す(タイルを少しずつ動かして繰り返す)
+    if (game.running || titleEl.hidden === false) {
+      const tiles = stage.beltTiles;
+      const step = tiles.length > 1 ? Math.abs(tiles[0].position.z - tiles[1].position.z) : 1;
+      const v = game.running ? game.speed : 1.2;
+      const d = (v * dt) % step;
+      beltPhase = (beltPhase + d) % step;
+      for (const t of tiles) t.position.z = (t.userData.z0 as number) + beltPhase - step;
+    }
+    placeBubbles();
+  }
+  stage.renderer.render(stage.scene, stage.camera);
+  requestAnimationFrame(loop);
+}
+
+boot().catch((err) => {
+  console.error(err);
+  startBtn.textContent = '読み込みに失敗しました';
+});
+
+// 開発中の確認用
+(window as unknown as { __game: () => Game }).__game = () => game;

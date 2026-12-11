@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#2b1a12" />
+  <title>すしさばき</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="view"></canvas>
+
+    <!-- 遊んでいる最中の表示 -->
+    <div id="hud" hidden>
+      <div class="hud-row">
+        <div class="score"><span id="score">0</span><small>点</small></div>
+        <div class="lives" id="lives"></div>
+      </div>
+      <div class="hud-row sub">
+        <div class="level">レベル <b id="level">1</b></div>
+        <div class="combo" id="combo"></div>
+      </div>
+    </div>
+    <div id="bubbles"></div>
+    <div id="pops"></div>
+    <div id="toast"></div>
+    <div id="guide" hidden>
+      <span class="g-left">← 左のお客さん</span>
+      <span class="g-down">↓ ゴミ箱</span>
+      <span class="g-right">右のお客さん →</span>
+    </div>
+
+    <!-- タイトル -->
+    <section id="title" class="panel">
+      <h1>すしさばき</h1>
+      <p class="lead">流れてくる寿司を、注文したお客さんへ。<br />頼まれていないネタはゴミ箱へ。</p>
+      <ul class="how">
+        <li><b>左・右にスワイプ</b>:そのお客さんに出す</li>
+        <li><b>下にスワイプ</b>:ゴミ箱に捨てる</li>
+        <li>まちがえる・流す・待たせすぎると、ライフが減る</li>
+      </ul>
+      <div id="netaList" class="neta-list"></div>
+      <button id="startBtn" class="btn red" disabled>読み込み中…</button>
+      <p class="best">ベスト <b id="bestTitle">0</b> 点</p>
+    </section>
+
+    <!-- ゲームオーバー -->
+    <section id="over" class="panel" hidden>
+      <h2>閉店!</h2>
+      <p class="final"><b id="finalScore">0</b> 点</p>
+      <p id="newBest" class="new-best" hidden>ベスト更新!</p>
+      <dl class="stats">
+        <dt>さばいた皿</dt><dd id="statServed">0</dd>
+        <dt>最大コンボ</dt><dd id="statCombo">0</dd>
+        <dt>到達レベル</dt><dd id="statLevel">1</dd>
+      </dl>
+      <button id="retryBtn" class="btn red">もう一度</button>
+      <button id="titleBtn" class="btn yellow">タイトルへ</button>
+    </section>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

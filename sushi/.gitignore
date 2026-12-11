@@ -1,0 +1,4 @@
+node_modules
+dist
+# GASTRO Sushi Food Pack は再配布できないので、変換したモデルはリポジトリに入れない(README 参照)
+public/models/neta.glb
