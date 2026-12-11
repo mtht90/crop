@@ -5,6 +5,7 @@ import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from '.
 import { Game, type Dir, type OverStats } from './game';
 import { loadAudio, unlockAudio, play } from './audio';
 import { NETA } from './neta';
+import { Crowd } from './crowd';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,6 +25,7 @@ let best = Number(localStorage.getItem(BEST_KEY) ?? 0);
 $('bestTitle').textContent = best.toLocaleString();
 
 let stage: Stage;
+let crowd: Crowd;
 let game: Game;
 let paused = false;
 
@@ -35,6 +37,7 @@ async function boot(): Promise<void> {
   });
   await audio;
   stage = buildStage(canvas, assets);
+  crowd = new Crowd(stage.scene, assets);
 
   // タイトルにネタ一覧
   $('netaList').innerHTML = NETA.filter((n) => n.level === 1)
@@ -247,7 +250,7 @@ function loop(now: number): void {
       const v = game.running && game.overTimer < 0 ? game.speed : game.running ? 0 : 1.2;
       stage.belt.offset.y = (stage.belt.offset.y + (v * dt) / 0.9) % 1;
     }
-    for (const m of stage.extras) m.update(dt);
+    crowd.update(dt);
     placeBubbles();
   }
   stage.renderer.render(stage.scene, stage.camera);
@@ -270,3 +273,4 @@ boot().catch((err) => {
     stage.camera.updateProjectionMatrix();
   }
 };
+(window as unknown as { __crowd: () => Crowd }).__crowd = () => crowd;

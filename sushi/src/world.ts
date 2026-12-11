@@ -12,7 +12,7 @@ export const BELT_Y = 0.04; // ベルトの上面
 export const SEAT_X = 2.05; // お客さんの座る位置(左右)
 export const SEAT_Y = -0.3; // 椅子の座面
 export const SEAT_Z = -0.3;
-export const SEATS_BACK = [-2.9, -5.6, -8.4]; // 奥の席(にぎやかし)
+export const SEATS_BACK = [-2.9, -5.6, -8.4]; // 奥の席(にぎやかし。crowd.ts)
 export const SERVE_X = 1.25; // お客さんの前のカウンター
 export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 
@@ -224,7 +224,6 @@ export interface Stage {
   renderer: THREE.WebGLRenderer;
   belt: THREE.Texture | null;
   ring: THREE.Mesh;
-  extras: THREE.AnimationMixer[];
 }
 
 export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
@@ -283,26 +282,7 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   });
   scene.add(stage);
 
-  // 奥の席にもお客さん(にぎやかし)
-  const extras: THREE.AnimationMixer[] = [];
-  let k = 0;
-  for (const z of SEATS_BACK) {
-    for (const side of [-1, 1]) {
-      const pet = PETS[(k * 5 + 3) % PETS.length];
-      k++;
-      const { root, mixer, clips } = clonePet(a.pets.get(pet)!);
-      root.position.set(side * SEAT_X, SEAT_Y, z);
-      root.rotation.y = side < 0 ? 0.6 : -0.6;
-      const clip = clips.get(k % 3 === 0 ? 'eat' : 'idle');
-      if (clip) {
-        const act = mixer.clipAction(clip);
-        act.play();
-        act.time = Math.random() * clip.duration;
-      }
-      scene.add(root);
-      extras.push(mixer);
-    }
-  }
+  // 奥の席のお客さんは crowd.ts(来店したり帰ったりする)
 
   // いま操作する皿(いちばん手前の皿)の下に出す輪
   const ring = new THREE.Mesh(
@@ -314,7 +294,7 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   ring.renderOrder = 2;
   scene.add(ring);
 
-  return { scene, camera, renderer, belt, ring, extras };
+  return { scene, camera, renderer, belt, ring };
 }
 
 // 縦長の画面でも左右のお客さんが入るように視野の広さを決める。横長(PC)では縦の見え方をスマホとそろえる

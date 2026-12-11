@@ -230,18 +230,7 @@ body.shake #app { animation: shake .3s; }
 .best { font-size: 13px; font-weight: 800; }
 .best b { color: #c8452f; font-size: 20px; margin: 0 2px; }
 
-/* ゲームオーバー: 本日閉店の札 */
-.closed { margin-top: 18px; display: flex; flex-direction: column; align-items: center; transform-origin: top center; animation: hang 1.6s cubic-bezier(.3,1.6,.5,1) both; }
-@keyframes hang { 0% { transform: rotate(-14deg); } 100% { transform: rotate(0); } }
-.string { width: 70px; height: 24px; border: 3px solid #d9c3a0; border-bottom: 0; border-radius: 40px 40px 0 0; }
-.board {
-  font-family: 'Zen Antique', serif; font-size: 40px; line-height: 1;
-  writing-mode: vertical-rl; letter-spacing: .12em;
-  padding: 16px 14px; border-radius: 6px;
-  color: #3a2010;
-  background: linear-gradient(90deg, #e6c896, #f3dcb0 45%, #dcb882);
-  box-shadow: inset 0 0 0 3px #b98d57, 0 10px 18px rgba(0,0,0,.5);
-}
+/* ゲームオーバー */
 .result { position: relative; text-align: center; }
 .rank-label { font-size: 13px; font-weight: 800; color: #8a5a3a; }
 .rank { font-family: 'Zen Antique', serif; font-size: 52px; line-height: 1.05; color: #c8452f; }
@@ -278,13 +267,11 @@ body.shake #app { animation: shake .3s; }
   .geta { margin-top: 8px; padding: 4px 8px; }
   .neta-list img { width: 44px; height: 44px; }
   .btn { height: 52px; margin-top: 10px; }
-  .closed { margin-top: 8px; }
-  .board { font-size: 30px; padding: 12px 10px; }
   .rank { font-size: 42px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .noren, .closed, .sheet, .stamp, .btn { animation: none !important; }
+  .noren, .sheet, .stamp, .btn { animation: none !important; }
 }
 
 /* 待たせすぎたときにゆらす */
