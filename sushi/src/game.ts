@@ -51,7 +51,7 @@ const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
 const PERFECT_W = 0.5; // ぴったりの範囲
-export const GRACE = 2.5; // 新しいお客さんの吹き出しが出てから、ミスにしない時間(秒)
+export const GRACE = 0.8; // 新しいお客さんの吹き出しが出てから、その注文がらみのミスを見逃す時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
 
 export class Game {
@@ -427,8 +427,9 @@ export class Game {
           // 目印を過ぎた: 遅すぎ。皿はそのまま流れていく
           p.state = 'late';
           const at = new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W);
-          // 新しいお客さんが来たばかりなら見逃してもミスにしない
-          if (this.customers.some((c) => c.grace > 0)) this.ev.onPop('セーフ', at, 'safe');
+          // 来たばかりのお客さんの注文のネタだけ、見逃してもミスにしない
+          const fresh = this.customers.some((c) => c.state === 'wait' && c.grace > 0 && c.order.includes(p.neta));
+          if (fresh) this.ev.onPop('セーフ', at, 'safe');
           else this.miss(null, '遅すぎ!', at);
         }
       } else if (p.state === 'late') {

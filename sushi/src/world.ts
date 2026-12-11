@@ -90,6 +90,37 @@ function grounded(obj: THREE.Object3D): THREE.Group {
   return g;
 }
 
+// 巻物は具(きゅうり・たくあん・サーモン)やのりの色が明るい店内だと飛んで見えにくいので、色を濃くする
+const MAKI = new Set(['kappa', 'oshinko', 'salmonmaki', 'salmonroll', 'hanaroll', 'kyuriroll', 'temaki']);
+
+function makiMaterial(root: THREE.Object3D): THREE.Material | null {
+  let base: THREE.MeshStandardMaterial | null = null;
+  root.traverse((m) => {
+    const mesh = m as THREE.Mesh;
+    if (mesh.isMesh && !base) base = mesh.material as THREE.MeshStandardMaterial;
+  });
+  if (!base) return null;
+  const mat = (base as THREE.MeshStandardMaterial).clone();
+  mat.emissive.setRGB(0, 0, 0);
+  mat.emissiveMap = null;
+  mat.envMapIntensity = 0.4;
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      {
+        float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        // 彩度を上げる
+        diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 2.0), 0.0, 1.0);
+        // 暗い色(のり)はもっと暗く、白(しゃり)は少しだけ落とす
+        diffuseColor.rgb *= mix(0.5, 0.9, smoothstep(0.08, 0.5, l));
+      }`,
+    );
+  };
+  mat.customProgramCacheKey = () => 'maki';
+  return mat;
+}
+
 export async function loadAssets(base: string, onProgress: (p: number) => void): Promise<Assets> {
   const files = [
     'models/neta.glb',
@@ -112,6 +143,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
   // ネタ: 皿に乗る大きさ(横幅 0.62)にそろえる
   const neta = new Map<string, THREE.Object3D>();
   const netaRoot = get('models/neta.glb').scene;
+  const makiMat = makiMaterial(netaRoot);
   for (const n of NETA) {
     const src = netaRoot.getObjectByName(n.key);
     if (!src) throw new Error('ネタが見つかりません: ' + n.key);
@@ -123,7 +155,10 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
     if (s.z > s.x * 1.3) o.rotation.y = Math.PI / 2;
     fitWidth(o, n.key === 'temaki' ? 0.56 : 0.74);
     o.traverse((m) => {
-      if ((m as THREE.Mesh).isMesh) m.castShadow = true;
+      const mesh = m as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      if (MAKI.has(n.key) && makiMat) mesh.material = makiMat;
     });
     neta.set(n.key, grounded(o));
   }
