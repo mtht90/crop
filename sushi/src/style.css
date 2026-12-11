@@ -41,24 +41,25 @@ body {
   transform: translate(-50%, -100%);
   background: #fffaf0;
   color: #4a2a18;
-  border-radius: 22px;
-  padding: 8px 10px 10px;
+  border-radius: 18px;
+  padding: 7px 8px 8px;
   box-shadow: 0 4px 0 rgba(0,0,0,.25);
   animation: bubble-in .25s ease-out;
-  min-width: 120px;
+  min-width: 96px;
 }
 .bubble::after {
-  content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -12px;
-  border: 12px solid transparent; border-bottom: 0; border-top-color: #fffaf0;
+  content: ''; position: absolute; bottom: -10px; margin-left: -10px; left: var(--tail, 50%);
+  border: 10px solid transparent; border-bottom: 0; border-top-color: #fffaf0;
 }
 .bubble .items { display: flex; gap: 4px; justify-content: center; }
-.bubble .item { display: flex; flex-direction: column; align-items: center; width: 108px; }
-.bubble .items.two .item { width: 84px; }
-.bubble img { width: 100px; height: 100px; }
+.bubble .item { display: flex; flex-direction: column; align-items: center; width: 84px; }
+.bubble .items.two .item { width: 58px; }
+.bubble img { width: 76px; height: 76px; }
 /* 2 品のときは少し小さく(左右の吹き出しが重ならないように) */
-.bubble .items.two img { width: 80px; height: 80px; }
-.bubble span { font-size: 15px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
-.bubble .bar { height: 9px; background: #e8dccb; border-radius: 5px; margin-top: 7px; overflow: hidden; }
+.bubble .items.two img { width: 54px; height: 54px; }
+.bubble .items.two span { font-size: 11px; }
+.bubble span { font-size: 13px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
+.bubble .bar { height: 7px; background: #e8dccb; border-radius: 4px; margin-top: 6px; overflow: hidden; }
 .bubble .bar i { display: block; height: 100%; width: 100%; background: #3fbf6a; border-radius: 3px; }
 @keyframes bubble-in { from { transform: translate(-50%, -80%) scale(.6); opacity: 0; } }
 
@@ -153,8 +154,8 @@ body.shake #app { animation: shake .3s; }
 .stats dd { text-align: right; color: #c8452f; }
 
 /* 帰るときのひとこと */
-.bubble.say { min-width: 0; padding: 12px 20px; }
-.bubble .line { font-size: 24px; font-weight: 800; white-space: nowrap; }
+.bubble.say { min-width: 0; padding: 9px 14px; }
+.bubble .line { font-size: 19px; font-weight: 800; white-space: nowrap; }
 .bubble.thanks { background: #eafbe8; color: #2f7a3a; }
 .bubble.thanks::after { border-top-color: #eafbe8; }
 .bubble.angry { background: #ffe4df; color: #c8302a; animation: bubble-in .25s ease-out, shake-b .3s 2; }

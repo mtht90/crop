@@ -145,9 +145,13 @@ function placeBubbles(): void {
     if (c.bubble.hidden) continue;
     headPos.set(c.side * (SEAT_X - 0.25), 1.15, c.obj ? c.obj.position.z : SEAT_Z);
     const p = toScreen(headPos);
-    const half = c.bubble.offsetWidth / 2 + 6;
-    c.bubble.style.left = `${THREE.MathUtils.clamp(p.x, half, window.innerWidth - half)}px`;
+    // レーンにかからないよう、吹き出しは画面の左右の端に寄せる。しっぽだけお客さんの方へ向ける
+    const w = c.bubble.offsetWidth;
+    const cx = c.side < 0 ? 6 + w / 2 : window.innerWidth - 6 - w / 2;
+    c.bubble.style.left = `${cx}px`;
     c.bubble.style.top = `${p.y}px`;
+    const tail = THREE.MathUtils.clamp(p.x - (cx - w / 2), 22, w - 22);
+    c.bubble.style.setProperty('--tail', `${tail}px`);
   }
 }
 
