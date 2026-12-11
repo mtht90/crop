@@ -36,11 +36,12 @@ interface Customer {
   patienceMax: number;
   bubble: HTMLElement;
   fret: number; // いらいらの間隔
+  grace: number; // 吹き出しが出てから判定しない残り時間
 }
 
 export interface GameEvents {
   onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number; speed: number }) => void;
-  onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold') => void;
+  onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe') => void;
   onToast: (text: string) => void;
   onOver: (s: { score: number; served: number; maxCombo: number; level: number }) => void;
 }
@@ -51,6 +52,7 @@ const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
 export const JUDGE_W = 0.7; // さばける範囲(JUDGE_Z の前後)
 const PERFECT_W = 0.24; // ぴったりの範囲
+export const GRACE = 2.5; // 新しいお客さんの吹き出しが出てから、ミスにしない時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
 
 export class Game {
@@ -83,7 +85,7 @@ export class Game {
       bubbleLayer.appendChild(bubble);
       return {
         side, pet: '', obj: null, mixer: null, clips: new Map(), current: null,
-        state: 'empty' as CState, timer: 0.2, order: [], patience: 0, patienceMax: 1, bubble, fret: 0,
+        state: 'empty' as CState, timer: 0.2, order: [], patience: 0, patienceMax: 1, bubble, fret: 0, grace: 0,
       };
     });
   }
@@ -174,6 +176,7 @@ export class Game {
     c.order = order;
     c.patienceMax = this.patienceFor * (n === 2 ? 1.6 : 1);
     c.patience = c.patienceMax;
+    c.grace = GRACE;
     this.renderBubble(c);
   }
 
@@ -289,7 +292,8 @@ export class Game {
     }
     const perfect = Math.abs(dz) <= PERFECT_W;
     if (dir === 'down') {
-      const wanted = this.customers.some((c) => c.state === 'wait' && c.order.includes(p.neta));
+      // 来たばかりのお客さんの注文は、捨ててもミスにしない
+      const wanted = this.customers.some((c) => c.state === 'wait' && c.grace <= 0 && c.order.includes(p.neta));
       this.fly(p, TRASH_POS.clone().add(new THREE.Vector3(0, 0.75, 0)), 0.32, () => {
         if (wanted) this.miss(p, 'もったいない!', TRASH_POS);
         else this.good(p, 30, TRASH_POS, 'trash', perfect);
@@ -319,6 +323,9 @@ export class Game {
           setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 700);
           this.renderBubble(c);
         }
+      } else if (c.state === 'wait' && c.grace > 0) {
+        // 来たばかりのお客さんには、違うネタを出してもミスにしない(皿は下げる)
+        this.safe(p, seatPos);
       } else {
         this.playAnim(c, 'gesture-negative', false);
         setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 1100);
@@ -373,6 +380,12 @@ export class Game {
     this.hud();
   }
 
+  // 判定しない(ミスにも得点にもしない)
+  private safe(p: Plate, at: THREE.Vector3): void {
+    this.ev.onPop('セーフ', at, 'safe');
+    this.removePlate(p);
+  }
+
   private removePlate(p: Plate): void {
     p.state = 'gone';
     this.st.scene.remove(p.obj);
@@ -417,7 +430,10 @@ export class Game {
         if (p.z > JUDGE_Z + JUDGE_W) {
           // 目印を過ぎた: 遅すぎ。皿はそのまま流れていく
           p.state = 'late';
-          this.miss(null, '遅すぎ!', new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W));
+          const at = new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W);
+          // 新しいお客さんが来たばかりなら見逃してもミスにしない
+          if (this.customers.some((c) => c.grace > 0)) this.ev.onPop('セーフ', at, 'safe');
+          else this.miss(null, '遅すぎ!', at);
         }
       } else if (p.state === 'late') {
         p.z += this.speed * dt;
@@ -472,7 +488,8 @@ export class Game {
           break;
         }
         case 'wait': {
-          c.patience -= dt;
+          if (c.grace > 0) c.grace -= dt;
+          else c.patience -= dt;
           const bar = c.bubble.querySelector('.bar i') as HTMLElement | null;
           if (bar) {
             const r = Math.max(0, c.patience / c.patienceMax);

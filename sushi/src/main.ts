@@ -111,7 +111,7 @@ function toScreen(world: THREE.Vector3): { x: number; y: number } {
   return { x: (tmp.x * 0.5 + 0.5) * window.innerWidth, y: (-tmp.y * 0.5 + 0.5) * window.innerHeight };
 }
 
-function popAt(text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold'): void {
+function popAt(text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe'): void {
   const p = toScreen(world);
   const el = document.createElement('div');
   el.className = 'pop ' + kind;
