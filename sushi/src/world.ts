@@ -14,8 +14,11 @@ export const SEAT_Y = -0.3; // 椅子の座面
 export const SEAT_Z = -0.3;
 export const SEATS_BACK = [-2.9, -5.6, -8.4]; // 奥の席(にぎやかし)
 export const SERVE_X = 1.25; // お客さんの前のカウンター
-export const JUDGE_Z = SEAT_Z + 0.5; // さばく位置(この前後で操作する)。席より少し手前で、皿が大きく見えるところ
-export const JUDGE_W = 2.0; // さばける範囲(JUDGE_Z の前後)。かなり広め
+// さばける範囲: 席の少し奥から、レーンのいちばん手前まで
+export const JUDGE_FAR = SEAT_Z - 0.55;
+export const JUDGE_NEAR = BELT_END - 0.05;
+export const JUDGE_Z = (JUDGE_FAR + JUDGE_NEAR) / 2;
+export const JUDGE_W = (JUDGE_NEAR - JUDGE_FAR) / 2;
 export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 
 export const PETS = ['cat', 'dog', 'bunny', 'panda', 'penguin', 'fox', 'koala', 'pig', 'chick', 'polar', 'monkey', 'tiger'];
@@ -310,7 +313,7 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   // さばく位置の目印(ベルトの上)
   const zone = new THREE.Mesh(
     new THREE.PlaneGeometry(1.72, JUDGE_W * 2),
-    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.2, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffc02e, transparent: true, opacity: 0.4, depthWrite: false }),
   );
   zone.rotation.x = -Math.PI / 2;
   zone.position.set(0, BELT_Y + 0.006, JUDGE_Z);
