@@ -153,7 +153,11 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
     const box = new THREE.Box3().setFromObject(o);
     const s = box.getSize(new THREE.Vector3());
     if (s.z > s.x * 1.3) o.rotation.y = Math.PI / 2;
-    fitWidth(o, n.key === 'temaki' ? 0.56 : 0.74);
+    if (n.key === 'temaki') {
+      // 手巻きは立てると後ろの皿が隠れるので、横に寝かせて、口を少し手前に向ける
+      o.rotation.set(0, -0.6, -1.3, 'YXZ');
+    }
+    fitWidth(o, n.key === 'temaki' ? 0.8 : 0.74);
     o.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
