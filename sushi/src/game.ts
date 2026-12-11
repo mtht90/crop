@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { netaByKey, unlocked } from './neta';
 import { play } from './audio';
-import { BELT_END, BELT_START, BELT_Y, JUDGE_Z, PETS, SEAT_X, SEAT_Y, SEAT_Z, SERVE_X, TRASH_POS, clonePet, type Assets, type Stage } from './world';
+import { BELT_END, BELT_START, BELT_Y, JUDGE_W, JUDGE_Z, PETS, SEAT_X, SEAT_Y, SEAT_Z, SERVE_X, TRASH_POS, clonePet, type Assets, type Stage } from './world';
 
 export type Dir = 'left' | 'right' | 'down';
 
@@ -50,8 +50,7 @@ const ORDERS_PER_LEVEL = 6;
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
-export const JUDGE_W = 0.7; // さばける範囲(JUDGE_Z の前後)
-const PERFECT_W = 0.24; // ぴったりの範囲
+const PERFECT_W = 0.3; // ぴったりの範囲
 export const GRACE = 2.5; // 新しいお客さんの吹き出しが出てから、ミスにしない時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
 
@@ -463,7 +462,7 @@ export class Game {
       (this.st.ring.material as THREE.MeshBasicMaterial).color.set(perfect ? 0xffd000 : inZone ? 0x3fd06a : 0xffffff);
     }
     const zm = this.st.zone.material as THREE.MeshBasicMaterial;
-    zm.opacity = inZone ? 0.45 + Math.sin(performance.now() / 70) * 0.1 : 0.22;
+    zm.opacity = inZone ? 0.16 : 0.08;
 
     // お客さん
     for (const c of this.customers) {

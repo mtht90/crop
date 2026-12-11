@@ -15,6 +15,7 @@ export const SEAT_Z = 0.35;
 export const SEATS_BACK = [-2.6, -5.5, -8.4]; // 奥の席(にぎやかし)
 export const SERVE_X = 1.25; // お客さんの前のカウンター
 export const JUDGE_Z = SEAT_Z; // さばく位置(この前後で操作する)
+export const JUDGE_W = 1.0; // さばける範囲(JUDGE_Z の前後)
 export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 
 export const PETS = ['cat', 'dog', 'bunny', 'panda', 'penguin', 'fox', 'koala', 'pig', 'chick', 'polar', 'monkey', 'tiger'];
@@ -207,8 +208,8 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 60);
-  camera.position.set(0, 3.6, 5.0);
-  camera.lookAt(0, -0.2, -3.0);
+  camera.position.set(0, 3.2, 3.9);
+  camera.lookAt(0, -0.8, -3.0);
 
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 1.3));
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);
@@ -269,15 +270,15 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
 
   // さばく位置の目印(ベルトの上)
   const zone = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.72, 1.4),
-    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.28, depthWrite: false }),
+    new THREE.PlaneGeometry(1.72, JUDGE_W * 2),
+    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.08, depthWrite: false }),
   );
   zone.rotation.x = -Math.PI / 2;
   zone.position.set(0, BELT_Y + 0.006, JUDGE_Z);
   zone.renderOrder = 1;
   scene.add(zone);
-  for (const dz of [-0.7, 0.7]) {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.05), new THREE.MeshBasicMaterial({ color: 0xffb400 }));
+  for (const dz of [-JUDGE_W, JUDGE_W]) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.025), new THREE.MeshBasicMaterial({ color: 0xe0a020, transparent: true, opacity: 0.35, depthWrite: false }));
     line.rotation.x = -Math.PI / 2;
     line.position.set(0, BELT_Y + 0.008, JUDGE_Z + dz);
     scene.add(line);
