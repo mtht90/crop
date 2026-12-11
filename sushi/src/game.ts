@@ -50,7 +50,7 @@ const ORDERS_PER_LEVEL = 6;
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
-const PERFECT_W = 0.3; // ぴったりの範囲
+const PERFECT_W = 0.5; // ぴったりの範囲
 export const GRACE = 2.5; // 新しいお客さんの吹き出しが出てから、ミスにしない時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
 

@@ -19,7 +19,7 @@ LANE_BACK = -11.2  # 奥の壁(ここから寿司が出てくる)
 LANE_FRONT = 2.3
 LANE_HALF = 0.86  # ベルトの半幅
 COUNTER_OUT = 1.62  # お客さん側カウンターの外側
-SEATS = [0.35, -2.6, -5.5, -8.4]
+SEATS = [-0.3, -2.9, -5.6, -8.4]
 SEAT_X = 2.05
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

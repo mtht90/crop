@@ -243,8 +243,12 @@ boot().catch((err) => {
 
 // 開発中の確認用
 (window as unknown as { __game: () => Game }).__game = () => game;
-(window as unknown as { __cam: (p: number[], l: number[]) => void }).__cam = (p, l) => {
+(window as unknown as { __cam: (p: number[], l: number[], fov?: number) => void }).__cam = (p, l, fov) => {
   stage.camera.position.set(p[0], p[1], p[2]);
   stage.camera.lookAt(l[0], l[1], l[2]);
   resize();
+  if (fov) {
+    stage.camera.fov = fov;
+    stage.camera.updateProjectionMatrix();
+  }
 };
