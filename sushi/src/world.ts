@@ -88,10 +88,11 @@ function grounded(obj: THREE.Object3D): THREE.Group {
   return g;
 }
 
-// 巻物は具(きゅうり・たくあん・サーモン)やのりの色が明るい店内だと飛んで見えにくいので、色を濃くする
+// GASTRO のネタは明るい店内だと色が飛んで(しゃりは白い皿にとけて)見えにくいので、色を深く・濃くする
+// 巻物は具やのりの色がとくに飛びやすいので、もう一段強める
 const MAKI = new Set(['kappa', 'oshinko', 'salmonmaki', 'salmonroll', 'hanaroll', 'kyuriroll', 'temaki']);
 
-function makiMaterial(root: THREE.Object3D): THREE.Material | null {
+function netaMaterial(root: THREE.Object3D, maki: boolean): THREE.Material | null {
   let base: THREE.MeshStandardMaterial | null = null;
   root.traverse((m) => {
     const mesh = m as THREE.Mesh;
@@ -101,7 +102,10 @@ function makiMaterial(root: THREE.Object3D): THREE.Material | null {
   const mat = (base as THREE.MeshStandardMaterial).clone();
   mat.emissive.setRGB(0, 0, 0);
   mat.emissiveMap = null;
-  mat.envMapIntensity = 0.4;
+  mat.envMapIntensity = 0.35;
+  mat.roughness = 0.8;
+  const sat = maki ? '2.0' : '1.75';
+  const shade = maki ? 'mix(0.5, 0.9, smoothstep(0.08, 0.5, l))' : 'mix(0.72, 0.86, smoothstep(0.15, 0.75, l))';
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <map_fragment>',
@@ -109,13 +113,14 @@ function makiMaterial(root: THREE.Object3D): THREE.Material | null {
       {
         float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         // 彩度を上げる
-        diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 2.0), 0.0, 1.0);
-        // 暗い色(のり)はもっと暗く、白(しゃり)は少しだけ落とす
-        diffuseColor.rgb *= mix(0.5, 0.9, smoothstep(0.08, 0.5, l));
+        // (しゃりのような明るいところは黄ばまないように、あまり上げない)
+        diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, mix(${sat}, 1.1, smoothstep(0.55, 0.8, l))), 0.0, 1.0);
+        // 全体を少し落として、白(しゃり)が真っ白に飛ばないようにする。巻物はのりをもっと暗く
+        diffuseColor.rgb *= ${shade};
       }`,
     );
   };
-  mat.customProgramCacheKey = () => 'maki';
+  mat.customProgramCacheKey = () => (maki ? 'neta-maki' : 'neta');
   return mat;
 }
 
@@ -141,7 +146,8 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
   // ネタ: 皿に乗る大きさ(横幅 0.62)にそろえる
   const neta = new Map<string, THREE.Object3D>();
   const netaRoot = get('models/neta.glb').scene;
-  const makiMat = makiMaterial(netaRoot);
+  const makiMat = netaMaterial(netaRoot, true);
+  const nigiriMat = netaMaterial(netaRoot, false);
   for (const n of NETA) {
     const src = netaRoot.getObjectByName(n.key);
     if (!src) throw new Error('ネタが見つかりません: ' + n.key);
@@ -160,13 +166,22 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
-      if (MAKI.has(n.key) && makiMat) mesh.material = makiMat;
+      const m2 = MAKI.has(n.key) ? makiMat : nigiriMat;
+      if (m2) mesh.material = m2;
     });
     neta.set(n.key, grounded(o));
   }
 
   const plate = grounded(get('models/kenney/food/plate.glb').scene);
   fitWidth(plate, 1.05);
+  // 皿はうすい藍色にして、白いしゃりのふちが見えるようにする
+  plate.traverse((m) => {
+    const mesh = m as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+    mat.color.set(0x8aa0d4);
+    mesh.material = mat;
+  });
   const stage = get('models/stage.glb').scene;
 
   const pets = new Map<string, GLTF>();
