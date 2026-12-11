@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { netaByKey, unlocked } from './neta';
 import { play } from './audio';
-import { BELT_END, BELT_START, PETS, SEAT_X, SEAT_Z, TRASH_POS, clonePet, type Assets, type Stage } from './world';
+import { BELT_END, BELT_START, BELT_Y, JUDGE_Z, PETS, SEAT_X, SEAT_Y, SEAT_Z, SERVE_X, TRASH_POS, clonePet, type Assets, type Stage } from './world';
 
 export type Dir = 'left' | 'right' | 'down';
 
@@ -11,7 +11,7 @@ interface Plate {
   neta: string;
   gold: boolean;
   z: number;
-  state: 'belt' | 'fly' | 'gone';
+  state: 'belt' | 'late' | 'fly' | 'gone';
   // 飛んでいく動き
   from?: THREE.Vector3;
   to?: THREE.Vector3;
@@ -45,7 +45,9 @@ export interface GameEvents {
 }
 
 const ORDERS_PER_LEVEL = 6;
-const SEAT_Y = 0.62; // 椅子の座面の高さ
+export const JUDGE_W = 0.7; // さばける範囲(JUDGE_Z の前後)
+const PERFECT_W = 0.24; // ぴったりの範囲
+const WALK = 3.6; // お客さんが通路を歩いてくる距離
 
 export class Game {
   plates: Plate[] = [];
@@ -69,7 +71,7 @@ export class Game {
     private ev: GameEvents,
     bubbleLayer: HTMLElement,
   ) {
-    this.beltY = (st.scene.userData.beltTop as number) ?? 0.2;
+    this.beltY = BELT_Y;
     this.customers = ([-1, 1] as const).map((side) => {
       const bubble = document.createElement('div');
       bubble.className = 'bubble ' + (side < 0 ? 'left' : 'right');
@@ -134,11 +136,11 @@ export class Game {
     c.mixer = mixer;
     c.clips = clips;
     c.current = null;
-    root.position.set(c.side * (SEAT_X + 2.6), SEAT_Y, SEAT_Z);
-    root.rotation.y = -c.side * Math.PI / 2; // 外から歩いてくる向き
+    root.position.set(c.side * SEAT_X, SEAT_Y, SEAT_Z + WALK);
+    root.rotation.y = Math.PI; // 奥に向かって歩く
     this.st.scene.add(root);
     c.state = 'enter';
-    c.timer = 0.6;
+    c.timer = 0.9;
     this.playAnim(c, 'walk', true);
     play('click', 0.25);
   }
@@ -188,10 +190,10 @@ export class Game {
 
   private leave(c: Customer): void {
     c.state = 'leave';
-    c.timer = 0.6;
+    c.timer = 0.8;
     c.order = [];
     c.bubble.hidden = true;
-    if (c.obj) c.obj.rotation.y = c.side * Math.PI / 2;
+    if (c.obj) c.obj.rotation.y = 0; // 手前に帰っていく
     this.playAnim(c, 'walk', true);
   }
 
@@ -236,7 +238,7 @@ export class Game {
 
   target(): Plate | null {
     let best: Plate | null = null;
-    for (const p of this.plates) if (p.state === 'belt' && p.z > BELT_START + 2 && (!best || p.z > best.z)) best = p;
+    for (const p of this.plates) if (p.state === 'belt' && (!best || p.z > best.z)) best = p;
     return best;
   }
 
@@ -246,21 +248,28 @@ export class Game {
     const p = this.target();
     if (!p) return;
     play('swipe', 0.35);
+    const dz = p.z - JUDGE_Z;
+    if (dz < -JUDGE_W) {
+      // まだ目印に来ていない皿を動かそうとした
+      this.miss(null, '早すぎ!', new THREE.Vector3(0, this.beltY + 0.3, p.z));
+      return;
+    }
+    const perfect = Math.abs(dz) <= PERFECT_W;
     if (dir === 'down') {
       const wanted = this.customers.some((c) => c.state === 'wait' && c.order.includes(p.neta));
       this.fly(p, TRASH_POS.clone().add(new THREE.Vector3(0, 0.75, 0)), 0.32, () => {
         if (wanted) this.miss(p, 'もったいない!', TRASH_POS);
-        else this.good(p, 30, TRASH_POS, 'trash');
+        else this.good(p, 30, TRASH_POS, 'trash', perfect);
       });
       return;
     }
     const c = this.customers[dir === 'left' ? 0 : 1];
-    const dest = new THREE.Vector3(c.side * (SEAT_X - 0.75), this.beltY + 0.35, SEAT_Z + 0.1);
+    const dest = new THREE.Vector3(c.side * SERVE_X, 0.01, SEAT_Z);
     this.fly(p, dest, 0.3, () => {
-      const seatPos = new THREE.Vector3(c.side * SEAT_X, 1.4, SEAT_Z);
+      const seatPos = new THREE.Vector3(c.side * (SEAT_X - 0.4), 1.0, SEAT_Z);
       if (c.state === 'wait' && c.order.includes(p.neta)) {
         c.order.splice(c.order.indexOf(p.neta), 1);
-        this.good(p, 100, seatPos, 'serve');
+        this.good(p, 100, seatPos, 'serve', perfect);
         if (c.order.length === 0) {
           c.state = 'happy';
           c.bubble.hidden = true;
@@ -295,18 +304,18 @@ export class Game {
     p.onLand = onLand;
   }
 
-  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash'): void {
+  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash', perfect: boolean): void {
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.served++;
-    const pts = base * this.mult * (p.gold ? 3 : 1);
+    const pts = base * this.mult * (p.gold ? 3 : 1) * (perfect ? 1.5 : 1);
     this.score += pts;
     if (p.gold) {
       this.slowTimer = 4;
       play('gold', 0.5);
       this.ev.onPop(`金の皿! スロー +${Math.round(pts)}`, at, 'gold');
     } else {
-      this.ev.onPop(`+${Math.round(pts)}`, at, 'good');
+      this.ev.onPop(perfect ? `ぴったり! +${Math.round(pts)}` : `+${Math.round(pts)}`, at, perfect ? 'gold' : 'good');
     }
     play(kind === 'trash' ? 'trash' : 'correct', 0.5, 1 + Math.min(this.combo, 20) * 0.015);
     if (this.combo > 0 && this.combo % 10 === 0) {
@@ -371,9 +380,19 @@ export class Game {
       if (p.state === 'belt') {
         p.z += this.speed * dt;
         p.obj.position.z = p.z;
-        if (p.z > BELT_END) {
-          const wanted = this.customers.some((c) => c.state === 'wait' && c.order.includes(p.neta));
-          this.miss(p, wanted ? '見逃し!' : '流しちゃった!', new THREE.Vector3(0, this.beltY, BELT_END));
+        if (p.z > JUDGE_Z + JUDGE_W) {
+          // 目印を過ぎた: 遅すぎ。皿はそのまま流れていく
+          p.state = 'late';
+          this.miss(null, '遅すぎ!', new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W));
+        }
+      } else if (p.state === 'late') {
+        p.z += this.speed * dt;
+        p.obj.position.z = p.z;
+        if (p.z > BELT_END - 0.5) {
+          // レーンの端で消える
+          const k = Math.min(1, (p.z - (BELT_END - 0.5)) / 0.5);
+          p.obj.scale.setScalar(1 - k);
+          if (k >= 1) this.removePlate(p);
         }
       } else if (p.state === 'fly') {
         p.t! += dt;
@@ -390,11 +409,14 @@ export class Game {
     // いま操作する皿に輪を付ける
     const t = this.target();
     this.st.ring.visible = !!t;
+    const inZone = !!t && Math.abs(t.z - JUDGE_Z) <= JUDGE_W;
     if (t) {
-      this.st.ring.position.set(0, this.beltY + 0.02, t.z);
-      const near = THREE.MathUtils.clamp((t.z + 3) / 4, 0, 1);
-      (this.st.ring.material as THREE.MeshBasicMaterial).color.setHSL(0.13 - near * 0.13, 1, 0.55);
+      this.st.ring.position.set(0, this.beltY + 0.012, t.z);
+      const perfect = Math.abs(t.z - JUDGE_Z) <= PERFECT_W;
+      (this.st.ring.material as THREE.MeshBasicMaterial).color.set(perfect ? 0xffd000 : inZone ? 0x3fd06a : 0xffffff);
     }
+    const zm = this.st.zone.material as THREE.MeshBasicMaterial;
+    zm.opacity = inZone ? 0.45 + Math.sin(performance.now() / 70) * 0.1 : 0.22;
 
     // お客さん
     for (const c of this.customers) {
@@ -405,8 +427,8 @@ export class Game {
           if (c.timer <= 0) this.spawnCustomer(c);
           break;
         case 'enter': {
-          const k = 1 - Math.max(c.timer, 0) / 0.6;
-          if (c.obj) c.obj.position.x = c.side * THREE.MathUtils.lerp(SEAT_X + 2.6, SEAT_X, k);
+          const k = 1 - Math.max(c.timer, 0) / 0.9;
+          if (c.obj) c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z + WALK, SEAT_Z, k);
           if (c.timer <= 0) {
             c.state = 'wait';
             if (c.obj) c.obj.rotation.y = c.side < 0 ? 0.45 : -0.45; // ベルトと手前の間を向く
@@ -436,8 +458,8 @@ export class Game {
           if (c.timer <= 0) this.leave(c);
           break;
         case 'leave': {
-          const k = 1 - Math.max(c.timer, 0) / 0.6;
-          if (c.obj) c.obj.position.x = c.side * THREE.MathUtils.lerp(SEAT_X, SEAT_X + 2.8, k);
+          const k = 1 - Math.max(c.timer, 0) / 0.8;
+          if (c.obj) c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z, SEAT_Z + WALK, k);
           if (c.timer <= 0) this.removeCustomer(c);
           break;
         }

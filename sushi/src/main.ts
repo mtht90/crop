@@ -33,7 +33,6 @@ async function boot(): Promise<void> {
   });
   await audio;
   stage = buildStage(canvas, assets);
-  for (const t of stage.beltTiles) t.userData.z0 = t.position.z;
 
   // タイトルにネタ一覧
   $('netaList').innerHTML = NETA.filter((n) => n.level === 1)
@@ -143,7 +142,7 @@ const headPos = new THREE.Vector3();
 function placeBubbles(): void {
   for (const c of game.customers) {
     if (c.bubble.hidden) continue;
-    headPos.set(c.side * SEAT_X, 2.05, SEAT_Z);
+    headPos.set(c.side * (SEAT_X - 0.25), 1.15, SEAT_Z);
     const p = toScreen(headPos);
     const half = c.bubble.offsetWidth / 2 + 6;
     c.bubble.style.left = `${THREE.MathUtils.clamp(p.x, half, window.innerWidth - half)}px`;
@@ -205,21 +204,17 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- ループ ----
 let last = performance.now();
-let beltPhase = 0;
 function loop(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!paused) {
     game.update(dt);
-    // ベルトの模様を流す(タイルを少しずつ動かして繰り返す)
-    if (game.running || titleEl.hidden === false) {
-      const tiles = stage.beltTiles;
-      const step = tiles.length > 1 ? Math.abs(tiles[0].position.z - tiles[1].position.z) : 1;
-      const v = game.running ? game.speed : 1.2;
-      const d = (v * dt) % step;
-      beltPhase = (beltPhase + d) % step;
-      for (const t of tiles) t.position.z = (t.userData.z0 as number) + beltPhase - step;
+    // ベルトの模様を流す(build_stage.py で UV は 0.9 ごとに 1 周)
+    if (stage.belt && (game.running || titleEl.hidden === false)) {
+      const v = game.running && game.overTimer < 0 ? game.speed : game.running ? 0 : 1.2;
+      stage.belt.offset.y = (stage.belt.offset.y + (v * dt) / 0.9) % 1;
     }
+    for (const m of stage.extras) m.update(dt);
     placeBubbles();
   }
   stage.renderer.render(stage.scene, stage.camera);

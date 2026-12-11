@@ -3,6 +3,7 @@
 回転寿司のレーンを流れてくる寿司を、スワイプで仕分けるスマホ向けゲーム(Vite + TypeScript + three.js)。
 
 - 左右のお客さんの吹き出しに、欲しいネタが出る
+- 皿がレーンの**黄色い枠**に来たときに操作する(早すぎ・遅すぎはミス、真ん中なら「ぴったり」で 1.5 倍)
 - **左 / 右にスワイプ**:そのお客さんに出す
 - **下にスワイプ**:ゴミ箱に捨てる(頼まれていないネタ用)
 - 違うお客さんに出す・頼まれたネタを捨てる・流す・待たせすぎ → ライフが減る(3つでおしまい)
@@ -25,10 +26,10 @@ npm run build:json # .glb を配信できない置き場所向け(.glb を埋め
 | 使いどころ | 素材 | ライセンス |
 | --- | --- | --- |
 | 寿司ネタ(13種) | GASTRO Sushi Food Pack FREE(CGTrader) | Royalty Free No AI(**再配布不可**) |
+| 店(レーン・カウンター・壁・のれん・ちょうちん・椅子・桶など) | `scripts/build_stage.py` で Blender から作ったもの | このリポジトリ |
+| 看板・のれん・品書きの文字 | Zen Antique(使う文字だけ抜き出したもの) | SIL OFL 1.1 |
 | お客さん | Kenney Cube Pets | CC0 |
-| 皿・しょうゆ | Kenney Food Kit | CC0 |
-| ゴミ箱・椅子 | Kenney Furniture Kit | CC0 |
-| ベルト | Kenney Conveyor Kit | CC0 |
+| 皿 | Kenney Food Kit | CC0 |
 | ボタン・星 | Kenney UI Pack / Particle Pack | CC0 |
 | 効果音・ジングル | Kenney Interface Sounds / Impact Sounds / Music Jingles | CC0 |
 | 文字 | M PLUS Rounded 1c(使う文字だけ抜き出したもの) | SIL OFL 1.1 |
@@ -43,6 +44,13 @@ blender -b GASTRO_Sushi_Food_Pack_FREE_v2.0.blend --python scripts/convert_gastr
 ```
 
 13 種のネタを、回転・大きさを焼き込み、底面の中心を原点にして、テクスチャを 1024px の JPEG にして 1 つの GLB に書き出す。
+
+### 店のモデル(public/models/stage.glb)
+
+```sh
+python3 scripts/make_stage_textures.py   # 木目・のれん・品書きなどのテクスチャ(scripts/stage/tex)
+blender -b --python scripts/build_stage.py -- public/models/stage.glb
+```
 
 ### 文字(public/fonts)
 

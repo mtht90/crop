@@ -2,13 +2,20 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { NETA } from './neta';
 
-export const BELT_START = -15; // 寿司が出てくる奥の位置
-export const BELT_END = 1.5; // ここを越えたら「流した」
-export const SEAT_X = 1.5; // お客さんの座る位置(左右)
+// 舞台(scripts/build_stage.py)と合わせる値。カウンターの天板が y=0、床が y=-1
+export const BELT_START = -11.9; // 寿司が出てくる位置(奥ののれんの向こう)
+export const BELT_END = 2.25; // レーンの手前の端
+export const BELT_Y = 0.04; // ベルトの上面
+export const SEAT_X = 2.05; // お客さんの座る位置(左右)
+export const SEAT_Y = -0.3; // 椅子の座面
 export const SEAT_Z = 0.35;
-export const TRASH_POS = new THREE.Vector3(0, 0, 2.05);
+export const SEATS_BACK = [-2.6, -5.5, -8.4]; // 奥の席(にぎやかし)
+export const SERVE_X = 1.25; // お客さんの前のカウンター
+export const JUDGE_Z = SEAT_Z; // さばく位置(この前後で操作する)
+export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 
 export const PETS = ['cat', 'dog', 'bunny', 'panda', 'penguin', 'fox', 'koala', 'pig', 'chick', 'polar', 'monkey', 'tiger'];
 
@@ -16,10 +23,7 @@ export interface Assets {
   neta: Map<string, THREE.Object3D>;
   pets: Map<string, GLTF>;
   plate: THREE.Object3D;
-  trash: THREE.Object3D;
-  stool: THREE.Object3D;
-  conveyor: THREE.Object3D;
-  soy: THREE.Object3D;
+  stage: THREE.Object3D;
   icons: Map<string, string>;
   star: THREE.Texture;
 }
@@ -89,10 +93,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
   const files = [
     'models/neta.glb',
     'models/kenney/food/plate.glb',
-    'models/kenney/food/soy.glb',
-    'models/kenney/furniture/trashcan.glb',
-    'models/kenney/furniture/stoolBar.glb',
-    'models/kenney/factory/conveyor-stripe.glb',
+    'models/stage.glb',
     ...PETS.map((p) => `models/kenney/pets/animal-${p}.glb`),
   ];
   let done = 0;
@@ -128,13 +129,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
 
   const plate = grounded(get('models/kenney/food/plate.glb').scene);
   fitWidth(plate, 1.05);
-  const soy = grounded(get('models/kenney/food/soy.glb').scene);
-  fitWidth(soy, 0.42);
-  const trash = grounded(get('models/kenney/furniture/trashcan.glb').scene);
-  fitHeight(trash, 0.95);
-  const stool = grounded(get('models/kenney/furniture/stoolBar.glb').scene);
-  fitHeight(stool, 0.75);
-  const conveyor = grounded(get('models/kenney/factory/conveyor-stripe.glb').scene);
+  const stage = get('models/stage.glb').scene;
 
   const pets = new Map<string, GLTF>();
   for (const p of PETS) pets.set(p, get(`models/kenney/pets/animal-${p}.glb`));
@@ -142,7 +137,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
   const star = await new THREE.TextureLoader().loadAsync(base + 'img/star.png');
   star.colorSpace = THREE.SRGBColorSpace;
 
-  return { neta, pets, plate, trash, stool, conveyor, soy, icons: makeIcons(neta), star };
+  return { neta, pets, plate, stage, icons: makeIcons(neta), star };
 }
 
 // 吹き出し用のネタ画像を、実際のモデルから描いて作る
@@ -185,127 +180,130 @@ export function clonePet(gltf: GLTF): { root: THREE.Object3D; mixer: THREE.Anima
   return { root: holder, mixer, clips };
 }
 
-// 床の板目をキャンバスで描く
-function woodTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext('2d')!;
-  for (let i = 0; i < 8; i++) {
-    const l = 52 + ((i * 37) % 9);
-    g.fillStyle = `hsl(28 45% ${l}%)`;
-    g.fillRect(0, i * 32, 256, 32);
-    g.fillStyle = 'rgba(70,40,20,.35)';
-    g.fillRect(0, i * 32 + 31, 256, 1);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 6);
-  return t;
-}
-
 export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
-  beltTiles: THREE.Object3D[];
-  trash: THREE.Object3D;
+  belt: THREE.Texture | null;
   ring: THREE.Mesh;
+  zone: THREE.Mesh;
+  extras: THREE.AnimationMixer[];
 }
 
 export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x3a2418);
-  scene.fog = new THREE.Fog(0x3a2418, 11, 21);
+  scene.background = new THREE.Color(0xf1e3c8);
+  // 金属や器に映り込む、明るい部屋の光
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 60);
-  camera.position.set(0, 5.6, 4.3);
-  camera.lookAt(0, 0, -2.4);
+  camera.position.set(0, 3.9, 5.9);
+  camera.lookAt(0, -0.3, -1.9);
 
-  scene.add(new THREE.HemisphereLight(0xfff3e0, 0x5a3b28, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(3, 8, 5);
+  scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);
+  sun.position.set(2.5, 7, 3);
+  sun.target.position.set(0, 0, -2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.0005;
   const sc = sun.shadow.camera;
   sc.left = -4;
   sc.right = 4;
-  sc.top = 6;
-  sc.bottom = -10;
+  sc.top = 8;
+  sc.bottom = -6;
   sc.far = 30;
-  scene.add(sun);
+  scene.add(sun, sun.target);
+  // ちょうちんのあたりを少し暖かく
+  const warm = new THREE.PointLight(0xffb070, 6, 9, 1.6);
+  warm.position.set(0, 2.2, -8.5);
+  scene.add(warm);
 
-  // 床とカウンター
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 30, 14, 30), new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.85 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -0.02, -6);
-  floor.receiveShadow = true;
-  scene.add(floor);
-
-  // ベルト: Kenney のコンベアを縦に並べる
-  const tileBox = new THREE.Box3().setFromObject(a.conveyor);
-  const ts = tileBox.getSize(new THREE.Vector3());
-  const along = Math.max(ts.x, ts.z);
-  const scale = 1.35 / Math.min(ts.x, ts.z);
-  const step = along * scale;
-  const beltTiles: THREE.Object3D[] = [];
-  for (let z = BELT_END + 0.6; z > BELT_START - 3; z -= step) {
-    const t = a.conveyor.clone();
-    t.scale.setScalar(scale);
-    if (ts.x > ts.z) t.rotation.y = Math.PI / 2;
-    t.position.set(0, 0, z);
-    t.traverse((m) => {
-      if ((m as THREE.Mesh).isMesh) m.receiveShadow = true;
-    });
-    scene.add(t);
-    beltTiles.push(t);
-  }
-  const beltTop = new THREE.Box3().setFromObject(beltTiles[0]).max.y;
-  scene.userData.beltTop = beltTop;
-
-  // 左右の椅子、手前のゴミ箱、しょうゆ差し
-  for (const side of [-1, 1]) {
-    const s = a.stool.clone();
-    s.position.set(side * (SEAT_X + 0.1), 0, SEAT_Z);
-    scene.add(s);
-    const soy = a.soy.clone();
-    soy.position.set(side * 1.0, 0, -0.9);
-    scene.add(soy);
-  }
-  const trash = a.trash.clone();
-  trash.position.copy(TRASH_POS);
-  trash.traverse((m) => {
-    if ((m as THREE.Mesh).isMesh) m.castShadow = true;
+  // Blender で作った店
+  const stage = a.stage;
+  let belt: THREE.Texture | null = null;
+  stage.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.receiveShadow = true;
+    const name = (m.material as THREE.Material).name;
+    if (!/floor|ceiling|plaster|shoji|noren|sign|menu|kitchen/.test(name)) m.castShadow = true;
+    if (o.name === 'BeltTop' || o.parent?.name === 'BeltTop') {
+      const mat = m.material as THREE.MeshStandardMaterial;
+      belt = mat.map;
+      m.castShadow = false;
+    }
   });
-  scene.add(trash);
+  scene.add(stage);
+
+  // 奥の席にもお客さん(にぎやかし)
+  const extras: THREE.AnimationMixer[] = [];
+  let k = 0;
+  for (const z of SEATS_BACK) {
+    for (const side of [-1, 1]) {
+      const pet = PETS[(k * 5 + 3) % PETS.length];
+      k++;
+      const { root, mixer, clips } = clonePet(a.pets.get(pet)!);
+      root.position.set(side * SEAT_X, SEAT_Y, z);
+      root.rotation.y = side < 0 ? 0.6 : -0.6;
+      const clip = clips.get(k % 3 === 0 ? 'eat' : 'idle');
+      if (clip) {
+        const act = mixer.clipAction(clip);
+        act.play();
+        act.time = Math.random() * clip.duration;
+      }
+      scene.add(root);
+      extras.push(mixer);
+    }
+  }
+
+  // さばく位置の目印(ベルトの上)
+  const zone = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.72, 1.4),
+    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.28, depthWrite: false }),
+  );
+  zone.rotation.x = -Math.PI / 2;
+  zone.position.set(0, BELT_Y + 0.006, JUDGE_Z);
+  zone.renderOrder = 1;
+  scene.add(zone);
+  for (const dz of [-0.7, 0.7]) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.05), new THREE.MeshBasicMaterial({ color: 0xffb400 }));
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, BELT_Y + 0.008, JUDGE_Z + dz);
+    scene.add(line);
+  }
 
   // いま操作する皿の下に出す輪
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.58, 0.7, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
+  ring.renderOrder = 2;
   scene.add(ring);
 
-  return { scene, camera, renderer, beltTiles, trash, ring };
+  return { scene, camera, renderer, belt, ring, zone, extras };
 }
 
-// 縦長の画面でも左右のお客さんが入るように、視野の広さを決める
+// 縦長の画面でも、レーンを大きく見せつつ左右のお客さんが半分は入るように、視野の広さを決める
 export function fitCamera(st: Stage, w: number, h: number): void {
   const aspect = w / h;
   st.camera.aspect = aspect;
-  const dist = st.camera.position.distanceTo(new THREE.Vector3(0, 0.6, SEAT_Z));
-  const halfW = SEAT_X + 0.8;
+  const dist = st.camera.position.distanceTo(new THREE.Vector3(0, 0.3, SEAT_Z));
+  const halfW = SEAT_X + 0.4;
   const vFov = 2 * Math.atan(halfW / dist / aspect);
-  st.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFov), 50, 82);
+  st.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFov), 45, 80);
   st.camera.updateProjectionMatrix();
   st.renderer.setSize(w, h, false);
 }
