@@ -207,8 +207,8 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 60);
-  camera.position.set(0, 3.9, 5.9);
-  camera.lookAt(0, -0.3, -1.9);
+  camera.position.set(0, 3.6, 5.0);
+  camera.lookAt(0, -0.2, -3.0);
 
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0x8a6a4a, 1.3));
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.0);

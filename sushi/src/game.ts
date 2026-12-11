@@ -20,7 +20,7 @@ interface Plate {
   onLand?: () => void;
 }
 
-type CState = 'enter' | 'wait' | 'happy' | 'leave' | 'empty';
+type CState = 'enter' | 'wait' | 'happy' | 'angry' | 'leave' | 'empty';
 
 interface Customer {
   side: -1 | 1;
@@ -35,6 +35,7 @@ interface Customer {
   patience: number;
   patienceMax: number;
   bubble: HTMLElement;
+  fret: number; // いらいらの間隔
 }
 
 export interface GameEvents {
@@ -82,7 +83,7 @@ export class Game {
       bubbleLayer.appendChild(bubble);
       return {
         side, pet: '', obj: null, mixer: null, clips: new Map(), current: null,
-        state: 'empty' as CState, timer: 0.2, order: [], patience: 0, patienceMax: 1, bubble,
+        state: 'empty' as CState, timer: 0.2, order: [], patience: 0, patienceMax: 1, bubble, fret: 0,
       };
     });
   }
@@ -182,11 +183,19 @@ export class Game {
       return;
     }
     c.bubble.hidden = false;
+    c.bubble.className = `bubble ${c.side < 0 ? 'left' : 'right'}`;
     c.bubble.innerHTML =
       `<div class="items">${c.order
         .map((k) => `<img src="${this.a.icons.get(k)}" alt="${netaByKey.get(k)!.name}"><span>${netaByKey.get(k)!.name}</span>`)
         .map((h) => `<div class="item">${h}</div>`)
         .join('')}</div><div class="bar"><i></i></div>`;
+  }
+
+  // 吹き出しに一言だけ出す(帰るときなど)
+  private say(c: Customer, text: string, kind: 'thanks' | 'angry'): void {
+    c.bubble.hidden = false;
+    c.bubble.className = `bubble say ${kind} ${c.side < 0 ? 'left' : 'right'}`;
+    c.bubble.innerHTML = `<div class="line">${text}</div>`;
   }
 
   private removeCustomer(c: Customer, instant = false): void {
@@ -201,15 +210,28 @@ export class Game {
 
   private leave(c: Customer): void {
     c.state = 'leave';
-    c.timer = 0.8;
+    c.timer = 1.0;
     c.order = [];
-    c.bubble.hidden = true;
+    c.bubble.classList.add('bye');
     if (c.obj) c.obj.rotation.y = 0; // 手前に帰っていく
     this.playAnim(c, 'walk', true);
   }
 
   // ---- 皿 ----
+  // 同じネタが続きすぎないようにする(3 連続はなし、2 連続も 4 回に 3 回は引き直す)
+  private recent: string[] = [];
   private pickNeta(): string {
+    let k = this.pickNetaOnce();
+    for (let i = 0; i < 8; i++) {
+      const [a, b] = this.recent;
+      if (k === a && (k === b || Math.random() < 0.75)) k = this.pickNetaOnce();
+      else break;
+    }
+    this.recent = [k, ...this.recent].slice(0, 2);
+    return k;
+  }
+
+  private pickNetaOnce(): string {
     const pool = unlocked(this.level).map((n) => n.key);
     const onBelt = new Map<string, number>();
     for (const p of this.plates) if (p.state === 'belt') onBelt.set(p.neta, (onBelt.get(p.neta) ?? 0) + 1);
@@ -283,7 +305,7 @@ export class Game {
         this.good(p, 100, seatPos, 'serve', perfect);
         if (c.order.length === 0) {
           c.state = 'happy';
-          c.bubble.hidden = true;
+          this.say(c, 'ごちそうさま!', 'thanks');
           const d = this.playAnim(c, 'eat', false);
           c.timer = Math.min(Math.max(d, 0.6), 1.0) + 0.5;
           this.completed++;
@@ -456,21 +478,39 @@ export class Game {
             const r = Math.max(0, c.patience / c.patienceMax);
             bar.style.width = `${r * 100}%`;
             bar.style.background = r > 0.5 ? '#3fbf6a' : r > 0.25 ? '#f2b33a' : '#e5483b';
+            // 待たされて帰りそう: 吹き出しが赤くゆれて、お客さんもいらいらする
+            const hurry = r < 0.35;
+            c.bubble.classList.toggle('hurry', hurry);
+            if (hurry) {
+              c.fret -= dt;
+              if (c.fret <= 0) {
+                c.fret = 1.6;
+                this.playAnim(c, 'gesture-negative', false);
+                setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 900);
+              }
+            } else c.fret = 0;
           }
           if (c.patience <= 0) {
+            // 怒って席を立つ(少しその場で怒ってから帰る)
+            c.state = 'angry';
+            c.timer = 0.9;
+            c.order = [];
+            this.say(c, 'もう帰る!', 'angry');
             this.playAnim(c, 'gesture-negative', false);
-            this.miss(null, 'おそい!', new THREE.Vector3(c.side * SEAT_X, 1.4, SEAT_Z));
+            this.miss(null, 'おそい!', new THREE.Vector3(c.side * (SEAT_X - 0.4), 1.0, SEAT_Z));
             play('leave', 0.5);
-            this.leave(c);
           }
           break;
         }
+        case 'angry':
+          if (c.timer <= 0) this.leave(c);
+          break;
         case 'happy':
           if (c.timer <= 0.5 && c.current?.getClip().name === 'eat') this.playAnim(c, 'gesture-positive', false);
           if (c.timer <= 0) this.leave(c);
           break;
         case 'leave': {
-          const k = 1 - Math.max(c.timer, 0) / 0.8;
+          const k = 1 - Math.max(c.timer, 0) / 1.0;
           if (c.obj) c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z, SEAT_Z + WALK, k);
           if (c.timer <= 0) this.removeCustomer(c);
           break;

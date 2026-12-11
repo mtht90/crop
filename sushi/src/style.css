@@ -147,3 +147,21 @@ body.shake #app { animation: shake .3s; }
 @keyframes pulse { to { transform: scale(1.12); } }
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0 4px; font-size: 15px; font-weight: 800; background: #f4e6d2; border-radius: 12px; padding: 10px 14px; text-align: left; }
 .stats dd { text-align: right; color: #c8452f; }
+
+/* 帰るときのひとこと */
+.bubble.say { min-width: 0; padding: 8px 14px; }
+.bubble .line { font-size: 17px; font-weight: 800; white-space: nowrap; }
+.bubble.thanks { background: #eafbe8; color: #2f7a3a; }
+.bubble.thanks::after { border-top-color: #eafbe8; }
+.bubble.angry { background: #ffe4df; color: #c8302a; animation: bubble-in .25s ease-out, shake-b .3s 2; }
+.bubble.angry::after { border-top-color: #ffe4df; }
+.bubble.bye { transition: opacity .9s; opacity: 0; }
+/* 待たされて帰りそう */
+.bubble.hurry { box-shadow: 0 0 0 3px #e5483b, 0 4px 0 rgba(0,0,0,.25); animation: shake-b .5s infinite; }
+.bubble.hurry .bar i { animation: blink .4s infinite alternate; }
+@keyframes shake-b {
+  0%, 100% { transform: translate(-50%, -100%) rotate(0); }
+  25% { transform: translate(calc(-50% - 3px), -100%) rotate(-2deg); }
+  75% { transform: translate(calc(-50% + 3px), -100%) rotate(2deg); }
+}
+@keyframes blink { to { opacity: .35; } }

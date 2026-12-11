@@ -143,7 +143,7 @@ const headPos = new THREE.Vector3();
 function placeBubbles(): void {
   for (const c of game.customers) {
     if (c.bubble.hidden) continue;
-    headPos.set(c.side * (SEAT_X - 0.25), 1.15, SEAT_Z);
+    headPos.set(c.side * (SEAT_X - 0.25), 1.15, c.obj ? c.obj.position.z : SEAT_Z);
     const p = toScreen(headPos);
     const half = c.bubble.offsetWidth / 2 + 6;
     c.bubble.style.left = `${THREE.MathUtils.clamp(p.x, half, window.innerWidth - half)}px`;
@@ -229,3 +229,8 @@ boot().catch((err) => {
 
 // 開発中の確認用
 (window as unknown as { __game: () => Game }).__game = () => game;
+(window as unknown as { __cam: (p: number[], l: number[]) => void }).__cam = (p, l) => {
+  stage.camera.position.set(p[0], p[1], p[2]);
+  stage.camera.lookAt(l[0], l[1], l[2]);
+  resize();
+};
