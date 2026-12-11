@@ -68,7 +68,6 @@ export class Game {
   running = false;
   overTimer = -1;
   spawnAcc = 0;
-  slowTimer = 0;
   private beltY: number;
 
   constructor(
@@ -100,7 +99,7 @@ export class Game {
     return this.pace / BASE_SPEED;
   }
   get speed(): number {
-    return this.pace * (this.slowTimer > 0 ? 0.45 : 1);
+    return this.pace;
   }
   get gap(): number {
     return Math.max(1.35, 2.3 * Math.pow(0.95, this.level - 1));
@@ -116,7 +115,7 @@ export class Game {
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c, true);
-    Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, slowTimer: 0, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
+    Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
     this.customers[0].timer = 0.2;
     this.customers[1].timer = 0.9;
     this.running = true;
@@ -351,9 +350,8 @@ export class Game {
     const pts = base * this.mult * (p.gold ? 3 : 1) * (perfect ? 1.5 : 1);
     this.score += pts;
     if (p.gold) {
-      this.slowTimer = 4;
       play('gold', 0.5);
-      this.ev.onPop(`金の皿! スロー +${Math.round(pts)}`, at, 'gold');
+      this.ev.onPop(`金の皿! +${Math.round(pts)}`, at, 'gold');
     } else {
       this.ev.onPop(perfect ? `ぴったり! +${Math.round(pts)}` : `+${Math.round(pts)}`, at, perfect ? 'gold' : 'good');
     }
@@ -401,7 +399,6 @@ export class Game {
   // ---- 毎フレーム ----
   update(dt: number): void {
     if (!this.running) return;
-    if (this.slowTimer > 0) this.slowTimer -= dt;
     this.pace += (this.targetPace - this.pace) * Math.min(1, dt * 1.5);
 
     if (this.overTimer >= 0) {
