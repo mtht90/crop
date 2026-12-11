@@ -300,13 +300,15 @@ export class Game {
   }
 
   // CPU: 皿がほどよく近づいたら、次の注文の客へ出す。だれも次に頼んでいなければ捨てる
+  // レーンの見えているところの真ん中あたりで、1 皿ずつ。前の皿が飛んでいるあいだは待つ
   private nextCpuZ(): number {
-    return -3 + Math.random() * 3.6;
+    return -1.0 + (Math.random() - 0.5) * 0.3;
   }
 
   private cpu(): void {
     const t = this.target();
     if (!t || t.z < this.cpuZ) return;
+    if (this.plates.some((p) => p.state === 'fly')) return;
     this.cpuZ = this.nextCpuZ();
     const [L, R] = this.customers;
     if (L.state === 'wait' && L.queue[0] === t.neta) this.doAct('left');

@@ -22,6 +22,7 @@ NETA = {
     'toroGunkan': 'Sushi_Small_Narrow_Tuna_Fat_001',
     'toroMori': 'Sushi_Small_Narrow_Tuna_Fat_002',
     'temaki': 'Sushi_Big_Temaki_005',
+    'futomaki': 'Sushi_Long_Nori_004',
 }
 
 scene = bpy.data.scenes.new('Export')

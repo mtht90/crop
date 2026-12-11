@@ -90,7 +90,7 @@ function grounded(obj: THREE.Object3D): THREE.Group {
 
 // GASTRO のネタは明るい店内だと色が飛んで(しゃりは白い皿にとけて)見えにくいので、色を深く・濃くする
 // 巻物は具やのりの色がとくに飛びやすいので、もう一段強める
-const MAKI = new Set(['kappa', 'oshinko', 'salmonmaki', 'salmonroll', 'hanaroll', 'kyuriroll', 'temaki']);
+const MAKI = new Set(['kappa', 'hanaroll', 'temaki', 'futomaki']);
 
 function netaMaterial(root: THREE.Object3D, maki: boolean): THREE.Material | null {
   let base: THREE.MeshStandardMaterial | null = null;
@@ -161,7 +161,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
       // 手巻きは立てると後ろの皿が隠れるので、横に寝かせて、口を少し手前に向ける
       o.rotation.set(0, -0.6, -1.3, 'YXZ');
     }
-    fitWidth(o, n.key === 'temaki' ? 0.8 : 0.74);
+    fitWidth(o, n.key === 'temaki' ? 0.8 : n.key === 'futomaki' ? 0.86 : 0.74);
     o.traverse((m) => {
       const mesh = m as THREE.Mesh;
       if (!mesh.isMesh) return;
