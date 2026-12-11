@@ -19,6 +19,18 @@ function convert(file) {
     else if (type === 0x004e4942) bin = data;
     off += 8 + len;
   }
+  // 埋め込み画像は別ファイルに出す(blob: を読めない置き場所があるため)
+  const base = path.basename(file, '.glb');
+  for (const [i, img] of (json.images ?? []).entries()) {
+    if (img.bufferView === undefined || !bin) continue;
+    const bv = json.bufferViews[img.bufferView];
+    const ext = img.mimeType === 'image/png' ? 'png' : 'jpg';
+    const name = `${base}-tex${i}.${ext}`;
+    fs.writeFileSync(path.join(path.dirname(file), name), bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength));
+    delete img.bufferView;
+    delete img.mimeType;
+    img.uri = name;
+  }
   if (bin && json.buffers?.length) {
     json.buffers[0].uri = 'data:application/octet-stream;base64,' + bin.toString('base64');
   }

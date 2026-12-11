@@ -26,6 +26,43 @@ export interface Assets {
 
 const loader = new GLTFLoader();
 
+// .gltf.json(scripts/glb-to-json.mjs で作る、データ埋め込みの glTF)を読む。
+// data: URI を fetch できない置き場所があるので、自分で GLB に組み直してから渡す
+async function loadModel(url: string): Promise<GLTF> {
+  if (!url.endsWith('.gltf.json')) return loader.loadAsync(url);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const json = await res.json();
+  let bin = new Uint8Array(0);
+  const uri: string | undefined = json.buffers?.[0]?.uri;
+  if (uri?.startsWith('data:')) {
+    const b64 = atob(uri.slice(uri.indexOf(',') + 1));
+    bin = new Uint8Array(b64.length);
+    for (let i = 0; i < b64.length; i++) bin[i] = b64.charCodeAt(i);
+    delete json.buffers[0].uri;
+  }
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(json));
+  const jsonLen = (jsonBytes.length + 3) & ~3;
+  const binLen = (bin.length + 3) & ~3;
+  const total = 12 + 8 + jsonLen + (bin.length ? 8 + binLen : 0);
+  const out = new Uint8Array(total);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, total, true);
+  dv.setUint32(12, jsonLen, true);
+  dv.setUint32(16, 0x4e4f534a, true);
+  out.fill(0x20, 20, 20 + jsonLen);
+  out.set(jsonBytes, 20);
+  if (bin.length) {
+    const o = 20 + jsonLen;
+    dv.setUint32(o, binLen, true);
+    dv.setUint32(o + 4, 0x004e4942, true);
+    out.set(bin, o + 8);
+  }
+  return loader.parseAsync(out.buffer, url.slice(0, url.lastIndexOf('/') + 1));
+}
+
 function fitHeight(obj: THREE.Object3D, h: number): void {
   const box = new THREE.Box3().setFromObject(obj);
   const size = box.getSize(new THREE.Vector3());
@@ -61,7 +98,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
   let done = 0;
   const loaded = await Promise.all(
     files.map(async (f) => {
-      const g = await loader.loadAsync(base + f);
+      const g = await loadModel(base + f);
       done++;
       onProgress(done / files.length);
       return [f, g] as const;
