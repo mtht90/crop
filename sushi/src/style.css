@@ -166,3 +166,7 @@ body.shake #app { animation: shake .3s; }
   75% { transform: translate(calc(-50% + 3px), -100%) rotate(2deg); }
 }
 @keyframes blink { to { opacity: .35; } }
+
+/* PC(マウスがある端末)だけに出すキー操作の案内 */
+.pc-keys { display: none; margin-top: 8px; font-size: 12px; font-weight: 800; color: #8a5a3a; }
+@media (hover: hover) and (pointer: fine) { .pc-keys { display: block; } }

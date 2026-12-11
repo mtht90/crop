@@ -296,14 +296,14 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
   return { scene, camera, renderer, belt, ring, zone, extras };
 }
 
-// 縦長の画面でも、レーンを大きく見せつつ左右のお客さんが半分は入るように、視野の広さを決める
+// 縦長の画面でも左右のお客さんが入るように視野の広さを決める。横長(PC)では縦の見え方をスマホとそろえる
 export function fitCamera(st: Stage, w: number, h: number): void {
   const aspect = w / h;
   st.camera.aspect = aspect;
   const dist = st.camera.position.distanceTo(new THREE.Vector3(0, 0.3, SEAT_Z));
   const halfW = SEAT_X + 0.4;
   const vFov = 2 * Math.atan(halfW / dist / aspect);
-  st.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFov), 45, 80);
+  st.camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFov), 74, 80);
   st.camera.updateProjectionMatrix();
   st.renderer.setSize(w, h, false);
 }

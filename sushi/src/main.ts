@@ -187,14 +187,28 @@ window.addEventListener('pointercancel', () => {
   tracking = false;
 });
 window.addEventListener('keydown', (e) => {
+  // PC: ← → ↓(A D S でも)でさばく。Enter / スペースで開始・もう一度
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (!titleEl.hidden && !startBtn.disabled) startGame();
+    else if (!overEl.hidden) startGame();
+    return;
+  }
   if (!game?.running) return;
-  const map: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', a: 'left', d: 'right', s: 'down' };
+  const map: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', a: 'left', d: 'right', s: 'down', A: 'left', D: 'right', S: 'down' };
   const d = map[e.key];
   if (d) {
     e.preventDefault();
+    if (e.repeat) return; // 押しっぱなしで何度も動かない
     game.act(d);
   }
 });
+// ボタンにフォーカスが残ると Enter で二重に押されるので外す
+for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => b.blur());
+// 埋め込み表示でもすぐキーを受け取れるように
+window.focus();
+
 // スクロールや長押しメニューを止める
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
