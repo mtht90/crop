@@ -30,6 +30,7 @@ body {
 .score small { font-size: 16px; margin-left: 3px; }
 .lives img { width: 30px; height: 30px; margin-left: 2px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
 .level b { font-size: 20px; color: #ffd24a; }
+.speed b { font-size: 18px; color: #7fe0ff; }
 .combo { color: #ffd24a; font-size: 18px; }
 .combo small { color: #fff; font-size: 14px; }
 

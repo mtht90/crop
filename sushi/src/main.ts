@@ -40,7 +40,8 @@ async function boot(): Promise<void> {
     .join('');
 
   game = new Game(stage, assets, {
-    onHud: ({ score, lives, level, combo, mult }) => {
+    onHud: ({ score, lives, level, combo, mult, speed }) => {
+      $('speed').textContent = `×${speed.toFixed(1)}`;
       $('score').textContent = score.toLocaleString();
       $('lives').innerHTML = [0, 1, 2].map((i) => `<img src="${BASE}img/${i < lives ? 'star-red' : 'star-empty'}.png" alt="">`).join('');
       $('level').textContent = String(level);

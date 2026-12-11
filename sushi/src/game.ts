@@ -38,13 +38,16 @@ interface Customer {
 }
 
 export interface GameEvents {
-  onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number }) => void;
+  onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number; speed: number }) => void;
   onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold') => void;
   onToast: (text: string) => void;
   onOver: (s: { score: number; served: number; maxCombo: number; level: number }) => void;
 }
 
 const ORDERS_PER_LEVEL = 6;
+const BASE_SPEED = 2.1; // はじめの速さ
+const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
+const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
 export const JUDGE_W = 0.7; // さばける範囲(JUDGE_Z の前後)
 const PERFECT_W = 0.24; // ぴったりの範囲
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
@@ -85,8 +88,16 @@ export class Game {
   }
 
   // ---- 難しさ ----
+  // レーンの速さ: さばくたびに少しずつ上がる(上限あり)。pace は実際の速さで、目標に向けてなめらかに近づく
+  pace = BASE_SPEED;
+  get targetPace(): number {
+    return Math.min(MAX_SPEED, BASE_SPEED + SPEED_STEP * this.served);
+  }
+  get speedRatio(): number {
+    return this.pace / BASE_SPEED;
+  }
   get speed(): number {
-    return 2.1 * Math.pow(1.075, this.level - 1) * (this.slowTimer > 0 ? 0.45 : 1);
+    return this.pace * (this.slowTimer > 0 ? 0.45 : 1);
   }
   get gap(): number {
     return Math.max(1.35, 2.3 * Math.pow(0.95, this.level - 1));
@@ -102,7 +113,7 @@ export class Game {
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c, true);
-    Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, slowTimer: 0, spawnAcc: this.gap * 0.6 });
+    Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, slowTimer: 0, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
     this.customers[0].timer = 0.2;
     this.customers[1].timer = 0.9;
     this.running = true;
@@ -110,7 +121,7 @@ export class Game {
   }
 
   private hud(): void {
-    this.ev.onHud({ score: Math.round(this.score), lives: this.lives, level: this.level, combo: this.combo, mult: this.mult });
+    this.ev.onHud({ score: Math.round(this.score), lives: this.lives, level: this.level, combo: this.combo, mult: this.mult, speed: this.targetPace / BASE_SPEED });
   }
 
   // ---- お客さん ----
@@ -356,6 +367,7 @@ export class Game {
   update(dt: number): void {
     if (!this.running) return;
     if (this.slowTimer > 0) this.slowTimer -= dt;
+    this.pace += (this.targetPace - this.pace) * Math.min(1, dt * 1.5);
 
     if (this.overTimer >= 0) {
       this.overTimer -= dt;
