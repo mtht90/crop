@@ -190,7 +190,7 @@ export class Game {
     c.fret = 0;
   }
 
-  // 吹き出し: いちばん上が次の注文(大きく)、その下に先の注文が小さく並ぶ
+  // 吹き出し: いちばん下が次の注文(大きく)。その上に先の注文が小さく並び、上から下へ順に降りてくる
   renderBubble(c: Customer): void {
     if (c.state !== 'wait' || !c.queue.length) {
       c.bubble.hidden = true;
@@ -201,8 +201,8 @@ export class Game {
     const [next, ...later] = c.queue;
     const name = (k: string) => netaByKey.get(k)!.name;
     c.bubble.innerHTML =
-      `<div class="next"><img src="${this.a.icons.get(next)}" alt="${name(next)}"><span>${name(next)}</span><div class="bar"><i></i></div></div>` +
-      `<div class="later">${later.map((k) => `<img src="${this.a.icons.get(k)}" alt="${name(k)}">`).join('')}</div>`;
+      `<div class="later">${later.reverse().map((k) => `<img src="${this.a.icons.get(k)}" alt="${name(k)}">`).join('')}</div>` +
+      `<div class="next"><img src="${this.a.icons.get(next)}" alt="${name(next)}"><span>${name(next)}</span><div class="bar"><i></i></div></div>`;
     // 次の注文が入れかわったことが分かるように、ぽんと出す
     const el = c.bubble.querySelector('.next') as HTMLElement;
     el.classList.add('pop-in');

@@ -54,15 +54,15 @@ body {
 .bubble .next { display: flex; flex-direction: column; align-items: center; width: 80px; margin: 0 auto; }
 .bubble .next img { width: 72px; height: 72px; }
 .bubble .next.pop-in img { animation: next-in .3s ease-out; }
-@keyframes next-in { from { transform: translateY(18px) scale(.55); } }
+@keyframes next-in { from { transform: translateY(-30px) scale(.5); } }
 .bubble span { font-size: 12px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
-/* 先の注文: 次の注文の下に小さく縦に並ぶ */
+/* 先の注文: 次の注文の上に小さく縦に並ぶ(下ほど先に来る) */
 .bubble .later {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
-  margin-top: 6px; padding-top: 4px; border-top: 2px dashed #e3d3bd;
+  margin-bottom: 6px; padding-bottom: 4px; border-bottom: 2px dashed #e3d3bd;
 }
 .bubble .later img { width: 34px; height: 34px; opacity: .85; }
-.bubble .later img:nth-child(3) { opacity: .6; }
+.bubble .later img:nth-child(1) { opacity: .6; }
 .bubble .next .bar { align-self: stretch; }
 .bubble .bar { height: 7px; background: #e8dccb; border-radius: 4px; margin-top: 6px; overflow: hidden; }
 .bubble .bar i { display: block; height: 100%; width: 100%; background: #3fbf6a; border-radius: 3px; }
