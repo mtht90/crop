@@ -14,7 +14,7 @@ export const SEAT_Y = -0.3; // 椅子の座面
 export const SEAT_Z = -0.3;
 export const SEATS_BACK = [-2.9, -5.6, -8.4]; // 奥の席(にぎやかし)
 export const SERVE_X = 1.25; // お客さんの前のカウンター
-export const JUDGE_Z = SEAT_Z; // さばく位置(この前後で操作する)
+export const JUDGE_Z = SEAT_Z + 0.5; // さばく位置(この前後で操作する)。席より少し手前で、皿が大きく見えるところ
 export const JUDGE_W = 2.0; // さばける範囲(JUDGE_Z の前後)。かなり広め
 export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 

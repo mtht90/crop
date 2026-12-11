@@ -70,6 +70,7 @@ body {
 .pop.bad { color: #ff5a4a; font-size: 24px; }
 .pop.gold { color: #ffd24a; font-size: 24px; }
 .pop.safe { color: #e8f4ff; font-size: 18px; }
+.pop.soft { color: #ffb15a; font-size: 19px; white-space: pre-line; text-align: center; line-height: 1.15; }
 @keyframes pop {
   0% { transform: translate(-50%, -30%) scale(.6); opacity: 0; }
   15% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }

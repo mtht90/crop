@@ -20,7 +20,7 @@ interface Plate {
   onLand?: () => void;
 }
 
-type CState = 'enter' | 'wait' | 'happy' | 'angry' | 'leave' | 'empty';
+type CState = 'enter' | 'wait' | 'happy' | 'angry' | 'empty';
 
 interface Customer {
   side: -1 | 1;
@@ -41,7 +41,7 @@ interface Customer {
 
 export interface GameEvents {
   onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number; speed: number }) => void;
-  onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe') => void;
+  onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe' | 'soft') => void;
   onToast: (text: string) => void;
   onOver: (s: { score: number; served: number; maxCombo: number; level: number }) => void;
 }
@@ -50,9 +50,10 @@ const ORDERS_PER_LEVEL = 6;
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
-const PERFECT_W = 0.5; // ぴったりの範囲
 export const GRACE = 0.8; // 新しいお客さんの吹き出しが出てから、その注文がらみのミスを見逃す時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
+const ENTER_T = 0.75; // 歩いてきて座るまで
+const LEAVE_T = 1.0; // 帰っていく時間
 
 export class Game {
   plates: Plate[] = [];
@@ -67,6 +68,9 @@ export class Game {
   running = false;
   overTimer = -1;
   spawnAcc = 0;
+  lock = 0; // 早すぎたあと、少しのあいだ操作できない
+  // 席を立って帰っていくお客さん(次のお客さんと入れちがいで歩く)
+  private walkers: { obj: THREE.Object3D; mixer: THREE.AnimationMixer | null; t: number; side: -1 | 1 }[] = [];
   private beltY: number;
 
   constructor(
@@ -103,6 +107,13 @@ export class Game {
   get gap(): number {
     return Math.max(1.35, 2.3 * Math.pow(0.95, this.level - 1));
   }
+  // さばける範囲(JUDGE_Z の前後)。皿の間かくより少しせまくして、枠の中の皿がいつも 1 枚になるようにする
+  get judgeW(): number {
+    return Math.min(1.05, this.gap * 0.45);
+  }
+  get perfectW(): number {
+    return this.judgeW * 0.42;
+  }
   get patienceFor(): number {
     return Math.max(8, 15 - (this.level - 1) * 0.8);
   }
@@ -114,6 +125,9 @@ export class Game {
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c, true);
+    for (const w of this.walkers) this.st.scene.remove(w.obj);
+    this.walkers = [];
+    this.lock = 0;
     Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
     this.customers[0].timer = 0.2;
     this.customers[1].timer = 0.9;
@@ -148,11 +162,11 @@ export class Game {
     c.mixer = mixer;
     c.clips = clips;
     c.current = null;
-    root.position.set(c.side * SEAT_X, SEAT_Y, SEAT_Z + WALK);
+    root.position.set(c.side * (SEAT_X - 0.35), SEAT_Y, SEAT_Z + WALK);
     root.rotation.y = Math.PI; // 奥に向かって歩く
     this.st.scene.add(root);
     c.state = 'enter';
-    c.timer = 0.9;
+    c.timer = ENTER_T;
     this.playAnim(c, 'walk', true);
     play('click', 0.25);
   }
@@ -209,13 +223,20 @@ export class Game {
     c.bubble.hidden = true;
   }
 
+  // 帰っていく。席はすぐ空けて、次のお客さんと入れちがいにする
   private leave(c: Customer): void {
-    c.state = 'leave';
-    c.timer = 1.0;
     c.order = [];
     c.bubble.classList.add('bye');
-    if (c.obj) c.obj.rotation.y = 0; // 手前に帰っていく
-    this.playAnim(c, 'walk', true);
+    if (c.obj) {
+      c.obj.rotation.y = 0; // 手前に帰っていく
+      this.playAnim(c, 'walk', true);
+      this.walkers.push({ obj: c.obj, mixer: c.mixer, t: 0, side: c.side });
+    }
+    c.obj = null;
+    c.mixer = null;
+    c.current = null;
+    c.state = 'empty';
+    c.timer = 0.15;
   }
 
   // ---- 皿 ----
@@ -283,12 +304,14 @@ export class Game {
     if (!p) return;
     play('swipe', 0.35);
     const dz = p.z - JUDGE_Z;
-    if (dz < -JUDGE_W) {
-      // まだ目印に来ていない皿を動かそうとした
-      this.miss(null, '早すぎ!', new THREE.Vector3(0, this.beltY + 0.3, p.z));
+    if (this.lock > 0) return;
+    if (dz < -this.judgeW) {
+      // まだ枠に来ていない皿を動かそうとした: 皿はそのまま。コンボが切れて少し操作できない
+      this.lock = 0.35;
+      this.soft('早すぎ!', new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z - this.judgeW));
       return;
     }
-    const perfect = Math.abs(dz) <= PERFECT_W;
+    const perfect = Math.abs(dz) <= this.perfectW;
     if (dir === 'down') {
       // 来たばかりのお客さんの注文は、捨ててもミスにしない
       const wanted = this.customers.some((c) => c.state === 'wait' && c.grace <= 0 && c.order.includes(p.neta));
@@ -308,8 +331,8 @@ export class Game {
         if (c.order.length === 0) {
           c.state = 'happy';
           this.say(c, 'ごちそうさま!', 'thanks');
-          const d = this.playAnim(c, 'eat', false);
-          c.timer = Math.min(Math.max(d, 0.6), 1.0) + 0.5;
+          this.playAnim(c, 'eat', false);
+          c.timer = 0.85;
           this.completed++;
           const bonus = 150 * this.mult;
           this.score += bonus;
@@ -377,6 +400,15 @@ export class Game {
     this.hud();
   }
 
+  // 軽いミス(早すぎ・遅すぎ): ライフは減らず、コンボだけ切れる
+  private soft(text: string, at: THREE.Vector3): void {
+    const broke = this.combo > 0;
+    this.combo = 0;
+    play('wrong', 0.25, 1.25);
+    this.ev.onPop(broke ? `${text}\nコンボ終了` : text, at.clone().add(new THREE.Vector3(0, 0.3, 0)), 'soft');
+    this.hud();
+  }
+
   // 判定しない(ミスにも得点にもしない)
   private safe(p: Plate, at: THREE.Vector3): void {
     this.ev.onPop('セーフ', at, 'safe');
@@ -423,14 +455,14 @@ export class Game {
       if (p.state === 'belt') {
         p.z += this.speed * dt;
         p.obj.position.z = p.z;
-        if (p.z > JUDGE_Z + JUDGE_W) {
+        if (p.z > JUDGE_Z + this.judgeW) {
           // 目印を過ぎた: 遅すぎ。皿はそのまま流れていく
           p.state = 'late';
-          const at = new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W);
+          const at = new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + this.judgeW);
           // 来たばかりのお客さんの注文のネタだけ、見逃してもミスにしない
           const fresh = this.customers.some((c) => c.state === 'wait' && c.grace > 0 && c.order.includes(p.neta));
           if (fresh) this.ev.onPop('セーフ', at, 'safe');
-          else this.miss(null, '遅すぎ!', at);
+          else this.soft('遅すぎ!', at);
         }
       } else if (p.state === 'late') {
         p.z += this.speed * dt;
@@ -456,14 +488,29 @@ export class Game {
     // いま操作する皿に輪を付ける
     const t = this.target();
     this.st.ring.visible = !!t;
-    const inZone = !!t && Math.abs(t.z - JUDGE_Z) <= JUDGE_W;
+    const jw = this.judgeW;
+    this.st.zone.scale.y = jw / JUDGE_W;
+    const inZone = !!t && Math.abs(t.z - JUDGE_Z) <= jw;
     if (t) {
       this.st.ring.position.set(0, this.beltY + 0.012, t.z);
-      const perfect = Math.abs(t.z - JUDGE_Z) <= PERFECT_W;
+      const perfect = Math.abs(t.z - JUDGE_Z) <= this.perfectW;
       (this.st.ring.material as THREE.MeshBasicMaterial).color.set(perfect ? 0xffd000 : inZone ? 0x3fd06a : 0xffffff);
     }
     const zm = this.st.zone.material as THREE.MeshBasicMaterial;
     zm.opacity = inZone ? 0.32 : 0.2;
+
+    this.lock = Math.max(0, this.lock - dt);
+
+    // 帰っていくお客さん(外側に寄りながら手前へ)
+    for (const w of this.walkers) {
+      w.mixer?.update(dt);
+      w.t += dt;
+      const k = Math.min(1, w.t / LEAVE_T);
+      w.obj.position.x = w.side * (SEAT_X + 0.55 * Math.min(1, k * 2.5));
+      w.obj.position.z = THREE.MathUtils.lerp(SEAT_Z, SEAT_Z + WALK, k);
+      if (k >= 1) this.st.scene.remove(w.obj);
+    }
+    this.walkers = this.walkers.filter((w) => w.t < LEAVE_T);
 
     // お客さん
     for (const c of this.customers) {
@@ -474,8 +521,14 @@ export class Game {
           if (c.timer <= 0) this.spawnCustomer(c);
           break;
         case 'enter': {
-          const k = 1 - Math.max(c.timer, 0) / 0.9;
-          if (c.obj) c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z + WALK, SEAT_Z, k);
+          const k = 1 - Math.max(c.timer, 0) / ENTER_T;
+          const e = 1 - (1 - k) * (1 - k);
+          if (c.obj) {
+            c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z + WALK, SEAT_Z, e);
+            c.obj.position.x = c.side * THREE.MathUtils.lerp(SEAT_X - 0.35, SEAT_X, e);
+          }
+          // 前のお客さんの「ごちそうさま」を消す
+          if (c.timer < ENTER_T - 0.45) c.bubble.hidden = true;
           if (c.timer <= 0) {
             c.state = 'wait';
             if (c.obj) c.obj.rotation.y = c.side < 0 ? 0.45 : -0.45; // ベルトと手前の間を向く
@@ -507,7 +560,7 @@ export class Game {
           if (c.patience <= 0) {
             // 怒って席を立つ(少しその場で怒ってから帰る)
             c.state = 'angry';
-            c.timer = 0.9;
+            c.timer = 0.7;
             c.order = [];
             this.say(c, 'もう帰る!', 'angry');
             this.playAnim(c, 'gesture-negative', false);
@@ -520,15 +573,9 @@ export class Game {
           if (c.timer <= 0) this.leave(c);
           break;
         case 'happy':
-          if (c.timer <= 0.5 && c.current?.getClip().name === 'eat') this.playAnim(c, 'gesture-positive', false);
+          if (c.timer <= 0.35 && c.current?.getClip().name === 'eat') this.playAnim(c, 'gesture-positive', false);
           if (c.timer <= 0) this.leave(c);
           break;
-        case 'leave': {
-          const k = 1 - Math.max(c.timer, 0) / 1.0;
-          if (c.obj) c.obj.position.z = THREE.MathUtils.lerp(SEAT_Z, SEAT_Z + WALK, k);
-          if (c.timer <= 0) this.removeCustomer(c);
-          break;
-        }
       }
     }
   }
