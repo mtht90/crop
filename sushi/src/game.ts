@@ -186,7 +186,7 @@ export class Game {
     c.bubble.hidden = false;
     c.bubble.className = `bubble ${c.side < 0 ? 'left' : 'right'}`;
     c.bubble.innerHTML =
-      `<div class="items">${c.order
+      `<div class="items${c.order.length > 1 ? ' two' : ''}">${c.order
         .map((k) => `<img src="${this.a.icons.get(k)}" alt="${netaByKey.get(k)!.name}"><span>${netaByKey.get(k)!.name}</span>`)
         .map((h) => `<div class="item">${h}</div>`)
         .join('')}</div><div class="bar"><i></i></div>`;

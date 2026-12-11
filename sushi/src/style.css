@@ -41,21 +41,24 @@ body {
   transform: translate(-50%, -100%);
   background: #fffaf0;
   color: #4a2a18;
-  border-radius: 16px;
-  padding: 6px 8px 7px;
+  border-radius: 22px;
+  padding: 8px 10px 10px;
   box-shadow: 0 4px 0 rgba(0,0,0,.25);
   animation: bubble-in .25s ease-out;
-  min-width: 84px;
+  min-width: 120px;
 }
 .bubble::after {
-  content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px;
-  border: 9px solid transparent; border-bottom: 0; border-top-color: #fffaf0;
+  content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -12px;
+  border: 12px solid transparent; border-bottom: 0; border-top-color: #fffaf0;
 }
 .bubble .items { display: flex; gap: 4px; justify-content: center; }
-.bubble .item { display: flex; flex-direction: column; align-items: center; width: 70px; }
-.bubble img { width: 62px; height: 62px; }
-.bubble span { font-size: 11px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
-.bubble .bar { height: 6px; background: #e8dccb; border-radius: 3px; margin-top: 5px; overflow: hidden; }
+.bubble .item { display: flex; flex-direction: column; align-items: center; width: 108px; }
+.bubble .items.two .item { width: 84px; }
+.bubble img { width: 100px; height: 100px; }
+/* 2 品のときは少し小さく(左右の吹き出しが重ならないように) */
+.bubble .items.two img { width: 80px; height: 80px; }
+.bubble span { font-size: 15px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
+.bubble .bar { height: 9px; background: #e8dccb; border-radius: 5px; margin-top: 7px; overflow: hidden; }
 .bubble .bar i { display: block; height: 100%; width: 100%; background: #3fbf6a; border-radius: 3px; }
 @keyframes bubble-in { from { transform: translate(-50%, -80%) scale(.6); opacity: 0; } }
 
@@ -150,8 +153,8 @@ body.shake #app { animation: shake .3s; }
 .stats dd { text-align: right; color: #c8452f; }
 
 /* 帰るときのひとこと */
-.bubble.say { min-width: 0; padding: 8px 14px; }
-.bubble .line { font-size: 17px; font-weight: 800; white-space: nowrap; }
+.bubble.say { min-width: 0; padding: 12px 20px; }
+.bubble .line { font-size: 24px; font-weight: 800; white-space: nowrap; }
 .bubble.thanks { background: #eafbe8; color: #2f7a3a; }
 .bubble.thanks::after { border-top-color: #eafbe8; }
 .bubble.angry { background: #ffe4df; color: #c8302a; animation: bubble-in .25s ease-out, shake-b .3s 2; }
