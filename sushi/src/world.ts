@@ -14,11 +14,6 @@ export const SEAT_Y = -0.3; // 椅子の座面
 export const SEAT_Z = -0.3;
 export const SEATS_BACK = [-2.9, -5.6, -8.4]; // 奥の席(にぎやかし)
 export const SERVE_X = 1.25; // お客さんの前のカウンター
-// さばける範囲: 席の少し奥から、レーンのいちばん手前まで
-export const JUDGE_FAR = SEAT_Z - 0.55;
-export const JUDGE_NEAR = BELT_END - 0.05;
-export const JUDGE_Z = (JUDGE_FAR + JUDGE_NEAR) / 2;
-export const JUDGE_W = (JUDGE_NEAR - JUDGE_FAR) / 2;
 export const TRASH_POS = new THREE.Vector3(0, 0.2, 2.95); // 手前の桶
 
 export const PETS = ['cat', 'dog', 'bunny', 'panda', 'penguin', 'fox', 'koala', 'pig', 'chick', 'polar', 'monkey', 'tiger'];
@@ -229,7 +224,6 @@ export interface Stage {
   renderer: THREE.WebGLRenderer;
   belt: THREE.Texture | null;
   ring: THREE.Mesh;
-  zone: THREE.Mesh;
   extras: THREE.AnimationMixer[];
 }
 
@@ -310,27 +304,17 @@ export function buildStage(canvas: HTMLCanvasElement, a: Assets): Stage {
     }
   }
 
-  // さばく位置の目印(ベルトの上)
-  const zone = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.72, JUDGE_W * 2),
-    new THREE.MeshBasicMaterial({ color: 0xffc02e, transparent: true, opacity: 0.4, depthWrite: false }),
-  );
-  zone.rotation.x = -Math.PI / 2;
-  zone.position.set(0, BELT_Y + 0.006, JUDGE_Z);
-  zone.renderOrder = 1;
-  scene.add(zone);
-
-  // いま操作する皿の下に出す輪
+  // いま操作する皿(いちばん手前の皿)の下に出す輪
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.58, 0.7, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: 0xffc02e, transparent: true, opacity: 0.95, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
   ring.renderOrder = 2;
   scene.add(ring);
 
-  return { scene, camera, renderer, belt, ring, zone, extras };
+  return { scene, camera, renderer, belt, ring, extras };
 }
 
 // 縦長の画面でも左右のお客さんが入るように視野の広さを決める。横長(PC)では縦の見え方をスマホとそろえる

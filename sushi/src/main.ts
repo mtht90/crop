@@ -2,7 +2,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from './world';
-import { Game, type Dir } from './game';
+import { Game, type Dir, type OverStats } from './game';
 import { loadAudio, unlockAudio, play } from './audio';
 import { NETA } from './neta';
 
@@ -15,6 +15,7 @@ const guide = $('guide');
 const titleEl = $('title');
 const overEl = $('over');
 const startBtn = $<HTMLButtonElement>('startBtn');
+const startLabel = startBtn.querySelector('span')!;
 const pops = $('pops');
 const toast = $('toast');
 
@@ -29,7 +30,8 @@ let paused = false;
 async function boot(): Promise<void> {
   const audio = loadAudio(BASE);
   const assets = await loadAssets(BASE, (p) => {
-    startBtn.textContent = `読み込み中… ${Math.round(p * 100)}%`;
+    startLabel.textContent = `仕込み中… ${Math.round(p * 100)}%`;
+    startBtn.style.setProperty('--p', String(p));
   });
   await audio;
   stage = buildStage(canvas, assets);
@@ -54,7 +56,8 @@ async function boot(): Promise<void> {
 
   resize();
   startBtn.disabled = false;
-  startBtn.textContent = 'はじめる';
+  startBtn.style.setProperty('--p', '1');
+  startLabel.textContent = 'のれんをくぐる';
   requestAnimationFrame(loop);
 }
 
@@ -77,7 +80,17 @@ function startGame(): void {
   game.start();
 }
 
-function showOver(s: { score: number; served: number; maxCombo: number; level: number }): void {
+// 称号(点数で決まる)
+const RANKS = [
+  { name: '見習い', min: 0 },
+  { name: '一人前', min: 3000 },
+  { name: '板前', min: 8000 },
+  { name: '花板', min: 16000 },
+  { name: '大将', min: 30000 },
+  { name: '名人', min: 50000 },
+];
+
+function showOver(s: OverStats): void {
   hud.hidden = true;
   guide.hidden = true;
   for (const c of game.customers) c.bubble.hidden = true;
@@ -87,9 +100,14 @@ function showOver(s: { score: number; served: number; maxCombo: number; level: n
     localStorage.setItem(BEST_KEY, String(best));
     $('bestTitle').textContent = best.toLocaleString();
   }
+  const i = RANKS.filter((r) => s.score >= r.min).length - 1;
+  const next = RANKS[i + 1];
+  $('rank').textContent = RANKS[i].name;
+  $('nextRank').textContent = next ? `あと ${(next.min - s.score).toLocaleString()} 点で「${next.name}」` : 'これ以上の称号はありません';
   $('finalScore').textContent = s.score.toLocaleString();
   $('newBest').hidden = !isBest;
   $('statServed').textContent = String(s.served);
+  $('statOrders').textContent = String(s.orders);
   $('statCombo').textContent = String(s.maxCombo);
   $('statLevel').textContent = String(s.level);
   overEl.hidden = false;
@@ -238,7 +256,7 @@ function loop(now: number): void {
 
 boot().catch((err) => {
   console.error(err);
-  startBtn.textContent = '読み込みに失敗しました';
+  startLabel.textContent = '読み込みに失敗しました';
 });
 
 // 開発中の確認用

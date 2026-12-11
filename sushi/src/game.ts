@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { netaByKey, unlocked } from './neta';
 import { play } from './audio';
-import { BELT_START, BELT_Y, JUDGE_W, JUDGE_Z, PETS, SEAT_X, SEAT_Y, SEAT_Z, SERVE_X, TRASH_POS, clonePet, type Assets, type Stage } from './world';
+import { BELT_END, BELT_START, BELT_Y, PETS, SEAT_X, SEAT_Y, SEAT_Z, SERVE_X, TRASH_POS, clonePet, type Assets, type Stage } from './world';
 
 export type Dir = 'left' | 'right' | 'down';
 
@@ -39,16 +39,23 @@ interface Customer {
   grace: number; // 吹き出しが出てから判定しない残り時間
 }
 
+export interface OverStats {
+  score: number;
+  served: number;
+  orders: number;
+  maxCombo: number;
+  level: number;
+}
+
 export interface GameEvents {
   onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number; speed: number }) => void;
   onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe' | 'soft') => void;
   onToast: (text: string) => void;
-  onOver: (s: { score: number; served: number; maxCombo: number; level: number }) => void;
+  onOver: (s: OverStats) => void;
 }
 
 const ORDERS_PER_LEVEL = 8;
 const QUEUE_LEN = 4; // 吹き出しに見えている注文の数(次の 1 つ + 先の 3 つ)
-const PERFECT_W = 0.45; // ぴったりの範囲(枠の真ん中から)
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
 const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
@@ -69,7 +76,6 @@ export class Game {
   running = false;
   overTimer = -1;
   spawnAcc = 0;
-  lock = 0; // 早すぎたあと、少しのあいだ操作できない
   private beltY: number;
 
   constructor(
@@ -117,7 +123,6 @@ export class Game {
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c);
-    this.lock = 0;
     Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
     this.customers[0].timer = 0.2;
     this.customers[1].timer = 0.9;
@@ -289,21 +294,12 @@ export class Game {
     const p = this.target();
     if (!p) return;
     play('swipe', 0.35);
-    const dz = p.z - JUDGE_Z;
-    if (this.lock > 0) return;
-    if (dz < -JUDGE_W) {
-      // まだ枠に来ていない皿を動かそうとした: 皿はそのまま。コンボが切れて少し操作できない
-      this.lock = 0.35;
-      this.soft('早すぎ!', new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z - JUDGE_W));
-      return;
-    }
-    const perfect = Math.abs(dz) <= PERFECT_W;
     if (dir === 'down') {
       // 次の注文のネタは捨てるとミス(切りかわったばかりは見逃す)
       const wanted = this.customers.some((c) => c.state === 'wait' && c.grace <= 0 && c.queue[0] === p.neta);
       this.fly(p, TRASH_POS.clone().add(new THREE.Vector3(0, 0.75, 0)), 0.32, () => {
         if (wanted) this.miss(p, 'もったいない!', TRASH_POS);
-        else this.good(p, 30, TRASH_POS, 'trash', perfect);
+        else this.good(p, 30, TRASH_POS, 'trash');
       });
       return;
     }
@@ -312,7 +308,7 @@ export class Game {
     this.fly(p, dest, 0.3, () => {
       const seatPos = new THREE.Vector3(c.side * (SEAT_X - 0.4), 1.0, SEAT_Z);
       if (c.state === 'wait' && c.queue[0] === p.neta) {
-        this.good(p, 100, seatPos, 'serve', perfect);
+        this.good(p, 100, seatPos, 'serve');
         this.completed++;
         this.playAnim(c, 'eat', false);
         setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 700);
@@ -339,17 +335,17 @@ export class Game {
     p.onLand = onLand;
   }
 
-  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash', perfect: boolean): void {
+  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash'): void {
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.served++;
-    const pts = base * this.mult * (p.gold ? 3 : 1) * (perfect ? 1.5 : 1);
+    const pts = base * this.mult * (p.gold ? 3 : 1);
     this.score += pts;
     if (p.gold) {
       play('gold', 0.5);
       this.ev.onPop(`金の皿! +${Math.round(pts)}`, at, 'gold');
     } else {
-      this.ev.onPop(perfect ? `ぴったり! +${Math.round(pts)}` : `+${Math.round(pts)}`, at, perfect ? 'gold' : 'good');
+      this.ev.onPop(`+${Math.round(pts)}`, at, 'good');
     }
     play(kind === 'trash' ? 'trash' : 'correct', 0.5, 1 + Math.min(this.combo, 20) * 0.015);
     if (this.combo > 0 && this.combo % 10 === 0) {
@@ -374,7 +370,7 @@ export class Game {
     this.hud();
   }
 
-  // 軽いミス(早すぎ・遅すぎ): ライフは減らず、コンボだけ切れる
+  // 軽いミス(皿を流してしまった): ライフは減らず、コンボだけ切れる
   private soft(text: string, at: THREE.Vector3): void {
     const broke = this.combo > 0;
     this.combo = 0;
@@ -412,7 +408,7 @@ export class Game {
       if (this.overTimer < 0) {
         this.running = false;
         this.st.ring.visible = false;
-        this.ev.onOver({ score: Math.round(this.score), served: this.served, maxCombo: this.maxCombo, level: this.level });
+        this.ev.onOver({ score: Math.round(this.score), served: this.served, orders: this.completed, maxCombo: this.maxCombo, level: this.level });
       }
       return;
     }
@@ -429,20 +425,20 @@ export class Game {
       if (p.state === 'belt') {
         p.z += this.speed * dt;
         p.obj.position.z = p.z;
-        if (p.z > JUDGE_Z + JUDGE_W) {
-          // 目印を過ぎた: 遅すぎ。皿はそのまま流れていく
+        if (p.z > BELT_END - 0.05) {
+          // レーンの手前の端まで来てしまった: 流れた
           p.state = 'late';
           p.t = 0;
-          const at = new THREE.Vector3(0, this.beltY + 0.3, JUDGE_Z + JUDGE_W - 0.6);
+          const at = new THREE.Vector3(0, this.beltY + 0.3, BELT_END - 0.6);
           // 来たばかりのお客さんの注文のネタだけ、見逃してもミスにしない
           const fresh = this.customers.some((c) => c.state === 'wait' && c.grace > 0 && c.queue[0] === p.neta);
           if (fresh) this.ev.onPop('セーフ', at, 'safe');
-          else this.soft('遅すぎ!', at);
+          else this.soft('流れた!', at);
         }
       } else if (p.state === 'late') {
         p.z += this.speed * dt;
         p.obj.position.z = p.z;
-        // 範囲を出たら、すぐに小さくなって消える
+        // 端まで来たら、すぐに小さくなって消える
         p.t = (p.t ?? 0) + dt;
         p.obj.scale.setScalar(Math.max(0, 1 - p.t / 0.25));
         if (p.t >= 0.25) this.removePlate(p);
@@ -461,16 +457,7 @@ export class Game {
     // いま操作する皿に輪を付ける
     const t = this.target();
     this.st.ring.visible = !!t;
-    const inZone = !!t && Math.abs(t.z - JUDGE_Z) <= JUDGE_W;
-    if (t) {
-      this.st.ring.position.set(0, this.beltY + 0.012, t.z);
-      const perfect = Math.abs(t.z - JUDGE_Z) <= PERFECT_W;
-      (this.st.ring.material as THREE.MeshBasicMaterial).color.set(perfect ? 0xffd000 : inZone ? 0x3fd06a : 0xffffff);
-    }
-    const zm = this.st.zone.material as THREE.MeshBasicMaterial;
-    zm.opacity = inZone ? 0.52 : 0.4;
-
-    this.lock = Math.max(0, this.lock - dt);
+    if (t) this.st.ring.position.set(0, this.beltY + 0.012, t.z);
 
     // お客さん
     for (const c of this.customers) {

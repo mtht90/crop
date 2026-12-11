@@ -1,5 +1,6 @@
 /* M PLUS Rounded 1c(OFL)。ゲームで使う文字だけを抜き出したもの(README 参照) */
 @font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 500; font-display: swap; src: url('/fonts/mplus-rounded-500.woff2') format('woff2'); }
+@font-face { font-family: 'Zen Antique'; font-weight: 400; font-display: swap; src: url('/fonts/zen-antique.woff2') format('woff2'); }
 @font-face { font-family: 'M PLUS Rounded 1c'; font-weight: 800; font-display: swap; src: url('/fonts/mplus-rounded-800.woff2') format('woff2'); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -118,55 +119,176 @@ body.shake #app { animation: shake .3s; }
   60% { transform: translateX(-3px); } 80% { transform: translateX(2px); }
 }
 
-/* ---- パネル(タイトル・ゲームオーバー) ---- */
-.panel {
-  position: absolute; left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(88vw, 360px);
-  background: rgba(255, 248, 236, .96);
-  color: #4a2a18;
-  border-radius: 22px;
-  padding: 22px 20px 18px;
-  text-align: center;
-  box-shadow: 0 8px 0 rgba(0,0,0,.3), 0 0 0 4px #c8452f inset;
+/* ---- タイトル・ゲームオーバー ---- */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 14px);
+  /* 店の中は見せつつ、上と下を暗くして文字を読みやすく */
+  background: linear-gradient(#1a0d07f0 0%, #1a0d0799 22%, #1a0d0700 40%, #1a0d0700 52%, #1a0d07cc 72%, #1a0d07f2 100%);
+  overflow-y: auto;
 }
-.panel h1 { font-size: 44px; font-weight: 800; color: #c8452f; letter-spacing: .06em; text-shadow: 0 3px 0 #f2c9a8; }
-.panel h2 { font-size: 40px; font-weight: 800; color: #c8452f; }
-.lead { font-size: 15px; font-weight: 800; margin: 8px 0 10px; line-height: 1.5; }
-.how { list-style: none; font-size: 13px; text-align: left; background: #f4e6d2; border-radius: 12px; padding: 8px 12px; line-height: 1.7; }
-.neta-list { display: flex; justify-content: center; gap: 6px; margin: 10px 0 4px; }
-.neta-list figure { width: 80px; }
-.neta-list img { width: 70px; height: 70px; }
-.neta-list figcaption { font-size: 11px; font-weight: 800; }
-.btn {
-  display: block; width: 100%; margin-top: 12px;
-  height: 58px; border: 0; border-radius: 14px;
-  font: inherit; font-size: 22px; font-weight: 800; color: #fff;
-  background-size: 100% 100%; background-repeat: no-repeat;
-  text-shadow: 0 2px 0 rgba(0,0,0,.3);
-  cursor: pointer;
+.sheet {
+  width: min(100%, 400px); margin-top: auto;
+  background: #fbf3e4; color: #4a2a18;
+  border-radius: 20px; padding: 16px 16px 14px;
+  box-shadow: 0 0 0 3px #e9d6b8 inset, 0 14px 30px rgba(0,0,0,.45);
+  animation: rise .5s cubic-bezier(.2,.9,.3,1.2) both;
 }
-.btn.red { background-image: url('/img/btn-red.png'); }
-.btn.yellow { background-image: url('/img/btn-yellow.png'); color: #6a3a10; text-shadow: none; }
-.btn:active { transform: translateY(3px); }
-.btn:disabled { filter: grayscale(.7); font-size: 16px; }
-.best { margin-top: 10px; font-size: 14px; font-weight: 800; }
-.best b { color: #c8452f; font-size: 18px; }
-.final b { font-size: 52px; font-weight: 800; color: #c8452f; }
-.final { font-size: 18px; font-weight: 800; }
-.new-best { color: #e08a00; font-weight: 800; font-size: 18px; animation: pulse 0.8s infinite alternate; }
-@keyframes pulse { to { transform: scale(1.12); } }
-.stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0 4px; font-size: 15px; font-weight: 800; background: #f4e6d2; border-radius: 12px; padding: 10px 14px; text-align: left; }
-.stats dd { text-align: right; color: #c8452f; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 
-/* 帰るときのひとこと */
-.bubble.say { min-width: 0; padding: 8px 14px; }
-.bubble .line { font-size: 18px; font-weight: 800; white-space: nowrap; }
-.bubble.thanks { background: #eafbe8; color: #2f7a3a; }
-.bubble.thanks::after { border-top-color: #eafbe8; }
-.bubble.angry { background: #ffe4df; color: #c8302a; animation: bubble-in .25s ease-out, shake-b .3s 2; }
-.bubble.angry::after { border-top-color: #ffe4df; }
-.bubble.bye { transition: opacity .9s; opacity: 0; }
+/* のれん */
+.noren { width: min(100%, 400px); margin-top: 6px; animation: sway 5s ease-in-out infinite alternate; transform-origin: top center; }
+@keyframes sway { from { transform: skewX(-1.2deg); } to { transform: skewX(1.2deg); } }
+.rod {
+  height: 12px; margin: 0 -6px; border-radius: 6px;
+  background: linear-gradient(#a87a4e, #6b4325 60%, #4a2c17);
+  box-shadow: 0 3px 4px rgba(0,0,0,.4);
+}
+.cloth {
+  position: relative; height: 150px; margin: 0 6px;
+  /* 藍染めの布。下の方に 2 本の切れ目 */
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 2px), #1a0d07 calc(33.3% - 2px), #1a0d07 calc(33.3% + 2px), transparent calc(33.3% + 2px), transparent calc(66.6% - 2px), #1a0d07 calc(66.6% - 2px), #1a0d07 calc(66.6% + 2px), transparent calc(66.6% + 2px)) bottom / 100% 62% no-repeat,
+    radial-gradient(120% 90% at 50% 0%, #34477e, #1f2c55 60%, #172244);
+  border-radius: 0 0 6px 6px;
+  box-shadow: inset 0 10px 10px -8px rgba(0,0,0,.6), 0 10px 18px rgba(0,0,0,.35);
+  display: grid; place-items: center;
+}
+.cloth h1 {
+  font-family: 'Zen Antique', serif; font-weight: 400;
+  font-size: clamp(46px, 15vw, 62px); line-height: 1; letter-spacing: .04em;
+  color: #fbf3e4; text-shadow: 0 3px 0 rgba(0,0,0,.35);
+  padding-bottom: 4px;
+}
+.mon {
+  position: absolute; right: 12px; top: 10px;
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: 'Zen Antique', serif; font-size: 20px;
+  color: #fbf3e4; border: 2px solid #fbf3e4; opacity: .85;
+}
+.tagline { margin-top: 10px; font-size: 15px; font-weight: 800; color: #fbe8c8; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+
+/* 操作(3 つの向き) */
+.moves { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.moves li {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #fff; border-radius: 14px; padding: 8px 4px 9px;
+  box-shadow: 0 3px 0 #e6d2b2;
+}
+.moves .arrow {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 24px; color: #fff; background: #c8452f;
+  box-shadow: 0 3px 0 #8e2a1b;
+}
+.moves li:nth-child(2) .arrow { background: #6b4325; box-shadow: 0 3px 0 #3f2513; }
+.moves span { font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; }
+.rules { list-style: none; margin: 12px 2px 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.rules li { position: relative; padding-left: 16px; margin-top: 4px; }
+.rules li::before { content: ''; position: absolute; left: 3px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: #c8452f; }
+.rules b { font-weight: 800; }
+.rules .zone { background: linear-gradient(transparent 55%, #ffd25a 55%); }
+
+/* 寿司下駄にのせたネタ */
+.geta {
+  margin-top: 12px; padding: 8px 8px 6px; border-radius: 10px;
+  background: linear-gradient(#d9ae7a, #c4925c);
+  box-shadow: inset 0 2px 0 #ecc999, 0 4px 0 #8a5d33;
+}
+.neta-list { display: flex; justify-content: center; gap: 6px; }
+.neta-list figure { width: 33%; max-width: 96px; text-align: center; }
+.neta-list img { width: 64px; height: 64px; filter: drop-shadow(0 4px 2px rgba(60,30,10,.35)); }
+.neta-list figcaption { font-size: 12px; font-weight: 800; color: #4a2a18; }
+.geta-label { font-size: 11px; font-weight: 800; color: #6b4325; text-align: center; margin-top: 2px; opacity: .8; }
+
+/* ボタン(朱塗り・木) */
+.btn {
+  position: relative; overflow: hidden;
+  display: block; width: 100%; height: 58px; margin-top: 12px;
+  border: 0; border-radius: 16px; cursor: pointer;
+  font: inherit; font-size: 22px; font-weight: 800; color: #fff;
+  text-shadow: 0 2px 0 rgba(0,0,0,.25);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn span { position: relative; }
+.btn.red { background: linear-gradient(#e85a3f, #c8362a 55%, #b02b20); box-shadow: 0 5px 0 #7c1c13, inset 0 2px 0 rgba(255,255,255,.35); }
+.btn.wood { background: linear-gradient(#a87a4e, #855a34); box-shadow: 0 5px 0 #4f321b, inset 0 2px 0 rgba(255,255,255,.25); font-size: 18px; height: 50px; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #7c1c13; }
+.btn:focus-visible { outline: 3px solid #ffd25a; outline-offset: 3px; }
+/* 読み込み中は、ボタンがそのまま進み具合のバーになる */
+.btn:disabled { background: #8a6a52; box-shadow: 0 5px 0 #4f3a2a; font-size: 16px; cursor: default; }
+.btn:disabled::before {
+  content: ''; position: absolute; inset: 0; width: calc(var(--p) * 100%);
+  background: linear-gradient(#e85a3f, #c8362a); transition: width .2s;
+}
+.btn:not(:disabled).red { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.025); } }
+
+.foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; gap: 8px; }
+.best { font-size: 13px; font-weight: 800; }
+.best b { color: #c8452f; font-size: 20px; margin: 0 2px; }
+
+/* ゲームオーバー: 本日閉店の札 */
+.closed { margin-top: 18px; display: flex; flex-direction: column; align-items: center; transform-origin: top center; animation: hang 1.6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes hang { 0% { transform: rotate(-14deg); } 100% { transform: rotate(0); } }
+.string { width: 70px; height: 24px; border: 3px solid #d9c3a0; border-bottom: 0; border-radius: 40px 40px 0 0; }
+.board {
+  font-family: 'Zen Antique', serif; font-size: 40px; line-height: 1;
+  writing-mode: vertical-rl; letter-spacing: .12em;
+  padding: 16px 14px; border-radius: 6px;
+  color: #3a2010;
+  background: linear-gradient(90deg, #e6c896, #f3dcb0 45%, #dcb882);
+  box-shadow: inset 0 0 0 3px #b98d57, 0 10px 18px rgba(0,0,0,.5);
+}
+.result { position: relative; text-align: center; }
+.rank-label { font-size: 13px; font-weight: 800; color: #8a5a3a; }
+.rank { font-family: 'Zen Antique', serif; font-size: 52px; line-height: 1.05; color: #c8452f; }
+.final { margin-top: 4px; }
+.final b { font-size: 46px; font-weight: 800; line-height: 1; }
+.final small { font-size: 18px; font-weight: 800; margin-left: 4px; }
+.next-rank { font-size: 12px; font-weight: 800; color: #8a5a3a; margin-top: 2px; }
+/* ベスト更新のはんこ */
+.stamp {
+  position: absolute; right: 14px; top: 34px;
+  width: 74px; height: 74px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: 'Zen Antique', serif; font-size: 17px; line-height: 1.1;
+  color: #d0362a; border: 3px solid #d0362a;
+  transform: rotate(-14deg);
+  animation: stamp .45s .6s cubic-bezier(.3,1.5,.5,1) both;
+}
+@keyframes stamp { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.stats div { background: #fff; border-radius: 12px; padding: 8px 2px 7px; box-shadow: 0 3px 0 #e6d2b2; }
+.stats dt { font-size: 11px; font-weight: 800; color: #8a5a3a; white-space: nowrap; }
+.stats dd { font-size: 22px; font-weight: 800; color: #4a2a18; line-height: 1.2; }
+
+/* 背の低い画面(小さめのスマホ)では詰める */
+@media (max-height: 740px) {
+  .cloth { height: 104px; }
+  .cloth h1 { font-size: clamp(40px, 12vw, 50px); }
+  .tagline { margin-top: 6px; font-size: 13px; }
+  .sheet { padding: 12px 14px 10px; }
+  .moves li { flex-direction: row; justify-content: center; gap: 6px; padding: 6px 4px; }
+  .moves .arrow { width: 30px; height: 30px; font-size: 18px; flex: none; }
+  .moves span { font-size: 11px; text-align: left; }
+  .rules { font-size: 12px; margin-top: 8px; }
+  .geta { margin-top: 8px; padding: 4px 8px; }
+  .neta-list img { width: 44px; height: 44px; }
+  .btn { height: 52px; margin-top: 10px; }
+  .closed { margin-top: 8px; }
+  .board { font-size: 30px; padding: 12px 10px; }
+  .rank { font-size: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noren, .closed, .sheet, .stamp, .btn { animation: none !important; }
+}
+
+/* 待たせすぎたときにゆらす */
+.bubble.angry { animation: shake-b .3s 2; }
 /* 待たされて帰りそう */
 .bubble.hurry { box-shadow: 0 0 0 3px #e5483b, 0 4px 0 rgba(0,0,0,.25); animation: shake-b .5s infinite; }
 .bubble.hurry .bar i { animation: blink .4s infinite alternate; }
@@ -178,5 +300,5 @@ body.shake #app { animation: shake .3s; }
 @keyframes blink { to { opacity: .35; } }
 
 /* PC(マウスがある端末)だけに出すキー操作の案内 */
-.pc-keys { display: none; margin-top: 8px; font-size: 12px; font-weight: 800; color: #8a5a3a; }
+.pc-keys { display: none; font-size: 11px; font-weight: 800; color: #8a5a3a; }
 @media (hover: hover) and (pointer: fine) { .pc-keys { display: block; } }
