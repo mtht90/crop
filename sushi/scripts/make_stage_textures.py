@@ -13,6 +13,24 @@ os.makedirs(OUT, exist_ok=True)
 random.seed(7)
 
 
+def ensure_font():
+    """このファイルに書いた文字だけを含む Zen Antique(TTF)を Google Fonts から取り直す。取れなければ手元のものを使う"""
+    import re
+    import urllib.parse
+    import urllib.request
+    chars = ''.join(sorted(set(c for c in open(__file__, encoding='utf-8').read() if ord(c) > 0x2000)))
+    try:
+        url = 'https://fonts.googleapis.com/css2?family=Zen+Antique&text=' + urllib.parse.quote(chars)
+        css = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/4.0'})).read().decode()
+        font_url = re.search(r'url\((https://fonts\.gstatic\.com[^)]*)\)', css).group(1)
+        open(FONT, 'wb').write(urllib.request.urlopen(font_url).read())
+    except Exception as e:  # ネットにつながらないときは、前に取ったものを使う
+        print('font fetch skipped:', e)
+
+
+ensure_font()
+
+
 def font(size):
     return ImageFont.truetype(FONT, size)
 
@@ -161,6 +179,77 @@ def shoji():
     im.save(os.path.join(OUT, 'shoji.png'))
 
 
+def tags():
+    # 横の壁に並ぶ品書きの木札(色ちがいも混ぜる)
+    items = [
+        ('大トロ', '五百円', 'white'), ('中トロ', '三百円', 'white'), ('本日のおすすめ', '', 'red'), ('えび', '百円', 'white'),
+        ('いか', '百円', 'white'), ('うに', '五百円', 'black'), ('いくら', '三百円', 'white'), ('あなご', '二百円', 'white'),
+        ('旬', '', 'red'), ('玉子', '百円', 'white'), ('ほたて', '二百円', 'white'), ('はまち', '百円', 'white'),
+        ('鯛', '二百円', 'black'), ('あじ', '百円', 'white'), ('茶碗蒸し', '二百円', 'white'), ('味噌汁', '百円', 'white'),
+    ]
+    tw, th = 128, 640
+    im = Image.new('RGB', (tw * len(items), th), (60, 38, 24))
+    base = Image.open(os.path.join(OUT, 'wood_light.jpg')).rotate(90).resize((512, 1024))
+    d = ImageDraw.Draw(im)
+    for i, (name, price, kind) in enumerate(items):
+        x0 = i * tw + 7
+        if kind == 'white':
+            im.paste(base.crop((i * 23, 0, i * 23 + tw - 14, th - 14)), (x0, 7))
+            ink, sub = (28, 18, 10), (170, 40, 30)
+        else:
+            bg = (178, 40, 30) if kind == 'red' else (32, 26, 22)
+            d.rectangle([x0, 7, x0 + tw - 15, th - 8], fill=bg)
+            d.rectangle([x0 + 6, 13, x0 + tw - 21, th - 14], outline=(230, 190, 110), width=3)
+            ink, sub = (250, 238, 210), (240, 200, 120)
+        n = len(name)
+        size = 80 if n <= 4 else int(80 * 4.6 / n)
+        f = font(size)
+        cx = x0 + (tw - 14) / 2
+        y = 34
+        for ch in name:
+            bb = d.textbbox((0, 0), ch, font=f)
+            d.text((cx - (bb[2] + bb[0]) / 2, y - bb[1]), ch, font=f, fill=ink)
+            y += size + 2
+        if price:
+            fs = font(34)
+            yy = th - 40 - 36 * len(price)
+            for ch in price:
+                bb = d.textbbox((0, 0), ch, font=fs)
+                d.text((cx - (bb[2] + bb[0]) / 2, yy - bb[1]), ch, font=fs, fill=sub)
+                yy += 36
+    im.save(os.path.join(OUT, 'tags.jpg'), quality=90)
+
+
+def tablet():
+    # 注文用タッチパネルの画面(寿司の写真がならぶ感じ)
+    w, h = 256, 176
+    im = Image.new('RGB', (w, h), (250, 246, 236))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, w, 26], fill=(200, 54, 42))
+    d.text((10, 3), '注文', font=font(20), fill=(255, 255, 255))
+    cols = [(232, 80, 70), (244, 150, 90), (60, 70, 50), (240, 200, 90), (230, 110, 130), (90, 150, 90)]
+    for r in range(2):
+        for c in range(3):
+            x, y = 12 + c * 80, 36 + r * 68
+            d.rounded_rectangle([x, y, x + 72, y + 60], 8, fill=(255, 255, 255), outline=(220, 210, 195), width=2)
+            d.ellipse([x + 12, y + 12, x + 60, y + 44], fill=(245, 236, 220))
+            d.rounded_rectangle([x + 16, y + 14, x + 56, y + 30], 6, fill=cols[(r * 3 + c) % len(cols)])
+    im.save(os.path.join(OUT, 'tablet.png'))
+
+
+def ceiling_light():
+    # 天井の明かり(和紙ごしの光)
+    w = 256
+    im = Image.new('RGB', (w, w), (255, 236, 196))
+    d = ImageDraw.Draw(im)
+    for i in range(1, 4):
+        d.line([(i * w // 4, 0), (i * w // 4, w)], fill=(150, 104, 62), width=6)
+        d.line([(0, i * w // 4), (w, i * w // 4)], fill=(150, 104, 62), width=6)
+    im = im.filter(ImageFilter.GaussianBlur(1.2))
+    im.save(os.path.join(OUT, 'ceiling_light.jpg'), quality=90)
+
+
+wood('wood_mid.jpg', (128, 86, 54), (88, 56, 34))
 wood('wood_light.jpg', (233, 200, 152), (190, 140, 88))
 wood('wood_dark.jpg', (96, 60, 36), (52, 30, 18))
 wood('wood_red.jpg', (150, 52, 36), (100, 30, 20), lines=40, wobble=3)
@@ -172,4 +261,7 @@ menu()
 lantern()
 belt()
 shoji()
+tags()
+tablet()
+ceiling_light()
 print('ok', sorted(os.listdir(OUT)))

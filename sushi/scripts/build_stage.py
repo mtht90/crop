@@ -87,6 +87,14 @@ CERAMIC = mat('ceramic', lin('#5f7f4c'), rough=0.3)
 BLACK = mat('black', lin('#1d1a18'), rough=0.5)
 GARI = mat('gari', lin('#f2b8b0'), rough=0.5)
 OKE_IN = mat('okeInside', lin('#2a1a10'), rough=0.9)
+WOOD_MID = mat('woodmid', tex='wood_mid.jpg', rough=0.7)
+TAGS = mat('tags', tex='tags.jpg', rough=0.75)
+TABLET = mat('tablet', tex='tablet.png', rough=0.3, emit=0.8)
+CEIL_LIGHT = mat('ceilLight', tex='ceiling_light.jpg', rough=0.9, emit=0.55)
+WHITE = mat('white', lin('#f4efe6'), rough=0.45)
+GOLD = mat('gold', lin('#d9a83a'), rough=0.3, metal=0.8)
+LEAF = mat('leaf', lin('#3f6b2e'), rough=0.7)
+MATCHA = mat('matcha', lin('#4f7a3a'), rough=0.4)
 
 
 # ---------- 形を作る道具 ----------
@@ -276,6 +284,8 @@ def lantern(x, z, y=2.15):
     cyl('lanternCap', x, z, y + 0.33, y + 0.43, 0.14, BLACK, segs=16)
     cyl('lanternCap', x, z, y - 0.43, y - 0.33, 0.14, BLACK, segs=16)
     cyl('lanternCord', x, z, y + 0.43, TOP, 0.012, BLACK, segs=6)
+    # 下のふさ
+    cyl('lanternTassel', x, z, y - 0.62, y - 0.43, 0.035, CUSHION, segs=8, r_top=0.015)
 
 
 for s in (-1, 1):
@@ -301,6 +311,112 @@ for s in (-1, 1):
         cyl('tap', s * 1.06, z - 0.15, 0.0, 0.22, 0.03, CHROME, segs=10)
         box('tapSpout', min(s * 1.06, s * 1.2), max(s * 1.06, s * 1.2), 0.18, 0.22, z - 0.17, z - 0.13, CHROME)
 
+
+# ---------- 天井: 格天井と明かり ----------
+CELL_Z = 1.3
+xs = [-W, -1.6, 0.0, 1.6, W]
+zs = [zw + i * CELL_Z for i in range(int((6 - zw) / CELL_Z) + 1)]
+for x in xs:
+    box('ceilBeam', x - 0.06, x + 0.06, TOP - 0.16, TOP, zw, 6, DARK, uv=0.8)
+for z in zs:
+    box('ceilBeam', -W, W, TOP - 0.13, TOP, z - 0.05, z + 0.05, DARK, uv=0.8)
+for i in range(len(xs) - 1):
+    for j in range(len(zs) - 1):
+        x0, x1, z0, z1 = xs[i] + 0.06, xs[i + 1] - 0.06, zs[j] + 0.05, zs[j + 1] - 0.05
+        box('ceilPanel', x0, x1, TOP - 0.03, TOP - 0.01, z0, z1, WOOD_MID, uv=0.6)
+        # 真ん中の 2 列は、ひとつおきに和紙の明かり
+        if i in (1, 2) and j % 2 == 1:
+            box('ceilLight', x0 + 0.22, x1 - 0.22, TOP - 0.08, TOP - 0.03, z0 + 0.2, z1 - 0.2, CEIL_LIGHT, uv=0.8)
+            box('ceilLightFrame', x0 + 0.17, x1 - 0.17, TOP - 0.085, TOP - 0.03, z0 + 0.15, z0 + 0.2, DARK, uv=0.8)
+            box('ceilLightFrame', x0 + 0.17, x1 - 0.17, TOP - 0.085, TOP - 0.03, z1 - 0.2, z1 - 0.15, DARK, uv=0.8)
+            box('ceilLightFrame', x0 + 0.17, x0 + 0.22, TOP - 0.085, TOP - 0.03, z0 + 0.15, z1 - 0.15, DARK, uv=0.8)
+            box('ceilLightFrame', x1 - 0.22, x1 - 0.17, TOP - 0.085, TOP - 0.03, z0 + 0.15, z1 - 0.15, DARK, uv=0.8)
+
+# ---------- 横の壁の上: 品書きの木札がずらり ----------
+TAG_SET = 16 * 0.2  # テクスチャ 1 周ぶんの長さ
+for s in (-1, 1):
+    xi = s * (W - 0.015)
+    za, zb = (-10.6, 2.6) if s > 0 else (2.6, -10.6)
+    U = abs(zb - za) / TAG_SET
+    plane('tags', [(xi, 2.78, za), (xi, 2.78, zb), (xi, 3.72, zb), (xi, 3.72, za)], TAGS, uvs=[(0, 0), (U, 0), (U, 1), (0, 1)])
+    xc, xd = sorted((s * (W - 0.06), s * W))
+    box('tagRail', xc, xd, 3.72, 3.8, -10.6, 2.6, DARK, uv=0.8)
+
+# ---------- 奥の壁: 神棚と招き猫 ----------
+def kamidana(x, y, z):
+    box('kamiShelf', x - 0.5, x + 0.5, y, y + 0.05, z, z + 0.38, HINOKI, uv=1.5, bevel=0.008)
+    for dx in (-0.42, 0.42):
+        box('kamiBracket', x + dx - 0.03, x + dx + 0.03, y - 0.16, y, z, z + 0.3, HINOKI, uv=1.5)
+    box('kamiBody', x - 0.18, x + 0.18, y + 0.05, y + 0.36, z + 0.05, z + 0.3, HINOKI, uv=1.5, bevel=0.006)
+    box('kamiDoor', x - 0.07, x + 0.07, y + 0.08, y + 0.3, z + 0.3, z + 0.31, GOLD)
+    box('kamiRoof', x - 0.26, x + 0.26, y + 0.36, y + 0.42, z + 0.02, z + 0.36, DARK, uv=1.5, bevel=0.01)
+    for dx in (-0.36, 0.36):
+        cyl('sakakiPot', x + dx, z + 0.2, y + 0.05, y + 0.16, 0.04, WHITE, segs=10)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.09, location=P(x + dx, y + 0.24, z + 0.2))
+        bpy.context.active_object.data.materials.append(LEAF)
+    # しめ縄と紙垂
+    cyl('shimenawa', x, z + 0.37, y - 0.02, y + 0.0, 0.02, GOLD, segs=6)
+    box('shimenawa', x - 0.5, x + 0.5, y - 0.04, y - 0.0, z + 0.38, z + 0.42, mat('rope', lin('#cdb47a'), rough=0.9))
+    for dx in (-0.3, 0.0, 0.3):
+        box('shide', x + dx - 0.03, x + dx + 0.03, y - 0.2, y - 0.04, z + 0.41, z + 0.415, WHITE)
+
+
+def sphere(x, y, z, rx, ry, rz, material, segs=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=segs // 2, radius=1.0, location=(0, 0, 0))
+    ob = bpy.context.active_object
+    for v in ob.data.vertices:
+        v.co.x *= rx
+        v.co.y *= rz
+        v.co.z *= ry
+    ob.location = P(x, y, z)
+    ob.data.materials.append(material)
+    return ob
+
+
+def maneki(x, y, z, k=1.0):
+    sphere(x, y + 0.17 * k, z, 0.15 * k, 0.18 * k, 0.13 * k, WHITE)  # 体
+    sphere(x, y + 0.43 * k, z + 0.01, 0.15 * k, 0.13 * k, 0.13 * k, WHITE)  # 頭
+    for dx in (-0.09, 0.09):
+        cyl('ear', x + dx * k, z, y + 0.51 * k, y + 0.62 * k, 0.045 * k, WHITE, segs=8, r_top=0.005)
+        sphere(x + dx * 0.6 * k, y + 0.45 * k, z + 0.13 * k, 0.018 * k, 0.025 * k, 0.01 * k, BLACK, segs=8)  # 目
+    cyl('collar', x, z, y + 0.29 * k, y + 0.33 * k, 0.12 * k, CUSHION, segs=16)
+    sphere(x, y + 0.27 * k, z + 0.12 * k, 0.035 * k, 0.035 * k, 0.02 * k, GOLD, segs=10)  # 鈴
+    sphere(x + 0.15 * k, y + 0.5 * k, z + 0.04 * k, 0.05 * k, 0.09 * k, 0.05 * k, WHITE)  # 上げた手
+    box('koban', x - 0.08 * k, x + 0.08 * k, y + 0.1 * k, y + 0.22 * k, z + 0.12 * k, z + 0.14 * k, GOLD)
+
+
+kamidana(-2.3, 2.8, zw + 0.1)
+box('manekiShelf', 1.75, 2.75, 2.8, 2.85, zw + 0.1, zw + 0.45, HINOKI, uv=1.5, bevel=0.008)
+for dx in (-0.42, 0.42):
+    box('manekiBracket', 2.25 + dx - 0.03, 2.25 + dx + 0.03, 2.64, 2.8, zw + 0.1, zw + 0.4, HINOKI, uv=1.5)
+maneki(2.25, 2.85, zw + 0.28)
+# 縁起物のだるま
+sphere(1.92, 2.98, zw + 0.28, 0.1, 0.12, 0.09, CUSHION)
+sphere(1.92, 3.0, zw + 0.36, 0.06, 0.05, 0.02, WHITE, segs=10)
+sphere(2.58, 2.98, zw + 0.28, 0.1, 0.12, 0.09, CUSHION)
+sphere(2.58, 3.0, zw + 0.36, 0.06, 0.05, 0.02, WHITE, segs=10)
+
+# ---------- 奥の席: 注文パネル・箸立て・粉茶 ----------
+for s in (-1, 1):
+    for z in SEATS[1:]:
+        tz = z - 0.95
+        cyl('panelArm', s * 1.12, tz, 0.0, 0.32, 0.02, CHROME, segs=8)
+        cyl('panelFoot', s * 1.12, tz, 0.0, 0.02, 0.07, CHROME, segs=12)
+        # 画面は座っている人の方へ少し倒す
+        xb, xt = s * 1.2, s * 1.1
+        box('panelBack', min(xb, xt) - 0.03, max(xb, xt) + 0.03, 0.3, 0.52, tz - 0.17, tz + 0.17, BLACK, bevel=0.01)
+        plane('panelScreen', [(xb + s * 0.035, 0.31, tz + 0.15), (xb + s * 0.035, 0.31, tz - 0.15), (xt + s * 0.035, 0.51, tz - 0.15), (xt + s * 0.035, 0.51, tz + 0.15)][::(1 if s > 0 else -1)], TABLET,
+              uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        # 箸立て
+        cx = s * 1.5
+        cyl('hashiBox', cx, z - 0.85, 0.0, 0.2, 0.05, BLACK, segs=12)
+        for k in range(5):
+            a = k * 1.26
+            hx, hz = cx + 0.022 * math.cos(a), z - 0.85 + 0.022 * math.sin(a)
+            cyl('hashi', hx, hz, 0.1, 0.33, 0.006, HINOKI, segs=5)
+        # 粉茶の缶
+        cyl('chaCan', cx, z - 1.1, 0.0, 0.16, 0.045, MATCHA, segs=14)
+        cyl('chaLid', cx, z - 1.1, 0.16, 0.19, 0.047, GOLD, segs=14)
 
 # ---------- 材質ごとにまとめる(描画を軽くする) ----------
 groups = {}

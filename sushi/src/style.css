@@ -22,8 +22,11 @@ body {
 #hud {
   position: absolute; left: 0; right: 0; top: 0;
   padding: calc(env(safe-area-inset-top) + 10px) 14px 0;
+  padding-bottom: 26px;
   pointer-events: none;
   text-shadow: 0 2px 0 rgba(0,0,0,.45);
+  /* 天井が明るくても読めるように、うっすら暗い帯を敷く */
+  background: linear-gradient(rgba(26, 13, 7, .62), rgba(26, 13, 7, .38) 60%, transparent);
 }
 .hud-row { display: flex; justify-content: space-between; align-items: center; }
 .hud-row.sub { margin-top: 2px; font-size: 15px; font-weight: 800; }
