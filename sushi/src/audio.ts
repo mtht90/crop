@@ -5,6 +5,7 @@ export type Sfx = (typeof NAMES)[number];
 let ctx: AudioContext | null = null;
 const buffers = new Map<Sfx, AudioBuffer>();
 let muted = false;
+let quiet = false; // タイトルなどで CPU が遊んでいるあいだは鳴らさない
 
 export async function loadAudio(base: string): Promise<void> {
   ctx = new AudioContext();
@@ -26,7 +27,7 @@ export function unlockAudio(): void {
 }
 
 export function play(name: Sfx, volume = 0.6, rate = 1): void {
-  if (!ctx || muted) return;
+  if (!ctx || muted || quiet) return;
   const buf = buffers.get(name);
   if (!buf) return;
   const src = ctx.createBufferSource();
@@ -40,4 +41,8 @@ export function play(name: Sfx, volume = 0.6, rate = 1): void {
 
 export function setMuted(m: boolean): void {
   muted = m;
+}
+
+export function setQuiet(q: boolean): void {
+  quiet = q;
 }

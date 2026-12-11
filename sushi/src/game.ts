@@ -74,6 +74,8 @@ export class Game {
   served = 0;
   completed = 0;
   running = false;
+  demo = false; // タイトル・結果画面の後ろで CPU が遊んでいる
+  private cpuZ = 0; // CPU がこの位置まで皿を待ってから動かす
   overTimer = -1;
   spawnAcc = 0;
   private beltY: number;
@@ -101,6 +103,7 @@ export class Game {
   // レーンの速さ: さばくたびに少しずつ上がる(上限あり)。pace は実際の速さで、目標に向けてなめらかに近づく
   pace = BASE_SPEED;
   get targetPace(): number {
+    if (this.demo) return BASE_SPEED * 1.3;
     return Math.min(MAX_SPEED, BASE_SPEED + SPEED_STEP * this.served);
   }
   get speedRatio(): number {
@@ -119,7 +122,9 @@ export class Game {
     return 1 + Math.min(this.combo, 30) * 0.1;
   }
 
-  start(): void {
+  start(demo = false): void {
+    this.demo = demo;
+    this.cpuZ = this.nextCpuZ();
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c);
@@ -290,6 +295,26 @@ export class Game {
 
   // ---- 操作 ----
   act(dir: Dir): void {
+    if (this.demo) return;
+    this.doAct(dir);
+  }
+
+  // CPU: 皿がほどよく近づいたら、次の注文の客へ出す。だれも次に頼んでいなければ捨てる
+  private nextCpuZ(): number {
+    return -3 + Math.random() * 3.6;
+  }
+
+  private cpu(): void {
+    const t = this.target();
+    if (!t || t.z < this.cpuZ) return;
+    this.cpuZ = this.nextCpuZ();
+    const [L, R] = this.customers;
+    if (L.state === 'wait' && L.queue[0] === t.neta) this.doAct('left');
+    else if (R.state === 'wait' && R.queue[0] === t.neta) this.doAct('right');
+    else this.doAct('down');
+  }
+
+  private doAct(dir: Dir): void {
     if (!this.running || this.overTimer >= 0) return;
     const p = this.target();
     if (!p) return;
@@ -358,11 +383,11 @@ export class Game {
 
   private miss(p: Plate | null, text: string, at: THREE.Vector3): void {
     this.combo = 0;
-    this.lives--;
+    if (!this.demo) this.lives--;
     play('wrong', 0.6);
     this.ev.onPop(text, at.clone().add(new THREE.Vector3(0, 0.3, 0)), 'bad');
     if (p) this.removePlate(p);
-    if (navigator.vibrate) navigator.vibrate(80);
+    if (navigator.vibrate && !this.demo) navigator.vibrate(80);
     if (this.lives <= 0) {
       this.overTimer = 1.3;
       play('gameover', 0.6);
@@ -412,6 +437,8 @@ export class Game {
       }
       return;
     }
+
+    if (this.demo) this.cpu();
 
     // 皿を出す
     this.spawnAcc += this.speed * dt;

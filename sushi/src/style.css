@@ -17,6 +17,8 @@ body {
 #app { position: fixed; inset: 0; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 [hidden] { display: none !important; }
+/* CPU が遊んでいるあいだは、吹き出しや得点の文字を出さない */
+body.demo #bubbles, body.demo #pops, body.demo #toast { display: none; }
 
 /* ---- HUD ---- */
 #hud {
@@ -176,35 +178,23 @@ body.shake #app { animation: shake .3s; }
 /* 操作(3 つの向き) */
 .moves { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .moves li {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: #fff; border-radius: 14px; padding: 8px 4px 9px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #fff; border-radius: 14px; padding: 7px 4px;
   box-shadow: 0 3px 0 #e6d2b2;
 }
 .moves .arrow {
-  width: 40px; height: 40px; border-radius: 50%;
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
   display: grid; place-items: center;
-  font-size: 24px; color: #fff; background: #c8452f;
+  font-size: 19px; color: #fff; background: #c8452f;
   box-shadow: 0 3px 0 #8e2a1b;
 }
 .moves li:nth-child(2) .arrow { background: #6b4325; box-shadow: 0 3px 0 #3f2513; }
-.moves span { font-size: 12px; font-weight: 800; line-height: 1.25; text-align: center; }
-.rules { list-style: none; margin: 12px 2px 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.moves span { font-size: 12px; font-weight: 800; line-height: 1.25; }
+.rules { list-style: none; margin: 10px 2px 0; font-size: 13px; font-weight: 500; line-height: 1.45; }
 .rules li { position: relative; padding-left: 16px; margin-top: 4px; }
 .rules li::before { content: ''; position: absolute; left: 3px; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: #c8452f; }
 .rules b { font-weight: 800; }
 .rules .zone { background: linear-gradient(transparent 55%, #ffd25a 55%); }
-
-/* 寿司下駄にのせたネタ */
-.geta {
-  margin-top: 12px; padding: 8px 8px 6px; border-radius: 10px;
-  background: linear-gradient(#d9ae7a, #c4925c);
-  box-shadow: inset 0 2px 0 #ecc999, 0 4px 0 #8a5d33;
-}
-.neta-list { display: flex; justify-content: center; gap: 6px; }
-.neta-list figure { width: 33%; max-width: 96px; text-align: center; }
-.neta-list img { width: 64px; height: 64px; filter: drop-shadow(0 4px 2px rgba(60,30,10,.35)); }
-.neta-list figcaption { font-size: 12px; font-weight: 800; color: #4a2a18; }
-.geta-label { font-size: 11px; font-weight: 800; color: #6b4325; text-align: center; margin-top: 2px; opacity: .8; }
 
 /* ボタン(朱塗り・木) */
 .btn {
@@ -263,12 +253,8 @@ body.shake #app { animation: shake .3s; }
   .cloth h1 { font-size: clamp(40px, 12vw, 50px); }
   .tagline { margin-top: 6px; font-size: 13px; }
   .sheet { padding: 12px 14px 10px; }
-  .moves li { flex-direction: row; justify-content: center; gap: 6px; padding: 6px 4px; }
-  .moves .arrow { width: 30px; height: 30px; font-size: 18px; flex: none; }
-  .moves span { font-size: 11px; text-align: left; }
+  .moves span { font-size: 11px; }
   .rules { font-size: 12px; margin-top: 8px; }
-  .geta { margin-top: 8px; padding: 4px 8px; }
-  .neta-list img { width: 44px; height: 44px; }
   .btn { height: 52px; margin-top: 10px; }
   .rank { font-size: 42px; }
 }

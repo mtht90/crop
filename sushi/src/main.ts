@@ -3,8 +3,7 @@ import './style.css';
 import * as THREE from 'three';
 import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from './world';
 import { Game, type Dir, type OverStats } from './game';
-import { loadAudio, unlockAudio, play } from './audio';
-import { NETA } from './neta';
+import { loadAudio, unlockAudio, play, setQuiet } from './audio';
 import { Crowd } from './crowd';
 
 const BASE = import.meta.env.BASE_URL;
@@ -39,11 +38,6 @@ async function boot(): Promise<void> {
   stage = buildStage(canvas, assets);
   crowd = new Crowd(stage.scene, assets);
 
-  // タイトルにネタ一覧
-  $('netaList').innerHTML = NETA.filter((n) => n.level === 1)
-    .map((n) => `<figure><img src="${assets.icons.get(n.key)}" alt=""><figcaption>${n.name}</figcaption></figure>`)
-    .join('');
-
   game = new Game(stage, assets, {
     onHud: ({ score, lives, level, combo, mult, speed }) => {
       $('speed').textContent = `×${speed.toFixed(1)}`;
@@ -61,6 +55,7 @@ async function boot(): Promise<void> {
   startBtn.disabled = false;
   startBtn.style.setProperty('--p', '1');
   startLabel.textContent = 'のれんをくぐる';
+  startDemo();
   requestAnimationFrame(loop);
 }
 
@@ -71,8 +66,17 @@ function resize(): void {
 window.addEventListener('resize', resize);
 
 // ---- 画面 ----
+// タイトル・結果画面の後ろでは、CPU が音なしで遊んでいるところを流す
+function startDemo(): void {
+  setQuiet(true);
+  document.body.classList.add('demo');
+  game.start(true);
+}
+
 function startGame(): void {
   unlockAudio();
+  setQuiet(false);
+  document.body.classList.remove('demo');
   play('start', 0.5);
   titleEl.hidden = true;
   overEl.hidden = true;
@@ -114,6 +118,7 @@ function showOver(s: OverStats): void {
   $('statCombo').textContent = String(s.maxCombo);
   $('statLevel').textContent = String(s.level);
   overEl.hidden = false;
+  startDemo();
 }
 
 startBtn.addEventListener('click', startGame);

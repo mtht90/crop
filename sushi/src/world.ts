@@ -102,10 +102,10 @@ function netaMaterial(root: THREE.Object3D, maki: boolean): THREE.Material | nul
   const mat = (base as THREE.MeshStandardMaterial).clone();
   mat.emissive.setRGB(0, 0, 0);
   mat.emissiveMap = null;
-  mat.envMapIntensity = 0.35;
-  mat.roughness = 0.8;
-  const sat = maki ? '2.0' : '1.75';
-  const shade = maki ? 'mix(0.5, 0.9, smoothstep(0.08, 0.5, l))' : 'mix(0.72, 0.86, smoothstep(0.15, 0.75, l))';
+  mat.envMapIntensity = 0.45;
+  mat.roughness = 0.76;
+  const sat = maki ? '1.6' : '1.4';
+  const shade = maki ? 'mix(0.62, 0.93, smoothstep(0.08, 0.5, l))' : 'mix(0.84, 0.93, smoothstep(0.15, 0.75, l))';
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <map_fragment>',
@@ -179,7 +179,7 @@ export async function loadAssets(base: string, onProgress: (p: number) => void):
     const mesh = m as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-    mat.color.set(0x8aa0d4);
+    mat.color.set(0xa9b9e0);
     mesh.material = mat;
   });
   const stage = get('models/stage.glb').scene;
