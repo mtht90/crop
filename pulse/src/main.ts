@@ -193,8 +193,10 @@ addEventListener('keyup', (e) => {
   if (RIGHT.includes(e.code)) keyR = false;
 });
 
+let usedTouch = matchMedia('(pointer: coarse)').matches;
 addEventListener('pointerdown', (e) => {
   audio.unlock();
+  if (e.pointerType === 'touch') usedTouch = true;
   if ((e.target as HTMLElement).closest('button')) return;
   if (mode === 'play') {
     const side = e.clientX < innerWidth / 2 ? -1 : 1;
@@ -215,6 +217,15 @@ addEventListener('pointerdown', (e) => {
     if ((e.target as HTMLElement).closest('.cards, .levels')) return;
     startGame();
   } else if (mode === 'pause') setPause(false);
+});
+// 指を滑らせて反対側へ移ったら、向きも切り替える
+addEventListener('pointermove', (e) => {
+  if (!touches.has(e.pointerId)) return;
+  const side = e.clientX < innerWidth / 2 ? -1 : 1;
+  if (touches.get(e.pointerId) !== side) {
+    touches.set(e.pointerId, side);
+    lastDir = side;
+  }
 });
 const lift = (e: PointerEvent) => touches.delete(e.pointerId);
 addEventListener('pointerup', lift);
@@ -301,6 +312,15 @@ function frame(now: number): void {
   fx.flash = Math.max(0, fx.flash - dt * 2.2);
   fx.shake = Math.max(0, fx.shake - dt * 2.5);
   fx.menu += ((playing ? 0 : 1) - fx.menu) * Math.min(1, dt * 4);
+
+  // 画面の左右の操作エリア(タッチ操作の時だけ表示)
+  const padsOn = mode === 'play' && usedTouch;
+  $('pads').classList.toggle('hidden', !padsOn);
+  if (padsOn) {
+    const d = inputDir();
+    $('padL').classList.toggle('on', d < 0);
+    $('padR').classList.toggle('on', d > 0);
+  }
 
   if (playing) {
     $('time').textContent = fmt(game.time);
