@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#05060a" />
+    <title>PULSE CORE</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="stage">
+        <div id="stageName">SPARK</div>
+        <div class="bar"><div id="stageBar"></div></div>
+      </div>
+      <div class="clock">
+        <div id="time">0.00</div>
+        <div id="best" class="sub">BEST 0.00</div>
+      </div>
+      <div id="record" class="record hidden">NEW RECORD</div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="title" class="screen">
+      <div class="logo">
+        <h1 data-text="PULSE CORE">PULSE CORE</h1>
+        <p>パルスコア ― 迫る壁を、すり抜けろ</p>
+      </div>
+      <div class="levels">
+        <button class="arrow" id="prev" aria-label="前のレベル">‹</button>
+        <div id="cards" class="cards"></div>
+        <button class="arrow" id="next" aria-label="次のレベル">›</button>
+      </div>
+      <div class="start blink">SPACE / タップでスタート</div>
+      <div class="help">
+        <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> で回る</span>
+        <span>スマホ：画面の左半分・右半分を押す</span>
+      </div>
+      <div class="corner">
+        <button id="mute" class="chip">♪ ON</button>
+        <button id="creditsBtn" class="chip">CREDITS</button>
+      </div>
+    </div>
+
+    <div id="over" class="screen hidden">
+      <div class="overInner">
+        <div id="overRecord" class="record hidden">NEW RECORD</div>
+        <div id="overTime" class="bigTime">0.00</div>
+        <div id="overStage" class="overStage">SPARK</div>
+        <div id="overBest" class="sub">BEST 0.00</div>
+        <div class="start blink">SPACE / タップでリトライ</div>
+        <div class="help"><span><kbd>ESC</kbd> メニューへ</span></div>
+      </div>
+    </div>
+
+    <div id="pause" class="screen hidden">
+      <div class="overInner">
+        <div class="pauseTitle">PAUSE</div>
+        <div class="help"><span><kbd>ESC</kbd> / タップで再開</span><span><kbd>Q</kbd> メニューへ</span></div>
+        <button id="pauseMenu" class="chip">メニューへ</button>
+      </div>
+    </div>
+
+    <div id="credits" class="screen hidden">
+      <div class="creditsInner">
+        <h2>CREDITS</h2>
+        <h3>Music</h3>
+        <p>"Raving Energy", "Exit the Premises", "Cyborg Ninja"<br />Kevin MacLeod (incompetech.com)<br />Licensed under Creative Commons: By Attribution 4.0 License<br /><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0/</a></p>
+        <h3>Voice</h3>
+        <p>Announcer Voice Pack (General Phrases, Female)<br />Voice by Aimee Smith (aimeesmithva.com) — CC BY 4.0<br /><a href="https://opengameart.org/content/announcer-voice-pack-general-phrases-female" target="_blank" rel="noopener">opengameart.org</a></p>
+        <h3>Sound Effects</h3>
+        <p>The Essential Retro Video Game Sound Effects Collection<br />Juhani Junkala — CC0</p>
+        <h3>Fonts</h3>
+        <p>Orbitron — Matt McInerney (SIL Open Font License)<br />M PLUS Rounded 1c — M+ Fonts Project (SIL Open Font License)</p>
+        <button id="creditsClose" class="chip">閉じる</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
