@@ -285,3 +285,10 @@ boot().catch((err) => {
   }
 };
 (window as unknown as { __crowd: () => Crowd }).__crowd = () => crowd;
+
+// ホーム画面に追加したとき、オフラインでも遊べるように(公開サイトだけ。埋め込み表示では入れない)
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
