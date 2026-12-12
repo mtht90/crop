@@ -2,7 +2,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from './world';
-import { Game, type Dir, type OverStats } from './game';
+import { Game, type Dir, type Mode, type OverStats } from './game';
 import { loadAudio, unlockAudio, play, setQuiet } from './audio';
 import { Crowd } from './crowd';
 
@@ -15,13 +15,23 @@ const guide = $('guide');
 const titleEl = $('title');
 const overEl = $('over');
 const startBtn = $<HTMLButtonElement>('startBtn');
+const taishoBtn = $<HTMLButtonElement>('taishoBtn');
 const startLabel = startBtn.querySelector('span')!;
 const pops = $('pops');
 const toast = $('toast');
 
-const BEST_KEY = 'sushi-sabaki-best';
-let best = Number(localStorage.getItem(BEST_KEY) ?? 0);
-$('bestTitle').textContent = best.toLocaleString();
+// ベストはモードごと(ノーマルは前からのキーをそのまま使う)
+const BEST_KEY: Record<Mode, string> = { normal: 'sushi-sabaki-best', taisho: 'sushi-sabaki-best-taisho' };
+const best: Record<Mode, number> = {
+  normal: Number(localStorage.getItem(BEST_KEY.normal) ?? 0),
+  taisho: Number(localStorage.getItem(BEST_KEY.taisho) ?? 0),
+};
+function showBest(): void {
+  $('bestNormal').textContent = best.normal.toLocaleString();
+  $('bestTaisho').textContent = best.taisho.toLocaleString();
+}
+showBest();
+let lastMode: Mode = 'normal';
 
 let stage: Stage;
 let crowd: Crowd;
@@ -42,7 +52,7 @@ async function boot(): Promise<void> {
     onHud: ({ score, lives, level, combo, mult, speed }) => {
       $('speed').textContent = `×${speed.toFixed(1)}`;
       $('score').textContent = score.toLocaleString();
-      $('lives').innerHTML = [0, 1, 2].map((i) => `<img src="${BASE}img/${i < lives ? 'star-red' : 'star-empty'}.png" alt="">`).join('');
+      $('lives').innerHTML = Array.from({ length: game.maxLives }, (_, i) => i).map((i) => `<img src="${BASE}img/${i < lives ? 'star-red' : 'star-empty'}.png" alt="">`).join('');
       $('level').textContent = String(level);
       $('combo').innerHTML = combo >= 2 ? `${combo} コンボ <small>×${mult.toFixed(1)}</small>` : '';
     },
@@ -59,8 +69,9 @@ async function boot(): Promise<void> {
 
   resize();
   startBtn.disabled = false;
+  taishoBtn.disabled = false;
   startBtn.style.setProperty('--p', '1');
-  startLabel.textContent = 'のれんをくぐる';
+  startLabel.textContent = 'ノーマル';
   startDemo();
   requestAnimationFrame(loop);
 }
@@ -79,7 +90,9 @@ function startDemo(): void {
   game.start(true);
 }
 
-function startGame(): void {
+function startGame(mode: Mode = lastMode): void {
+  lastMode = mode;
+  document.body.classList.toggle('taisho', mode === 'taisho');
   unlockAudio();
   setQuiet(false);
   document.body.classList.remove('demo');
@@ -90,7 +103,7 @@ function startGame(): void {
   guide.hidden = false;
   guide.classList.remove('fade');
   setTimeout(() => guide.classList.add('fade'), 4000);
-  game.start();
+  game.start(false, mode);
 }
 
 // 称号(点数で決まる)
@@ -107,12 +120,14 @@ function showOver(s: OverStats): void {
   hud.hidden = true;
   guide.hidden = true;
   for (const c of game.customers) c.bubble.hidden = true;
-  const isBest = s.score > best;
+  const isBest = s.score > best[s.mode];
   if (isBest) {
-    best = s.score;
-    localStorage.setItem(BEST_KEY, String(best));
-    $('bestTitle').textContent = best.toLocaleString();
+    best[s.mode] = s.score;
+    localStorage.setItem(BEST_KEY[s.mode], String(s.score));
+    showBest();
   }
+  $('modeTag').hidden = s.mode !== 'taisho';
+  $('retryBtn').querySelector('span')!.textContent = s.mode === 'taisho' ? 'もう一度(大将)' : 'もう一度';
   const i = RANKS.filter((r) => s.score >= r.min).length - 1;
   const next = RANKS[i + 1];
   $('rank').textContent = RANKS[i].name;
@@ -127,8 +142,9 @@ function showOver(s: OverStats): void {
   startDemo();
 }
 
-startBtn.addEventListener('click', startGame);
-$('retryBtn').addEventListener('click', startGame);
+startBtn.addEventListener('click', () => startGame('normal'));
+taishoBtn.addEventListener('click', () => startGame('taisho'));
+$('retryBtn').addEventListener('click', () => startGame());
 $('titleBtn').addEventListener('click', () => {
   unlockAudio();
   play('click', 0.4);
@@ -223,7 +239,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     if (e.repeat) return;
-    if (!titleEl.hidden && !startBtn.disabled) startGame();
+    if (!titleEl.hidden && !startBtn.disabled) startGame('normal');
     else if (!overEl.hidden) startGame();
     return;
   }
