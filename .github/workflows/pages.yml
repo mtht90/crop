@@ -2,13 +2,15 @@
 #   /          … ちいさな島のくらし(idle-village)
 #   /volley/   … スパイクスターズ(volley)
 #   /photolog/ … フォトログ(photolog-web)
+#   /sushi/    … すしさばき(sushi)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
+# すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -33,6 +35,7 @@ jobs:
             idle-village/package-lock.json
             volley/package-lock.json
             photolog-web/package-lock.json
+            sushi/package-lock.json
 
       - name: Build idle-village
         working-directory: idle-village
@@ -58,6 +61,16 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build sushi
+        working-directory: sushi
+        env:
+          SUSHI_NETA_KEY: ${{ secrets.SUSHI_NETA_KEY }}
+        run: |
+          if [ -z "$SUSHI_NETA_KEY" ]; then echo "::error::Secrets に SUSHI_NETA_KEY がありません(sushi/README.md 参照)"; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in private/neta.glb.enc -out public/models/neta.glb -pass env:SUSHI_NETA_KEY
+          npm ci
+          npm run build
+
       - name: Merge sites
         run: |
           mkdir -p site
@@ -66,6 +79,8 @@ jobs:
           cp -r volley/dist/. site/volley/
           mkdir -p site/photolog
           cp -r photolog-web/dist/. site/photolog/
+          mkdir -p site/sushi
+          cp -r sushi/dist/. site/sushi/
 
       - uses: actions/upload-pages-artifact@v3
         with:

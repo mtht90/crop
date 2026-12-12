@@ -26,11 +26,11 @@ npm run build:json # .glb を配信できない置き場所向け(.glb を埋め
 
 | 使いどころ | 素材 | ライセンス |
 | --- | --- | --- |
-| 寿司ネタ(13種) | GASTRO Sushi Food Pack FREE(CGTrader) | Royalty Free No AI(**再配布不可**) |
+| 寿司ネタ | GASTRO Sushi Food Pack FREE(CGTrader) | Royalty Free No AI(**再配布不可**) |
 | 店(レーン・カウンター・壁・のれん・ちょうちん・椅子・桶など) | `scripts/build_stage.py` で Blender から作ったもの | このリポジトリ |
 | 看板・のれん・品書きの文字 | Zen Antique(使う文字だけ抜き出したもの) | SIL OFL 1.1 |
 | お客さん | Kenney Cube Pets | CC0 |
-| 皿 | Kenney Food Kit | CC0 |
+| 皿・アプリのアイコンの寿司 | Kenney Food Kit | CC0 |
 | ボタン・星 | Kenney UI Pack / Particle Pack | CC0 |
 | 効果音・ジングル | Kenney Interface Sounds / Impact Sounds / Music Jingles | CC0 |
 | 文字 | M PLUS Rounded 1c(使う文字だけ抜き出したもの) | SIL OFL 1.1 |
@@ -44,7 +44,21 @@ CGTrader から `GASTRO_Sushi_Food_Pack_FREE_v2.0.blend` を入手して、Blend
 blender -b GASTRO_Sushi_Food_Pack_FREE_v2.0.blend --python scripts/convert_gastro.py -- public/models/neta.glb
 ```
 
-13 種のネタを、回転・大きさを焼き込み、底面の中心を原点にして、テクスチャを 1024px の JPEG にして 1 つの GLB に書き出す。
+使うネタを、回転・大きさを焼き込み、底面の中心を原点にして、テクスチャを 1024px の JPEG にして 1 つの GLB に書き出す。
+
+公開サイト(GitHub Pages の `/sushi/`)のビルド用に、暗号化したもの(`private/neta.glb.enc`)だけをリポジトリに置いている。
+ビルドのときに、リポジトリの Secrets `SUSHI_NETA_KEY` の合言葉で元に戻す(`.github/workflows/pages.yml`)。
+neta.glb を作り直したら、同じ合言葉で暗号化しなおす:
+
+```sh
+SUSHI_NETA_KEY=合言葉 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in public/models/neta.glb -out private/neta.glb.enc -pass env:SUSHI_NETA_KEY
+```
+
+### PWA
+
+`public/manifest.webmanifest`・`public/sw.js`・`public/icons/`。ビルドすると、オフライン用に保存するファイルの一覧(`precache.json`)ができ、
+sw.js のキャッシュ名に全ファイルの中身から作った値が入る(中身が変わると新しい版として入れかわる)。
+アイコンは Kenney の寿司を Blender で撮って(`scripts/render_icon.py`)、紺の背景に載せたもの(`scripts/make_icons.py`)。
 
 ### 店のモデル(public/models/stage.glb)
 
