@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#2b1a12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="すしさばき" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>すしさばき</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="view"></canvas>
+
+    <!-- 遊んでいる最中の表示 -->
+    <div id="hud" hidden>
+      <div class="hud-row">
+        <div class="score"><span id="score">0</span><small>点</small></div>
+        <div class="lives" id="lives"></div>
+      </div>
+      <div class="hud-row sub">
+        <div class="level">レベル <b id="level">1</b></div>
+        <div class="speed">速さ <b id="speed">×1.0</b></div>
+        <div class="combo" id="combo"></div>
+      </div>
+    </div>
+    <div id="bubbles"></div>
+    <div id="pops"></div>
+    <div id="toast"></div>
+    <div id="guide" hidden>
+      <span class="g-left">← 左のお客さん</span>
+      <span class="g-down">↓ ゴミ箱</span>
+      <span class="g-right">右のお客さん →</span>
+    </div>
+
+    <!-- タイトル(読み込み中もこの画面) -->
+    <section id="title" class="screen">
+      <div class="noren">
+        <div class="rod"></div>
+        <div class="cloth">
+          <h1>すしさばき</h1>
+          <span class="mon">回</span>
+        </div>
+      </div>
+      <p class="tagline">流れてくる寿司を、注文したお客さんへ</p>
+
+      <div class="sheet">
+        <ol class="moves">
+          <li><b class="arrow">←</b><span>左の客へ</span></li>
+          <li><b class="arrow">↓</b><span>ゴミ箱へ</span></li>
+          <li><b class="arrow">→</b><span>右の客へ</span></li>
+        </ol>
+        <ul class="rules">
+          <li>動かすのは<b class="zone">いちばん手前の皿</b>。レーンのどこにあってもスワイプできる</li>
+          <li>吹き出しの<b>いちばん下(大きいネタ)</b>が次の注文。上の小さいのはその先</li>
+          <li>まちがえる・待たせすぎるとライフが減る。皿を流すとコンボが切れる</li>
+        </ul>
+        <button id="startBtn" class="btn red" disabled style="--p:0"><span>読み込み中…</span></button>
+        <div class="foot">
+          <p class="best">ベスト <b id="bestTitle">0</b> 点</p>
+          <p class="pc-keys">PC:← → ↓ キー・Enter で開始</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ゲームオーバー -->
+    <section id="over" class="screen" hidden>
+      <div class="sheet result">
+        <p class="rank-label">今日のあなたは</p>
+        <p class="rank" id="rank">見習い</p>
+        <p class="final"><b id="finalScore">0</b><small>点</small></p>
+        <p id="newBest" class="stamp" hidden>ベスト<br />更新</p>
+        <p class="next-rank" id="nextRank"></p>
+        <dl class="stats">
+          <div><dt>さばいた皿</dt><dd id="statServed">0</dd></div>
+          <div><dt>注文</dt><dd id="statOrders">0</dd></div>
+          <div><dt>最大コンボ</dt><dd id="statCombo">0</dd></div>
+          <div><dt>レベル</dt><dd id="statLevel">1</dd></div>
+        </dl>
+        <button id="retryBtn" class="btn red"><span>もう一度</span></button>
+        <button id="titleBtn" class="btn wood"><span>タイトルへ</span></button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
