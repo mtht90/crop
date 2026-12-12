@@ -45,7 +45,6 @@ export interface OverStats {
   orders: number;
   maxCombo: number;
   level: number;
-  mode: Mode;
 }
 
 export interface GameEvents {
@@ -56,38 +55,12 @@ export interface GameEvents {
   onOver: (s: OverStats) => void;
 }
 
+const ORDERS_PER_LEVEL = 15;
 const QUEUE_LEN = 4; // 吹き出しに見えている注文の数(次の 1 つ + 先の 3 つ)
-const BASE_SPEED = 2.1; // ノーマルのはじめの速さ(速さ表示 ×1.0 の基準)
-
-// モードごとの難しさ
-export type Mode = 'normal' | 'taisho';
-const MODES = {
-  normal: {
-    lives: 3,
-    startLevel: 1,
-    perLevel: 15, // この数だけ注文をこなすとレベルが上がる
-    speed: BASE_SPEED,
-    step: 0.035, // 1 皿さばくごとに上がる速さ
-    maxSpeed: 4.6, // 速さの上限
-    grace: 0.8, // 新しい注文が出てから、その注文がらみのミスを見逃す時間(秒)
-    patience: (lv: number) => Math.max(8, 15 - (lv - 1) * 0.8),
-    gap: 1, // 皿の間隔の倍率
-    score: 1,
-  },
-  // 大将: ライフ 1、全ネタ解禁から、速い・待ってくれない・皿がつまっている
-  taisho: {
-    lives: 1,
-    startLevel: 5,
-    perLevel: 10,
-    speed: BASE_SPEED * 1.5,
-    step: 0.05,
-    maxSpeed: BASE_SPEED * 3,
-    grace: 0.3,
-    patience: (lv: number) => Math.max(4.5, 9 - (lv - 5) * 0.6),
-    gap: 0.8,
-    score: 2,
-  },
-};
+const BASE_SPEED = 2.1; // はじめの速さ
+const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
+const MAX_SPEED = 4.6; // 速さの上限(はじめの約 2.2 倍)
+export const GRACE = 0.8; // 新しいお客さんの吹き出しが出てから、その注文がらみのミスを見逃す時間(秒)
 const WALK = 3.6; // お客さんが通路を歩いてくる距離
 const ENTER_T = 0.75; // 歩いてきて座るまで
 
@@ -103,13 +76,6 @@ export class Game {
   completed = 0;
   running = false;
   demo = false; // タイトル・結果画面の後ろで CPU が遊んでいる
-  mode: Mode = 'normal';
-  private get m() {
-    return MODES[this.mode];
-  }
-  get maxLives(): number {
-    return this.m.lives;
-  }
   private cpuZ = 0; // CPU がこの位置まで皿を待ってから動かす
   overTimer = -1;
   spawnAcc = 0;
@@ -139,7 +105,7 @@ export class Game {
   pace = BASE_SPEED;
   get targetPace(): number {
     if (this.demo) return BASE_SPEED * 1.3;
-    return Math.min(this.m.maxSpeed, this.m.speed + this.m.step * this.served);
+    return Math.min(MAX_SPEED, BASE_SPEED + SPEED_STEP * this.served);
   }
   get speedRatio(): number {
     return this.pace / BASE_SPEED;
@@ -148,23 +114,22 @@ export class Game {
     return this.pace;
   }
   get gap(): number {
-    return Math.max(1.35 * this.m.gap, 2.3 * this.m.gap * Math.pow(0.95, this.level - 1));
+    return Math.max(1.35, 2.3 * Math.pow(0.95, this.level - 1));
   }
   get patienceFor(): number {
-    return this.m.patience(this.level);
+    return Math.max(8, 15 - (this.level - 1) * 0.8);
   }
   get mult(): number {
     return 1 + Math.min(this.combo, 30) * 0.1;
   }
 
-  start(demo = false, mode: Mode = 'normal'): void {
+  start(demo = false): void {
     this.demo = demo;
-    this.mode = demo ? 'normal' : mode;
     this.cpuZ = this.nextCpuZ();
     for (const p of this.plates) this.st.scene.remove(p.obj);
     this.plates = [];
     for (const c of this.customers) this.removeCustomer(c);
-    Object.assign(this, { score: 0, lives: this.m.lives, level: this.m.startLevel, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, pace: this.m.speed, spawnAcc: this.gap * 0.6 });
+    Object.assign(this, { score: 0, lives: 3, level: 1, combo: 0, maxCombo: 0, served: 0, completed: 0, overTimer: -1, pace: BASE_SPEED, spawnAcc: this.gap * 0.6 });
     this.customers[0].timer = 0.2;
     this.customers[1].timer = 0.9;
     this.running = true;
@@ -232,7 +197,7 @@ export class Game {
   private resetWait(c: Customer): void {
     c.patienceMax = this.patienceFor;
     c.patience = c.patienceMax;
-    c.grace = this.m.grace;
+    c.grace = GRACE;
     c.fret = 0;
   }
 
@@ -376,7 +341,7 @@ export class Game {
         this.playAnim(c, 'eat', false);
         setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 700);
         this.advance(c);
-        if (this.completed % this.m.perLevel === 0) this.levelUp();
+        if (this.completed % ORDERS_PER_LEVEL === 0) this.levelUp();
       } else if (c.state === 'wait' && c.grace > 0) {
         // 注文が切りかわったばかりなら、違うネタを出してもミスにしない(皿は下げる)
         this.safe(p, seatPos);
@@ -402,7 +367,7 @@ export class Game {
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.served++;
-    const pts = base * this.mult * (p.gold ? 3 : 1) * this.m.score;
+    const pts = base * this.mult * (p.gold ? 3 : 1);
     this.score += pts;
     if (p.gold) {
       play('gold', 0.5);
@@ -472,7 +437,7 @@ export class Game {
       if (this.overTimer < 0) {
         this.running = false;
         this.st.ring.visible = false;
-        this.ev.onOver({ score: Math.round(this.score), served: this.served, orders: this.completed, maxCombo: this.maxCombo, level: this.level, mode: this.mode });
+        this.ev.onOver({ score: Math.round(this.score), served: this.served, orders: this.completed, maxCombo: this.maxCombo, level: this.level });
       }
       return;
     }
