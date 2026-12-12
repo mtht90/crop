@@ -37,8 +37,14 @@ body.demo #bubbles, body.demo #pops, body.demo #toast { display: none; }
 .lives img { width: 30px; height: 30px; margin-left: 2px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
 .level b { font-size: 20px; color: #ffd24a; }
 .speed b { font-size: 18px; color: #7fe0ff; }
-.combo { color: #ffd24a; font-size: 18px; }
+.combo { color: #ffd24a; font-size: 18px; display: inline-block; transform-origin: right center; }
 .combo small { color: #fff; font-size: 14px; }
+.combo.burst { animation: combo-burst .7s ease-out; }
+@keyframes combo-burst {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.45); color: #fff3b0; text-shadow: 0 0 10px #ffb400; }
+  100% { transform: scale(1); }
+}
 
 /* ---- 吹き出し ---- */
 #bubbles, #pops { position: absolute; inset: 0; pointer-events: none; }
@@ -93,9 +99,9 @@ body.demo #bubbles, body.demo #pops, body.demo #toast { display: none; }
 }
 
 #toast {
-  position: absolute; left: 50%; top: 32%;
+  position: absolute; left: 50%; top: 19%;
   transform: translate(-50%, -50%);
-  font-size: 34px; font-weight: 800; text-align: center; color: #ffd24a;
+  font-size: 30px; font-weight: 800; text-align: center; color: #ffd24a;
   text-shadow: 0 3px 0 #8a3b12, 0 0 12px rgba(0,0,0,.5);
   opacity: 0; pointer-events: none; white-space: nowrap; line-height: 1.25;
 }

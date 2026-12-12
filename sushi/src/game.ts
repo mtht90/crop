@@ -51,10 +51,11 @@ export interface GameEvents {
   onHud: (s: { score: number; lives: number; level: number; combo: number; mult: number; speed: number }) => void;
   onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe' | 'soft') => void;
   onToast: (text: string) => void;
+  onComboBurst: () => void;
   onOver: (s: OverStats) => void;
 }
 
-const ORDERS_PER_LEVEL = 8;
+const ORDERS_PER_LEVEL = 15;
 const QUEUE_LEN = 4; // 吹き出しに見えている注文の数(次の 1 つ + 先の 3 つ)
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
@@ -376,8 +377,9 @@ export class Game {
     }
     play(kind === 'trash' ? 'trash' : 'correct', 0.5, 1 + Math.min(this.combo, 20) * 0.015);
     if (this.combo > 0 && this.combo % 10 === 0) {
+      // 画面の真ん中には出さず、上のコンボ表示を光らせるだけ
       play('combo', 0.6);
-      this.ev.onToast(`${this.combo} コンボ!`);
+      this.ev.onComboBurst();
     }
     this.removePlate(p);
     this.hud();

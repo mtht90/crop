@@ -5,12 +5,13 @@ export interface Neta {
   level: number; // このレベルから流れてくる
 }
 
-// 形がちがうネタだけを使う(色ちがいで形が同じものは見分けにくいので、マグロとサーモンだけ)
+// 形がちがうネタだけを使う(形が同じなのは、色がはっきりちがうマグロ・サーモン・トロだけ)
 export const NETA: Neta[] = [
   { key: 'maguro', name: 'マグロ', level: 1 },
   { key: 'salmon', name: 'サーモン', level: 1 },
   { key: 'kappa', name: 'かっぱ巻き', level: 1 },
   { key: 'maguroGunkan', name: '軍艦', level: 2 },
+  { key: 'toro', name: 'トロ', level: 3 },
   { key: 'temaki', name: '手巻き', level: 3 },
   { key: 'hanaroll', name: '花ロール', level: 4 },
   { key: 'futomaki', name: '太巻き', level: 5 },

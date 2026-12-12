@@ -48,6 +48,12 @@ async function boot(): Promise<void> {
     },
     onPop: (text, world, kind) => popAt(text, world, kind),
     onToast: (text) => showToast(text),
+    onComboBurst: () => {
+      const el = $('combo');
+      el.classList.remove('burst');
+      void el.offsetWidth;
+      el.classList.add('burst');
+    },
     onOver: (s) => showOver(s),
   }, $('bubbles'));
 
