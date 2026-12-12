@@ -37,11 +37,17 @@ jobs:
             photolog-web/package-lock.json
             sushi/package-lock.json
 
+      # Tiny Swords の zip は一度取れたら Actions のキャッシュに入れておき、毎回 itch.io に取りに行かない
+      - uses: actions/cache@v4
+        with:
+          path: idle-village/tiny-swords.zip
+          key: tiny-swords-free-pack-v1
+
       - name: Build idle-village
         working-directory: idle-village
         run: |
           npm ci
-          node scripts/fetch-tiny-swords.mjs tiny-swords.zip
+          if [ ! -s tiny-swords.zip ]; then node scripts/fetch-tiny-swords.mjs tiny-swords.zip; fi
           npm run setup-assets -- tiny-swords.zip
           npm run build
 
