@@ -1,9 +1,10 @@
 // 起動・画面の切り替え・操作・毎フレームの描画
 import './style.css';
 import * as THREE from 'three';
-import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage } from './world';
+import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage, type Assets } from './world';
 import { Game, type Dir, type OverStats } from './game';
-import { loadAudio, unlockAudio, play, setQuiet } from './audio';
+import { loadAudio, unlockAudio, play, setQuiet, setMuted } from './audio';
+import { NETA } from './neta';
 import { Crowd } from './crowd';
 
 const BASE = import.meta.env.BASE_URL;
@@ -19,10 +20,26 @@ const startLabel = startBtn.querySelector('span')!;
 const pops = $('pops');
 const toast = $('toast');
 
+// ---- 保存するもの(この端末の中だけ) ----
 const BEST_KEY = 'sushi-sabaki-best';
+const REC_KEY = 'sushi-sabaki-records';
+const OPT_KEY = 'sushi-sabaki-options';
+const TUTORIAL_KEY = 'sushi-sabaki-tutorial';
 let best = Number(localStorage.getItem(BEST_KEY) ?? 0);
-$('bestTitle').textContent = best.toLocaleString();
+type Records = { plays: number; served: number; maxCombo: number; maxLevel: number };
+type Options = { sound: boolean; vibe: boolean };
+function load<T>(key: string, def: T): T {
+  try {
+    return { ...def, ...JSON.parse(localStorage.getItem(key) ?? '{}') };
+  } catch {
+    return def;
+  }
+}
+let rec: Records = load(REC_KEY, { plays: 0, served: 0, maxCombo: 0, maxLevel: 0 });
+const opt: Options = load(OPT_KEY, { sound: true, vibe: true });
+setMuted(!opt.sound);
 
+let assets: Assets;
 let stage: Stage;
 let crowd: Crowd;
 let game: Game;
@@ -30,7 +47,7 @@ let paused = false;
 
 async function boot(): Promise<void> {
   const audio = loadAudio(BASE);
-  const assets = await loadAssets(BASE, (p) => {
+  assets = await loadAssets(BASE, (p) => {
     startLabel.textContent = `仕込み中… ${Math.round(p * 100)}%`;
     startBtn.style.setProperty('--p', String(p));
   });
@@ -60,7 +77,9 @@ async function boot(): Promise<void> {
   resize();
   startBtn.disabled = false;
   startBtn.style.setProperty('--p', '1');
-  startLabel.textContent = 'のれんをくぐる';
+  startLabel.textContent = 'はじめる';
+  game.vibe = opt.vibe;
+  showBest();
   startDemo();
   requestAnimationFrame(loop);
 }
@@ -86,6 +105,9 @@ function startGame(): void {
   play('start', 0.5);
   titleEl.hidden = true;
   overEl.hidden = true;
+  closePanel();
+  setPaused(false);
+  pauseBtn.hidden = false;
   hud.hidden = false;
   guide.hidden = false;
   guide.classList.remove('fade');
@@ -103,16 +125,33 @@ const RANKS = [
   { name: '名人', min: 50000 },
 ];
 
+function rankOf(score: number) {
+  return RANKS[RANKS.filter((r) => score >= r.min).length - 1];
+}
+
+function showBest(): void {
+  $('bestTitle').textContent = best.toLocaleString();
+  $('bestRank').textContent = rec.plays ? `称号「${rankOf(best).name}」` : 'まだ記録がありません';
+}
+
 function showOver(s: OverStats): void {
   hud.hidden = true;
+  pauseBtn.hidden = true;
+  rec = {
+    plays: rec.plays + 1,
+    served: rec.served + s.served,
+    maxCombo: Math.max(rec.maxCombo, s.maxCombo),
+    maxLevel: Math.max(rec.maxLevel, s.level),
+  };
+  localStorage.setItem(REC_KEY, JSON.stringify(rec));
   guide.hidden = true;
   for (const c of game.customers) c.bubble.hidden = true;
   const isBest = s.score > best;
   if (isBest) {
     best = s.score;
     localStorage.setItem(BEST_KEY, String(best));
-    $('bestTitle').textContent = best.toLocaleString();
   }
+  showBest();
   const i = RANKS.filter((r) => s.score >= r.min).length - 1;
   const next = RANKS[i + 1];
   $('rank').textContent = RANKS[i].name;
@@ -127,13 +166,126 @@ function showOver(s: OverStats): void {
   startDemo();
 }
 
-startBtn.addEventListener('click', startGame);
+// はじめて遊ぶときは、先に遊び方を見せる
+startBtn.addEventListener('click', () => {
+  if (!localStorage.getItem(TUTORIAL_KEY)) openPanel('help', true);
+  else startGame();
+});
+$('helpStart').addEventListener('click', () => {
+  localStorage.setItem(TUTORIAL_KEY, '1');
+  startGame();
+});
 $('retryBtn').addEventListener('click', startGame);
-$('titleBtn').addEventListener('click', () => {
+$('titleBtn').addEventListener('click', toTitle);
+
+function toTitle(): void {
   unlockAudio();
   play('click', 0.4);
   overEl.hidden = true;
   titleEl.hidden = false;
+}
+
+// ---- 遊び方・記録・設定・クレジット ----
+const panel = $('panel');
+const PANEL_TITLE: Record<string, string> = { help: '遊び方', records: '記録', settings: '設定', credits: 'クレジット' };
+function openPanel(name: string, beforeStart = false): void {
+  unlockAudio();
+  play('click', 0.4);
+  $('panelTitle').textContent = PANEL_TITLE[name];
+  for (const p of panel.querySelectorAll<HTMLElement>('.pane')) p.classList.toggle('on', p.dataset.pane === name);
+  $('helpStart').hidden = !beforeStart;
+  if (name === 'help') fillNeta();
+  if (name === 'records') fillRecords();
+  if (name === 'settings') {
+    $<HTMLInputElement>('optSound').checked = opt.sound;
+    $<HTMLInputElement>('optVibe').checked = opt.vibe;
+  }
+  panel.hidden = false;
+  panel.querySelector<HTMLElement>('.pane.on')!.scrollTop = 0;
+}
+function closePanel(): void {
+  panel.hidden = true;
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>('.subbtn')) b.addEventListener('click', () => openPanel(b.dataset.panel!));
+$('panelClose').addEventListener('click', () => {
+  play('click', 0.4);
+  closePanel();
+});
+panel.addEventListener('click', (e) => {
+  if (e.target === panel) closePanel();
+});
+
+function fillNeta(): void {
+  if (!assets || $('netaList').childElementCount) return;
+  $('netaList').innerHTML = NETA.map(
+    (n) => `<figure><img src="${assets.icons.get(n.key)}" alt=""><figcaption>${n.name}<small>レベル ${n.level}〜</small></figcaption></figure>`,
+  ).join('');
+}
+
+function fillRecords(): void {
+  $('recBest').textContent = best.toLocaleString();
+  $('recRank').textContent = rec.plays ? rankOf(best).name : '-';
+  $('recPlays').textContent = rec.plays.toLocaleString();
+  $('recServed').textContent = rec.served.toLocaleString();
+  $('recCombo').textContent = String(rec.maxCombo);
+  $('recLevel').textContent = String(rec.maxLevel);
+  $('rankLadder').innerHTML = RANKS.map((r) => `<span class="${best >= r.min && rec.plays ? 'got' : ''}"><b>${r.name}</b> ${r.min.toLocaleString()}</span>`).join(' ・ ');
+}
+
+$<HTMLInputElement>('optSound').addEventListener('change', (e) => {
+  opt.sound = (e.target as HTMLInputElement).checked;
+  setMuted(!opt.sound);
+  localStorage.setItem(OPT_KEY, JSON.stringify(opt));
+  play('click', 0.4);
+});
+$<HTMLInputElement>('optVibe').addEventListener('change', (e) => {
+  opt.vibe = (e.target as HTMLInputElement).checked;
+  if (game) game.vibe = opt.vibe;
+  localStorage.setItem(OPT_KEY, JSON.stringify(opt));
+  if (opt.vibe) navigator.vibrate?.(60);
+});
+$('resetBtn').addEventListener('click', () => {
+  if (!confirm('ベストと記録をすべて消します。よろしいですか?')) return;
+  best = 0;
+  rec = { plays: 0, served: 0, maxCombo: 0, maxLevel: 0 };
+  localStorage.removeItem(BEST_KEY);
+  localStorage.removeItem(REC_KEY);
+  localStorage.removeItem(TUTORIAL_KEY);
+  showBest();
+  play('click', 0.4);
+});
+
+// ---- 一時停止 ----
+const pauseBtn = $<HTMLButtonElement>('pauseBtn');
+const pauseEl = $('pause');
+let userPaused = false;
+function setPaused(p: boolean): void {
+  userPaused = p;
+  pauseEl.hidden = !p;
+  tracking = false;
+}
+function canPause(): boolean {
+  return !!game?.running && !game.demo && game.overTimer < 0 && !pauseBtn.hidden;
+}
+pauseBtn.addEventListener('click', () => {
+  if (!canPause()) return;
+  play('click', 0.4);
+  setPaused(true);
+});
+$('resumeBtn').addEventListener('click', () => {
+  play('click', 0.4);
+  setPaused(false);
+});
+$('restartBtn').addEventListener('click', () => startGame());
+$('quitBtn').addEventListener('click', () => {
+  setPaused(false);
+  hud.hidden = true;
+  guide.hidden = true;
+  pauseBtn.hidden = true;
+  for (const c of game.customers) c.bubble.hidden = true;
+  startDemo();
+  titleEl.hidden = false;
+  play('click', 0.4);
 });
 
 // ---- 表示効果 ----
@@ -198,7 +350,7 @@ function swipeDir(dx: number, dy: number): Dir | null {
 
 window.addEventListener('pointerdown', (e) => {
   unlockAudio();
-  if (!game?.running) return;
+  if (!game?.running || userPaused) return;
   tracking = true;
   fired = false;
   sx = e.clientX;
@@ -220,14 +372,25 @@ window.addEventListener('pointercancel', () => {
 });
 window.addEventListener('keydown', (e) => {
   // PC: ← → ↓(A D S でも)でさばく。Enter / スペースで開始・もう一度
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    if (!panel.hidden) closePanel();
+    else if (userPaused) setPaused(false);
+    else if (canPause()) setPaused(true);
+    return;
+  }
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     if (e.repeat) return;
-    if (!titleEl.hidden && !startBtn.disabled) startGame();
+    if (!panel.hidden) {
+      if (!$('helpStart').hidden) $('helpStart').click();
+      return;
+    }
+    if (userPaused) setPaused(false);
+    else if (!titleEl.hidden && !startBtn.disabled) startBtn.click();
     else if (!overEl.hidden) startGame();
     return;
   }
-  if (!game?.running) return;
+  if (!game?.running || userPaused) return;
   const map: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', a: 'left', d: 'right', s: 'down', A: 'left', D: 'right', S: 'down' };
   const d = map[e.key];
   if (d) {
@@ -242,11 +405,15 @@ for (const b of document.querySelectorAll('button')) b.addEventListener('click',
 window.focus();
 
 // スクロールや長押しメニューを止める
-document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => {
+  if (!(e.target as HTMLElement).closest?.('.scroll')) e.preventDefault();
+}, { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('visibilitychange', () => {
   paused = document.hidden;
+  // 遊んでいる途中でアプリを離れたら、一時停止にしておく
+  if (document.hidden && canPause()) setPaused(true);
 });
 
 // ---- ループ ----
@@ -254,7 +421,7 @@ let last = performance.now();
 function loop(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!paused) {
+  if (!paused && !userPaused) {
     game.update(dt);
     // ベルトの模様を流す(build_stage.py で UV は 0.9 ごとに 1 周)
     if (stage.belt && (game.running || titleEl.hidden === false)) {

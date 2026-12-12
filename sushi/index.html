@@ -49,22 +49,84 @@
       </div>
       <p class="tagline">流れてくる寿司を、注文したお客さんへ</p>
 
-      <div class="sheet">
-        <ol class="moves">
-          <li><b class="arrow">←</b><span>左の客へ</span></li>
-          <li><b class="arrow">↓</b><span>ゴミ箱へ</span></li>
-          <li><b class="arrow">→</b><span>右の客へ</span></li>
-        </ol>
-        <ul class="rules">
-          <li>動かすのは<b class="zone">いちばん手前の皿</b>。レーンのどこにあってもスワイプできる</li>
-          <li>吹き出しの<b>いちばん下(大きいネタ)</b>が次の注文。上の小さいのはその先</li>
-          <li>まちがえる・待たせすぎるとライフが減る。皿を流すとコンボが切れる</li>
-        </ul>
-        <button id="startBtn" class="btn red" disabled style="--p:0"><span>読み込み中…</span></button>
-        <div class="foot">
-          <p class="best">ベスト <b id="bestTitle">0</b> 点</p>
-          <p class="pc-keys">PC:← → ↓ キー・Enter で開始</p>
+      <div class="menu">
+        <div class="plaque">
+          <p class="best">ベスト <b id="bestTitle">0</b><small>点</small></p>
+          <p class="best-rank" id="bestRank">まだ記録がありません</p>
         </div>
+        <button id="startBtn" class="btn red big" disabled style="--p:0"><span>読み込み中…</span></button>
+        <nav class="subs">
+          <button class="subbtn" data-panel="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.9.4-1.3 1-1.3 1.9v.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.5" fill="currentColor"/></svg><span>遊び方</span></button>
+          <button class="subbtn" data-panel="records"><svg viewBox="0 0 24 24"><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H3.8v1.6a3.6 3.6 0 0 0 3.6 3.6M17 5.5h3.2v1.6a3.6 3.6 0 0 1-3.6 3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.6 13.4h2.8v3.4h-2.8z" fill="currentColor"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="currentColor"/></svg><span>記録</span></button>
+          <button class="subbtn" data-panel="settings"><svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.7.2 1.3.5 1.9.9l2.4-1.2 2.4 2.4-1.2 2.4c.4.6.7 1.2.9 1.9l2.6.5v3.4l-2.6.5c-.2.7-.5 1.3-.9 1.9l1.2 2.4-2.4 2.4-2.4-1.2c-.6.4-1.2.7-1.9.9l-.5 2.6h-3.4l-.5-2.6c-.7-.2-1.3-.5-1.9-.9l-2.4 1.2-2.4-2.4 1.2-2.4c-.4-.6-.7-1.2-.9-1.9L2 13.7v-3.4l2.6-.5c.2-.7.5-1.3.9-1.9L4.3 5.5l2.4-2.4 2.4 1.2c.6-.4 1.2-.7 1.9-.9zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg><span>設定</span></button>
+          <button class="subbtn" data-panel="credits"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="7.4" r="1.6" fill="currentColor"/><path d="M12 11v6.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>クレジット</span></button>
+        </nav>
+        <p class="pc-keys">PC:← → ↓ キーでさばく・Enter で開始・Esc で一時停止</p>
+      </div>
+    </section>
+
+    <!-- 遊び方・記録・設定・クレジット(タイトルから開く) -->
+    <section id="panel" class="overlay" hidden>
+      <div class="sheet panel">
+        <header><h2 id="panelTitle"></h2><button class="close" id="panelClose" aria-label="閉じる">×</button></header>
+
+        <div class="pane scroll" data-pane="help">
+          <ol class="moves">
+            <li><b class="arrow">←</b><span>左の客へ</span></li>
+            <li><b class="arrow">↓</b><span>ゴミ箱へ</span></li>
+            <li><b class="arrow">→</b><span>右の客へ</span></li>
+          </ol>
+          <ul class="rules">
+            <li>動かすのは<b class="zone">いちばん手前の皿</b>。レーンのどこにあってもスワイプできる</li>
+            <li>吹き出しの<b>いちばん下(大きいネタ)</b>が次の注文。上の小さいのはその先</li>
+            <li>だれも頼んでいないネタは<b>ゴミ箱へ</b>。これも得点になる</li>
+            <li>まちがえる・待たせすぎるとライフが減る。3 つなくなったら閉店</li>
+            <li>皿を流すとコンボが切れる。コンボが続くほど点が増える</li>
+            <li>ときどき流れる<b>金の皿</b>は 3 倍。注文をこなすとレベルが上がって、ネタが増えて速くなる</li>
+          </ul>
+          <div class="neta-list" id="netaList"></div>
+        </div>
+
+        <div class="pane" data-pane="records">
+          <dl class="stats records">
+            <div><dt>ベスト</dt><dd id="recBest">0</dd></div>
+            <div><dt>最高の称号</dt><dd id="recRank">-</dd></div>
+            <div><dt>遊んだ回数</dt><dd id="recPlays">0</dd></div>
+            <div><dt>さばいた皿(合計)</dt><dd id="recServed">0</dd></div>
+            <div><dt>最大コンボ</dt><dd id="recCombo">0</dd></div>
+            <div><dt>最高レベル</dt><dd id="recLevel">0</dd></div>
+          </dl>
+          <p class="rank-ladder" id="rankLadder"></p>
+        </div>
+
+        <div class="pane" data-pane="settings">
+          <label class="toggle"><span>効果音</span><input type="checkbox" id="optSound" /><i></i></label>
+          <label class="toggle"><span>ふるえる(ミスしたとき)</span><input type="checkbox" id="optVibe" /><i></i></label>
+          <button class="btn wood" id="resetBtn"><span>記録を消す</span></button>
+        </div>
+
+        <div class="pane scroll" data-pane="credits">
+          <p class="credit-lead">すしさばき v1.0</p>
+          <dl class="credits">
+            <dt>寿司ネタ</dt><dd>GASTRO Sushi Food Pack FREE(CGTrader)</dd>
+            <dt>お客さん・皿・効果音・アイコンの寿司</dt><dd>Kenney(Cube Pets / Food Kit / Interface Sounds / Impact Sounds / Music Jingles / UI Pack / Particle Pack)CC0</dd>
+            <dt>店</dt><dd>Blender で作成</dd>
+            <dt>文字</dt><dd>M PLUS Rounded 1c・Zen Antique(SIL Open Font License 1.1)</dd>
+            <dt>3D 表示</dt><dd>three.js(MIT License)</dd>
+          </dl>
+        </div>
+        <button class="btn red" id="helpStart" hidden><span>はじめる</span></button>
+      </div>
+    </section>
+
+    <!-- 一時停止 -->
+    <button id="pauseBtn" class="pause-btn" hidden aria-label="一時停止"><i></i><i></i></button>
+    <section id="pause" class="overlay" hidden>
+      <div class="sheet result">
+        <p class="pause-title">一時停止</p>
+        <button id="resumeBtn" class="btn red"><span>つづける</span></button>
+        <button id="restartBtn" class="btn wood"><span>はじめから</span></button>
+        <button id="quitBtn" class="btn wood"><span>タイトルへ</span></button>
       </div>
     </section>
 

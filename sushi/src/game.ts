@@ -76,6 +76,7 @@ export class Game {
   completed = 0;
   running = false;
   demo = false; // タイトル・結果画面の後ろで CPU が遊んでいる
+  vibe = true; // ミスしたときにふるわせる(設定で切れる)
   private cpuZ = 0; // CPU がこの位置まで皿を待ってから動かす
   overTimer = -1;
   spawnAcc = 0;
@@ -391,7 +392,7 @@ export class Game {
     play('wrong', 0.6);
     this.ev.onPop(text, at.clone().add(new THREE.Vector3(0, 0.3, 0)), 'bad');
     if (p) this.removePlate(p);
-    if (navigator.vibrate && !this.demo) navigator.vibrate(80);
+    if (navigator.vibrate && !this.demo && this.vibe) navigator.vibrate(80);
     if (this.lives <= 0) {
       this.overTimer = 1.3;
       play('gameover', 0.6);
