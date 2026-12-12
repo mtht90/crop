@@ -1,19 +1,15 @@
-import '@fontsource/orbitron/600.css';
-import '@fontsource/orbitron/800.css';
-import '@fontsource/orbitron/900.css';
-import '@fontsource/m-plus-rounded-1c/700.css';
-import '@fontsource/m-plus-rounded-1c/800.css';
 import './style.css';
 import { audio } from './audio';
 import { Game } from './game';
 import { LEVELS, STAGES, stageIndexAt } from './levels';
 import { Renderer, type Fx } from './render';
+import { load, save } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 type Mode = 'title' | 'play' | 'over' | 'pause' | 'credits';
 let mode: Mode = 'title';
-let levelId = Number(localStorage.getItem('pulse.level') ?? 0) || 0;
+let levelId = Number(load('pulse.level') ?? 0) || 0;
 const renderer = new Renderer($<HTMLCanvasElement>('view'));
 let game = new Game(levelId, true);
 game.spawnDist = renderer.spawnDist();
@@ -24,7 +20,7 @@ let passedBest = false;
 
 // ---------- 記録 ----------
 const bestKey = (id: number) => `pulse.best.${id}`;
-const getBest = (id: number) => Number(localStorage.getItem(bestKey(id)) ?? 0) || 0;
+const getBest = (id: number) => Number(load(bestKey(id)) ?? 0) || 0;
 const fmt = (t: number) => t.toFixed(2);
 const accentOf = (id: number) => `hsl(${LEVELS[id].palette.hue},90%,62%)`;
 
@@ -52,11 +48,12 @@ function buildCards(): void {
 
 function selectLevel(i: number): void {
   levelId = (i + LEVELS.length) % LEVELS.length;
-  localStorage.setItem('pulse.level', String(levelId));
+  save('pulse.level', String(levelId));
   audio.play('move', 0.7);
   game = new Game(levelId, true);
   game.spawnDist = renderer.spawnDist();
   buildCards();
+  audio.prefetch(LEVELS[levelId].track);
   if (audio.ctx) audio.menuMusic(LEVELS[levelId].track);
 }
 
@@ -108,7 +105,7 @@ function onDeath(): void {
   const t = game.time;
   const prev = getBest(levelId);
   const rec = t > prev;
-  if (rec) localStorage.setItem(bestKey(levelId), String(t));
+  if (rec) save(bestKey(levelId), String(t));
   setTimeout(() => audio.play(rec && prev > 0 ? 'new_high_score' : 'game_over', 0.9), 450);
   $('overTime').textContent = fmt(t);
   $('overStage').textContent = game.stageName;
@@ -323,4 +320,5 @@ function frame(now: number): void {
 
 buildCards();
 show('title');
+audio.prefetch(LEVELS[levelId].track);
 requestAnimationFrame(frame);

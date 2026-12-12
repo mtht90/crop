@@ -1,3 +1,5 @@
+import { load, save } from './store';
+
 // 音: BGM(<audio> を Web Audio に通す)・効果音・ボイス。BGM の低音の強さを拾って画面の鼓動に使う
 
 const SFX = ['move', 'select', 'stageup', 'crash'] as const;
@@ -20,7 +22,7 @@ class Audio_ {
   beat = 0;
   /** なめらかな音量感(0〜1) */
   level = 0;
-  muted = localStorage.getItem('pulse.muted') === '1';
+  muted = load('pulse.muted') === '1';
 
   /** 最初のタップ/キーで呼ぶ(ブラウザの自動再生制限のため) */
   unlock(): void {
@@ -73,38 +75,71 @@ class Audio_ {
     src.start();
   }
 
+  private blobs = new Map<string, Promise<string>>();
+  private menuMode = false;
+
+  /** 曲を丸ごと読み込んで blob: URL にする(埋め込み表示でも再生できるように) */
+  private blobUrl(url: string): Promise<string> {
+    let p = this.blobs.get(url);
+    if (!p) {
+      p = fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.blob();
+        })
+        .then((b) => URL.createObjectURL(b))
+        .catch(() => url);
+      this.blobs.set(url, p);
+    }
+    return p;
+  }
+
+  /** 先に読み込んでおく */
+  prefetch(url: string): void {
+    void this.blobUrl(url);
+  }
+
   /** BGM を最初から流す */
-  startMusic(url: string): void {
+  startMusic(url: string, menu = false): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    this.menuMode = menu;
     if (this.musicSrc !== url) {
       this.music?.pause();
-      const el = new Audio(url);
-      el.loop = true;
-      el.preload = 'auto';
-      (el as HTMLAudioElement & { preservesPitch: boolean }).preservesPitch = false;
-      ctx.createMediaElementSource(el).connect(this.filter);
-      this.music = el;
+      this.music = null;
       this.musicSrc = url;
+      void this.blobUrl(url).then((src) => {
+        if (this.musicSrc !== url || this.music) return;
+        const el = new Audio(src);
+        el.loop = true;
+        el.preload = 'auto';
+        (el as HTMLAudioElement & { preservesPitch: boolean }).preservesPitch = false;
+        ctx.createMediaElementSource(el).connect(this.filter);
+        this.music = el;
+        this.restart();
+      });
+      return;
     }
-    const el = this.music!;
+    this.restart();
+  }
+
+  private restart(): void {
+    const ctx = this.ctx;
+    const el = this.music;
+    if (!ctx || !el) return;
     el.currentTime = 0;
     el.playbackRate = 1;
     const now = ctx.currentTime;
     this.filter.frequency.cancelScheduledValues(now);
-    this.filter.frequency.setValueAtTime(20000, now);
+    this.filter.frequency.setValueAtTime(this.menuMode ? 900 : 20000, now);
     this.musicGain.gain.cancelScheduledValues(now);
-    this.musicGain.gain.setValueAtTime(0.8, now);
+    this.musicGain.gain.setValueAtTime(this.menuMode ? 0.55 : 0.8, now);
     void el.play().catch(() => {});
   }
 
   /** メニュー用: 曲をこもらせて小さく流す */
   menuMusic(url: string): void {
-    this.startMusic(url);
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.filter.frequency.setTargetAtTime(900, now, 0.05);
-    this.musicGain.gain.setTargetAtTime(0.55, now, 0.05);
+    this.startMusic(url, true);
   }
 
   /** 死んだ時: テープが止まるように音程を下げ、こもらせる */
@@ -138,7 +173,7 @@ class Audio_ {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
-    localStorage.setItem('pulse.muted', this.muted ? '1' : '0');
+    save('pulse.muted', this.muted ? '1' : '0');
     this.applyMute();
     return this.muted;
   }
