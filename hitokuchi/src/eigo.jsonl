@@ -559,3 +559,145 @@
 {"title": "You shouldn't have.", "body": "「そんな、気をつかわなくてよかったのに」。贈り物をもらったときの、うれしさをこめたお礼。"}
 {"title": "Here's a little something.", "body": "「ちょっとしたものですが」。プレゼントを渡すときの軽い添え言葉。気負わずに気持ちを伝えられる。"}
 {"title": "つまらないものですが", "body": "直訳の「This is a boring thing.」は誤解のもと。「I hope you like it.」と前向きに渡すのが英語流。"}
+{"title": "Tell me about yourself.", "body": "面接の定番の最初の質問「自己紹介をしてください」。経歴と強みを1〜2分で話すのが一般的とされる。"}
+{"title": "What are your strengths?", "body": "面接で「あなたの強みは?」。具体的な経験を添えて答えると説得力が増す。弱みは「weaknesses」"}
+{"title": "I'm a team player.", "body": "「協調性があります」。面接でよく使われるアピール。具体例がないと決まり文句に聞こえやすい。"}
+{"title": "résumé と CV", "body": "米国では職務経歴書を「résumé」、英国では「CV」と呼ぶことが多い。米国の「CV」は学術向けの長い経歴書。"}
+{"title": "I got promoted.", "body": "「昇進しました」。「promote」は昇進させるなので受け身にする。昇給は「I got a raise.」"}
+{"title": "I got a raise.", "body": "「昇給した」。米国では「raise」、英国では「pay rise」と言うことが多い。"}
+{"title": "I got fired.", "body": "「クビになった」。自分の落ち度による解雇。会社都合の人員削減なら「I was laid off.」"}
+{"title": "I was laid off.", "body": "「人員削減で解雇された」。業績悪化など会社側の事情によるもの。「fired」とは響きがかなり違う。"}
+{"title": "I quit.", "body": "「辞めます」。くだけた言い方。ていねいには「I've decided to leave the company.」などと言う。"}
+{"title": "I'm between jobs.", "body": "「今は求職中です」。「I'm unemployed.」より前向きで、やわらかく聞こえる言い方。"}
+{"title": "My boss", "body": "「上司」。日本語の「ボス」ほど強い響きはなく、ふつうに使う。かたい場では「my manager」"}
+{"title": "coworker", "body": "「同僚」。「colleague」はややかたい言い方。英国では「workmate」と言うこともある。"}
+{"title": "client と customer", "body": "「client」は専門サービスの依頼主、「customer」はお店で物を買う客。弁護士の客は「client」"}
+{"title": "nine-to-five", "body": "「9時5時の仕事」「ふつうの会社勤め」。決まった時間に働く一般的な勤務形態のたとえ。"}
+{"title": "overtime", "body": "「残業」「時間外労働」。「work overtime」で残業する。スポーツでは「延長戦」の意味にもなる。"}
+{"title": "commute", "body": "「通勤する」「通勤」。「My commute takes an hour.」で「通勤に1時間かかる」"}
+{"title": "I'm off today.", "body": "「今日は休みです」。「off」は仕事から離れている状態。「I'm off.」だけだと「もう行くね」の意味にも。"}
+{"title": "I'm off.", "body": "「行ってきます」「失礼します」。出かけるときや帰るときのひとこと。「I'm off to work.」"}
+{"title": "行ってきます", "body": "英語にぴったりの言葉はない。「I'm leaving.」「See you later.」「Bye!」などで代用する。"}
+{"title": "いただきます", "body": "英語にぴったりの決まり文句はない。強いて言えば「Let's eat.」。食前の祈りをする家庭もある。"}
+{"title": "お疲れさま", "body": "英語に決まった訳はない。仕事終わりなら「Good job today.」「Have a good evening.」などで代用する。"}
+{"title": "よろしくお願いします", "body": "万能な英訳はない。初対面なら「Nice to meet you.」、依頼なら「Thanks in advance.」など場面で使い分ける。"}
+{"title": "I look forward to hearing from you.", "body": "「お返事をお待ちしております」。ビジネスメールの結びの定番。「to」のあとは「-ing」形になる。"}
+{"title": "Please advise.", "body": "「ご指示ください」。メールで判断を仰ぐときに。やや上から目線や冷たい印象を持たれることもある。"}
+{"title": "Per our conversation", "body": "「先ほどお話しした件ですが」。メールの書き出しで。少しかたいので「As we discussed,」もよく使う。"}
+{"title": "As discussed,", "body": "「打ち合わせでお話ししたとおり」。会議後の確認メールの書き出し。話した内容を記録として残せる。"}
+{"title": "I'm reaching out to ...", "body": "「〜の件でご連絡しました」。初めてメールを送る相手への書き出しとしてよく使われる。"}
+{"title": "Please let me know if you have any questions.", "body": "「ご不明な点があればお知らせください」。メールの結びの定番。ていねいで使いやすい。"}
+{"title": "Sorry for the inconvenience.", "body": "「ご不便をおかけしてすみません」。トラブルの謝罪に。「We apologize for any inconvenience.」はより正式。"}
+{"title": "out of stock", "body": "「在庫切れ」。お店で「Sorry, it's out of stock.」と言われたら品切れ。在庫ありは「in stock」"}
+{"title": "sold out", "body": "「売り切れ」。チケットや商品がすべて売れたときに。コンサートなどでよく見る表示。"}
+{"title": "on sale", "body": "「セール中」。米国では「特売中」の意味が多い。「for sale」は「売り物」で、値引きとは限らない。"}
+{"title": "for sale", "body": "「売り物」「売り出し中」。家や車の看板で見る。安売りの意味ではない点が「on sale」と違う。"}
+{"title": "buy one, get one free", "body": "「1つ買うともう1つ無料」。米国のスーパーでよく見る表示。「BOGO」と略されることもある。"}
+{"title": "No vacancy", "body": "モーテルなどの「満室」の表示。空室ありは「Vacancy」。「vacancy」は求人の「欠員」の意味にもなる。"}
+{"title": "Out of order", "body": "「故障中」。自動販売機やトイレなどに貼られる表示。「順番が違う」の意味にもなる。"}
+{"title": "Wet paint", "body": "「ペンキ塗りたて」。ベンチや手すりなどの注意書きでよく見る。うっかりさわらないように注意。"}
+{"title": "Keep out", "body": "「立入禁止」。看板の表示。「No trespassing」も同じく私有地への立ち入りを禁じる表示。"}
+{"title": "Employees only", "body": "「関係者以外立入禁止」。「Staff only」とも。お店のバックヤードなどのドアに書かれている。"}
+{"title": "Push と Pull", "body": "ドアの「押す」と「引く」。英語圏ではドアに書かれていることが多く、旅行中に見かける基本の表示。"}
+{"title": "Exit と Way out", "body": "「出口」は米で「Exit」、英の地下鉄などでは「Way out」と表示されることが多い。"}
+{"title": "Restroom と Lavatory", "body": "飛行機のトイレは「lavatory」。使用中は「Occupied」、空きは「Vacant」と表示される。"}
+{"title": "jet lag", "body": "「時差ぼけ」。「I have jet lag.」や「I'm jet-lagged.」で時差ぼけ中と伝えられる。"}
+{"title": "sightseeing", "body": "「観光」。「go sightseeing」で観光に行く。入国審査の目的を聞かれたら「Sightseeing.」で通じる。"}
+{"title": "souvenir", "body": "「おみやげ」。自分の記念品の意味も強い。人に配るものは「gift」と言うことも多い。"}
+{"title": "round trip", "body": "「往復」。米国の言い方で、英国では「return」。片道は米で「one-way」、英で「single」"}
+{"title": "first floor", "body": "米国では「1階」だが、英国では「2階」。英国の1階は「ground floor」と呼ぶ。"}
+{"title": "lift と elevator", "body": "エレベーターは米で「elevator」、英で「lift」。英国で「give me a lift」は「車で送って」の意味にも。"}
+{"title": "Can you give me a ride?", "body": "「車で送ってくれる?」。米国では「ride」、英国では「lift」をよく使う。"}
+{"title": "Cookie と biscuit", "body": "米国の「cookie」は英国では「biscuit」。米国の「biscuit」はスコーンに似たパンを指す。"}
+{"title": "chips と fries", "body": "米国の「fries」は英国で「chips」。米国の「chips」は英国で「crisps」と呼ぶ。"}
+{"title": "trash と rubbish", "body": "「ごみ」は米で「trash」や「garbage」、英で「rubbish」。ごみ箱は「trash can」と「bin」"}
+{"title": "pants と trousers", "body": "米国の「pants」はズボン、英国の「pants」は下着のパンツ。英国でズボンは「trousers」"}
+{"title": "subway と underground", "body": "地下鉄は米で「subway」、英で「underground」。ロンドンでは愛称の「the Tube」がよく使われる。"}
+{"title": "queue と line", "body": "「列」は米で「line」、英で「queue」。並ぶは「stand in line」や「queue up」"}
+{"title": "Is this the line for ...?", "body": "「これは〜の列ですか」。並ぶ前に確認するひとこと。英国なら「Is this the queue for ...?」"}
+{"title": "holiday と vacation", "body": "「休暇」は米で「vacation」、英で「holiday」。米国の「holiday」はおもに祝日を指す。"}
+{"title": "Happy holidays!", "body": "年末の「よい休暇を」。クリスマス以外の宗教や文化にも配慮した、米国で広まったあいさつ。"}
+{"title": "Merry Christmas!", "body": "「メリークリスマス」。英国では「Happy Christmas!」とも言う。年末の定番のあいさつ。"}
+{"title": "Happy New Year!", "body": "新年のあいさつ。年末にも「よいお年を」の意味で使える。年賀状なら文頭に書いてもよい。"}
+{"title": "Have a nice weekend!", "body": "「よい週末を!」。金曜日の別れぎわの定番。返事は「You too!」"}
+{"title": "Enjoy your stay.", "body": "「滞在をお楽しみください」。ホテルのチェックインなどでよく言われる。返事は「Thank you.」"}
+{"title": "Have a safe trip.", "body": "「気をつけて行ってらっしゃい」。旅立つ人に。「Have a safe flight.」は飛行機のとき。"}
+{"title": "Welcome back!", "body": "「おかえり!」。旅行や休暇、出張から戻った人に。毎日の帰宅にはそれほど使わない。"}
+{"title": "おかえり", "body": "毎日の帰宅には「Hi!」「How was your day?」と声をかけるのがふつう。「Welcome back.」は久々の帰還向け。"}
+{"title": "Sleep tight.", "body": "「ぐっすり眠ってね」。「Good night.」に添える親しみのある言葉。子どもへの声かけにも。"}
+{"title": "Sweet dreams.", "body": "「いい夢を」。寝る前のあいさつ。家族や恋人など親しい人に使う。"}
+{"title": "Get well soon.", "body": "「早くよくなってね」。病気やけがの人へのお見舞いの言葉。カードにもよく書かれる。"}
+{"title": "My condolences.", "body": "「お悔やみ申し上げます」。不幸があった人へのていねいな言葉。「I'm sorry for your loss.」も一般的。"}
+{"title": "I'm sorry for your loss.", "body": "「ご愁傷さまです」。身近な人を亡くした相手への言葉。「sorry」は謝罪ではなく同情を表す。"}
+{"title": "pass away", "body": "「亡くなる」。「die」を避けたやわらかい言い方。「He passed away last year.」"}
+{"title": "Happy birthday!", "body": "「誕生日おめでとう」。年齢を聞くより「Have a great day!」などと添えるのが大人の気づかい。"}
+{"title": "Congratulations on ...", "body": "「〜おめでとう」。「on your wedding」「on your promotion」のように、おめでたい内容を続ける。"}
+{"title": "Good luck with ...", "body": "「〜がうまくいきますように」。「Good luck with your exam.」など、挑戦の内容を続けて励ます。"}
+{"title": "It's raining.", "body": "天気には主語「it」を使う。「It's sunny.」「It's cloudy.」。気温も「It's hot.」で表す。"}
+{"title": "It's freezing.", "body": "「凍えるほど寒い」。「It's cold.」より強い。暑いときは「It's boiling.」と大げさに言うことも。"}
+{"title": "It's humid.", "body": "「蒸し暑い」。湿度が高いこと。日本の夏を説明するときに便利。じめじめは「muggy」とも言う。"}
+{"title": "Bless your heart.", "body": "米国南部の表現。本当の思いやりのほか、皮肉や遠回しな見下しをこめて使われることもある。"}
+{"title": "With all due respect, ...", "body": "「お言葉ですが」。ていねいな前置きだが、強い反論が続くサインでもある。使う場面に注意。"}
+{"title": "No offense, but ...", "body": "「気を悪くしないでほしいけど」。失礼なことを言う前置き。結局失礼に聞こえるので多用は禁物。"}
+{"title": "None taken.", "body": "「No offense.」への返事で「気にしてないよ」。少し皮肉っぽく返す場合もある。"}
+{"title": "I'm just saying.", "body": "「一応言っただけだよ」。発言を軽く流すときに。言い訳がましく聞こえることもある。"}
+{"title": "It's not you, it's me.", "body": "「あなたのせいじゃなく、私の問題」。別れ話の決まり文句として、冗談のネタにもされる。"}
+{"title": "Don't get me wrong.", "body": "「誤解しないでね」。批判めいたことを言う前に、本意を伝えるための前置き。"}
+{"title": "Let me be clear.", "body": "「はっきりさせておくと」。強い主張や誤解を正すときの前置き。きびしく聞こえることがある。"}
+{"title": "Just to clarify, ...", "body": "「確認ですが」。誤解がないように念を押すときの、角の立たない前置き。会議やメールで便利。"}
+{"title": "To be fair, ...", "body": "「公平に言えば」「とはいえ」。相手や第三者の立場も認めるときの前置き。バランスのよい意見になる。"}
+{"title": "That being said, ...", "body": "「とはいえ」。前に述べたことを受けつつ、反対の意見を加えるときに。「Having said that」も同じ。"}
+{"title": "On the other hand, ...", "body": "「一方で」。対比を示す。「On the one hand ... on the other hand」の組み合わせで使うのが本来の形。"}
+{"title": "In other words, ...", "body": "「言いかえると」。説明をわかりやすく言い直すときに。会議やプレゼンで役立つつなぎ言葉。"}
+{"title": "For example, ...", "body": "「たとえば」。会話なら「like」も同じように使う。「e.g.」は文章での略記。"}
+{"title": "e.g. と i.e.", "body": "「e.g.」は「たとえば」、「i.e.」は「つまり」。どちらもラテン語の略で、文章でよく混同される。"}
+{"title": "etc.", "body": "「など」。ラテン語「et cetera」の略。「and etc.」は「and」が重複するので誤りとされる。"}
+{"title": "P.S.", "body": "手紙の「追伸」。ラテン語「post scriptum」の略。メールでも親しみのある一言を添えるのに使える。"}
+{"title": "a.m. と p.m.", "body": "「午前」と「午後」。「7 a.m.」のように数字のあとに置く。「a.m. 7」と前に置くのは誤り。"}
+{"title": "noon と midnight", "body": "正午は「noon」、深夜0時は「midnight」。「12 a.m.」「12 p.m.」は混乱しやすいので言いかえると確実。"}
+{"title": "the day after tomorrow", "body": "「あさって」。英語には一語の言い方がない。「おととい」は「the day before yesterday」"}
+{"title": "I'm on a diet.", "body": "「ダイエット中です」。英語の「diet」はもともと「日常の食事」の意味で、「食事制限」もふくむ。"}
+{"title": "I'm a vegetarian.", "body": "「菜食主義です」。乳製品も卵もとらない人は「vegan」。食事の席で先に伝えておくと親切。"}
+{"title": "I don't drink.", "body": "「お酒は飲みません」。「drink」だけで酒を飲む意味になる。断るときは理由を言わなくても失礼ではない。"}
+{"title": "I'm a lightweight.", "body": "「お酒に弱いんです」。軽量級のたとえ。強い人は「I can hold my liquor.」と言う。"}
+{"title": "hangover", "body": "「二日酔い」。「I have a hangover.」で二日酔いだと伝えられる。"}
+{"title": "Bottoms up!", "body": "「飲み干そう!」「乾杯!」。グラスの底を上に向けるしぐさから。一気飲みの強要には注意。"}
+{"title": "What's your poison?", "body": "「何を飲む?」。バーなどで飲み物をたずねるおどけた言い方。毒とはお酒のこと。"}
+{"title": "a cup of tea と a cup of coffee", "body": "飲み物は「a cup of」で数える。冷たい飲み物は「a glass of water」。注文では「a coffee」も可。"}
+{"title": "Decaf", "body": "「カフェインレス」。「decaffeinated」の略。夜にコーヒーを飲みたいときに「Decaf, please.」"}
+{"title": "Can I have it without ...?", "body": "「〜抜きでお願いできますか」。「without onions」など。苦手な食材を外してもらうときに。"}
+{"title": "on the side", "body": "「別添えで」。ドレッシングやソースを別にしてほしいとき「Dressing on the side, please.」"}
+{"title": "for here", "body": "「店内で」。「For here or to go?」への答え。英国では「eat in」と「take away」を使う。"}
+{"title": "leftovers", "body": "「残りもの」「食べ残し」。翌日に食べる残り物の料理にも使う。持ち帰りは「Can I get a box?」"}
+{"title": "I'm stuffed.", "body": "「おなかがパンパン」。「I'm full.」より食べすぎ感が強い、くだけた言い方。"}
+{"title": "It smells good.", "body": "「いいにおい」。料理などに。「smell」の後には形容詞が続く。においが悪いなら「It smells bad.」"}
+{"title": "spicy と hot", "body": "辛いは「spicy」が無難。「hot」は熱いとも取れる。辛さを聞くなら「How spicy is it?」"}
+{"title": "salty と sweet", "body": "「しょっぱい」は「salty」、「甘い」は「sweet」。「salty」は口語で「不機嫌な」という意味にもなる。"}
+{"title": "rich", "body": "料理で使うと「こってりした」「濃厚な」。お金持ちだけの意味ではない。あっさりは「light」"}
+{"title": "Cheers, mate.", "body": "英国やオーストラリアで「ありがとう」の軽い言い方。「mate」は「仲間」で、気さくな呼びかけ。"}
+{"title": "G'day!", "body": "オーストラリアの「こんにちは」。「Good day」の略。「G'day, mate!」の形でよく聞く。"}
+{"title": "No worries, mate.", "body": "オーストラリアでよく聞く「どういたしまして」「大丈夫だよ」。気さくな国民性を表す言い方。"}
+{"title": "Ta.", "body": "英国のくだけた「ありがとう」。とても短い言い方で、親しい間柄や日常の場面で使われる。"}
+{"title": "Brilliant!", "body": "英国でよく使う「最高!」「すばらしい!」。日常の軽い「いいね」にも使われる。"}
+{"title": "Lovely.", "body": "英国でよく使う「いいね」「ありがとう」。物を受け取ったときなどにも軽く言う。"}
+{"title": "Y'all", "body": "「you all」の短縮で「みなさん」。米国南部でよく使われる。くだけた口語。"}
+{"title": "gonna と wanna", "body": "「going to」と「want to」の口語形。会話では自然だが、ビジネスの文章では使わない。"}
+{"title": "gotta", "body": "「have got to」「have to」の口語形で「〜しなきゃ」。「I gotta go.」で「もう行かなきゃ」"}
+{"title": "LOL", "body": "「Laughing out loud」の略で「(笑)」。チャットでの笑い。かつて「Lots of love」の意味と誤解されることもあった。"}
+{"title": "OMG", "body": "「Oh my God」などの略で「なんてこと」。チャットやSNSで驚きを表すときに使われる。"}
+{"title": "IMO", "body": "「In my opinion」の略で「私の意見では」。「IMHO」は「In my humble opinion」でけんそんした形。"}
+{"title": "ETA", "body": "「Estimated time of arrival」の略で「到着予定時刻」。「What's your ETA?」で「何時に着く?」"}
+{"title": "TBD", "body": "「To be determined」の略で「未定」。日程表や資料で、まだ決まっていない項目に書く。"}
+{"title": "RSVP", "body": "招待状の「お返事ください」。フランス語「Répondez s'il vous plaît」の略。出欠を知らせるという意味。"}
+{"title": "N/A", "body": "「Not applicable」(該当なし)や「Not available」(利用不可)の略。書類の空欄によく使う。"}
+{"title": "a.k.a.", "body": "「also known as」の略で「別名」「通称」。人やものの別の呼び名を示すときに使う。"}
+{"title": "vs.", "body": "「versus」の略で「〜対〜」。スポーツの対戦や比較に使う。英国では「v」と書くことも。"}
+{"title": "DM", "body": "「Direct message」の略。SNSで個別に送るメッセージ。「DM me.」で「個別で連絡して」"}
+{"title": "No pun intended.", "body": "「しゃれのつもりはないけど」。言ったことが偶然だじゃれになったときに付け足す。"}
+{"title": "Easier said than done.", "body": "「言うは易く行うは難し」。助言に対して「そう簡単じゃないよ」と返すときに。"}
+{"title": "Better late than never.", "body": "「遅れてもやらないよりまし」。遅れて来た人や遅れた行動に対して、前向きに言うことわざ。"}
+{"title": "Practice makes perfect.", "body": "「習うより慣れよ」「練習を重ねれば完璧になる」。努力を励ますときのことわざ。"}
+{"title": "Actions speak louder than words.", "body": "「行動は言葉より雄弁」。口で言うより実際の行動が大事だという意味のことわざ。"}
+{"title": "When in Rome, do as the Romans do.", "body": "「郷に入っては郷に従え」。旅先や新しい環境では、その土地のやり方に合わせようという意味。"}
+{"title": "Time flies.", "body": "「時がたつのは早い」。「Time flies when you're having fun.」で「楽しい時間はあっという間」"}
+{"title": "No pain, no gain.", "body": "「苦労なくして得るものなし」。トレーニングや努力の場面でよく使われることわざ。"}
