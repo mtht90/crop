@@ -109,13 +109,14 @@ export const JA: Record<string, string> = {
   'Stylopharyngeus muscle': '茎突咽頭筋',
 };
 
-export type Group = 'bone' | 'teeth' | 'cartilage' | 'tract' | 'muscle' | 'ligament' | 'folds';
+export type Group = 'bone' | 'teeth' | 'cartilage' | 'tongue' | 'tract' | 'muscle' | 'ligament' | 'folds';
 
 export const GROUPS: { id: Group; label: string; color: number; opacity: number; on: boolean }[] = [
   { id: 'bone', label: '骨', color: 0xe8dcc4, opacity: 1, on: true },
   { id: 'teeth', label: '歯', color: 0xfbf7ee, opacity: 1, on: true },
   { id: 'cartilage', label: '軟骨', color: 0x9fd3e0, opacity: 1, on: true },
-  { id: 'tract', label: '舌・のど・鼻', color: 0xe0707a, opacity: 1, on: true },
+  { id: 'tongue', label: '舌', color: 0xff9a6e, opacity: 1, on: true },
+  { id: 'tract', label: 'のど・鼻・軟口蓋', color: 0xa8566a, opacity: 1, on: true },
   { id: 'folds', label: '声帯', color: 0xfff0f0, opacity: 1, on: true },
   { id: 'muscle', label: '筋肉', color: 0xb8433f, opacity: 0.35, on: false },
   { id: 'ligament', label: '靭帯・膜', color: 0xd9c27a, opacity: 0.8, on: false },
@@ -131,7 +132,8 @@ export function parseName(node: string): { group: Group; base: string; side: str
     base = m[1];
     side = m[2] === 'r' ? '右' : '左';
   }
-  return { group: g as Group, base, side };
+  // 舌は動きがよく見えるように、のどの壁とは別の色にする
+  return { group: base === 'Tongue' ? 'tongue' : (g as Group), base, side };
 }
 
 export function jaName(node: string): { ja: string; en: string } {

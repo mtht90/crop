@@ -16,6 +16,8 @@ export interface Mora {
   pause?: number; // 区切りの長さ(拍の何倍)
   end?: 'stop' | 'question'; // 文の終わり
   devoiced?: boolean; // 「です」の「す」のような、声帯を震わせない母音
+  nucleus?: boolean; // アクセントの核(この拍のあとで高さが下がる)。文の中で ' や ＼ をつけたところ
+  apStart?: boolean; // ここからアクセント句(ひとまとまりの高さの山)が始まる。文の中で / をつけたところ
 }
 
 const VOWELS: Vowel[] = ['a', 'i', 'u', 'e', 'o'];
@@ -57,6 +59,12 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
   const s = [...toHira(text.normalize('NFKC').replace(/[ァ-ヴ]/g, (c) => c))];
   const morae: Mora[] = [];
   const skipped: string[] = [];
+  let boundary = false;
+  /** 拍を足す(/ のすぐあとなら、そこからアクセント句を始める) */
+  const push = (m: Mora) => {
+    if (boundary) { m.apStart = true; boundary = false; }
+    morae.push(m);
+  };
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     const next = s[i + 1];
@@ -69,11 +77,18 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
       } else if (morae.length) morae.push({ kana: ch, kind: 'pause', c: '', v: 'a', pause: len, end });
       continue;
     }
-    if (ch === 'ん') { morae.push({ kana: ch, kind: 'N', c: 'n', v: 'u' }); continue; }
-    if (ch === 'っ') { morae.push({ kana: ch, kind: 'Q', c: '', v: 'u' }); continue; }
+    // アクセントの書きこみ: 拍のうしろの ' ＼ は「ここで下がる」、/ は「ここで句を切る」
+    if (ch === "'" || ch === '’' || ch === '\\' || ch === '＼') {
+      const last = morae[morae.length - 1];
+      if (last && last.kind !== 'pause') last.nucleus = true;
+      continue;
+    }
+    if (ch === '/' || ch === '|' || ch === '｜' || ch === '／') { boundary = true; continue; }
+    if (ch === 'ん') { push({ kana: ch, kind: 'N', c: 'n', v: 'u' }); continue; }
+    if (ch === 'っ') { push({ kana: ch, kind: 'Q', c: '', v: 'u' }); continue; }
     if (ch === 'ー') {
       const prev = [...morae].reverse().find((m) => m.kind === 'cv' || m.kind === 'long');
-      if (prev) morae.push({ kana: ch, kind: 'long', c: '', v: prev.v });
+      if (prev) push({ kana: ch, kind: 'long', c: '', v: prev.v });
       continue;
     }
     const base = TABLE.get(ch) ?? (ch in SMALL_V ? (['', SMALL_V[ch]] as [Cons, Vowel]) : ch in SMALL_Y ? (['y', SMALL_Y[ch]] as [Cons, Vowel]) : null);
@@ -93,7 +108,7 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
       kana += next;
       i++;
     }
-    morae.push({ kana, kind: 'cv', c, v });
+    push({ kana, kind: 'cv', c, v });
   }
   // 「こんにちは」の「は」のように、区切りの直前の助詞「は」は「わ」と読む
   for (let i = 1; i < morae.length; i++) {

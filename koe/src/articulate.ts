@@ -8,14 +8,17 @@
 
 import { Tract, FS, DX } from './tract';
 import { VOWELS, NEUTRAL, vowelArea, applyGesture, type VowelP, type Gesture } from './artic';
-import type { Mora, Cons, Vowel } from './speech';
+import type { Mora, Cons, Vowel } from './lang/ja/kana';
+import { japaneseProsody, type MoraTiming } from './lang/ja/intonation';
+import { fujisaki, singingF0, type Note } from './prosody';
 
 // ---------- 声の種類 ----------
 export type VoiceKind = 'male' | 'female' | 'child';
-export const VOICE_KINDS: Record<VoiceKind, { label: string; length: number; pitch: number; vibArea: number; oq: number }> = {
-  male: { label: '男声', length: 17.5, pitch: 50, vibArea: 0.18, oq: 0.55 },
-  female: { label: '女声', length: 14.5, pitch: 60, vibArea: 0.13, oq: 0.62 },
-  child: { label: '子ども', length: 12, pitch: 66, vibArea: 0.1, oq: 0.66 },
+// length: 声道の長さ cm、lg: 声帯の長さ cm、leak: 閉じきらないすき間 cm^2(女性・子どもは息がまじりやすい)
+export const VOICE_KINDS: Record<VoiceKind, { label: string; length: number; pitch: number; lg: number; leak: number }> = {
+  male: { label: '男声', length: 17.5, pitch: 50, lg: 1.4, leak: 0.003 },
+  female: { label: '女声', length: 14.5, pitch: 60, lg: 1.0, leak: 0.01 },
+  child: { label: '子ども', length: 12, pitch: 66, lg: 0.8, leak: 0.012 },
 };
 
 // ---------- 子音の作り方 ----------
@@ -145,8 +148,6 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   const gAt = new Track(0), gArea = new Track(1), gWidth = new Track(1), gW = new Track(0);
   const velum = new Track(0);
   const abduct = new Track(0.12), vib = new Track(0), ps = new Track(0);
-  const f0 = new Track(440 * Math.pow(2, (opt.pitch - 69) / 12));
-  const vibrato = new Track(0);
 
   const setV = (t: number, p: VowelP) => { for (const k of VKEYS) V[k].add(t, p[k]); };
   const holdV = (t: number) => { for (const k of VKEYS) V[k].hold(t); };
@@ -168,41 +169,45 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   const glot = (t0: number, t1: number, ab: number, vb: number) => {
     abduct.hold(t0); vib.hold(t0); abduct.add(t1, ab); vib.add(t1, vb);
   };
-  const VOICED = 0.012; // 声を出すときの声帯のすき間(ぴったり閉じない)
+  const VOICED = 0.006; // 声を出すときの声帯のすき間(広すぎると低い声で振動が始まらない: 発声閾値圧が上がる)
   const PS = sing ? 9500 : 8000;
 
   const M = 0.135 / opt.speed; // 1 拍の長さ
   const sc = (x: number) => x / Math.max(0.8, opt.speed);
   let t = 0.12;
   const times: [number, number][] = [];
+  const tm: MoraTiming[] = [];
+  const notes: Note[] = [];
   let prevV: VowelP = NEUTRAL;
   setV(t - 0.05, NEUTRAL);
   // 息を吸ってから声を出す
   abduct.add(0.02, 0.3);
   ps.add(0.02, 0);
-  let phraseIdx = 0;
   let noteIdx = 0;
+  // 歌では、子音を拍の前に出して、母音の始まりを拍に合わせる(歌い手がそうするように)
+  const consLead = (m?: Mora) => {
+    if (!m || m.kind !== 'cv') return 0;
+    const c = C[m.c];
+    const d = { stop: c.voiced ? 0.05 : 0.09, affr: 0.1, fric: 0.09, h: 0.065, nasal: 0.06, flap: 0.02, glide: 0.035, none: 0 }[c.manner];
+    return sc(d);
+  };
   let breathing = true; // 句のはじめ(肺の圧力を上げる)
 
   for (let i = 0; i < morae.length; i++) {
     const m = morae[i];
     const nx = morae[i + 1];
     let len = M;
-    let semi = 0;
+    let midi = opt.pitch;
     if (sing && m.kind !== 'pause') {
       const [note, beats] = sing.melody[noteIdx % sing.melody.length];
       noteIdx++;
-      len = beats * sing.beat;
-      semi = note - 60;
+      const nextLead = nx && nx.kind !== 'pause' ? consLead(nx) : 0;
+      len = Math.max(0.08, beats * sing.beat + consLead(m) - nextLead);
+      midi = note;
     } else if (m.kind !== 'pause') {
-      // 東京ふうの句の抑揚: はじめは低く、2 拍目で上がり、だんだん下がる
-      semi = phraseIdx === 0 ? 0 : Math.max(0.6, 3.2 - phraseIdx * 0.22);
-      const lastInPhrase = !nx || nx.kind === 'pause';
-      if (lastInPhrase && phraseIdx > 0 && m.end !== 'question') semi = -0.8;
-      if (m.end === 'question') semi = 5;
-      phraseIdx++;
+      // 句の終わりの拍はのびる(句末伸長)
+      if (!nx || nx.kind === 'pause') len *= m.end === 'question' ? 1.7 : 1.3;
     }
-    const hz = 440 * Math.pow(2, (opt.pitch + semi - 69) / 12);
     const start = t;
 
     if (m.kind === 'pause') {
@@ -215,7 +220,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       velum.hold(t); velum.add(t + 0.05, 0);
       t += d;
       times.push([start, t]);
-      phraseIdx = 0;
+      tm.push({ start, end: t, vowelOn: start });
       continue;
     }
 
@@ -226,21 +231,14 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       breathing = false;
     }
 
-    // 声の高さ(歌では音符のはじめに少しすくい上げる)
-    f0.hold(start);
-    f0.add(start + (sing ? 0.05 : 0.03), hz);
-    if (sing) {
-      vibrato.hold(start); vibrato.add(start + 0.02, 0);
-      vibrato.add(start + Math.min(0.3, len * 0.5), 0);
-      vibrato.add(start + len, len > 0.35 ? 1 : 0.25);
-    }
-
+    const noteAt = notes.length;
+    if (sing) notes.push({ t: start, midi });
     if (m.kind === 'long') {
       glot(t, t + 0.02, VOICED, 1);
       holdV(t); setV(t + 0.05, VOWELS[m.v]);
       t += len;
-      f0.add(t - 0.01, hz);
       times.push([start, t]);
+      tm.push({ start, end: t, vowelOn: start });
       continue;
     }
 
@@ -266,6 +264,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       }
       t += len;
       times.push([start, t]);
+      tm.push({ start, end: t, vowelOn: start });
       continue;
     }
 
@@ -282,8 +281,8 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       gestOn(t - 0.01, t + 0.035, pl.at, closes ? 0 : 0.35, pl.width);
       velum.hold(t - 0.03); velum.add(t + 0.02, 1.1);
       t += len;
-      f0.add(t - 0.01, hz);
       times.push([start, t]);
+      tm.push({ start, end: t, vowelOn: start });
       // 次の拍で閉じなければここで開く
       if (!closes) { gestOff(t - 0.02, t + 0.03); }
       velum.hold(t - 0.01);
@@ -395,8 +394,9 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     }
     t = vEnd;
     prevV = tgt;
-    f0.add(t - 0.01, hz * (sing ? 1 : m.end === 'question' ? 1.12 : 0.985));
     times.push([start, t]);
+    tm.push({ start, end: t, vowelOn: tc });
+    if (sing) notes[noteAt].t = tc;
   }
 
   // 声を終える: 声帯を開き、肺の圧力を抜く
@@ -407,9 +407,38 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   setV(t + 0.3, mixP(prevV, NEUTRAL, 0.5));
   const duration = t + 0.3;
 
+  // ---- 声の高さ ----
+  const F0_STEP = 0.005;
+  const f0Arr = sing
+    ? singingF0(duration, notes, F0_STEP)
+    : (() => {
+      const pr = japaneseProsody(morae, tm, 440 * Math.pow(2, (opt.pitch - 69) / 12));
+      return fujisaki(duration, { fb: pr.fb }, pr.phrases, pr.accents, pr.micro, F0_STEP);
+    })();
+  // 肺の圧力は、句の中でだんだん下がる(息を使っていく)。句のはじめは少し強い
+  const ipRanges: [number, number][] = [];
+  for (let k = 0; k < morae.length; k++) {
+    if (morae[k].kind === 'pause') continue;
+    let e = k;
+    while (e + 1 < morae.length && morae[e + 1].kind !== 'pause') e++;
+    ipRanges.push([tm[k].start, tm[e].end]);
+    k = e;
+  }
+  const psEnv = (x: number) => {
+    for (const [a, b] of ipRanges) if (x >= a - 0.1 && x <= b + 0.1) return 1.08 - 0.22 * Math.min(1, Math.max(0, (x - a) / Math.max(0.3, b - a)));
+    return 1;
+  };
+  const f0At = (x: number) => {
+    const fi = Math.max(0, x / F0_STEP);
+    const i0 = Math.min(f0Arr.length - 2, Math.floor(fi));
+    const fr = Math.min(1, fi - i0);
+    return f0Arr[i0] * (1 - fr) + f0Arr[i0 + 1] * fr;
+  };
+
   // ---- 物理計算 ----
   const tract = new Tract(vk.length);
-  tract.vibArea = vk.vibArea;
+  tract.folds.lg = vk.lg;
+  tract.leakArea = vk.leak;
   const n = tract.n;
   const sr = FS / 2;
   const total = Math.ceil(duration * sr);
@@ -432,13 +461,11 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     gest.at = gAt.at(tt); gest.area = gArea.at(tt); gest.width = gWidth.at(tt); gest.w = Math.min(1, Math.max(0, gW.at(tt)));
     applyGesture(tract.target, gest);
     tract.velum = Math.max(0, velum.at(tt));
-    const vb = vibrato.at(tt);
     tract.glottis = {
-      f0: f0.at(tt) * Math.pow(2, (vb * 0.45 * Math.sin(2 * Math.PI * 5.5 * tt)) / 12),
+      f0: f0At(tt),
       abduct: Math.max(0, abduct.at(tt)),
       vib: Math.min(1, Math.max(0, vib.at(tt))),
-      ps: Math.max(0, ps.at(tt)),
-      oq: vk.oq,
+      ps: Math.max(0, ps.at(tt)) * (sing ? 1 : psEnv(tt)),
     };
     if (block % REC === 0) {
       frames.push({
@@ -467,17 +494,19 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     agSum += tract.out.ag; agN++;
   }
 
-  // 音の大きさをそろえ、とても低い音(呼吸の圧力の変化)を取りのぞく
-  let hp = 0, prev = 0, peak = 0;
+  // とても低い音(呼吸の圧力の変化)を取りのぞき、音の大きさをそろえる。
+  // 一瞬の大きな音(破裂)に合わせると全体が小さくなるので、大きい方から 0.3% のところを基準にして、はみ出しはやわらかくおさえる
+  let hp = 0, prev = 0;
   for (let i = 0; i < total; i++) {
     const x = samples[i];
     hp = 0.997 * (hp + x - prev);
     prev = x;
     samples[i] = hp;
-    peak = Math.max(peak, Math.abs(hp));
   }
-  const gain = peak > 0 ? 0.85 / peak : 1;
-  for (let i = 0; i < total; i++) samples[i] *= gain;
+  const abs = Float32Array.from(samples, Math.abs).sort();
+  const ref = abs[Math.floor(abs.length * 0.997)] || 1;
+  const gain = 0.6 / ref;
+  for (let i = 0; i < total; i++) samples[i] = Math.tanh(samples[i] * gain * 1.1) / 1.1;
 
   const frameAt = (x: number) => frames[Math.min(frames.length - 1, Math.max(0, Math.round(x * frameRate)))];
   return { sampleRate: sr, samples, duration, morae, times, frames, frameRate, frameAt, sections: n };

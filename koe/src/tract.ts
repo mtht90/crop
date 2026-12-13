@@ -9,11 +9,16 @@
 // - 唇と鼻の穴からの放射は、低い音ははね返り、高い音ほど外へ抜ける
 // 単位は cgs(cm, g, s)。管 1 本の長さは、音が 1 サンプルで進む距離(DX)。
 
+import { VocalFolds } from './folds';
+
 export const C = 35000; // 音速 cm/s
 export const RHO = 0.00114; // 空気の密度 g/cm^3
 export const NU = 0.15; // 空気の動粘度 cm^2/s
 export const FS = 88200; // 内部の計算の速さ(出力の 2 倍)
 export const DX = C / FS;
+/** 張り Q = 1 のときの声の高さ(scripts で測った値) */
+export let F0_AT_Q1 = 168;
+export const setF0AtQ1 = (v: number) => { F0_AT_Q1 = v; };
 const OPEN_RATE = 30; // cm^2/s
 
 /** 声道の長さ(cm)から管の数を決める */
@@ -31,8 +36,6 @@ export interface GlottisState {
   vib: number;
   /** 肺の圧力 dyn/cm^2(8000 ≒ 8 cmH2O のふつうの声) */
   ps: number;
-  /** 1 周期のうち声門が開いている割合(省略時 0.6。小さいほど張った声) */
-  oq?: number;
 }
 
 export class Tract {
@@ -44,8 +47,6 @@ export class Tract {
   readonly A: Float64Array;
   velum = 0; // 軟口蓋のすき間 cm^2
   glottis: GlottisState = { f0: 120, abduct: 0.04, vib: 0, ps: 0 };
-  /** 声帯の振動の大きさ(cm^2)。声の種類で変える */
-  vibArea = 0.18;
   /** 計算した結果(3D の表示用) */
   readonly out = { ag: 0, ug: 0, noise: 0, constriction: 0, turb: false };
 
@@ -63,9 +64,14 @@ export class Tract {
   private velumCur = 0;
   private nasalLive = 0;
 
-  private phase = 0;
-  private jit = 1;
-  private shim = 1;
+  /** 声帯 */
+  readonly folds: VocalFolds;
+  /** 閉じきらないすき間(息もれ)cm^2 */
+  leakArea = 0.004;
+  private flut = 0;
+  private trem = 0;
+  private qCorr = 1;
+  private lastPeriod = 0;
   private psCur = 0;
   private psup = 0; // 声門の上の圧力(ゆっくりした成分)
   private lipLp = 0;
@@ -81,6 +87,7 @@ export class Tract {
 
   constructor(lengthCm: number) {
     this.n = sectionsFor(lengthCm);
+    this.folds = new VocalFolds({ lg: 1.4 * Math.sqrt(lengthCm / 17.5) });
     this.velumAt = Math.round(this.n * 0.56);
     const n = this.n;
     this.target = new Float64Array(n).fill(3);
@@ -156,30 +163,29 @@ export class Tract {
     this.velumCur += (this.velum - this.velumCur) * 0.004;
     this.psCur += (g.ps - this.psCur) * 0.0015;
 
-    // ---- 声帯 ----
-    this.phase += (g.f0 * this.jit) / FS;
-    if (this.phase >= 1) {
-      this.phase -= 1;
-      this.jit = 1 + this.rnd() * 0.005;
-      this.shim = 1 + this.rnd() * 0.03;
+    // ---- 声帯(2 質量モデル)----
+    const fo0 = this.folds;
+    // 声の高さ: 張り Q を、目標の高さと実際に測った周期から合わせる。ごく小さなゆれ(flutter・tremor)も足す
+    this.flut += (this.rnd() * 0.0008 - this.flut * 0.0004); // ゆっくりしたゆらぎ(1/f に近い)
+    this.trem += 2 * Math.PI * 5.2 / FS;
+    const want = g.f0 * (1 + this.flut * 0.9 + 0.0025 * Math.sin(this.trem));
+    if (fo0.period > 0 && fo0.period !== this.lastPeriod) {
+      this.lastPeriod = fo0.period;
+      const meas = 1 / fo0.period;
+      this.qCorr *= Math.pow(want / meas, 0.25);
+      this.qCorr = Math.min(1.6, Math.max(0.6, this.qCorr));
     }
-    // 声門の上に圧力がたまると(口を閉じた子音)、声帯は震えにくくなる
-    const drive = this.psCur > 1 ? (this.psCur - this.psup) / this.psCur : 0;
-    const keep = Math.min(1, Math.max(0, (drive - 0.15) / 0.35));
-    // 声門の開き方(Rosenberg 型): ゆっくり開き、すばやく閉じる。閉じる瞬間の速さが高い倍音を作る
-    const OQ = g.oq ?? 0.6;
-    const TP = OQ * 0.64;
-    const p = this.phase;
-    const pulse = p < TP ? 0.5 * (1 - Math.cos((Math.PI * p) / TP))
-      : p < OQ ? Math.cos((Math.PI * (p - TP)) / (2 * (OQ - TP))) : 0;
-    const ag = Math.max(0, g.abduct + this.vibArea * g.vib * keep * this.shim * pulse);
-    this.out.ag = ag;
-
-    // 声帯を通る空気の量(肺の圧力と、声道からはね返ってきた波から解く)
+    fo0.q = (want / F0_AT_Q1) * this.qCorr;
+    // 休んでいるときのすき間: 声帯を開く筋肉(abduct)。振動させないとき(vib 0)はさらに開く
+    const a0 = g.abduct + (1 - g.vib) * 0.08;
+    fo0.leak = this.leakArea;
     const Ae = Math.max(A[0], 0.05);
     const bin = b[0];
+    const ag = fo0.area();
+    this.out.ag = ag;
+    // 声帯を通る空気の量(肺の圧力と、声道からはね返ってきた波から解く: Titze の式)
     let ug = 0;
-    if (ag > 1e-5) {
+    if (ag > 1e-6) {
       const kt = 1.0;
       const ratio = ag / Ae;
       const dp = this.psCur - 2 * bin;
@@ -188,6 +194,9 @@ export class Tract {
       const mag = ((ag * C) / kt) * (-ratio + Math.sqrt(ratio * ratio + q));
       ug = dp >= 0 ? mag : -mag;
     }
+    const pSup = 2 * bin + ((RHO * C) / Ae) * ug;
+    fo0.step(a0, this.psCur, pSup, 1 / FS, this.rnd() * 40);
+    this.psup += (pSup - this.psup) * 0.0008;
     this.out.ug = ug;
     // 声門の乱流(息の音、「は」行・ささやき)
     let gNoise = 0;
@@ -264,8 +273,6 @@ export class Tract {
       if (!this.nasalLive) { fn.fill(0); bn.fill(0); this.noseLp = 0; }
     }
 
-    // 声門の上の圧力(ゆっくりした成分)
-    this.psup += ((f[0] + b[0]) - this.psup) * 0.0008;
 
     // 出てくる音は、空気の量の変化(微分)に比例する
     const out = uLip - this.uLipPrev + (uNose - this.uNosePrev);

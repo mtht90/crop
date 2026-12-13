@@ -18,7 +18,7 @@ export interface LiveTarget {
 export class LiveVoice {
   tract: Tract;
   kind: VoiceKind = 'male';
-  readonly target: LiveTarget = { p: { ...NEUTRAL }, velum: 0, abduct: 0.012, f0: 130, on: false };
+  readonly target: LiveTarget = { p: { ...NEUTRAL }, velum: 0, abduct: 0.006, f0: 130, on: false };
   /** 実際に使っている値(目標へなめらかに近づける) */
   readonly cur: { p: VowelP; velum: number; abduct: number; f0: number; vib: number; ps: number };
   private node: ScriptProcessorNode | null = null;
@@ -43,7 +43,8 @@ export class LiveVoice {
     if (kind === this.kind) return;
     this.kind = kind;
     const t = new Tract(VOICE_KINDS[kind].length);
-    t.vibArea = VOICE_KINDS[kind].vibArea;
+    t.folds.lg = VOICE_KINDS[kind].lg;
+    t.leakArea = VOICE_KINDS[kind].leak;
     vowelArea(this.cur.p, t.n, t.target);
     t.A.set(t.target);
     this.tract = t;
@@ -74,8 +75,7 @@ export class LiveVoice {
     const tr = this.tract;
     vowelArea(c.p, tr.n, tr.target);
     tr.velum = c.velum;
-    tr.vibArea = VOICE_KINDS[this.kind].vibArea;
-    tr.glottis = { f0: c.f0, abduct: c.abduct, vib: c.vib, ps: c.ps, oq: VOICE_KINDS[this.kind].oq };
+    tr.glottis = { f0: c.f0, abduct: c.abduct, vib: c.vib, ps: c.ps };
   }
 
   private fill(out: Float32Array) {

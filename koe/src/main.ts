@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GROUPS, jaName, parseName, type Group } from './names';
-import { parse } from './speech';
+import { parse } from './lang/ja/kana';
 import { speak, VOICE_KINDS, type VoiceKind, type Utterance } from './articulate';
 import { VOWELS, NEUTRAL, areaToGap, type Vowel, type VowelP } from './artic';
 import { DX } from './tract';
@@ -67,7 +67,8 @@ const mats = new Map<Group, THREE.MeshStandardMaterial>();
 for (const g of GROUPS) {
   const m = new THREE.MeshStandardMaterial({
     color: g.color,
-    roughness: g.id === 'tract' || g.id === 'folds' ? 0.45 : g.id === 'teeth' ? 0.3 : 0.75,
+    roughness: g.id === 'tract' || g.id === 'folds' || g.id === 'tongue' ? 0.45 : g.id === 'teeth' ? 0.3 : 0.75,
+    emissive: g.id === 'tongue' ? 0x5a1e10 : 0x000000,
     metalness: 0,
     side: THREE.DoubleSide,
     clippingPlanes: clipPlanes,
@@ -176,6 +177,10 @@ const tongue: {
   bins: Bin[];
   meshes: { geo: THREE.BufferGeometry; rest: Float32Array; bin: Float32Array; dirY: Float32Array; dirZ: Float32Array; w: Float32Array; normals: boolean }[];
 } = { center: new THREE.Vector2(), bins: [], meshes: [] };
+// 舌の輪郭の線(切り口の面に重ねる)
+const tongueLine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xfff2a8 }));
+tongueLine.renderOrder = 2;
+tongueRig.add(tongueLine);
 const binOf = (ang: number) => ((ang - A_MIN) / (A_MAX - A_MIN)) * (BINS - 1);
 const angOf = (b: number) => A_MIN + (b / (BINS - 1)) * (A_MAX - A_MIN);
 
@@ -185,6 +190,7 @@ function buildTongue() {
   const cz = tb.min.z + (tb.max.z - tb.min.z) * 0.42;
   const cy = tb.min.y + (tb.max.y - tb.min.y) * 0.3;
   tongue.center.set(cz, cy);
+  tongueLine.position.copy(jawPivot.position).negate(); // 舌のメッシュと同じ座標で描く
   const bins: Bin[] = Array.from({ length: BINS }, () => ({ ok: false, restR: 0, wallR: 0, fromLip: 0, push: 0 }));
   // 舌の表面(真ん中付近の頂点で、線ごとにいちばん外側)
   for (const m of byBase.get('Tongue') ?? []) {
@@ -325,6 +331,21 @@ function shapeTongue(A: ArrayLike<number>, jawAngle: number, dt: number) {
   const P = new Float32Array(BINS);
   let last = 0;
   for (let b = 0; b < BINS; b++) { if (tongue.bins[b].ok) last = tongue.bins[b].push; P[b] = tongue.bins[b].ok ? tongue.bins[b].push : last; }
+  // 舌の表面の真ん中の線(MRI の写真をなぞった線のように)
+  const pts: THREE.Vector3[] = [];
+  for (let b = 0; b < BINS; b++) {
+    const bn = tongue.bins[b];
+    if (!bn.ok) continue;
+    const r = bn.restR + P[b];
+    const a = angOf(b);
+    pts.push(new THREE.Vector3(-0.0012, center.y + Math.sin(a) * r, center.x + Math.cos(a) * r));
+  }
+  if (pts.length > 3) {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, 90, 0.00075, 6, false);
+    tongueLine.geometry.dispose();
+    tongueLine.geometry = geo;
+  }
   for (const m of tongue.meshes) {
     const pos = m.geo.getAttribute('position') as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
@@ -650,7 +671,7 @@ function vowelOn(v: Vowel) {
   held = v;
   live.target.p = { ...VOWELS[v] };
   live.target.velum = 0;
-  live.target.abduct = 0.012;
+  live.target.abduct = 0.006;
   live.target.on = true;
   showSliders(VOWELS[v], 0, 0.012);
   document.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
@@ -691,6 +712,7 @@ const EXAMPLES = [
   'きゃきゅきょ、しゃしゅしょ、ちゃちゅちょ、りゃりゅりょ。',
   'きょうは、いいてんきですね？',
   'ラーメン、いっしょに たべにいこう！',
+  'は\'しで たべる。はし\'を わたる。',
 ];
 $('examples').innerHTML = EXAMPLES.map((t, i) => `<button type="button" data-ex="${i}">${t.length > 12 ? t.slice(0, 12) + '…' : t}</button>`).join('');
 $('examples').addEventListener('click', (e) => {
@@ -823,6 +845,7 @@ function frame() {
   const jawAngle = jaw * 0.2;
   jawPivot.rotation.x = jawAngle;
   shapeTongue(A, jawAngle, dt);
+  tongueLine.visible = cutOn.checked && groupState.get('tongue')!.on;
   velumPivot.rotation.x = 0.32 * (1 - Math.min(1, velum / 0.9));
   const lipA = A[A.length - 1];
   for (const m of lips) m.scale.x = 1 - Math.min(1, Math.max(0, 1 - lipA / 4)) * 0.3;
