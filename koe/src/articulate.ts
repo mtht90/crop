@@ -130,6 +130,11 @@ export interface Utterance {
   frameRate: number;
   frameAt(t: number): ArtFrame;
   sections: number;
+  /** 各拍の時刻(母音の始まりを含む) */
+  timing: MoraTiming[];
+  /** 声の高さの目標(Hz、F0_STEP 秒ごと) */
+  f0Plan: Float32Array;
+  f0Step: number;
 }
 
 export interface SpeakOptions {
@@ -137,6 +142,8 @@ export interface SpeakOptions {
   pitch: number; // 基準の高さ(MIDI ノート番号)
   speed: number; // 1 = ふつう
   sing?: { melody: [number, number][]; beat: number };
+  /** 拍の時刻と声の高さだけを決めて、音の計算はしない(調整・検証用) */
+  planOnly?: boolean;
 }
 
 export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
@@ -430,7 +437,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     ? singingF0(duration, notes, F0_STEP)
     : (() => {
       const pr = japaneseProsody(morae, tm, 440 * Math.pow(2, (opt.pitch - 69) / 12));
-      return fujisaki(duration, { fb: pr.fb }, pr.phrases, pr.accents, pr.micro, F0_STEP);
+      return fujisaki(duration, { fb: pr.fb, alpha: pr.alpha, beta: pr.beta, gamma: pr.gamma }, pr.phrases, pr.accents, pr.micro, F0_STEP);
     })();
   // 肺の圧力は、句の中でだんだん下がる(息を使っていく)。句のはじめは少し強い
   const ipRanges: [number, number][] = [];
@@ -452,6 +459,12 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     return f0Arr[i0] * (1 - fr) + f0Arr[i0 + 1] * fr;
   };
 
+  if (opt.planOnly) {
+    return {
+      sampleRate: FS / 2, samples: new Float32Array(0), duration, morae, times, frames: [], frameRate: 1,
+      frameAt: () => { throw new Error('planOnly'); }, sections: 0, timing: tm, f0Plan: f0Arr, f0Step: F0_STEP,
+    };
+  }
   const basePitch = 440 * Math.pow(2, (opt.pitch - 69) / 12);
   // ---- 物理計算 ----
   const tract = new Tract(vk.length);
@@ -528,7 +541,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   for (let i = 0; i < total; i++) samples[i] = Math.tanh(samples[i] * gain * 1.1) / 1.1;
 
   const frameAt = (x: number) => frames[Math.min(frames.length - 1, Math.max(0, Math.round(x * frameRate)))];
-  return { sampleRate: sr, samples, duration, morae, times, frames, frameRate, frameAt, sections: n };
+  return { sampleRate: sr, samples, duration, morae, times, frames, frameRate, frameAt, sections: n, timing: tm, f0Plan: f0Arr, f0Step: F0_STEP };
 }
 
 function mixP(a: VowelP, b: VowelP, k: number): VowelP {

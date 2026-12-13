@@ -18,7 +18,6 @@ export interface Mora {
   devoiced?: boolean; // 「です」の「す」のような、声帯を震わせない母音
   nucleus?: boolean; // アクセントの核(この拍のあとで高さが下がる)。文の中で ' や ＼ をつけたところ
   apStart?: boolean; // ここからアクセント句(ひとまとまりの高さの山)が始まる。文の中で / をつけたところ
-  minorPhrase?: boolean; // 読点はないが、文の切れ目(「〜は」「〜て」のあと)で高さを少し立て直す。文の中で # をつけたところ
 }
 
 const VOWELS: Vowel[] = ['a', 'i', 'u', 'e', 'o'];
@@ -61,11 +60,9 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
   const morae: Mora[] = [];
   const skipped: string[] = [];
   let boundary = false;
-  let minor = false;
   /** 拍を足す(/ のすぐあとなら、そこからアクセント句を始める) */
   const push = (m: Mora) => {
     if (boundary) { m.apStart = true; boundary = false; }
-    if (minor) { m.minorPhrase = true; minor = false; }
     morae.push(m);
   };
   for (let i = 0; i < s.length; i++) {
@@ -87,7 +84,7 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
       continue;
     }
     if (ch === '/' || ch === '|' || ch === '｜' || ch === '／') { boundary = true; continue; }
-    if (ch === '#' || ch === '＃') { boundary = true; minor = true; continue; }
+    if (ch === '#' || ch === '＃') { boundary = true; continue; } // 前の版の書き方(/ と同じ)
     if (ch === 'ん') { push({ kana: ch, kind: 'N', c: 'n', v: 'u' }); continue; }
     if (ch === 'っ') { push({ kana: ch, kind: 'Q', c: '', v: 'u' }); continue; }
     if (ch === 'ー') {

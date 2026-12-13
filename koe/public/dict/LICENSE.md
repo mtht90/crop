@@ -1,6 +1,6 @@
 # ja-dict.json の出どころ
 
-`ja-dict.json` は、Open JTalk に含まれる NAIST Japanese Dictionary(mecab-naist-jdic)を
+`ja-dict.json` は、Open JTalk 1.11 に含まれる NAIST Japanese Dictionary(mecab-naist-jdic)を
 `scripts/build-ja-dict.mjs` で変換したもの(使われにくい固有名詞の一部を除き、gzip して base64 にしています)。
 アクセント句・アクセント結合の規則(`src/lang/ja/njd.ts`)は Open JTalk の njd_set_accent_phrase / njd_set_accent_type を TypeScript に移したものです。
 
@@ -38,7 +38,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Open JTalk
 
-Copyright (c) 2008-2014 Nagoya Institute of Technology, Department of Computer Science.
+Copyright (c) 2008-2016 Nagoya Institute of Technology, Department of Computer Science.
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without

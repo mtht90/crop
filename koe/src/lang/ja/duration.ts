@@ -37,8 +37,8 @@ export function vowelDuration(m: Mora, consDur: number, ctx: DurationContext): n
   let d = V_INTRINSIC[v] - COMP * (consDur - C_MEAN);
   // 句の中ほどは速くなる(長い句ほど)
   if (ctx.count >= 4) d *= 1 - 0.1 * Math.sin((Math.PI * (ctx.pos + 0.5)) / ctx.count);
-  if (m.devoiced) d *= 0.7;
-  if (ctx.final === 'statement') d = d * 1.35 + 0.02;
+  if (m.devoiced) d *= 0.85;
+  if (ctx.final === 'statement') d = d * 1.5 + 0.02;
   else if (ctx.final === 'question') d = d * 1.8 + 0.04;
   // ばらつき(標準偏差 5% ほど)
   d *= 1 + (ctx.jitter - 0.5) * 0.17;
@@ -47,7 +47,8 @@ export function vowelDuration(m: Mora, consDur: number, ctx: DurationContext): n
 
 /** 「ん」「っ」「ー」の拍の長さ(秒) */
 export function specialMoraDuration(kind: 'N' | 'Q' | 'long', ctx: DurationContext): number {
-  let d = kind === 'N' ? 0.115 : kind === 'Q' ? 0.13 : 0.125;
+  // 人の声の実測に合わせて、ふつうの拍(約 130 ms)の 3 分の 2 ほど
+  let d = kind === 'N' ? 0.085 : kind === 'Q' ? 0.095 : 0.088;
   if (ctx.final === 'statement') d *= 1.3;
   else if (ctx.final === 'question') d *= 1.6;
   d *= 1 + (ctx.jitter - 0.5) * 0.12;

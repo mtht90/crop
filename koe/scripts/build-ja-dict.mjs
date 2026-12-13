@@ -1,22 +1,29 @@
-// 日本語の辞書(NAIST Japanese Dictionary、Open JTalk 版)を、ブラウザで読める形にする。
+// 日本語の辞書(NAIST Japanese Dictionary、Open JTalk 1.11 版)を、ブラウザで読める形にする。
 //
-//   node scripts/build-ja-dict.mjs <naist-jdic.csv> <matrix.def> [出力先 public/dict]
+//   node scripts/build-ja-dict.mjs <naist-jdic.csv> [unidic-csj.csv ...] <matrix.def> [出力先 public/dict]
 //
-// 元のファイルは Open JTalk(https://open-jtalk.sourceforge.net/)の src/mecab-naist-jdic/ にある
-// (EUC-JP の CSV。各語の読み・発音・アクセント型「核の位置/拍の数」・アクセント結合の規則つき)。
+// 元のファイルは Open JTalk 1.11(https://open-jtalk.sourceforge.net/)の mecab-naist-jdic/ にある
+// naist-jdic.csv と unidic-csj.csv(Open JTalk の辞書はこの 2 つから作る)と matrix.def。
+// (CSV は UTF-8 か EUC-JP。各語の読み・発音・アクセント型「核の位置/拍の数」・アクセント結合の規則つき)。
 // 出力の ja-dict.json は、表(品詞・規則)と、gzip して base64 にした語の一覧・読みの索引・連接コスト表。
 // 人名・地名・組織名のうち、使われにくい(コストの大きい)ものは除いて小さくする。
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const [csvPath, matrixPath, outDir = 'public/dict'] = process.argv.slice(2);
-if (!csvPath || !matrixPath) {
-  console.error('使い方: node scripts/build-ja-dict.mjs <naist-jdic.csv> <matrix.def> [出力先]');
+const args = process.argv.slice(2);
+const csvPaths = args.filter((a) => a.endsWith('.csv'));
+const matrixPath = args.find((a) => a.endsWith('.def'));
+const outDir = args.find((a) => !a.endsWith('.csv') && !a.endsWith('.def')) ?? 'public/dict';
+if (!csvPaths.length || !matrixPath) {
+  console.error('使い方: node scripts/build-ja-dict.mjs <naist-jdic.csv> [unidic-csj.csv ...] <matrix.def> [出力先]');
   process.exit(1);
 }
 
-const text = new TextDecoder('euc-jp').decode(fs.readFileSync(csvPath));
+const decode = (buf) => {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('euc-jp').decode(buf); }
+};
+const text = csvPaths.map((p) => decode(fs.readFileSync(p))).join('\n');
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 // CSV の 1 行(引用符つきの欄もある)
@@ -37,6 +44,9 @@ function splitCsv(line) {
   return out;
 }
 
+// 元の辞書の明らかな誤り(「食べに行く」が「ショクベニ」と読まれる、など)
+const BAD = new Set(['食べに,ショクベニ']);
+
 const posOf = new Map(); // 文脈 ID → 品詞
 const rules = [];
 const ruleIdx = new Map();
@@ -49,6 +59,7 @@ for (const line of text.split('\n')) {
   const [surface, id, , cost, pos, pos1, pos2, pos3, ctype, cform, , reading, pron0, acc, rule] = f;
   if (surface.includes('\t') || surface.includes('\n')) continue;
   if (pos1 === '固有名詞' && +cost > 6000) { dropped++; continue; }
+  if (BAD.has(`${surface},${reading}`)) { dropped++; continue; }
   posOf.set(+id, [pos, pos1, pos2, pos3, ctype, cform].join(','));
   if (!ruleIdx.has(rule)) { ruleIdx.set(rule, rules.length); rules.push(rule); }
   // 発音の ’ は Open JTalk の無声化の印。無声化はこちらで決めるので外す

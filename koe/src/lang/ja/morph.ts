@@ -124,18 +124,22 @@ export class JaDict {
         const sub = s.slice(i, i + len).join('');
         // 表記で引く
         const [a, b] = JaDict.range(this.keys, sub);
+        const surfIds = new Set<number>();
         for (let k = a; k < b; k++) {
           const p = this.lines[k].split('\t');
           starts[i].push({ start: i, end: i + len, id: +p[1], cost: +p[2], line: k, best: Infinity, prev: null });
+          surfIds.add(+p[1]);
           found = true;
         }
         // かなで書いた語は、読みでも引く(漢字で書く語にも当たる)
-        if (/^[ぁ-ゖァ-ヶー]+$/.test(sub)) {
+        if (len >= 2 && /^[ぁ-ゖァ-ヶー]+$/.test(sub)) { // 1 文字のかなは、表記どおりの語(助詞など)として読む
           const [c, d] = JaDict.range(this.rKeys, toHira(sub));
           for (let k = c; k < d; k++) {
             const line = this.rIndex[k];
             if (this.keys[line] === sub) continue; // 表記で引いたものと同じ
             const p = this.lines[line].split('\t');
+            // そのかな書きの語が同じ品詞で辞書にあれば、そちらを使う(「ちょっと」を「一寸」のアクセントで読まない)
+            if (surfIds.has(+p[1])) continue;
             starts[i].push({ start: i, end: i + len, id: +p[1], cost: +p[2] + READING_PENALTY, line, best: Infinity, prev: null });
             found = true;
           }

@@ -106,7 +106,12 @@ export function accentPhrasesFromTokens(tokens: Token[]): (Phrase | { symbol: st
   let cur: { nodes: Node[] } | null = null;
   const flush = () => {
     if (!cur) return;
-    const morae = cur.nodes.flatMap((n) => splitMora(n.pron));
+    const morae: string[] = [];
+    for (const n of cur.nodes) {
+      // 意志・推量の「う」(行こう、しよう)は、前のオ段をのばす音(イコー)
+      if (n.pos === '助動詞' && n.pron === 'ウ' && morae.length && /[オコソトノホモヨロゴゾドボポョォ]$/.test(morae[morae.length - 1])) morae.push('ー');
+      else morae.push(...splitMora(n.pron));
+    }
     if (morae.length) {
       const top = cur.nodes[0];
       const last = cur.nodes[cur.nodes.length - 1];
@@ -141,15 +146,11 @@ function symbolText(s: string): string {
 /** アクセント句を、' と / を書きこんだカタカナにする(kana.ts の parse で読める形) */
 export function toMarkedKana(items: (Phrase | { symbol: string })[]): string {
   // どの句の前にも / を書く(区切りのあいだに句が一つしかなくても、書きこみどおりに読ませるため)
-  // 題目の「〜は・〜も」や、接続助詞(〜て・〜ので・〜けど)で終わる句のあとは、読点がなくても文の切れ目なので # にする
   let s = '';
-  let prev: Phrase | null = null;
   for (const it of items) {
-    if ('symbol' in it) { s += symbolText(it.symbol); prev = null; continue; }
-    const brk = prev && (prev.lastPos1 === '接続助詞' || (prev.lastPos1 === '係助詞' && (prev.lastSurface === 'は' || prev.lastSurface === 'も')));
-    s += brk ? '#' : '/';
+    if ('symbol' in it) { s += symbolText(it.symbol); continue; }
+    s += '/';
     it.morae.forEach((m, k) => { s += m; if (it.acc === k + 1) s += "'"; });
-    prev = it;
   }
   return s;
 }
