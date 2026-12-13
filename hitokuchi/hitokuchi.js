@@ -30,10 +30,15 @@ function accentOf(genre) {
   const [l, d] = g ? g.color : ["#23201c", "#ece6d8"];
   return Color.dynamic(new Color(l), new Color(d));
 }
-// iPhone に最初から入っている書体
+// ---------- 書体 ----------
+// 見出しは「さつき源代明朝」(フリーフォント・SIL OFL 1.1)。iPhone に入れておく(入れ方は index.html)。
+// 入っていないときは iOS がほかの書体で代わりに表示する。
+// 本文もさつき源代明朝にしたいときは BODY_FONT を "SatsukiGendaiMincho-M" に変える。
+const TITLE_FONT = "SatsukiGendaiMincho-M";
+const BODY_FONT = "HiraginoSans-W3";            // ヒラギノ角ゴ W3(iPhone に最初から入っている)
 const F = {
-  title: (s) => new Font("HiraMinProN-W6", s),   // ヒラギノ明朝 W6
-  body: (s) => new Font("HiraginoSans-W3", s),   // ヒラギノ角ゴ W3
+  title: (s) => new Font(TITLE_FONT, s),
+  body: (s) => new Font(BODY_FONT, s),
   label: (s) => new Font("HiraginoSans-W6", s),  // ヒラギノ角ゴ W6
   num: (s) => new Font("Menlo-Regular", s),      // 等幅数字
 };
@@ -186,6 +191,72 @@ function buildWidget(item, index, family, mode, now) {
   return w;
 }
 
+// ---------- ロック画面(白黒で描かれるので色は使わない) ----------
+// accessoryCircular … 丸(1:1)/ accessoryRectangular … 横長(1:2)/ accessoryInline … 時計の上の1行
+function buildAccessory(item, family) {
+  const genre = genreOf(item);
+  const w = new ListWidget();
+
+  if (family === "accessoryInline") {
+    const t = w.addText(`${genre}・${item.title}`);
+    t.font = F.label(12);
+    return w;
+  }
+
+  if (family === "accessoryCircular") {
+    // 丸: うすい背景の上に、ジャンルと見出しだけ
+    w.addAccessoryWidgetBackground = true;
+    w.setPadding(6, 6, 6, 6);
+    const col = w.addStack();
+    col.layoutVertically();
+    col.centerAlignContent();
+    const g = col.addStack();
+    g.addSpacer();
+    const gt = g.addText(genre);
+    gt.font = F.label(8);
+    gt.textOpacity = 0.7;
+    gt.lineLimit = 1;
+    gt.minimumScaleFactor = 0.6;
+    g.addSpacer();
+    col.addSpacer(1);
+    const tl = col.addStack();
+    tl.addSpacer();
+    const tt = tl.addText(item.title);
+    tt.font = F.title(15);
+    tt.centerAlignText();
+    tt.lineLimit = 3;
+    tt.minimumScaleFactor = 0.4;
+    tl.addSpacer();
+    return w;
+  }
+
+  // 横長: ジャンル行 → 見出し(明朝)→ 本文1〜2行
+  w.setPadding(0, 2, 0, 2);
+  const head = w.addStack();
+  head.centerAlignContent();
+  const bar = head.addStack();
+  bar.size = new Size(2.5, 9);
+  bar.backgroundColor = Color.white();
+  bar.cornerRadius = 1;
+  head.addSpacer(4);
+  const gt = head.addText(item.reading ? `${genre}・${item.reading}` : genre);
+  gt.font = F.label(10);
+  gt.textOpacity = 0.75;
+  gt.lineLimit = 1;
+  w.addSpacer(1);
+  const tt = w.addText(item.title);
+  tt.font = F.title(16);
+  tt.lineLimit = 1;
+  tt.minimumScaleFactor = 0.55;
+  w.addSpacer(1);
+  const bt = w.addText(item.body);
+  bt.font = F.body(11);
+  bt.textOpacity = 0.85;
+  bt.lineLimit = 2;
+  bt.minimumScaleFactor = 0.85;
+  return w;
+}
+
 // アプリ内(ウィジェットをタップしたとき)は全文を見せる
 async function showDetail(item) {
   const a = new Alert();
@@ -205,7 +276,10 @@ const index = pick(items, now, mode);
 const item = items[index];
 
 if (config.runsInWidget) {
-  const w = buildWidget(item, index, config.widgetFamily, mode, now);
+  const fam = config.widgetFamily || "medium";
+  const w = fam.startsWith("accessory")
+    ? buildAccessory(item, fam)
+    : buildWidget(item, index, fam, mode, now);
   w.refreshAfterDate = nextChange(now, mode);
   w.url = `scriptable:///run/${encodeURIComponent(Script.name())}?mode=${mode}`;
   Script.setWidget(w);
