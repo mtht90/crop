@@ -1,5 +1,5 @@
-// ひとくち — 雑学・ことばをホーム画面に届けるウィジェット(Scriptable 用)
-// 見た目は辞書カード風: 生成りの紙 + 明朝の見出し + 角ゴの本文 + 種類ごとの差し色(藍・朱・松葉)
+// ひとくち — ためになる豆知識をホーム画面に届けるウィジェット(Scriptable 用)
+// 見た目は辞書カード風: 生成りの紙 + 明朝の見出し + 角ゴの本文 + ジャンルごとの差し色
 //
 // ウィジェットの「Parameter」で切り替え:
 //   空 or hour … 1時間ごとに変わる
@@ -14,13 +14,20 @@ const CACHE_FILE = "hitokuchi-items.json";
 const PAPER = Color.dynamic(new Color("#f5f0e6"), new Color("#1b1a17"));
 const INK = Color.dynamic(new Color("#23201c"), new Color("#ece6d8"));
 const SUB = Color.dynamic(new Color("#8a8378"), new Color("#8f887c"));
-const ACCENT = {
-  "雑学": ["#2b4c7e", "#86a8e0"],      // 藍
-  "ことば": ["#c2412d", "#ef8a72"],    // 朱
-  "カタカナ語": ["#3f7a4f", "#8cc79b"], // 松葉
-};
-function accentOf(type) {
-  const [l, d] = ACCENT[type] || ["#23201c", "#ece6d8"];
+// ジャンルを5つの系統に分けて色をつける [ライト, ダーク]
+const GROUPS = [
+  { color: ["#c2412d", "#ef8a72"], genres: ["ことわざ", "漢字", "語源", "英語", "和製英語"] },       // 朱: ことば
+  { color: ["#3f7a4f", "#8cc79b"], genres: ["ライフハック", "食べ物", "体", "お金", "法律"] },       // 松葉: くらし
+  { color: ["#2b4c7e", "#86a8e0"], genres: ["今日は何の日", "歴史", "世界", "生き物", "科学"] },     // 藍: 世界
+  { color: ["#6b4c8a", "#b9a0d9"], genres: ["心理", "名言", "仕事"] },                               // 紫: こころ
+  { color: ["#8a5a2b", "#d6a874"], genres: ["名前", "色"] },                                         // 茶: なまえ
+];
+function genreOf(item) {
+  return item.genre || item.type || "豆知識";
+}
+function accentOf(genre) {
+  const g = GROUPS.find((g) => g.genres.includes(genre));
+  const [l, d] = g ? g.color : ["#23201c", "#ece6d8"];
   return Color.dynamic(new Color(l), new Color(d));
 }
 // iPhone に最初から入っている書体
@@ -49,7 +56,7 @@ async function loadItems() {
   if (fm.fileExists(path)) {
     return JSON.parse(fm.readString(path)).items;
   }
-  return [{ type: "雑学", title: "つながりません", body: "はじめて使うときはネットにつないでください。一度読めれば、その後はオフラインでも表示できます。" }];
+  return [{ genre: "豆知識", title: "つながりません", body: "はじめて使うときはネットにつないでください。一度読めれば、その後はオフラインでも表示できます。" }];
 }
 
 // 今の「時間枠」の番号(端末の時刻で区切る)
@@ -71,27 +78,34 @@ function nextChange(date, mode) {
   return d;
 }
 
-// 時間枠ごとにネタを選ぶ。n 回は同じものが出ない並び(大きい素数をかけて散らす)
-function pick(items, slot) {
-  const n = items.length;
-  const P = 7919;
-  return ((slot % n) * (P % n)) % n;
+// 時間枠ごとにネタを選ぶ。items.json はジャンルが続かない順に並んでいるので、その順に1つずつ進む。
+// 「今日は何の日」(date つき)はふだんの順番には入れず、その日付のときだけ出す:
+//   1日ごと → その日ずっと / 1時間ごと → 8時台
+const TODAY_HOUR = 8;
+function pick(items, now, mode) {
+  const mmdd = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const today = items.findIndex((it) => it.date === mmdd);
+  if (today >= 0 && (mode === "day" || now.getHours() === TODAY_HOUR)) return today;
+  const pool = items.map((it, i) => i).filter((i) => !items[i].date);
+  const slot = slotOf(now, mode);
+  return pool[((slot % pool.length) + pool.length) % pool.length];
 }
 
 // ---------- 見た目 ----------
 function buildWidget(item, index, family, mode, now) {
   const small = family === "small";
   const large = family === "large" || family === "extraLarge";
-  const accent = accentOf(item.type);
+  const genre = genreOf(item);
+  const accent = accentOf(genre);
 
   const w = new ListWidget();
   w.backgroundColor = PAPER;
   w.setPadding(small ? 14 : 16, small ? 14 : 18, small ? 12 : 14, small ? 14 : 18);
 
-  // 見出し行: 「雑学  No.012」 ……… 「14時」
+  // 見出し行: 「語源  No.012」 ……… 「14時」
   const head = w.addStack();
   head.centerAlignContent();
-  const tag = head.addText(item.type);
+  const tag = head.addText(genre);
   tag.font = F.label(small ? 10 : 11);
   tag.textColor = accent;
   head.addSpacer(6);
@@ -121,12 +135,18 @@ function buildWidget(item, index, family, mode, now) {
     r.textColor = SUB;
   }
 
-  // 差し色の短い線
+  // 差し色の短い線。「色」のネタはその色の見本にする
   w.addSpacer(small ? 6 : 8);
   const bar = w.addStack();
-  bar.size = new Size(small ? 16 : 22, 2.5);
-  bar.backgroundColor = accent;
-  bar.cornerRadius = 1.25;
+  if (item.color) {
+    bar.size = new Size(small ? 34 : large ? 64 : 48, small ? 10 : large ? 16 : 12);
+    bar.backgroundColor = new Color(item.color);
+    bar.cornerRadius = 2;
+  } else {
+    bar.size = new Size(small ? 16 : 22, 2.5);
+    bar.backgroundColor = accent;
+    bar.cornerRadius = 1.25;
+  }
   w.addSpacer(small ? 6 : 8);
 
   // 本文(角ゴ)
@@ -170,7 +190,7 @@ function buildWidget(item, index, family, mode, now) {
 async function showDetail(item) {
   const a = new Alert();
   a.title = item.reading ? `${item.title}(${item.reading})` : item.title;
-  a.message = item.body + (item.example ? `\n\n例) ${item.example}` : "") + `\n\n[${item.type}]`;
+  a.message = item.body + (item.example ? `\n\n例) ${item.example}` : "") + `\n\n[${genreOf(item)}]`;
   a.addCancelAction("閉じる");
   await a.presentAlert();
 }
@@ -181,7 +201,7 @@ const param = (args.widgetParameter || (args.queryParameters || {}).mode || "").
 const mode = param === "day" ? "day" : "hour";
 const now = new Date();
 const items = await loadItems();
-const index = pick(items, slotOf(now, mode));
+const index = pick(items, now, mode);
 const item = items[index];
 
 if (config.runsInWidget) {
