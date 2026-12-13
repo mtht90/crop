@@ -539,13 +539,13 @@
 {"title": "go home", "body": "「帰宅する」。「home」は副詞なので「go to home」とは言わない。「come home」「get home」も同じ。"}
 {"title": "discuss", "body": "「〜について話し合う」だが「discuss about」は誤り。「discuss the plan」と目的語を直接とる。"}
 {"title": "marry", "body": "「〜と結婚する」は「marry him」で「with」は不要。状態なら「be married to」"}
-{"title": "enter", "body": "「〜に入る」は「enter the room」で「into」は不要。ただし名詞の「entry into」は別。"}
+{"title": "enter", "body": "「〜に入る」は「enter the room」で「into」は不要。「enter into」は契約などを結ぶ意味の別の表現。"}
 {"title": "contact", "body": "「〜に連絡する」は「contact me」。「contact to me」は誤り。名詞なら「get in contact with」"}
 {"title": "approach", "body": "「〜に近づく」は「approach the station」で「to」は不要。「approach to the station」は誤り。"}
 {"title": "reach", "body": "「〜に着く」は「reach Tokyo」。「reach to Tokyo」は誤り。「arrive at」「get to」と言いかえも可。"}
 {"title": "arrive at と arrive in", "body": "駅や空港など地点は「at」、都市や国など広い場所は「in」。「arrive at the airport」「arrive in Tokyo」"}
 {"title": "on the train と in the car", "body": "電車やバス、飛行機は「on」、車やタクシーは「in」。立って歩ける乗り物は「on」が目安。"}
-{"title": "on time と in time", "body": "「on time」は時間どおり、「in time」は間に合って。「The train left on time.」「I made it in time.」"}
+{"title": "on time と in time", "body": "「on time」は時間どおり、「in time」は間に合って。「The bus came on time.」「I made it in time.」"}
 {"title": "at the end と in the end", "body": "「at the end of」はある期間の終わり、「in the end」は「結局」。「In the end, we stayed home.」"}
 {"title": "a little と little", "body": "「a little」は「少しある」、「little」は「ほとんどない」。aの有無で前向き・後ろ向きが変わる。"}
 {"title": "a few と few", "body": "「a few」は「少しある」、「few」は「ほとんどない」。数えられる名詞に使う。"}
@@ -557,5 +557,5 @@
 {"title": "Allow me.", "body": "「私がやりましょう」。ドアを開けたり荷物を持ったりするときの、紳士的でていねいなひとこと。"}
 {"title": "No need.", "body": "「必要ないよ」「おかまいなく」。申し出を軽く断るときに。「There's no need.」とも。"}
 {"title": "You shouldn't have.", "body": "「そんな、気をつかわなくてよかったのに」。贈り物をもらったときの、うれしさをこめたお礼。"}
-{"title": "It's just a small gift.", "body": "「ささやかなものですが」。英語では「つまらないもの」と言わず、気持ちを前向きに伝えるのがふつう。"}
+{"title": "Here's a little something.", "body": "「ちょっとしたものですが」。プレゼントを渡すときの軽い添え言葉。気負わずに気持ちを伝えられる。"}
 {"title": "つまらないものですが", "body": "直訳の「This is a boring thing.」は誤解のもと。「I hope you like it.」と前向きに渡すのが英語流。"}
