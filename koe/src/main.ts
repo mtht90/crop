@@ -4,13 +4,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GROUPS, jaName, parseName, type Group } from './names';
 import { parse } from './lang/ja/kana';
-import { speak, VOICE_KINDS, type VoiceKind, type Utterance } from './articulate';
+import { speak, VOICE_KINDS, type VoiceKind, type Utterance, type SpeakOptions } from './articulate';
 import { VOWELS, NEUTRAL, areaToGap, type Vowel, type VowelP } from './artic';
 import { DX } from './tract';
 import { LiveVoice, SAMPLE_RATE } from './live';
 import { TubeView } from './tube';
 import { roomResponse } from './room';
 import { loadJaDict, readJapanese } from './lang/ja/frontend';
+import { PitchEditor } from './pitched';
 import type { JaDict } from './lang/ja/morph';
 import { accentPhrases } from './lang/ja/accent';
 
@@ -760,6 +761,7 @@ function stopSpeech() {
   speechSrc = null;
   utter = null;
   moraeEl.querySelectorAll('.now').forEach((x) => x.classList.remove('now'));
+  editor.setPlayhead(-1);
   $('sing').classList.remove('on');
   $('speak').classList.remove('on');
 }
@@ -775,6 +777,38 @@ async function ensureDict(quiet = false): Promise<JaDict | null> {
   return jaDict;
 }
 
+// ---------- 抑揚と長さの手直し ----------
+const edWrap = $<HTMLDetailsElement>('ed-wrap');
+const editor = new PitchEditor($<HTMLCanvasElement>('ed'), $('ed-info'), $<HTMLInputElement>('ed-snap'), () => (utter ? stopSpeech() : void say(lastSing)));
+let lastSing = false;
+document.querySelectorAll<HTMLInputElement>('input[name="ed-tool"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) editor.setTool(r.value as never); }));
+$('ed-play').addEventListener('click', () => (utter ? stopSpeech() : void say(lastSing)));
+$('ed-undo').addEventListener('click', () => editor.undoLast());
+$('ed-clear').addEventListener('click', () => { if (confirm('この文の手直しをすべて消しますか?')) editor.clear(); });
+$('ed-reading').addEventListener('click', async () => {
+  const r = readJapanese(textEl.value, await ensureDict());
+  textEl.value = r.text;
+  textEl.focus();
+});
+edWrap.addEventListener('toggle', () => { if (edWrap.open) void prepare(lastSing); });
+
+/** 文を読んで拍に分け、話し方の設定と手直しをそろえる(音はまだ作らない) */
+async function prepare(singing: boolean) {
+  const reading = readJapanese(textEl.value, await ensureDict());
+  const { morae, skipped } = parse(reading.text);
+  const pitch = +pitchEl.value;
+  const opts: SpeakOptions = {
+    voice: kindEl.value as VoiceKind,
+    pitch: pitch - (singing ? 0 : 2),
+    speed: +speedEl.value,
+    sing: singing ? { melody: MELODY.map(([n, b]) => [n + (pitch - 60), b] as [number, number]), beat: 0.34 / +speedEl.value } : undefined,
+  };
+  const key = `${singing ? 'sing' : 'talk'}|${reading.text}|${morae.length}`;
+  lastSing = singing;
+  if (morae.length) editor.setSource({ key, morae, pitch: opts.pitch, plan: (e) => speak(morae, { ...opts, planOnly: true, edit: e }) });
+  return { reading, morae, skipped, opts, key };
+}
+
 async function say(singing: boolean) {
   vowelOff();
   holdEl.checked = false;
@@ -782,9 +816,8 @@ async function say(singing: boolean) {
   stopSpeech();
   const btn0 = $(singing ? 'sing' : 'speak');
   btn0.classList.add('busy');
-  const reading = readJapanese(textEl.value, await ensureDict());
+  const { reading, morae, skipped, opts, key } = await prepare(singing);
   btn0.classList.remove('busy');
-  const { morae, skipped } = parse(reading.text);
   const bad = [...new Set([...skipped, ...reading.unknown])];
   noteEl.textContent = bad.length
     ? `読めない文字をとばしました: ${bad.join(' ')}`
@@ -819,13 +852,7 @@ async function say(singing: boolean) {
   btn.classList.add('busy');
   // 声道の計算には少し時間がかかるので、ボタンの表示を変えてから始める
   setTimeout(() => {
-    const pitch = +pitchEl.value;
-    const u = speak(morae, {
-      voice: kindEl.value as VoiceKind,
-      pitch: pitch - (singing ? 0 : 2),
-      speed: +speedEl.value,
-      sing: singing ? { melody: MELODY.map(([n, b]) => [n + (pitch - 60), b]), beat: 0.34 / +speedEl.value } : undefined,
-    });
+    const u = speak(morae, { ...opts, edit: editor.editFor(key) });
     btn.classList.remove('busy');
     const buf = ctx.createBuffer(1, u.samples.length, u.sampleRate);
     buf.copyToChannel(u.samples as Float32Array<ArrayBuffer>, 0);
@@ -872,6 +899,7 @@ function frame() {
   if (utter && audio) {
     const t = audio.ctx.currentTime - utter.start;
     if (t >= 0 && t <= utter.u.duration) {
+      if (edWrap.open) editor.setPlayhead(t);
       const fr = utter.u.frameAt(t);
       A = fr.A; velum = fr.velum; agMin = fr.agMin; agMax = fr.agMax; jaw = fr.jaw; noiseAt = fr.noiseAt;
       velumAt = Math.round(utter.u.sections * 0.56);

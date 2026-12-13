@@ -70,6 +70,24 @@
       </form>
       <div id="examples"></div>
       <div id="morae" aria-live="off"></div>
+      <details id="ed-wrap">
+        <summary>抑揚・長さを手で直す</summary>
+        <div class="ed-tools">
+          <span class="seg" role="radiogroup" aria-label="道具">
+            <label><input type="radio" name="ed-tool" value="move" checked /> 拍を動かす</label>
+            <label><input type="radio" name="ed-tool" value="draw" /> 線を描く</label>
+            <label><input type="radio" name="ed-tool" value="erase" /> 線を消す</label>
+          </span>
+          <label class="row" title="高さを半音の目盛りにそろえます(歌のとき)"><input type="checkbox" id="ed-snap" /> 半音にそろえる</label>
+          <button type="button" id="ed-play">▶ 再生</button>
+          <button type="button" id="ed-undo">元に戻す</button>
+          <button type="button" id="ed-clear">手直しを消す</button>
+          <button type="button" id="ed-reading" title="辞書で決めた読みとアクセント(' と /)を文字の欄に入れます。かなを直してアクセントを変えられます">読みを文字欄へ</button>
+        </div>
+        <canvas id="ed" aria-label="声の高さと拍の長さのエディター"></canvas>
+        <p id="ed-info" class="note"></p>
+        <p class="note ed-help">点線は辞書と規則で決めた高さ、だいだい色が手直しのあと。拍の上でドラッグ: 高さ / 下の帯の境目をドラッグ: 長さ / 「線を描く」: 高さを自由に描く。キー: ←→ 拍を選ぶ、↑↓ 0.1 半音(Shift で 1 半音)、[ ] 長さ、Delete その拍を戻す、Space 再生、Ctrl+Z 元に戻す。手直しは文ごとにこのブラウザに保存されます。</p>
+      </details>
       <div class="knobs">
         <div class="vowels">
           <button data-v="a">あ</button>

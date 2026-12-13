@@ -96,3 +96,20 @@ input[type=range] { accent-color: #58a6ff; }
   #tube { height: 92px; }
   #tract figcaption span { display: none; }
 }
+
+/* 抑揚・長さのエディター */
+#ed-wrap { width: 100%; }
+#ed-wrap summary { cursor: pointer; font-size: 13px; color: #c9d1d9; padding: 2px 0; }
+#ed-wrap[open] summary { margin-bottom: 6px; }
+.ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; margin-bottom: 6px; }
+.ed-tools .seg { display: inline-flex; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+.ed-tools .seg label { padding: 4px 8px; cursor: pointer; }
+.ed-tools .seg input { position: absolute; opacity: 0; pointer-events: none; }
+.ed-tools .seg label:has(input:checked) { background: #1f6feb; color: #fff; }
+.ed-tools .seg label:has(input:focus-visible) { outline: 2px solid #58a6ff; outline-offset: -2px; }
+.ed-tools button { padding: 4px 10px; font-size: 12px; min-height: 28px; }
+#ed { display: block; width: 100%; height: 200px; border: 1px solid #30363d; border-radius: 8px; touch-action: none; }
+#ed:focus-visible { outline: 2px solid #1f6feb; }
+#ed-info { min-height: 16px; color: #c9d1d9 !important; margin-top: 4px !important; }
+#voice .ed-help { margin-top: 2px; }
+@media (max-width: 640px) { #ed { height: 160px; } .ed-help { display: none; } }

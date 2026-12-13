@@ -144,6 +144,85 @@ export interface SpeakOptions {
   sing?: { melody: [number, number][]; beat: number };
   /** 拍の時刻と声の高さだけを決めて、音の計算はしない(調整・検証用) */
   planOnly?: boolean;
+  /** 手で直した長さと高さ(辞書と規則で決めたものの上にかける) */
+  edit?: ProsodyEdit;
+}
+
+/**
+ * 抑揚と長さの手直し。添字は拍(morae)の番号。位置は「拍の番号 + 拍の中の割合」で持つので、長さを変えても線がずれない
+ */
+export interface ProsodyEdit {
+  /** 拍の長さの倍率(1 = そのまま) */
+  len?: number[];
+  /** 拍の高さのずらし(半音) */
+  semi?: number[];
+  /** 手で描いた高さの線: 線ごとに [位置, 半音(基準の高さ pitch からの差)] の列。描いたところは自動の高さを置きかえる */
+  draw?: [number, number][][];
+}
+
+/** 拍の位置(番号 + 割合)を時刻へ */
+export function posToTime(tm: MoraTiming[], pos: number): number {
+  if (!tm.length) return 0;
+  const i = Math.max(0, Math.min(tm.length - 1, Math.floor(pos)));
+  const f = Math.max(0, Math.min(1, pos - i));
+  return tm[i].start + f * (tm[i].end - tm[i].start);
+}
+/** 時刻を拍の位置へ */
+export function timeToPos(tm: MoraTiming[], t: number): number {
+  if (!tm.length) return 0;
+  let i = 0;
+  while (i < tm.length - 1 && t >= tm[i].end) i++;
+  const d = tm[i].end - tm[i].start;
+  return i + Math.max(0, Math.min(1, d > 0 ? (t - tm[i].start) / d : 0));
+}
+
+/** 手直しを、自動で決めた声の高さ(Hz の列)にかける */
+function applyPitchEdit(f0: Float32Array, step: number, tm: MoraTiming[], morae: Mora[], base: number, e: ProsodyEdit) {
+  const N = f0.length;
+  if (e.semi?.some((v) => v)) {
+    // 拍ごとのずらしを階段にして、境目を 30 ms ほどでなめらかにつなぐ
+    const off = new Float32Array(N);
+    for (let i = 0; i < tm.length; i++) {
+      let v = e.semi[i] ?? 0;
+      if (morae[i].kind === 'pause') {
+        // 区切りの中は、前後の拍の値をそのまま続ける(線が跳ねないように)
+        v = e.semi[i - 1] ?? e.semi[i + 1] ?? 0;
+      }
+      const a = Math.max(0, Math.round(tm[i].start / step)), b = Math.min(N, Math.round(tm[i].end / step));
+      for (let k = a; k < b; k++) off[k] = v;
+      if (i === tm.length - 1) for (let k = b; k < N; k++) off[k] = v;
+    }
+    const W = Math.max(1, Math.round(0.015 / step));
+    let cur = off;
+    for (let pass = 0; pass < 2; pass++) {
+      const cs = new Float64Array(N + 1);
+      for (let k = 0; k < N; k++) cs[k + 1] = cs[k] + cur[k];
+      const nx = new Float32Array(N);
+      for (let k = 0; k < N; k++) {
+        const lo = Math.max(0, k - W), hi = Math.min(N, k + W + 1);
+        nx[k] = (cs[hi] - cs[lo]) / (hi - lo);
+      }
+      cur = nx;
+    }
+    for (let k = 0; k < N; k++) f0[k] *= Math.pow(2, cur[k] / 12);
+  }
+  for (const line of e.draw ?? []) {
+    if (line.length < 2) continue;
+    const pts = line.map(([p, v]) => [posToTime(tm, p), v] as const).sort((x, y) => x[0] - y[0]);
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+    const R = 0.012; // 線の端は 12 ms でなじませる
+    let j = 0;
+    for (let k = Math.max(0, Math.floor((t0 - R) / step)); k < N && k * step <= t1 + R; k++) {
+      const t = k * step;
+      const tc = Math.min(t1, Math.max(t0, t));
+      while (j < pts.length - 2 && pts[j + 1][0] < tc) j++;
+      const [ta, va] = pts[j], [tb, vb] = pts[j + 1];
+      const v = tb > ta ? va + ((vb - va) * (tc - ta)) / (tb - ta) : vb;
+      const w = t < t0 ? 1 - (t0 - t) / R : t > t1 ? 1 - (t - t1) / R : 1;
+      const lf = Math.log(f0[k]), lt = Math.log(base) + (v / 12) * Math.LN2;
+      f0[k] = Math.exp(lf + (lt - lf) * Math.max(0, Math.min(1, w)));
+    }
+  }
 }
 
 /**
@@ -238,13 +317,15 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     // 話し声の拍の長さは時間長モデルで決める(lang/ja/duration.ts)
     const dctx = durCtx[i];
     if (!sing && (m.kind === 'long' || m.kind === 'N' || m.kind === 'Q')) len = specialMoraDuration(m.kind, dctx);
+    const lenK = Math.max(0.2, Math.min(5, opt.edit?.len?.[i] ?? 1)); // 手で直した長さの倍率
+    if (m.kind !== 'cv') len *= lenK;
     const start = t;
 
     if (m.kind === 'pause') {
       // 区切り: 声を止めて息を吸う(長い区切りでは肺の圧力も抜く)
       // 声を止めるときは、肺の圧力を先に抜き、声帯はゆっくり開く(圧力を残したまま開くと「ハッ」という息の音が出る)。
       // 短い区切りでは、声帯を閉じて止める
-      const d = M * (m.pause ?? 1);
+      const d = M * (m.pause ?? 1) * lenK;
       if (d > 0.15) {
         ps.hold(t); ps.add(t + 0.05, 0); breathing = true;
         glot(t + 0.02, t + 0.1, G.rest, 0);
@@ -417,7 +498,9 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     }
 
     // 母音: 子音のあとに目標の構えへ
-    const vLen = sing ? Math.max(len * 0.55, len - (tc - t)) : vowelDuration(m, tc - t, dctx);
+    let vLen = sing ? Math.max(len * 0.55, len - (tc - t)) : vowelDuration(m, tc - t, dctx);
+    // 長さの手直しは拍全体(子音 + 母音)にかけ、のび縮みは母音で受ける
+    if (lenK !== 1) vLen = Math.max(0.03, lenK * (tc - t + vLen) - (tc - t));
     const vEnd = tc + vLen;
     const trans = yStart || m.c === 'w' ? 0.075 : 0.05;
     setV(Math.max(tc + 0.02, Math.min(vEnd - 0.01, tc + trans)), tgt);
@@ -454,6 +537,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       const pr = japaneseProsody(morae, tm, 440 * Math.pow(2, (opt.pitch - 69) / 12));
       return fujisaki(duration, { fb: pr.fb, alpha: pr.alpha, beta: pr.beta, gamma: pr.gamma }, pr.phrases, pr.accents, pr.micro, F0_STEP);
     })();
+  if (opt.edit) applyPitchEdit(f0Arr, F0_STEP, tm, morae, 440 * Math.pow(2, (opt.pitch - 69) / 12), opt.edit);
   // 肺の圧力は、句の中でだんだん下がる(息を使っていく)。句のはじめは少し強い
   const ipRanges: [number, number][] = [];
   for (let k = 0; k < morae.length; k++) {
