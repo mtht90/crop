@@ -18,7 +18,7 @@ export type VoiceKind = 'male' | 'female' | 'child';
 // length: 声道の長さ cm、lg: 声帯の長さ cm、leak: 閉じきらないすき間 cm^2(女性・子どもは息がまじりやすい)
 export const VOICE_KINDS: Record<VoiceKind, { label: string; length: number; pitch: number; lg: number; leak: number }> = {
   male: { label: '男声', length: 17.5, pitch: 50, lg: 1.4, leak: 0.003 },
-  female: { label: '女声', length: 14.5, pitch: 60, lg: 1.0, leak: 0.01 },
+  female: { label: '女声', length: 14.5, pitch: 60, lg: 1.0, leak: 0.006 },
   child: { label: '子ども', length: 12, pitch: 66, lg: 0.8, leak: 0.012 },
 };
 
@@ -146,6 +146,12 @@ export interface SpeakOptions {
   planOnly?: boolean;
 }
 
+/**
+ * 無声の音で声帯をどれだけ開くか(休んでいるときのすき間 cm^2。振動を止めると、さらに 0.08 cm^2 開く)と、
+ * 有気音の長さ(秒、「か」行)。人の録音と比べて決める
+ */
+export const GLOTTAL_GESTURES = { stop: 0.12, release: 0.3, fric: 0.12, devoiced: 0.1, vot: 0.03, rest: 0.08 };
+
 export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   const vk = VOICE_KINDS[opt.voice];
   const scale = vk.length / 17.5; // 場所(cm)を声道の長さに合わせる
@@ -177,7 +183,10 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   const glot = (t0: number, t1: number, ab: number, vb: number) => {
     abduct.hold(t0); vib.hold(t0); abduct.add(t1, ab); vib.add(t1, vb);
   };
-  const VOICED = 0.006; // 声を出すときの声帯のすき間(広すぎると低い声で振動が始まらない: 発声閾値圧が上がる)
+  // 声を出すときの声帯のすき間(広すぎると息っぽく、低い声で振動が始まらない: 発声閾値圧が上がる)。
+  // 話し声は人の録音(H1-H2)に合わせて寄せる。歌は長くのばすので、周期が乱れにくいよう少し開ける
+  const VOICED = sing ? 0.006 : 0.001;
+  const G = GLOTTAL_GESTURES;
   const PS = sing ? 9500 : 8000;
 
   const M = 0.135 / opt.speed; // 1 拍の長さ
@@ -233,9 +242,13 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
 
     if (m.kind === 'pause') {
       // 区切り: 声を止めて息を吸う(長い区切りでは肺の圧力も抜く)
+      // 声を止めるときは、肺の圧力を先に抜き、声帯はゆっくり開く(圧力を残したまま開くと「ハッ」という息の音が出る)。
+      // 短い区切りでは、声帯を閉じて止める
       const d = M * (m.pause ?? 1);
-      glot(t, t + 0.04, 0.25, 0);
-      if (d > 0.15) { ps.hold(t + 0.02); ps.add(t + 0.08, 0); breathing = true; }
+      if (d > 0.15) {
+        ps.hold(t); ps.add(t + 0.05, 0); breathing = true;
+        glot(t + 0.02, t + 0.1, G.rest, 0);
+      } else glot(t, t + 0.03, 0, 0);
       setV(t + Math.min(d, 0.25), mixP(prevV, NEUTRAL, 0.4));
       gestOff(t, t + 0.03);
       velum.hold(t); velum.add(t + 0.05, 0);
@@ -247,8 +260,9 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
 
     if (breathing) {
       // 声のはじめ: 肺の圧力を上げ、声帯を閉じる(少し前から)
+      // 先に声帯を寄せてから、圧力を上げる(寄せる前に圧力を上げると、声の前に息の音が出る)
+      glot(t - 0.12, t - 0.07, 0.03, 0);
       ps.hold(t - 0.07); ps.add(t - 0.005, PS);
-      glot(t - 0.06, t - 0.01, 0.05, 0);
       breathing = false;
     }
 
@@ -274,7 +288,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
         else {
           const pl = placeOf(cs.place, nv);
           gestOn(t, t + 0.03, pl.at, cs.frArea!, pl.width);
-          glot(t, t + 0.03, 0.3, 0);
+          glot(t, t + 0.03, G.fric, 0);
         }
       } else if (cs && cs.place !== 'glot') {
         const pl = placeOf(cs.place, nv);
@@ -326,7 +340,8 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       const pl = placeOf(cs.place, m.v);
       const clo = sc(cs.manner === 'affr' ? 0.04 : cs.voiced ? 0.05 : 0.065);
       gestOn(t - 0.012, t + 0.012, pl.at, 0, pl.width);
-      if (!cs.voiced) glot(t, t + clo * 0.9, 0.22, 0); // 閉じている間に声帯を開く(息を溜める)
+      // 閉じている間に声帯を開き、開放の前から閉じはじめる(日本語の無声破裂音は弱い有気音: 開放の時点で半分ほど)
+      if (!cs.voiced) { glot(t, t + clo * 0.55, G.stop, 0); if (cs.manner === 'stop') glot(t + clo * 0.6, t + clo, G.stop * G.release, 0); }
       else glot(t, t + 0.01, VOICED, 1);
       velum.hold(t); velum.add(t + 0.02, 0);
       tc = t + clo;
@@ -334,7 +349,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
         // 閉じたあと、ゆっくり開いて摩擦にうつる
         gestTo(tc, tc + 0.012, cs.frArea!);
         const d = sc(cs.voiced ? 0.035 : 0.06);
-        if (!cs.voiced) glot(tc, tc + d * 0.5, 0.3, 0);
+        if (!cs.voiced) glot(tc, tc + d * 0.5, G.fric, 0);
         tc += d;
         gestOff(tc, tc + 0.025);
       } else {
@@ -342,7 +357,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       }
       if (!cs.voiced) {
         // 開いてから声が出るまでの息(有気音)
-        const vot = m.c.startsWith('k') ? 0.035 : m.c.startsWith('t') || m.c === 'ch' || m.c === 'ts' ? 0.025 : 0.018;
+        const vot = G.vot * (m.c.startsWith('k') ? 1 : m.c.startsWith('t') || m.c === 'ch' || m.c === 'ts' ? 0.7 : 0.5);
         if (cs.manner === 'affr') glot(tc, tc + 0.03, VOICED, 1);
         else { abduct.hold(tc); vib.hold(tc); abduct.add(tc + vot, VOICED); vib.add(tc + vot * 0.6, 0); vib.add(tc + vot, 1); }
         tc += cs.manner === 'affr' ? 0.01 : vot * 0.6;
@@ -353,7 +368,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       const pl = placeOf(cs.place, m.v);
       const d = sc(m.c === 's' ? 0.095 : m.c === 'sh' ? 0.1 : m.c === 'f' ? 0.075 : 0.08);
       gestOn(t - 0.015, t + 0.02, pl.at, cs.frArea!, pl.width);
-      glot(t - 0.01, t + 0.025, 0.3, 0);
+      glot(t - 0.01, t + 0.025, G.fric, 0);
       velum.hold(t); velum.add(t + 0.02, 0);
       tc = t + d;
       gestOff(tc - 0.01, tc + 0.025);
@@ -408,8 +423,8 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     setV(Math.max(tc + 0.02, Math.min(vEnd - 0.01, tc + trans)), tgt);
     if (m.devoiced) {
       // 無声化: 母音の構えはするが、声帯は開いたまま(息の音だけ)
-      abduct.hold(tc); vib.hold(tc); abduct.add(tc + 0.01, 0.3); vib.add(tc + 0.005, 0);
-      abduct.add(vEnd, 0.3);
+      abduct.hold(tc); vib.hold(tc); abduct.add(tc + 0.01, G.devoiced); vib.add(tc + 0.005, 0);
+      abduct.add(vEnd, G.devoiced);
     }
     // 次が鼻音・「ん」なら、母音の終わりから軟口蓋を少し開きはじめる
     const nn = morae[i + 1];
@@ -424,8 +439,8 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
   }
 
   // 声を終える: 声帯を開き、肺の圧力を抜く
-  glot(t, t + 0.05, 0.25, 0);
-  ps.hold(t + 0.01); ps.add(t + 0.1, 0);
+  ps.hold(t); ps.add(t + 0.06, 0);
+  glot(t + 0.02, t + 0.1, G.rest, 0);
   gestOff(t, t + 0.05);
   velum.hold(t); velum.add(t + 0.05, 0);
   setV(t + 0.3, mixP(prevV, NEUTRAL, 0.5));

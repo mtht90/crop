@@ -21,6 +21,14 @@ const ETA_K = 100, ETA_H = 500; // ばねの非線形(cm^-2)
 const Z1 = 0.1, Z2 = 0.6; // 開いているときの減衰比
 const ZC = 1.0; // ぶつかっている間に増える減衰比
 const H = 3; // ぶつかったときのばねの硬さ(倍)
+/**
+ * 閉じ方のなめらかさ(cm^2)。本物の声帯は長さ方向に一度に閉じず、前から後ろへ「ファスナー」のように閉じていく
+ * (縦方向の位相差。Titze 1989、Story & Titze 1995)。長さ方向に、休んでいるときのすき間が ±ZIP ずつ散らばっていると
+ * みなすと、流れの通る面積は 0 に向かって 2 次曲線でなめらかに減る。これが声門の閉じる速さを決め(声門流の戻り相)、
+ * 高い倍音の強さ(声の明るさ・硬さ)を決める
+ */
+export let FOLD_ZIP = 0.004;
+export const setFoldZip = (v: number) => { FOLD_ZIP = v; };
 
 export class VocalFolds {
   x1 = 0; v1 = 0;
@@ -40,7 +48,11 @@ export class VocalFolds {
   constructor(p: FoldParams) { this.lg = p.lg; }
 
   /** 流れが通るすき間(一番せまいところ) */
-  area() { return Math.max(0, Math.min(this.a1, this.a2)) + this.leak; }
+  area() {
+    const a = Math.min(this.a1, this.a2), w = FOLD_ZIP;
+    const open = a >= w ? a : a <= -w ? 0 : ((a + w) * (a + w)) / (4 * w);
+    return open + this.leak;
+  }
 
   /**
    * 1 サンプル進める。

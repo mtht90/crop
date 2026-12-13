@@ -33,6 +33,8 @@ export let FORCE_NOISE = 0.06;
 export const setForceNoise = (v: number) => { FORCE_NOISE = v; };
 export let PS_NOISE = 1.2;
 export const setPsNoise = (v: number) => { PS_NOISE = v; };
+export let CONSTR_NOISE = 0.15;
+export const setConstrNoise = (v: number) => { CONSTR_NOISE = v; };
 const R_AW = 1.5; // 気道の抵抗 dyn·s/cm^5
 const GN_AT = 3; // 声門から管 3 本ぶん上(約 1.2 cm)
 
@@ -89,6 +91,8 @@ export class Tract {
   private tensNz = 0;
   private fNz = 0;
   private psNz = 0;
+  private psNz2 = 0;
+  private psNz3 = 0;
   /** 気管(声門の下の管)。断面が一様なので、行きと帰りの遅れ線で表す */
   private readonly subN: number;
   private readonly subA: number;
@@ -110,6 +114,8 @@ export class Tract {
   private gNz = new Noise(0.94, 0.45);
   private lkNz = new Noise(0.94, 0.45);
   private cNz = new Noise(0.985, 0.2);
+  private readonly dBuf = new Float64Array(DECIM.length);
+  private dPos = 0;
   private srcAt = -1;
   private srcGain = 0;
 
@@ -168,7 +174,7 @@ export class Tract {
     const ex = Math.max(0, re * re - RC * RC);
     // 雑音は狭いところのすぐ下流で生まれる(舌先の子音は前歯に当たる)
     this.srcAt = Math.min(n - 1, k + 1);
-    this.srcGain = 1.6e-5 * ex;
+    this.srcGain = 1.6e-5 * ex * CONSTR_NOISE;
     this.out.turb = ex > 4e6;
     // 唇に近いせばめほど、前の空間が短く、高い音の雑音になる(「す」は明るく、「しゅ」は少し低く、「ひ」はさらに低く)。
     // 唇に近いせばめでは、うしろの空間はほとんど響かないので、低い音も削る
@@ -206,6 +212,10 @@ export class Tract {
     // 標準偏差はおよそ 0.4%・2%(丸めたあとの標準偏差は 0.013・0.017)
     this.tensNz += (this.rnd() - this.tensNz) * 0.00107;
     this.psNz += (this.rnd() - this.psNz) * 0.0018;
+    // 肺の圧力は声門の流れにそのまま効くので、ゆらぎに高い音が残ると、声に「サー」という平らな雑音がのる。
+    // 筋肉のゆらぎに数百 Hz の成分はないので、さらに 2 段(100 Hz)なめらかにする
+    this.psNz2 += (this.psNz - this.psNz2) * 0.0071;
+    this.psNz3 += (this.psNz2 - this.psNz3) * 0.0071;
     const want = g.f0 * (1 + this.flut * 0.6 + this.tensNz * 0.3 + 0.0025 * Math.sin(this.trem));
     if (fo0.period > 0 && fo0.period !== this.lastPeriod) {
       this.lastPeriod = fo0.period;
@@ -245,7 +255,7 @@ export class Tract {
     // 速い波は細かく枝分かれした気管支に吸いこまれ、少し(2 割)だけ返る。肺の圧力にも神経のゆらぎがのる
     // 気道の抵抗(約 1.5 cmH2O/(L/s)): 息をたくさん流すと、声門の下の圧力は下がる
     this.uSlow += (ug - this.uSlow) * 0.0014;
-    const psLung = this.psCur * (1 + this.psNz * PS_NOISE) - R_AW * Math.max(0, this.uSlow);
+    const psLung = this.psCur * (1 + this.psNz3 * PS_NOISE) - R_AW * Math.max(0, this.uSlow);
     this.subLp += (downOut - this.subLp) * 0.0014; // 20 Hz より遅い成分
     this.subUp[sp] = (psLung - this.subLp + 0.2 * (downOut - this.subLp)) * 0.9985;
     this.subPos = sp + 1 === this.subN ? 0 : sp + 1;
@@ -354,14 +364,19 @@ export class Tract {
    * control(t) はブロック(約 0.7 ms)ごとに呼ばれ、target・velum・glottis を書きかえる。
    */
   render(out: Float32Array, offset: number, count: number, control?: () => void) {
+    const h = DECIM, L = h.length, buf = this.dBuf;
     for (let i = 0; i < count; i++) {
       if (((offset + i) & 31) === 0) {
         control?.();
         this.plan();
       }
-      const a = this.step();
-      const c = this.step();
-      out[offset + i] = (a + c) * 0.5;
+      // 内部の 2 サンプルを、20 kHz より上を落とすフィルターに通してから 1 つにする
+      // (2 つの平均だけだと、22〜44 kHz の成分が聞こえる帯域に折り返して、ザラついた高音になる)
+      buf[this.dPos] = this.step(); this.dPos = (this.dPos + 1) % L;
+      buf[this.dPos] = this.step(); this.dPos = (this.dPos + 1) % L;
+      let y = 0;
+      for (let k = 0, j = this.dPos; k < L; k++) { y += h[k] * buf[j]; j = j + 1 === L ? 0 : j + 1; }
+      out[offset + i] = y;
     }
   }
 }
@@ -408,10 +423,27 @@ export function formantsOf(A: ArrayLike<number>, count = 4, fmax = 5000): number
   return res;
 }
 
-/** 白色雑音を、低い音を削るフィルター(hp)と高い音を削るフィルター 3 段(lp)で整える */
+/** 88.2 kHz → 44.1 kHz の間引きの前に通す低域通過フィルター(窓つき sinc、通過 〜19 kHz、22 kHz より上を落とす) */
+const DECIM = (() => {
+  const L = 63, fc = 20500 / FS, h = new Float64Array(L);
+  let sum = 0;
+  for (let k = 0; k < L; k++) {
+    const m = k - (L - 1) / 2;
+    const sinc = m === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * m) / (Math.PI * m);
+    // Blackman 窓
+    const w = 0.42 - 0.5 * Math.cos((2 * Math.PI * k) / (L - 1)) + 0.08 * Math.cos((4 * Math.PI * k) / (L - 1));
+    h[k] = sinc * w; sum += h[k];
+  }
+  for (let k = 0; k < L; k++) h[k] /= sum;
+  return h;
+})();
+
+/** 白色雑音を、低い音を削るフィルター 2 段(hp)と高い音を削るフィルター 3 段(lp)で整える */
 class Noise {
   private h = 0;
   private prev = 0;
+  private h2 = 0;
+  private prev2 = 0;
   private l1 = 0;
   private l2 = 0;
   private l3 = 0;
@@ -420,8 +452,10 @@ class Noise {
   next(w: number) {
     this.h = this.hp * (this.h + w - this.prev);
     this.prev = w;
+    this.h2 = this.hp * (this.h2 + this.h - this.prev2);
+    this.prev2 = this.h;
     const a = this.lp;
-    this.l1 += a * (this.h - this.l1);
+    this.l1 += a * (this.h2 - this.l1);
     this.l2 += a * (this.l1 - this.l2);
     this.l3 += a * (this.l2 - this.l3);
     // 高い音を削った分、全体の強さを保つ
