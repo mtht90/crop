@@ -20,3 +20,9 @@ App Store にアプリを出さず、無料アプリ **Scriptable** の上で動
 
 切り替え: ウィジェットの Parameter が空なら1時間ごと、`day` なら1日ごと。同じネタは一巡するまで出ない(1時間ごとで約8日、1日ごとで約半年で一巡)。
 iOS がウィジェットを書き換える時刻は iOS 任せなので、毎時ちょうどではなく数分〜十数分ずれることがある。
+
+## 書体
+
+見出しは「さつき源代明朝」(おたもん作、SIL Open Font License 1.1、配布元 https://okoneya.jp/font/)。
+iPhone に入れて使う(手順は index.html)。入っていなければ iOS がほかの書体で代わりに表示する。
+書体は `hitokuchi.js` 先頭の `TITLE_FONT` / `BODY_FONT` で切り替える(PostScript 名で書く)。

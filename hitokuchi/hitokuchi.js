@@ -30,10 +30,15 @@ function accentOf(genre) {
   const [l, d] = g ? g.color : ["#23201c", "#ece6d8"];
   return Color.dynamic(new Color(l), new Color(d));
 }
-// iPhone に最初から入っている書体
+// ---------- 書体 ----------
+// 見出しは「さつき源代明朝」(フリーフォント・SIL OFL 1.1)。iPhone に入れておく(入れ方は index.html)。
+// 入っていないときは iOS がほかの書体で代わりに表示する。
+// 本文もさつき源代明朝にしたいときは BODY_FONT を "SatsukiGendaiMincho-M" に変える。
+const TITLE_FONT = "SatsukiGendaiMincho-M";
+const BODY_FONT = "HiraginoSans-W3";            // ヒラギノ角ゴ W3(iPhone に最初から入っている)
 const F = {
-  title: (s) => new Font("HiraMinProN-W6", s),   // ヒラギノ明朝 W6
-  body: (s) => new Font("HiraginoSans-W3", s),   // ヒラギノ角ゴ W3
+  title: (s) => new Font(TITLE_FONT, s),
+  body: (s) => new Font(BODY_FONT, s),
   label: (s) => new Font("HiraginoSans-W6", s),  // ヒラギノ角ゴ W6
   num: (s) => new Font("Menlo-Regular", s),      // 等幅数字
 };
