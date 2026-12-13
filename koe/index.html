@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0d1117" />
   <title>こえのからくり</title>
-  <meta name="claude:search" content="人の頭の骨・歯・舌・のど・声帯を3Dで見ながら、ひらがなやカタカナで入れた文をしゃべらせたり歌わせたりできる声のしくみのアプリ。頭を真ん中で切った断面に、話すのに合わせてあごと舌と唇が動き、声帯が震える。人体構造から作る歌声合成、音声合成、解剖モデルのビューア。" />
+  <meta name="claude:search" content="人の頭の骨・歯・舌・のど・声帯を3Dで見ながら、ひらがなやカタカナで入れた文をしゃべらせたり歌わせたりできる声のしくみのアプリ。舌・あご・唇・軟口蓋・声帯の動きから声道の断面積を作り、のどの中の空気の波を物理計算して声にする調音音声合成(Kelly-Lochbaum 声道モデル)。頭の断面で舌が声道の形どおりに動き、声道の図とスペクトルも見られる。" />
 </head>
 <body>
   <div id="app">
@@ -34,18 +34,27 @@
             <button data-view="side">横から</button>
             <button data-view="front">前から</button>
             <button data-view="angle">ななめ</button>
+            <button data-view="mouth">口の中</button>
             <button data-view="throat">のどの奥</button>
           </div>
         </section>
         <section>
-          <h2>口を動かす</h2>
-          <label class="slider">あごの開き <input type="range" id="jaw" min="0" max="1" step="0.01" value="0.05" /></label>
-          <label class="slider">舌 前⇄後ろ <input type="range" id="tfront" min="-1" max="1" step="0.01" value="0" /></label>
-          <label class="slider">舌 上⇄下 <input type="range" id="thigh" min="-1" max="1" step="0.01" value="0" /></label>
-          <label class="slider">唇のすぼめ <input type="range" id="round" min="0" max="1" step="0.01" value="0" /></label>
+          <h2>口の構え(その場で声になる)</h2>
+          <label class="slider">舌の山の場所 のど⇄前 <input type="range" id="s-x" min="0.3" max="0.75" step="0.005" value="0.55" /></label>
+          <label class="slider">舌と天井のすき間 <input type="range" id="s-d" min="0.1" max="3" step="0.01" value="2.6" /></label>
+          <label class="slider">あごの開き <input type="range" id="s-jaw" min="0" max="1" step="0.01" value="0.3" /></label>
+          <label class="slider">唇の開き <input type="range" id="s-lip" min="0.05" max="7" step="0.01" value="2.4" /></label>
+          <label class="slider">鼻への通り道(軟口蓋) <input type="range" id="s-velum" min="0" max="1.5" step="0.01" value="0" /></label>
+          <label class="slider">声門の開き(息) <input type="range" id="s-abduct" min="0" max="0.4" step="0.005" value="0.012" /></label>
+          <label class="row"><input type="checkbox" id="hold" /> 声を出しつづける</label>
         </section>
       </div>
     </aside>
+
+    <figure id="tract">
+      <canvas id="tube" aria-label="声道の断面積と音のスペクトル"></canvas>
+      <figcaption><span>声道の形(のど→唇)</span><b id="formants"></b></figcaption>
+    </figure>
 
     <div id="tip" hidden></div>
     <div id="info" hidden>
@@ -69,10 +78,11 @@
           <button data-v="e">え</button>
           <button data-v="o">お</button>
         </div>
-        <label class="pitch">高さ <input type="range" id="pitch" min="45" max="76" step="1" value="60" /> <span id="pitch-name">ド4</span></label>
+        <label class="pitch">声 <select id="voice-kind"><option value="male">男声</option><option value="female" selected>女声</option><option value="child">子ども</option></select></label>
+        <label class="pitch">高さ <input type="range" id="pitch" min="40" max="76" step="1" value="60" /> <span id="pitch-name">ド4</span></label>
         <label class="pitch">はやさ <input type="range" id="speed" min="0.6" max="1.6" step="0.05" value="1" /></label>
       </div>
-      <p class="note" id="say-note">ひらがな・カタカナで入れてください(漢字は読めません)。あいうえおのボタンは押している間だけ声が出ます。</p>
+      <p class="note" id="say-note">ひらがな・カタカナで入れてください(漢字は読めません)。あいうえおのボタンは押している間だけ声が出ます。声は、舌・唇・声帯の動きから、のどの中の空気の振動を計算して作っています。</p>
     </footer>
 
     <button id="credit-open">クレジット</button>

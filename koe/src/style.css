@@ -81,3 +81,16 @@ input[type=range] { accent-color: #58a6ff; }
   #morae:empty { display: none; }
 }
 #loading.no3d { inset: auto 12px auto 12px; top: 70px; padding: 12px; border-radius: 10px; background: #161b22; border: 1px solid #30363d; color: #e6edf3; }
+
+/* 声道の図 */
+#tract { position: absolute; top: 52px; right: 12px; margin: 0; width: 280px; background: rgba(13, 17, 23, 0.82); border: 1px solid #30363d; border-radius: 12px; padding: 6px 8px 6px; pointer-events: none; }
+#tube { display: block; width: 100%; height: 132px; }
+#tract figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #8b949e; }
+#tract figcaption b { color: #ffd666; font-weight: 500; font-variant-numeric: tabular-nums; }
+#voice select { background: #161b22; color: inherit; border: 1px solid #30363d; border-radius: 6px; padding: 2px 4px; font: inherit; }
+#speak.busy, #sing.busy { opacity: 0.6; cursor: progress; }
+@media (max-width: 700px) {
+  #tract { top: 44px; right: 8px; width: 190px; padding: 4px 6px; }
+  #tube { height: 92px; }
+  #tract figcaption span { display: none; }
+}

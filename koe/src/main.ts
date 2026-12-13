@@ -3,8 +3,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GROUPS, jaName, parseName, type Group } from './names';
-import { Voice, midiToHz, midiName, type Vowel } from './voice';
-import { parse, synth, SHAPES, REST, type Shape, type Utterance } from './speech';
+import { parse } from './speech';
+import { speak, VOICE_KINDS, type VoiceKind, type Utterance } from './articulate';
+import { VOWELS, NEUTRAL, areaToGap, type Vowel, type VowelP } from './artic';
+import { DX } from './tract';
+import { LiveVoice, SAMPLE_RATE } from './live';
+import { TubeView } from './tube';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -88,8 +92,9 @@ const root = new THREE.Group();
 root.scale.setScalar(S);
 scene.add(root);
 
-const jawPivot = new THREE.Group(); // 顎関節を軸に回る(下あご・下の歯・口の底の筋肉)
-const tongueRig = new THREE.Group(); // あごの中で前後・上下に動く舌
+const jawPivot = new THREE.Group(); // 顎関節を軸に回る(下あご・下の歯・口の底の筋肉・舌)
+const tongueRig = new THREE.Group(); // 舌(形は声道の断面積から毎フレーム作りなおす)
+const velumPivot = new THREE.Group(); // 硬口蓋のうしろの端を軸に上下する軟口蓋
 const folds: { pivot: THREE.Group; side: number; baseYaw: number }[] = [];
 const lips: THREE.Mesh[] = [];
 
@@ -110,12 +115,21 @@ function buildRig() {
   root.add(jawPivot);
   jawPivot.add(tongueRig);
 
+  // 軟口蓋の軸: 軟口蓋のいちばん前・上(硬口蓋につながるところ)
+  const sp = boxOf(['Soft palate']);
+  if (!sp.isEmpty()) {
+    velumPivot.position.set(0, sp.max.y, sp.max.z);
+    root.add(velumPivot);
+  }
+
   for (const m of allMeshes) {
     const base = m.userData.base as string;
     if (TONGUE_PARTS.test(base)) tongueRig.attach(m);
     else if (JAW_PARTS.test(base)) jawPivot.attach(m);
+    else if (!sp.isEmpty() && (base === 'Soft palate' || base === 'Uvula of palate')) velumPivot.attach(m);
     if (base === 'Orbicularis oris muscle') lips.push(m);
   }
+  buildTongue();
 
   // 声帯: 甲状軟骨(のどぼとけ)の内側から、左右の披裂軟骨へ張った2本のひだ
   const thy = boxOf(['Thyroid cartilage']);
@@ -147,6 +161,182 @@ function buildRig() {
     folds.push({ pivot: p, side, baseYaw });
     groupMeshes.get('folds')!.push(mesh);
     allMeshes.push(mesh);
+  }
+}
+
+// ---------- 舌の形を声道の断面積から作る ----------
+// 舌の中に中心をとり、そこから放射状に 56 本の線を引く(Maeda の極座標の格子と同じ考え方)。
+// 線ごとに「舌の表面」と「向かいの壁(口蓋・軟口蓋・のどの奥の壁)」までの距離を測っておき、
+// 声道のその場所の断面積 → すき間の距離(A = 1.6 d^1.5)→ 舌の表面がどこにあればよいか、を毎フレーム計算して頂点を動かす。
+interface Bin { ok: boolean; restR: number; wallR: number; fromLip: number; push: number }
+const BINS = 56;
+const A_MIN = -0.25, A_MAX = 4.0; // 角度の範囲(前 0、上 π/2、うしろ π、うしろ下 〜4)
+const tongue: {
+  center: THREE.Vector2; // (z, y)
+  bins: Bin[];
+  meshes: { geo: THREE.BufferGeometry; rest: Float32Array; bin: Float32Array; dirY: Float32Array; dirZ: Float32Array; w: Float32Array; normals: boolean }[];
+} = { center: new THREE.Vector2(), bins: [], meshes: [] };
+const binOf = (ang: number) => ((ang - A_MIN) / (A_MAX - A_MIN)) * (BINS - 1);
+const angOf = (b: number) => A_MIN + (b / (BINS - 1)) * (A_MAX - A_MIN);
+
+function buildTongue() {
+  const tb = boxOf(['Tongue']);
+  if (tb.isEmpty()) return;
+  const cz = tb.min.z + (tb.max.z - tb.min.z) * 0.42;
+  const cy = tb.min.y + (tb.max.y - tb.min.y) * 0.3;
+  tongue.center.set(cz, cy);
+  const bins: Bin[] = Array.from({ length: BINS }, () => ({ ok: false, restR: 0, wallR: 0, fromLip: 0, push: 0 }));
+  // 舌の表面(真ん中付近の頂点で、線ごとにいちばん外側)
+  for (const m of byBase.get('Tongue') ?? []) {
+    const pos = m.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getX(i)) > 0.006) continue;
+      const dz = pos.getZ(i) - cz, dy = pos.getY(i) - cy;
+      const a = Math.atan2(dy, dz);
+      const ang = a < A_MIN ? a + Math.PI * 2 : a;
+      const b = Math.round(binOf(ang));
+      if (b < 0 || b >= BINS) continue;
+      const r = Math.hypot(dz, dy);
+      if (r > bins[b].restR) { bins[b].restR = r; bins[b].ok = true; }
+    }
+  }
+  // 向かいの壁: 真ん中の面の近くにある、口蓋・軟口蓋・のどの奥の壁・上の前歯の頂点のうち、線ごとに舌の表面より外でいちばん近いもの
+  // (左右の骨のつなぎ目がちょうど真ん中にあるので、線を飛ばして当てるより頂点で探すほうが確か)
+  const WALLS = ['Maxilla', 'Palatine bone', 'Soft palate', 'Uvula of palate', 'Superior pharyngeal constrictor', 'Middle pharyngeal constrictor',
+    'Inferior pharyngeal constrictor', 'Oropharynx', 'Laryngopharynx', 'Upper medial incisor', 'Epiglottis', 'Gingiva'];
+  const wall = new Float32Array(BINS).fill(0);
+  for (const name of WALLS) {
+    for (const m of byBase.get(name) ?? []) {
+      const pos = m.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.abs(pos.getX(i)) > 0.008) continue;
+        const dz = pos.getZ(i) - cz, dy = pos.getY(i) - cy;
+        const a = Math.atan2(dy, dz);
+        const ang = a < A_MIN ? a + Math.PI * 2 : a;
+        const b = Math.round(binOf(ang));
+        if (b < 0 || b >= BINS || !bins[b].ok) continue;
+        const r = Math.hypot(dz, dy);
+        if (r < bins[b].restR * 0.92 || r > bins[b].restR + 0.04) continue;
+        if (!wall[b] || r < wall[b]) wall[b] = r;
+      }
+    }
+  }
+  // 見つからなかった線は、となりから補う
+  for (let b = 0; b < BINS; b++) {
+    if (!bins[b].ok) continue;
+    if (wall[b]) { bins[b].wallR = wall[b]; continue; }
+    let l = b - 1, r = b + 1;
+    while (l >= 0 && !wall[l]) l--;
+    while (r < BINS && !wall[r]) r++;
+    const gl = l >= 0 ? wall[l] - bins[l].restR : NaN, gr = r < BINS ? wall[r] - bins[r].restR : NaN;
+    const g = isNaN(gl) ? (isNaN(gr) ? 0.012 : gr) : isNaN(gr) ? gl : (gl + gr) / 2;
+    bins[b].wallR = bins[b].restR + Math.max(0.002, g);
+  }
+  const pts: (THREE.Vector2 | null)[] = bins.map((bn, b) => (bn.ok ? new THREE.Vector2(cz + Math.cos(angOf(b)) * bn.wallR, cy + Math.sin(angOf(b)) * bn.wallR) : null));
+  // 声道の真ん中の線(舌の表面と壁の中間)にそって、唇からの道のりを測る。
+  // 頂点の粗さでがたつくので、壁の距離をならしてから。最後に、のどの奥の端から声帯までの距離を足すと
+  // 男性の声道の長さ(17.5 cm)になるように全体の目盛りをそろえる
+  const sm = bins.map((bn, b) => {
+    if (!bn.ok) return 0;
+    const vals: number[] = [];
+    for (let j = b - 2; j <= b + 2; j++) if (j >= 0 && j < BINS && bins[j].ok) vals.push(bins[j].wallR - bins[j].restR);
+    vals.sort((x, y) => x - y);
+    return vals[vals.length >> 1];
+  });
+  const lipBox = boxOf(['Orbicularis oris muscle']);
+  const lipPt = new THREE.Vector2(lipBox.max.z - (lipBox.max.z - lipBox.min.z) * 0.15, (lipBox.min.y + lipBox.max.y) / 2);
+  const ary = boxOf(['Arytenoid cartilage']);
+  const glot = ary.isEmpty() ? null : new THREE.Vector2((ary.min.z + ary.max.z) / 2, ary.min.y + (ary.max.y - ary.min.y) * 0.22);
+  let acc = 0, first = -1, lastB = -1;
+  let prev: THREE.Vector2 | null = null;
+  for (let b = 0; b < BINS; b++) {
+    if (!bins[b].ok) continue;
+    const r = bins[b].restR + sm[b] / 2;
+    const p = new THREE.Vector2(cz + Math.cos(angOf(b)) * r, cy + Math.sin(angOf(b)) * r);
+    acc += prev ? p.distanceTo(prev) : p.distanceTo(lipPt);
+    bins[b].fromLip = acc * 100; // m → cm
+    if (first < 0) first = b;
+    lastB = b;
+    prev = p;
+  }
+  if (glot && prev && first >= 0 && lastB > first) {
+    const want = 17.5 - prev.distanceTo(glot) * 100;
+    const f0 = bins[first].fromLip, f1 = bins[lastB].fromLip;
+    const k = Math.min(1.5, Math.max(0.5, (want - f0) / (f1 - f0)));
+    for (const bn of bins) if (bn.ok) bn.fromLip = f0 + (bn.fromLip - f0) * k;
+  }
+  void pts;
+  tongue.bins = bins;
+  // 動かす頂点: 舌と、その中の筋肉
+  for (const m of allMeshes) {
+    if (!TONGUE_PARTS.test(m.userData.base)) continue;
+    const geo = m.geometry;
+    const pos = geo.getAttribute('position');
+    const rest = new Float32Array(pos.array as Float32Array);
+    const bin = new Float32Array(pos.count), dirY = new Float32Array(pos.count), dirZ = new Float32Array(pos.count), w = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const dz = rest[i * 3 + 2] - cz, dy = rest[i * 3 + 1] - cy;
+      const r = Math.hypot(dz, dy) || 1e-6;
+      const a0 = Math.atan2(dy, dz);
+      const ang = a0 < A_MIN ? a0 + Math.PI * 2 : a0;
+      const fb = Math.min(BINS - 1, Math.max(0, binOf(ang)));
+      bin[i] = fb;
+      dirY[i] = dy / r; dirZ[i] = dz / r;
+      const near = bins[Math.round(fb)];
+      const rel = near.ok ? r / near.restR : 0;
+      // 表面に近い頂点ほどよく動く。横の方の頂点は少し控えめに
+      const t = Math.min(1, Math.max(0, (rel - 0.25) / 0.7));
+      const side = Math.abs(rest[i * 3]);
+      w[i] = t * t * (3 - 2 * t) * (1 - 0.45 * Math.min(1, side / 0.025));
+    }
+    tongue.meshes.push({ geo, rest, bin, dirY, dirZ, w, normals: m.userData.base === 'Tongue' });
+  }
+}
+
+/** 断面積の並び(のど → 唇)から、舌の頂点を動かす */
+function shapeTongue(A: ArrayLike<number>, jawAngle: number, dt: number) {
+  if (!tongue.bins.length) return;
+  const n = A.length;
+  const L = n * DX;
+  const scale = L / 17.5; // 声道の短い声(女声・子ども)は、同じ頭の上で割合として当てはめる
+  const piv = jawPivot.position;
+  const cs = Math.cos(jawAngle), sn = Math.sin(jawAngle);
+  const { center } = tongue;
+  const k = 1 - Math.exp(-dt * 40);
+  for (let b = 0; b < BINS; b++) {
+    const bn = tongue.bins[b];
+    if (!bn.ok) continue;
+    // この線の位置の声道の断面積
+    const x = L - bn.fromLip * scale; // のどからの距離
+    const fi = Math.min(n - 1, Math.max(0, x / DX - 0.5));
+    const i0 = Math.floor(fi), f = fi - i0;
+    const a = A[i0] * (1 - f) + A[Math.min(n - 1, i0 + 1)] * f;
+    const gap = areaToGap(a) * 0.01 / scale; // cm → m(短い声道は頭の大きさに合わせて広げる)
+    const want = Math.max(bn.restR * 0.55, bn.wallR - gap);
+    // あごが開くと舌ごと回るので、その分を差し引く
+    const ang = angOf(b);
+    const pz = center.x + Math.cos(ang) * bn.restR - piv.z, py = center.y + Math.sin(ang) * bn.restR - piv.y;
+    const rz = py * sn + pz * cs + piv.z, ry = py * cs - pz * sn + piv.y;
+    const rotR = (rz - center.x) * Math.cos(ang) + (ry - center.y) * Math.sin(ang);
+    const push = Math.min(0.02, Math.max(-0.03, want - rotR));
+    bn.push += (push - bn.push) * k;
+  }
+  // 線のない(舌の下側など)ところは、となりの値をのばす
+  const P = new Float32Array(BINS);
+  let last = 0;
+  for (let b = 0; b < BINS; b++) { if (tongue.bins[b].ok) last = tongue.bins[b].push; P[b] = tongue.bins[b].ok ? tongue.bins[b].push : last; }
+  for (const m of tongue.meshes) {
+    const pos = m.geo.getAttribute('position') as THREE.BufferAttribute;
+    const arr = pos.array as Float32Array;
+    for (let i = 0; i < pos.count; i++) {
+      const fb = m.bin[i];
+      const b0 = Math.floor(fb), fr = fb - b0;
+      const d = (P[b0] * (1 - fr) + P[Math.min(BINS - 1, b0 + 1)] * fr) * m.w[i];
+      arr[i * 3 + 1] = m.rest[i * 3 + 1] + m.dirY[i] * d;
+      arr[i * 3 + 2] = m.rest[i * 3 + 2] + m.dirZ[i] * d;
+    }
+    pos.needsUpdate = true;
+    if (m.normals) m.geo.computeVertexNormals();
   }
 }
 
@@ -282,7 +472,7 @@ $('panel-toggle').addEventListener('click', () => {
 if (innerWidth <= 700) $('panel').classList.add('closed');
 
 // ---------- 視点 ----------
-type View = 'side' | 'front' | 'angle' | 'throat';
+type View = 'side' | 'front' | 'angle' | 'mouth' | 'throat';
 let camAnim: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null = null;
 function setView(v: View, instant = false) {
   const size = modelBox.getSize(new THREE.Vector3()).length() * S;
@@ -292,12 +482,20 @@ function setView(v: View, instant = false) {
   if (v === 'side') pos = new THREE.Vector3(fit, 0.05 * fit, 0);
   else if (v === 'front') pos = new THREE.Vector3(0, 0.05 * fit, fit);
   else if (v === 'angle') pos = new THREE.Vector3(fit * 0.75, fit * 0.18, fit * 0.62);
-  else {
+  else if (v === 'mouth') {
+    // 真横から、舌と口蓋とのどの奥が一度に見える近さで
+    const m = boxOf(['Tongue', 'Soft palate', 'Epiglottis']);
+    target = m.getCenter(new THREE.Vector3()).multiplyScalar(S);
+    pos = target.clone().add(new THREE.Vector3(fit * 0.5, 0, 0));
+    const lift = fit * (camera.aspect < 1 ? 0.035 : 0.02);
+    target.y -= lift;
+    pos.y -= lift;
+  } else {
     const lar = boxOf(['Thyroid cartilage', 'Epiglottis', 'Tongue']);
     target = lar.getCenter(new THREE.Vector3()).multiplyScalar(S);
     pos = target.clone().add(new THREE.Vector3(fit * 0.38, fit * 0.04, fit * 0.08));
   }
-  if (v !== 'throat') {
+  if (v !== 'throat' && v !== 'mouth') {
     // 下の操作パネルに隠れないよう、頭を画面の上寄りに置く
     const lift = fit * (camera.aspect < 1 ? 0.03 : 0.075);
     target.y -= lift;
@@ -377,47 +575,90 @@ canvas.addEventListener('pointerup', (e) => {
   info.hidden = false;
 });
 
-// ---------- 口の形 ----------
-const sliders = {
-  jaw: $<HTMLInputElement>('jaw'),
-  front: $<HTMLInputElement>('tfront'),
-  high: $<HTMLInputElement>('thigh'),
-  round: $<HTMLInputElement>('round'),
-};
-const shape: Shape = { ...REST };
-let target: Shape = { ...REST };
-for (const [k, el] of Object.entries(sliders)) {
-  el.addEventListener('input', () => { target = { ...target, [k]: +el.value }; });
-}
-function setShape(s: Shape) {
-  target = { ...s };
+// ---------- 音の出口 ----------
+// 声道の計算は 44.1 kHz で作るので、音の出口も同じ速さにする
+let audio: { ctx: AudioContext; master: GainNode; analyser: AnalyserNode } | null = null;
+function getAudio() {
+  if (!audio) {
+    let ctx: AudioContext;
+    try { ctx = new AudioContext({ sampleRate: SAMPLE_RATE }); } catch { ctx = new AudioContext(); }
+    const master = ctx.createGain();
+    master.gain.value = 0.9;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0.6;
+    analyser.minDecibels = -100;
+    analyser.maxDecibels = -25;
+    master.connect(analyser);
+    analyser.connect(ctx.destination);
+    audio = { ctx, master, analyser };
+    live.connect(ctx, master);
+  }
+  if (audio.ctx.state === 'suspended') void audio.ctx.resume();
+  return audio;
 }
 
-// ---------- 声 ----------
-const voice = new Voice();
+// ---------- その場で鳴らす声と、口の構えのスライダー ----------
+const live = new LiveVoice();
+const midiName = (m: number) => `${['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'][m % 12]}${Math.floor(m / 12) - 1}`;
+const midiToHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+
+type SliderKey = 'X' | 'D' | 'jaw' | 'lip' | 'velum' | 'abduct';
+const sliders: Record<SliderKey, HTMLInputElement> = {
+  X: $('s-x'), D: $('s-d'), jaw: $('s-jaw'), lip: $('s-lip'), velum: $('s-velum'), abduct: $('s-abduct'),
+};
+const holdEl = $<HTMLInputElement>('hold');
+function readSliders() {
+  const t = live.target;
+  t.p = { ...t.p, X: +sliders.X.value, D: +sliders.D.value, jaw: +sliders.jaw.value, lip: +sliders.lip.value };
+  t.velum = +sliders.velum.value;
+  t.abduct = +sliders.abduct.value;
+}
+for (const el of Object.values(sliders)) el.addEventListener('input', () => { readSliders(); if (holdEl.checked) startLive(); });
+holdEl.addEventListener('change', () => { if (holdEl.checked) { stopSpeech(); startLive(); readSliders(); live.target.on = true; } else live.target.on = !!held; });
+function showSliders(p: VowelP, velum: number, abduct: number) {
+  const vals: Record<SliderKey, number> = { X: p.X, D: p.D, jaw: p.jaw, lip: p.lip, velum, abduct };
+  for (const k of Object.keys(sliders) as SliderKey[]) if (document.activeElement !== sliders[k]) sliders[k].value = String(vals[k]);
+}
+function startLive() { getAudio(); }
+
+// ---------- 声の種類・高さ ----------
+const kindEl = $<HTMLSelectElement>('voice-kind');
 const pitchEl = $<HTMLInputElement>('pitch');
 const pitchName = $('pitch-name');
 function applyPitch() {
   const m = +pitchEl.value;
-  pitchName.textContent = midiName(m).replace(/(\D+)(\d)/, '$1$2');
-  voice.setPitch(midiToHz(m));
+  pitchName.textContent = midiName(m);
+  live.target.f0 = midiToHz(m);
 }
 pitchEl.addEventListener('input', applyPitch);
+kindEl.addEventListener('change', () => {
+  const k = kindEl.value as VoiceKind;
+  live.setKind(k);
+  pitchEl.value = String(VOICE_KINDS[k].pitch);
+  applyPitch();
+});
+live.setKind(kindEl.value as VoiceKind);
+pitchEl.value = String(VOICE_KINDS[kindEl.value as VoiceKind].pitch);
 applyPitch();
 
+// ---------- あいうえおボタン(押している間だけ声が出る) ----------
 let held: Vowel | null = null;
 function vowelOn(v: Vowel) {
   stopSpeech();
+  startLive();
   held = v;
-  voice.start(v);
-  setShape(SHAPES[v]);
+  live.target.p = { ...VOWELS[v] };
+  live.target.velum = 0;
+  live.target.abduct = 0.012;
+  live.target.on = true;
+  showSliders(VOWELS[v], 0, 0.012);
   document.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
 }
 function vowelOff(v?: Vowel) {
   if (v && held !== v) return;
   held = null;
-  voice.stop();
-  setShape(REST);
+  live.target.on = holdEl.checked;
   document.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => b.classList.remove('on'));
 }
 document.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => {
@@ -429,7 +670,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((b) => {
 const KEYS: Record<string, Vowel> = { a: 'a', i: 'i', u: 'u', e: 'e', o: 'o' };
 addEventListener('keydown', (e) => {
   const v = KEYS[e.key.toLowerCase()];
-  if (v && !e.repeat && !(e.target instanceof HTMLInputElement && e.target.type !== 'range')) vowelOn(v);
+  if (v && !e.repeat && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !(e.target instanceof HTMLSelectElement)) vowelOn(v);
 });
 addEventListener('keyup', (e) => {
   const v = KEYS[e.key.toLowerCase()];
@@ -467,7 +708,6 @@ const MELODY: [number, number][] = [
   [60, 0.5], [60, 0.5], [62, 0.5], [62, 0.5], [64, 0.5], [64, 0.5], [65, 0.5], [65, 0.5], [64, 1], [62, 1], [60, 2],
 ];
 
-let speechCtx: AudioContext | null = null;
 let speechSrc: AudioBufferSourceNode | null = null;
 let utter: { u: Utterance; start: number } | null = null;
 
@@ -482,6 +722,8 @@ function stopSpeech() {
 
 function say(singing: boolean) {
   vowelOff();
+  holdEl.checked = false;
+  live.target.on = false;
   stopSpeech();
   const { morae, skipped } = parse(textEl.value);
   noteEl.textContent = skipped.length ? `読めない文字をとばしました: ${[...new Set(skipped)].join(' ')}(ひらがな・カタカナで入れてください)` : NOTE;
@@ -496,30 +738,34 @@ function say(singing: boolean) {
     moraeEl.appendChild(sp);
   });
   if (!morae.length) return;
-  const u = synth(morae, {
-    pitch: +pitchEl.value - (singing ? 0 : 3),
-    speed: +speedEl.value,
-    sing: singing ? { melody: MELODY.map(([n, b]) => [n + (+pitchEl.value - 60), b]), beat: 0.34 / +speedEl.value } : undefined,
-  });
-  speechCtx ??= new AudioContext();
-  const ctx = speechCtx;
-  if (ctx.state === 'suspended') void ctx.resume();
-  const buf = ctx.createBuffer(1, u.samples.length, u.sampleRate);
-  buf.copyToChannel(u.samples as Float32Array<ArrayBuffer>, 0);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  const g = ctx.createGain();
-  g.gain.value = 0.9;
-  src.connect(g).connect(ctx.destination);
-  const start = ctx.currentTime + 0.05;
-  src.start(start);
-  src.onended = () => { if (speechSrc === src) { stopSpeech(); setShape(REST); } };
-  speechSrc = src;
-  utter = { u, start };
-  $(singing ? 'sing' : 'speak').classList.add('on');
+  const { ctx, master } = getAudio();
+  const btn = $(singing ? 'sing' : 'speak');
+  btn.classList.add('busy');
+  // 声道の計算には少し時間がかかるので、ボタンの表示を変えてから始める
+  setTimeout(() => {
+    const pitch = +pitchEl.value;
+    const u = speak(morae, {
+      voice: kindEl.value as VoiceKind,
+      pitch: pitch - (singing ? 0 : 2),
+      speed: +speedEl.value,
+      sing: singing ? { melody: MELODY.map(([n, b]) => [n + (pitch - 60), b]), beat: 0.34 / +speedEl.value } : undefined,
+    });
+    btn.classList.remove('busy');
+    const buf = ctx.createBuffer(1, u.samples.length, u.sampleRate);
+    buf.copyToChannel(u.samples as Float32Array<ArrayBuffer>, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(master);
+    const start = ctx.currentTime + 0.05;
+    src.start(start);
+    src.onended = () => { if (speechSrc === src) stopSpeech(); };
+    speechSrc = src;
+    utter = { u, start };
+    btn.classList.add('on');
+  }, 30);
 }
 $('say').addEventListener('submit', (e) => { e.preventDefault(); say(false); });
-$('sing').addEventListener('click', () => (utter ? (stopSpeech(), setShape(REST)) : say(true)));
+$('sing').addEventListener('click', () => (utter ? stopSpeech() : say(true)));
 textEl.addEventListener('keydown', (e) => e.stopPropagation());
 textEl.addEventListener('keyup', (e) => e.stopPropagation());
 
@@ -527,6 +773,8 @@ textEl.addEventListener('keyup', (e) => e.stopPropagation());
 $('credit-open').addEventListener('click', () => $<HTMLDialogElement>('credits').showModal());
 
 // ---------- 毎フレーム ----------
+if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__koe = { allMeshes, byBase, tongue, live, state: () => ({ audio: audio && { t: audio.ctx.currentTime, st: audio.ctx.state, sr: audio.ctx.sampleRate }, utter: utter && { start: utter.start, dur: utter.u.duration } }) };
+const tube = new TubeView($<HTMLCanvasElement>('tube'), $('formants'));
 const timer = new THREE.Timer();
 let phase = 0;
 function frame() {
@@ -542,36 +790,54 @@ function frame() {
   }
   controls.update();
 
-  // しゃべっている間は、声の時間の流れに合わせて口を動かす
-  let speaking = false;
-  if (utter && speechCtx) {
-    const t = speechCtx.currentTime - utter.start;
+  // いまの声道の様子: しゃべっている間は計算したときの記録、それ以外はその場の声の計算から
+  let A: ArrayLike<number>, velum: number, agMin: number, agMax: number, jaw: number, noiseAt: number, velumAt: number;
+  let fromUtter = false;
+  if (utter && audio) {
+    const t = audio.ctx.currentTime - utter.start;
     if (t >= 0 && t <= utter.u.duration) {
-      target = utter.u.shapeAt(t + 0.02);
-      speaking = utter.u.voicingAt(t) > 0.15;
+      const fr = utter.u.frameAt(t);
+      A = fr.A; velum = fr.velum; agMin = fr.agMin; agMax = fr.agMax; jaw = fr.jaw; noiseAt = fr.noiseAt;
+      velumAt = Math.round(utter.u.sections * 0.56);
+      fromUtter = true;
       const idx = utter.u.times.findIndex(([s0, s1]) => t >= s0 && t < s1);
       moraeEl.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('now', i === idx));
     }
   }
-  // 口の形をなめらかに目標へ
-  const a = 1 - Math.exp(-dt * (utter ? 30 : 14));
-  (Object.keys(shape) as (keyof Shape)[]).forEach((k) => { shape[k] += (target[k] - shape[k]) * a; });
-  for (const [k, el] of Object.entries(sliders)) {
-    if (document.activeElement !== el) el.value = String(shape[k as keyof Shape]);
+  if (!fromUtter) {
+    const tr = live.tract;
+    A = tr.A; velum = live.cur.velum; jaw = live.cur.p.jaw; velumAt = tr.velumAt;
+    agMin = live.sounding ? live.agMin : live.cur.abduct;
+    agMax = live.sounding ? live.agMax : live.cur.abduct;
+    noiseAt = live.sounding && tr.out.turb ? tr.out.constriction : -1;
+    if (!held && !holdEl.checked) {
+      // 声を出していないときは、力を抜いた構えで鼻から息をしている
+      live.target.p = { ...NEUTRAL, jaw: 0.08, lip: 1.2 };
+      live.target.velum = 1.0;
+    }
+    if (live.sounding || held) showSliders(live.cur.p, live.cur.velum, live.cur.abduct);
   }
-  jawPivot.rotation.x = shape.jaw * 0.32;
-  tongueRig.position.set(0, shape.high * 0.006, shape.front * 0.007);
-  tongueRig.rotation.x = -shape.jaw * 0.12;
-  for (const m of lips) m.scale.x = 1 - shape.round * 0.28;
+  A = A!; velum = velum!; agMin = agMin!; agMax = agMax!; jaw = jaw!; noiseAt = noiseAt!; velumAt = velumAt!;
 
-  // 声帯: 息をしているときは開いて、声を出すと閉じて震える(震えは見えるようにゆっくりにしてある)
-  phase += dt * 9;
+  // あご・舌・軟口蓋・唇
+  const jawAngle = jaw * 0.2;
+  jawPivot.rotation.x = jawAngle;
+  shapeTongue(A, jawAngle, dt);
+  velumPivot.rotation.x = 0.32 * (1 - Math.min(1, velum / 0.9));
+  const lipA = A[A.length - 1];
+  for (const m of lips) m.scale.x = 1 - Math.min(1, Math.max(0, 1 - lipA / 4)) * 0.3;
+
+  // 声帯: すき間の面積を角度に。震えは本当は 1 秒に 100 回以上なので、見えるようにゆっくりにしてある
+  phase += dt * 6;
+  const ag = agMin + (agMax - agMin) * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2));
   for (const f of folds) {
-    const open = voice.sounding || speaking ? 0.01 + Math.max(0, Math.sin(phase * Math.PI)) * 0.05 : 0.22;
+    const open = Math.min(0.3, (ag / 0.3) * 0.22);
     const cur = f.pivot.rotation.y - f.baseYaw;
     const want = -f.side * open;
-    f.pivot.rotation.y = f.baseYaw + cur + (want - cur) * (1 - Math.exp(-dt * 20));
+    f.pivot.rotation.y = f.baseYaw + cur + (want - cur) * (1 - Math.exp(-dt * 25));
   }
+
+  tube.draw({ A, velum, velumAt, ag, noiseAt }, audio && (fromUtter || live.sounding) ? audio.analyser : null, audio?.ctx.sampleRate ?? SAMPLE_RATE);
 
   renderer?.render(scene, camera);
   requestAnimationFrame(frame);
