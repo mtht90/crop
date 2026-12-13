@@ -61,5 +61,5 @@ dg=bpy.context.evaluated_depsgraph_get()
 for ob in col.objects: tot+=len(ob.evaluated_get(dg).data.polygons)
 print('FACES',tot)
 bpy.ops.export_scene.gltf(filepath=out, use_selection=True, export_apply=True, export_format='GLB',
-    export_normals=True, export_texcoords=False, export_materials='NONE', export_draco_mesh_compression_enable=True,
+    export_normals=True, export_texcoords=False, export_materials='NONE', export_draco_mesh_compression_enable=False,
     export_draco_mesh_compression_level=7, export_draco_position_quantization=14, export_draco_normal_quantization=10)

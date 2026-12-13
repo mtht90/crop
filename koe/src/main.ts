@@ -2,18 +2,27 @@ import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GROUPS, jaName, parseName, type Group } from './names';
 import { Voice, midiToHz, midiName, type Vowel } from './voice';
+import { parse, synth, SHAPES, REST, type Shape, type Utterance } from './speech';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // ---------- 画面の土台 ----------
 const canvas = $<HTMLCanvasElement>('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.localClippingEnabled = true;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+// 3D が使えない端末でも、声の機能は使えるようにする
+let renderer: THREE.WebGLRenderer | null = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+} catch (e) {
+  console.warn(e);
+  const l = $('loading');
+  l.textContent = 'この端末では3Dの頭を表示できませんでしたが、声は使えます。';
+  l.classList.add('no3d');
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1117);
@@ -37,7 +46,7 @@ scene.add(camera);
 
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
+  renderer?.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -142,12 +151,49 @@ function buildRig() {
 }
 
 // ---------- 読みこみ ----------
-const draco = new DRACOLoader().setDecoderPath({ js: './draco/draco_wasm_wrapper.js', wasm: './draco/draco_decoder.wasm' });
-const loader = new GLTFLoader().setDRACOLoader(draco);
+const loader = new GLTFLoader();
 for (const g of GROUPS) groupMeshes.set(g.id, []);
 
 let modelBox = new THREE.Box3();
-loader.load('./models/head.glb', (gltf) => {
+// .glb を配信できない置き場所(Claude のアーティファクト)では、npm run build:json で作った .gltf.json を読む。
+// その中に埋めこんだデータ(data: URI)は読めない置き場所もあるので、自分で取り出してメモリ上で .glb に組み直す。
+const MODEL_URLS = ['./models/head.glb', './models/head.gltf.json'];
+async function fetchModel(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const buf = await res.arrayBuffer();
+  if (new DataView(buf).getUint32(0, true) === 0x46546c67) return buf; // すでに .glb
+  const json = JSON.parse(new TextDecoder().decode(buf));
+  const uri: string = json.buffers[0].uri;
+  const b64 = uri.slice(uri.indexOf(',') + 1);
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  delete json.buffers[0].uri;
+  const pad = (n: number) => (n + 3) & ~3;
+  const js = new TextEncoder().encode(JSON.stringify(json));
+  const jsLen = pad(js.length);
+  const binLen = pad(bin.length);
+  const out = new Uint8Array(12 + 8 + jsLen + 8 + binLen);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jsLen, true); dv.setUint32(16, 0x4e4f534a, true);
+  out.fill(0x20, 20, 20 + jsLen); out.set(js, 20);
+  const o = 20 + jsLen;
+  dv.setUint32(o, binLen, true); dv.setUint32(o + 4, 0x004e4942, true);
+  out.set(bin, o + 8);
+  return out.buffer;
+}
+function loadModel(i: number) {
+  fetchModel(MODEL_URLS[i])
+    .then((buf) => loader.parseAsync(buf, './models/'))
+    .then(onModel)
+    .catch((e) => {
+      if (i + 1 < MODEL_URLS.length) { loadModel(i + 1); return; }
+      $('loading').textContent = 'モデルを読みこめませんでした';
+      console.error(e);
+    });
+}
+if (renderer) loadModel(0);
+function onModel(gltf: { scene: THREE.Group }) {
   const meshes: THREE.Mesh[] = [];
   gltf.scene.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
@@ -159,6 +205,14 @@ loader.load('./models/head.glb', (gltf) => {
     const { group, base } = parseName(part);
     if (!mats.has(group)) continue;
     m.updateWorldMatrix(true, false);
+    // 軽くするために整数で保存してある座標を、計算しやすい小数に戻してから位置を焼きこむ
+    for (const name of ['position', 'normal'] as const) {
+      const at = m.geometry.getAttribute(name);
+      if (!at || at.array instanceof Float32Array) continue;
+      const f = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) { f[i * 3] = at.getX(i); f[i * 3 + 1] = at.getY(i); f[i * 3 + 2] = at.getZ(i); }
+      m.geometry.setAttribute(name, new THREE.BufferAttribute(f, 3));
+    }
     m.geometry.applyMatrix4(m.matrixWorld);
     m.position.set(0, 0, 0);
     m.rotation.set(0, 0, 0);
@@ -182,10 +236,7 @@ loader.load('./models/head.glb', (gltf) => {
   applyCut();
   setView('angle', true);
   $('loading').classList.add('done');
-}, undefined, (e) => {
-  $('loading').textContent = 'モデルを読みこめませんでした';
-  console.error(e);
-});
+}
 
 // ---------- パネル ----------
 const groupState = new Map(GROUPS.map((g) => [g.id, { on: g.on, opacity: g.opacity }]));
@@ -245,6 +296,12 @@ function setView(v: View, instant = false) {
     const lar = boxOf(['Thyroid cartilage', 'Epiglottis', 'Tongue']);
     target = lar.getCenter(new THREE.Vector3()).multiplyScalar(S);
     pos = target.clone().add(new THREE.Vector3(fit * 0.38, fit * 0.04, fit * 0.08));
+  }
+  if (v !== 'throat') {
+    // 下の操作パネルに隠れないよう、頭を画面の上寄りに置く
+    const lift = fit * (camera.aspect < 1 ? 0.03 : 0.075);
+    target.y -= lift;
+    pos.y -= lift;
   }
   if (instant) {
     camera.position.copy(pos);
@@ -321,15 +378,6 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ---------- 口の形 ----------
-type Shape = { jaw: number; front: number; high: number; round: number };
-const REST: Shape = { jaw: 0.05, front: 0, high: 0, round: 0 };
-const SHAPES: Record<Vowel, Shape> = {
-  a: { jaw: 0.9, front: 0, high: -0.9, round: 0.1 },
-  i: { jaw: 0.15, front: 0.9, high: 0.9, round: 0 },
-  u: { jaw: 0.2, front: -0.6, high: 0.8, round: 0.45 },
-  e: { jaw: 0.45, front: 0.6, high: 0.2, round: 0 },
-  o: { jaw: 0.55, front: -0.9, high: -0.2, round: 0.9 },
-};
 const sliders = {
   jaw: $<HTMLInputElement>('jaw'),
   front: $<HTMLInputElement>('tfront'),
@@ -359,7 +407,7 @@ applyPitch();
 
 let held: Vowel | null = null;
 function vowelOn(v: Vowel) {
-  stopSong();
+  stopSpeech();
   held = v;
   voice.start(v);
   setShape(SHAPES[v]);
@@ -388,35 +436,92 @@ addEventListener('keyup', (e) => {
   if (v) vowelOff(v);
 });
 
-// かえるのうた(ドイツ民謡)のはじめを母音だけで
-const SONG: [Vowel, number, number][] = [
-  ['a', 60, 1], ['e', 62, 1], ['u', 64, 1], ['o', 65, 1], ['u', 64, 1], ['a', 62, 1], ['a', 60, 2],
-  ['i', 64, 1], ['o', 65, 1], ['e', 67, 1], ['e', 69, 1], ['u', 67, 1], ['u', 65, 1], ['o', 64, 2],
+// ---------- 文をしゃべる・うたう ----------
+const textEl = $<HTMLInputElement>('text');
+const speedEl = $<HTMLInputElement>('speed');
+const moraeEl = $('morae');
+const noteEl = $('say-note');
+const NOTE = noteEl.textContent ?? '';
+const EXAMPLES = [
+  'こんにちは。わたしは、こえのからくりです。',
+  'あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。',
+  'はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。',
+  'がぎぐげご、ざじずぜぞ、だぢづでど、ばびぶべぼ、ぱぴぷぺぽ。',
+  'きゃきゅきょ、しゃしゅしょ、ちゃちゅちょ、りゃりゅりょ。',
+  'きょうは、いいてんきですね？',
+  'ラーメン、いっしょに たべにいこう！',
 ];
-let songTimers: number[] = [];
-function stopSong() {
-  songTimers.forEach(clearTimeout);
-  songTimers = [];
-  $('sing').classList.remove('on');
-}
-$('sing').addEventListener('click', () => {
-  if (songTimers.length) { stopSong(); vowelOff(); return; }
-  const beat = 380;
-  let t = 0;
-  const shift = +pitchEl.value - 60;
-  $('sing').classList.add('on');
-  for (const [v, note, len] of SONG) {
-    songTimers.push(window.setTimeout(() => {
-      voice.setPitch(midiToHz(note + shift), 0.02);
-      voice.start(v);
-      setShape(SHAPES[v]);
-    }, t));
-    // 音と音の間に少しだけ口を戻す
-    songTimers.push(window.setTimeout(() => setShape({ ...SHAPES[v], jaw: SHAPES[v].jaw * 0.6 }), t + len * beat - 70));
-    t += len * beat;
-  }
-  songTimers.push(window.setTimeout(() => { voice.stop(); setShape(REST); stopSong(); applyPitch(); }, t));
+$('examples').innerHTML = EXAMPLES.map((t, i) => `<button type="button" data-ex="${i}">${t.length > 12 ? t.slice(0, 12) + '…' : t}</button>`).join('');
+$('examples').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ex]');
+  if (!b) return;
+  textEl.value = EXAMPLES[+b.dataset.ex!];
+  say(false);
 });
+
+// かえるのうた(ドイツ民謡)のメロディー: [ノート番号, 拍数]
+const MELODY: [number, number][] = [
+  [60, 1], [62, 1], [64, 1], [65, 1], [64, 1], [62, 1], [60, 2],
+  [64, 1], [65, 1], [67, 1], [69, 1], [67, 1], [65, 1], [64, 2],
+  [60, 2], [60, 2], [60, 2], [60, 2],
+  [60, 0.5], [60, 0.5], [62, 0.5], [62, 0.5], [64, 0.5], [64, 0.5], [65, 0.5], [65, 0.5], [64, 1], [62, 1], [60, 2],
+];
+
+let speechCtx: AudioContext | null = null;
+let speechSrc: AudioBufferSourceNode | null = null;
+let utter: { u: Utterance; start: number } | null = null;
+
+function stopSpeech() {
+  if (speechSrc) { try { speechSrc.stop(); } catch { /* もう止まっている */ } }
+  speechSrc = null;
+  utter = null;
+  moraeEl.querySelectorAll('.now').forEach((x) => x.classList.remove('now'));
+  $('sing').classList.remove('on');
+  $('speak').classList.remove('on');
+}
+
+function say(singing: boolean) {
+  vowelOff();
+  stopSpeech();
+  const { morae, skipped } = parse(textEl.value);
+  noteEl.textContent = skipped.length ? `読めない文字をとばしました: ${[...new Set(skipped)].join(' ')}(ひらがな・カタカナで入れてください)` : NOTE;
+  noteEl.classList.toggle('warn', skipped.length > 0);
+  moraeEl.textContent = '';
+  morae.forEach((m) => {
+    const sp = document.createElement('span');
+    sp.textContent = m.kana === ' ' || m.kana === '　' ? '·' : m.kana;
+    if (m.kind === 'pause') sp.className = 'p';
+    if (m.devoiced) sp.className = 'dv';
+    sp.title = m.devoiced ? '声帯をふるわせない音(無声化)' : '';
+    moraeEl.appendChild(sp);
+  });
+  if (!morae.length) return;
+  const u = synth(morae, {
+    pitch: +pitchEl.value - (singing ? 0 : 3),
+    speed: +speedEl.value,
+    sing: singing ? { melody: MELODY.map(([n, b]) => [n + (+pitchEl.value - 60), b]), beat: 0.34 / +speedEl.value } : undefined,
+  });
+  speechCtx ??= new AudioContext();
+  const ctx = speechCtx;
+  if (ctx.state === 'suspended') void ctx.resume();
+  const buf = ctx.createBuffer(1, u.samples.length, u.sampleRate);
+  buf.copyToChannel(u.samples as Float32Array<ArrayBuffer>, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  g.gain.value = 0.9;
+  src.connect(g).connect(ctx.destination);
+  const start = ctx.currentTime + 0.05;
+  src.start(start);
+  src.onended = () => { if (speechSrc === src) { stopSpeech(); setShape(REST); } };
+  speechSrc = src;
+  utter = { u, start };
+  $(singing ? 'sing' : 'speak').classList.add('on');
+}
+$('say').addEventListener('submit', (e) => { e.preventDefault(); say(false); });
+$('sing').addEventListener('click', () => (utter ? (stopSpeech(), setShape(REST)) : say(true)));
+textEl.addEventListener('keydown', (e) => e.stopPropagation());
+textEl.addEventListener('keyup', (e) => e.stopPropagation());
 
 // ---------- クレジット ----------
 $('credit-open').addEventListener('click', () => $<HTMLDialogElement>('credits').showModal());
@@ -437,8 +542,19 @@ function frame() {
   }
   controls.update();
 
+  // しゃべっている間は、声の時間の流れに合わせて口を動かす
+  let speaking = false;
+  if (utter && speechCtx) {
+    const t = speechCtx.currentTime - utter.start;
+    if (t >= 0 && t <= utter.u.duration) {
+      target = utter.u.shapeAt(t + 0.02);
+      speaking = utter.u.voicingAt(t) > 0.15;
+      const idx = utter.u.times.findIndex(([s0, s1]) => t >= s0 && t < s1);
+      moraeEl.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('now', i === idx));
+    }
+  }
   // 口の形をなめらかに目標へ
-  const a = 1 - Math.exp(-dt * 14);
+  const a = 1 - Math.exp(-dt * (utter ? 30 : 14));
   (Object.keys(shape) as (keyof Shape)[]).forEach((k) => { shape[k] += (target[k] - shape[k]) * a; });
   for (const [k, el] of Object.entries(sliders)) {
     if (document.activeElement !== el) el.value = String(shape[k as keyof Shape]);
@@ -451,13 +567,13 @@ function frame() {
   // 声帯: 息をしているときは開いて、声を出すと閉じて震える(震えは見えるようにゆっくりにしてある)
   phase += dt * 9;
   for (const f of folds) {
-    const open = voice.sounding ? 0.01 + Math.max(0, Math.sin(phase * Math.PI)) * 0.05 : 0.22;
+    const open = voice.sounding || speaking ? 0.01 + Math.max(0, Math.sin(phase * Math.PI)) * 0.05 : 0.22;
     const cur = f.pivot.rotation.y - f.baseYaw;
     const want = -f.side * open;
     f.pivot.rotation.y = f.baseYaw + cur + (want - cur) * (1 - Math.exp(-dt * 20));
   }
 
-  renderer.render(scene, camera);
+  renderer?.render(scene, camera);
   requestAnimationFrame(frame);
 }
 frame();
