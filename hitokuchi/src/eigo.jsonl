@@ -8,3 +8,554 @@
 {"title": "My bad.", "body": "「ごめん、私のミス」。友達どうしのくだけた言い方。"}
 {"title": "Fingers crossed.", "body": "「うまくいくといいね」。指を交差させる幸運のおまじないから。"}
 {"title": "Take your time.", "body": "「ゆっくりでいいよ」。相手を急かさないひとこと。"}
+{"title": "What's up?", "body": "「元気?」「どうしたの?」のくだけたあいさつ。返事は「Not much.」で「特に何も」と軽く返せばいい。"}
+{"title": "Not much.", "body": "「What's up?」への定番の返し。「特に変わりないよ」。そのあと「You?」と聞き返すと会話が続く。"}
+{"title": "How's it going?", "body": "「調子どう?」の気軽なあいさつ。本気で近況を聞くより、すれ違いざまの声かけに近い。「Good, you?」で十分。"}
+{"title": "Long time no see.", "body": "「久しぶり」。中国語の「好久不見」から来たとされる口語表現。親しい相手にくだけて使う。"}
+{"title": "Same here.", "body": "「こちらも同じ」。「Nice to meet you.」や「I'm tired.」などに、そのまま同意を返せる。"}
+{"title": "Sounds good.", "body": "「いいね」「それでいこう」。提案への軽い賛成。仕事のメールやチャットでもよく使われる。"}
+{"title": "I'm good.", "body": "「元気だよ」のほか、すすめられたときの「けっこうです」にもなる。「Want some?」「I'm good.」で断り。"}
+{"title": "Never mind.", "body": "「やっぱりいいや」「気にしないで」。言いかけたことを引っ込めるときに。強く言うと突き放す感じになる。"}
+{"title": "You made my day.", "body": "「おかげで最高の一日になった」。うれしいことを言われたり、してもらったときのお礼に。"}
+{"title": "I'm all ears.", "body": "「しっかり聞くよ」「ぜひ聞かせて」。耳が全部こちらを向いているイメージ。話を促すときに。"}
+{"title": "Hang in there.", "body": "「がんばって」「もう少しの辛抱」。つらい状況の人への励まし。「Do your best.」より寄りそう響き。"}
+{"title": "Good for you!", "body": "「よかったね!」。相手の成功や決断をたたえる。ただし冷めた口調だと「勝手にどうぞ」と皮肉にも聞こえる。"}
+{"title": "Can't complain.", "body": "「まあまあだよ」「文句は言えないね」。調子をきかれたときの、控えめで前向きな返事。"}
+{"title": "I'm kidding.", "body": "「冗談だよ」。言ったあとに相手が本気にしたら、すぐこれ。「Just kidding.」も同じ意味。"}
+{"title": "No way!", "body": "「うそでしょ!」「まさか!」。驚きを表す。断るときの「絶対いや」にもなるので口調で区別する。"}
+{"title": "Tell me about it.", "body": "直訳は「それについて話して」だが、口語では「ほんとそれ」「わかるよ」という強い同意になることが多い。"}
+{"title": "You bet.", "body": "「もちろん」「どういたしまして」。頼みごとへの快い返事や、お礼への返しに使うアメリカの口語。"}
+{"title": "Suit yourself.", "body": "「好きにすれば」。相手の選択に任せる言い方だが、やや投げやりで冷たく響くことがあるので注意。"}
+{"title": "I'm beat.", "body": "「くたくただ」。「I'm tired.」よりくだけた言い方。「I'm exhausted.」も同じくらい疲れている。"}
+{"title": "It's on me.", "body": "「ここは私がおごるよ」。会計のときに。「My treat.」も同じ意味で使える。"}
+{"title": "Let's split the bill.", "body": "「割り勘にしよう」。「Let's go Dutch.」もあるが、今は「split」のほうが自然でよく使われる。"}
+{"title": "Keep in touch.", "body": "「連絡を取り合おうね」。別れぎわや引っ越し、転職のあいさつの定番。「Stay in touch.」も同じ。"}
+{"title": "Catch you later.", "body": "「またね」。「See you later.」よりくだけた言い方。友達や同僚との軽い別れのあいさつ。"}
+{"title": "Take care.", "body": "「気をつけてね」「元気でね」。別れぎわの定番。メールの結びにも使える、温かみのあるひとこと。"}
+{"title": "Have a good one.", "body": "「よい一日を」。時間帯を問わず使える別れのあいさつ。店員さんにもよく言われる。"}
+{"title": "You too.", "body": "「Have a nice day.」などに「あなたもね」と返すひとこと。「Same to you.」も同じ意味。"}
+{"title": "Bless you.", "body": "くしゃみをした人にかける言葉。言われたら「Thank you.」と返す。英語圏ではほぼ反射的なマナー。"}
+{"title": "Excuse me.", "body": "人の前を通る、呼びとめる、聞き返すなど万能。ぶつかったなど、はっきり悪いときは「Sorry.」のほうが合う。"}
+{"title": "After you.", "body": "「お先にどうぞ」。ドアやエレベーターで道をゆずるときのスマートなひとこと。"}
+{"title": "Here you go.", "body": "「はい、どうぞ」。物を手渡すときの定番。「Here you are.」でもよく、どちらも自然。"}
+{"title": "I didn't catch that.", "body": "「聞き取れなかった」。「What?」だけだとぶっきらぼうなので、聞き返すときはこちらがやわらかい。"}
+{"title": "What do you mean?", "body": "「どういう意味?」。強く言うと「何が言いたいの」と責める感じになるので、口調はおだやかに。"}
+{"title": "I see.", "body": "「なるほど」。ただ連発すると気のない返事に聞こえやすい。「Got it.」「Right.」などとまぜるとよい。"}
+{"title": "Got it.", "body": "「了解」「わかった」。指示や説明を理解したときの短い返事。仕事でも友達でも使える。"}
+{"title": "Fair enough.", "body": "「それもそうだね」「まあ、もっともだ」。全面賛成ではないが、相手の言い分を認めるときに。"}
+{"title": "That's a shame.", "body": "「それは残念だね」。悪い知らせへの軽い共感。「shame」でも「恥」ではなく「残念」の意味。"}
+{"title": "I'm sorry to hear that.", "body": "「それはお気の毒に」。悪い知らせを聞いたときの言葉。謝罪ではなく同情の「sorry」。"}
+{"title": "Congrats!", "body": "「おめでとう!」。「Congratulations」の略。必ず最後に「s」をつける。成功や結婚、昇進などに。"}
+{"title": "It's not a big deal.", "body": "「たいしたことないよ」。相手が謝ったときや、自分の成果をけんそんするときにも使える。"}
+{"title": "I can't wait!", "body": "「待ちきれない!」「楽しみ!」。直訳の「待てない」ではなく、わくわくする気持ちを表す。"}
+{"title": "I'm looking forward to it.", "body": "「楽しみにしています」。「I can't wait.」よりていねいで、仕事のメールにも使える。"}
+{"title": "Make yourself at home.", "body": "「くつろいでね」。家に招いた客への言葉。「自分の家だと思って」という意味。"}
+{"title": "Help yourself.", "body": "「ご自由にどうぞ」。料理や飲み物を自分で取ってほしいときに。「Help yourself to the cake.」など。"}
+{"title": "Cheers!", "body": "乾杯のかけ声。イギリスなどでは「ありがとう」「じゃあね」の軽い意味でも日常的に使われる。"}
+{"title": "It's been a while.", "body": "「しばらくぶりだね」。「Long time no see.」よりていねいで、仕事相手にも使いやすい。"}
+{"title": "How have you been?", "body": "「元気にしてた?」。しばらく会っていない相手に。「How are you?」より、空白の期間を気づかう響き。"}
+{"title": "What a small world!", "body": "「世間はせまいね!」。思わぬ場所で知り合いに会ったり、共通の知人がいたりしたときに。"}
+{"title": "Speak of the devil.", "body": "「うわさをすれば」。話題の人がちょうど現れたときに。「Speak of the devil and he shall appear」の略。"}
+{"title": "Break a leg!", "body": "「がんばって!」。舞台や本番前の人への励まし。「足を折れ」と言うのは、幸運を願うと逆になる迷信からとされる。"}
+{"title": "Knock on wood.", "body": "「うまくいきますように」「縁起でもない話にならないように」。木をたたいて不運を避けるおまじない。英国では「Touch wood.」"}
+{"title": "I'm afraid not.", "body": "「残念ながら違います」「あいにくですが」。否定や断りをやわらげる前置き。「I'm afraid」は恐怖ではない。"}
+{"title": "I'm afraid so.", "body": "「残念ながらそうです」。悪い知らせを肯定するときに。「Is it cancelled?」「I'm afraid so.」など。"}
+{"title": "Would you mind ...?", "body": "「〜していただけますか」。答えは「気にするか」なので、OKなら「No, not at all.」と否定で返すのが正しい。"}
+{"title": "Do you mind if I sit here?", "body": "「ここに座ってもいい?」。OKなら「No, go ahead.」。うっかり「Yes」と言うと「いやです」になる。"}
+{"title": "Could you ...?", "body": "「〜していただけますか」。「Can you ...?」よりていねい。頼みごとの基本形で、まずはこれを使えば安心。"}
+{"title": "I was wondering if ...", "body": "「〜していただけないかと思いまして」。過去形にして、頼みごとをさらに遠回しでていねいにする言い方。"}
+{"title": "Is it okay if ...?", "body": "「〜してもいいですか」。気軽に許可をとる言い方。「Is it okay if I open the window?」など。"}
+{"title": "I'd like ...", "body": "「〜をお願いします」。注文や希望を伝える基本。「I want ...」より大人っぽく、ていねいに聞こえる。"}
+{"title": "No problem.", "body": "「いいですよ」「どういたしまして」。頼みごとやお礼への返事。目上には「You're welcome.」でもよい。"}
+{"title": "My pleasure.", "body": "「どういたしまして」「喜んで」。お礼への返事として、ホテルや店などでよく聞くていねいな言い方。"}
+{"title": "Don't mention it.", "body": "「お礼なんていいよ」。お礼に対して「気にしないで」と返す。決して「言うな」と怒っているわけではない。"}
+{"title": "Thanks a lot.", "body": "「本当にありがとう」。ただし冷たい口調だと「ありがた迷惑だよ」という皮肉にもなるので声色に注意。"}
+{"title": "I owe you one.", "body": "「借りができたね」「恩に着るよ」。助けてもらったときのくだけたお礼。いつか返すよという気持ち。"}
+{"title": "I appreciate it.", "body": "「感謝します」。「Thank you」よりも、相手の行為そのものへの感謝が伝わる。仕事でも使いやすい。"}
+{"title": "That's very kind of you.", "body": "「ご親切にありがとう」。親切にしてもらったときのていねいなお礼。目上の人にも使える。"}
+{"title": "Thanks anyway.", "body": "「とにかくありがとう」。頼みが結果的にかなわなかったときでも、気持ちにお礼を言うひとこと。"}
+{"title": "I'm full.", "body": "「おなかいっぱい」。「I'm full up.」とも。おかわりを断るなら「I'm good, thanks.」もやわらかい。"}
+{"title": "It's delicious.", "body": "「おいしい」。「delicious」はかなり強い言葉で、毎回だと大げさ。「It's good.」「Tasty.」も使う。"}
+{"title": "I'm starving.", "body": "「おなかぺこぺこ」。直訳は「飢え死にしそう」だが、日常では大げさに空腹を言う定番の言い方。"}
+{"title": "What do you do?", "body": "「お仕事は何を?」。今何をしているかではなく職業をたずねる定番。「What's your job?」は直接的すぎる。"}
+{"title": "Where are you from?", "body": "「ご出身は?」。初対面の定番。「Where do you come from?」も同じ意味。出身地を聞くのに使う。"}
+{"title": "What's your name?", "body": "初対面でいきなり言うと、職務質問のように聞こえがち。「I'm Ken. And you?」と先に名乗るほうが自然。"}
+{"title": "How old are you?", "body": "大人どうしで年齢を聞くのは英語圏でも失礼とされやすい。仕事の場ではまず聞かない話題。"}
+{"title": "Are you married?", "body": "初対面や職場で聞くと、プライバシーへのふみこみすぎとされる。相手から話すまで待つのが無難。"}
+{"title": "You look tired.", "body": "気づかいのつもりでも「やつれて見える」と受けとられがち。「Are you doing okay?」のほうがやわらかい。"}
+{"title": "You gained weight.", "body": "日本では親しさの表れでも、英語圏では体型への言及はかなり失礼とされる。言わないのが無難。"}
+{"title": "Me too.", "body": "「私も」。ただし否定文に同意するときは「Me neither.」。「I don't like it.」「Me too.」は誤り。"}
+{"title": "Me neither.", "body": "「私も〜ない」。否定文への同意。「I can't swim.」「Me neither.」。かたい言い方なら「Neither can I.」"}
+{"title": "So do I.", "body": "「私もそうです」。前の文の動詞に合わせて形が変わる。「I can swim.」なら「So can I.」になる。"}
+{"title": "Of course.", "body": "「もちろん」。ただし質問への答えに使うと「当たり前でしょ」と聞こえることがある。「Sure.」がやわらかい。"}
+{"title": "Sure.", "body": "「いいよ」「もちろん」。頼まれごとへの気軽な返事。「Of course.」より押しつけがましくない。"}
+{"title": "Why not?", "body": "誘いへの返事では「いいね、やろう」という前向きな賛成。単独の質問なら「どうして?」と理由をたずねる。"}
+{"title": "Maybe next time.", "body": "「また今度ね」。誘いをやんわり断るときに。本当にまた誘ってほしい気持ちもこめられる。"}
+{"title": "Rain check?", "body": "「また今度にしてもいい?」。もとは雨天中止の試合の振替券。「Can I take a rain check?」の形で使う。"}
+{"title": "I'm in.", "body": "「乗った」「参加するよ」。誘いや計画に加わるときの返事。抜けるなら「I'm out.」"}
+{"title": "Count me in.", "body": "「私も入れて」「参加します」。「I'm in.」と同じく、計画や誘いに加わる意思を示す。"}
+{"title": "I'm down.", "body": "「いいよ、やる」。アメリカの若者言葉で、誘いへの賛成。「落ちこんでいる」ではない点に注意。"}
+{"title": "Let's grab a bite.", "body": "「軽く食べに行こう」。「grab」は「さっと手に入れる」で、気軽な食事の誘いに。コーヒーなら「grab a coffee」"}
+{"title": "Let's hang out.", "body": "「遊ぼうよ」。友達と一緒に時間を過ごすこと全般。日本語の「遊ぶ」に「play」を使うと子どもっぽい。"}
+{"title": "Play と hang out", "body": "大人が「友達と遊ぶ」に「play」を使うと、子どもの遊びのように聞こえやすい。「hang out」が自然。"}
+{"title": "I'm on my way.", "body": "「今向かっています」。待ち合わせで遅れそうなときに。「I'll be there in 5 minutes.」と時間を添えると親切。"}
+{"title": "I'm running late.", "body": "「遅れそうです」。到着が遅れるときの連絡の定番。「Sorry, I'm running a bit late.」とクッションをつけて。"}
+{"title": "Something came up.", "body": "「急用ができて」。予定をキャンセルするときの言い方。詳しい理由を言わずにすむ便利な表現。"}
+{"title": "I have a lot on my plate.", "body": "「やることが山ほどある」。お皿にのりきらないほど仕事や用事をかかえているイメージ。"}
+{"title": "I'm swamped.", "body": "「てんてこまいだ」。仕事などにうもれるほど忙しいこと。「I'm busy.」より切迫感がある。"}
+{"title": "It slipped my mind.", "body": "「うっかり忘れてた」。「I forgot.」よりやわらかく、わざとではないニュアンスが出る。"}
+{"title": "It's on the tip of my tongue.", "body": "「のどまで出かかっている」。名前や言葉が思い出せそうで出ないとき。英語では「舌の先」にある。"}
+{"title": "I'll think about it.", "body": "「考えておきます」。日本語と同じく、実質的にやんわり断る意味で使われることも多い。"}
+{"title": "I'm not sure.", "body": "「よくわからない」「確信がない」。「I don't know.」より角が立たず、断定を避けたいときに便利。"}
+{"title": "I have no idea.", "body": "「さっぱりわからない」。「I don't know.」よりも強く、まったく見当がつかないことを表す。"}
+{"title": "Let's touch base.", "body": "「軽く連絡を取り合おう」「すり合わせよう」。仕事で状況確認をするときの定番。野球の塁にふれる動作から。"}
+{"title": "Let's circle back.", "body": "「あとでまたこの話に戻ろう」。会議で結論を先送りするときによく使う。使いすぎると嫌がられることも。"}
+{"title": "Let's take this offline.", "body": "「この件は会議の外で話そう」。ネット接続とは無関係で、一部の人だけの話題を切りはなすときに使う。"}
+{"title": "on the same page", "body": "「認識がそろっている」。「Are we on the same page?」で「理解は一致していますか」という確認になる。"}
+{"title": "Keep me posted.", "body": "「進捗を随時教えて」。「Keep me updated.」「Keep me in the loop.」も同じ意味で使える。"}
+{"title": "Keep me in the loop.", "body": "「情報共有の輪に入れておいて」。メールのCCに入れてほしい、経過を知らせてほしいときに。"}
+{"title": "Just a heads-up.", "body": "「念のためお知らせです」「前もって伝えておくと」。事前の注意喚起や予告の前置きに便利。"}
+{"title": "FYI", "body": "「For your information」の略で「参考までに」。社内では便利だが、目上や社外には略さないほうが無難。"}
+{"title": "ASAP", "body": "「As soon as possible」の略で「至急」。せかす印象が強く、社外には「at your earliest convenience」を。"}
+{"title": "at your earliest convenience", "body": "「ご都合がつきしだい」。「ASAP」のていねい版。早めにお願いしたいが、圧をかけたくないときに。"}
+{"title": "EOD", "body": "「End of day」の略で「今日の終業までに」。「by EOD」の形で締め切りを示す。週末までなら「EOW」"}
+{"title": "OOO", "body": "「Out of office」の略で「不在」。休暇中の自動返信メールや予定表でよく見かける表記。"}
+{"title": "I'll get back to you.", "body": "「あとで折り返します」。すぐ答えられないときに。「by tomorrow」など期限をつけると信頼される。"}
+{"title": "Let me get back to you on that.", "body": "「その件は確認してまたご連絡します」。会議で即答できない質問を受けたときの定番の切り返し。"}
+{"title": "Could you elaborate?", "body": "「もう少しくわしく説明していただけますか」。会議で相手の意見を深掘りしたいときのていねいな言い方。"}
+{"title": "That's a good point.", "body": "「いい指摘ですね」。相手の意見をまず認めてから、自分の考えを続けるときのクッションになる。"}
+{"title": "I see your point, but ...", "body": "「おっしゃることはわかりますが」。反論の前に相手を立てる定番。角を立てずに意見を言える。"}
+{"title": "I have a quick question.", "body": "「ひとつ簡単な質問があります」。会議や上司への声かけの前置きに。相手の時間を気づかう響きがある。"}
+{"title": "Do you have a minute?", "body": "「ちょっといいですか」。話しかける前の定番。本当に1分という意味ではなく「少しの時間」のこと。"}
+{"title": "Let's call it a day.", "body": "「今日はここまでにしよう」。仕事などを切り上げるときに。夜なら「Let's call it a night.」"}
+{"title": "Let's get down to business.", "body": "「本題に入りましょう」。雑談やあいさつを終えて、話し合いの中身に移るときの決まり文句。"}
+{"title": "Let's wrap up.", "body": "「まとめに入りましょう」「そろそろ終わりにしましょう」。会議の終盤で、結論や次の行動を確認するときに。"}
+{"title": "action items", "body": "会議で決まった「やるべきこと」「宿題」。「Let's go over the action items.」で、担当と期限を確認する。"}
+{"title": "follow up", "body": "「その後の確認や連絡をする」。「I'm following up on my email.」で、返事のない件への催促をやわらかく言える。"}
+{"title": "I'm just following up.", "body": "「念のため確認です」。返信がない相手への催促メールの書き出し。責めずに思い出してもらえる。"}
+{"title": "Please find attached ...", "body": "「〜を添付いたします」。ビジネスメールの決まり文句。少しかたいので、今は「I've attached ...」も多い。"}
+{"title": "Hope this helps.", "body": "「お役に立てば幸いです」。情報や資料を送ったときのメールの結びに。親切で前向きな印象になる。"}
+{"title": "Thank you for your patience.", "body": "「お待たせしました」。「Sorry for the delay.」より、待ってくれたことへの感謝が前に出て好印象。"}
+{"title": "Sorry for the late reply.", "body": "「返信が遅れてすみません」。メールの書き出しの定番。「Apologies for the delayed response.」はよりていねい。"}
+{"title": "I hope this email finds you well.", "body": "「お元気でお過ごしのことと存じます」。ビジネスメールの書き出しのあいさつ。少しかたい印象がある。"}
+{"title": "Best regards,", "body": "メールの結びの定番。日本語の「よろしくお願いします」に近い。親しい相手なら「Best,」だけでもよい。"}
+{"title": "Dear Sir or Madam,", "body": "相手の名前がわからないときの書き出し。古風な印象もあり、今は「Dear Hiring Manager,」なども使われる。"}
+{"title": "Thank you in advance.", "body": "「あらかじめお礼申し上げます」。便利だが、引き受けて当然という圧に感じる人もいるので相手を選ぶ。"}
+{"title": "Noted.", "body": "「承知しました」。短くて便利だが、目上には素っ気なく見えることも。「Noted, thank you.」がやわらかい。"}
+{"title": "Will do.", "body": "「了解、そうします」。指示や依頼に対する短い返事。チャットや同僚どうしでよく使われる。"}
+{"title": "in the same boat", "body": "「同じ境遇にいる」。とくに困難な状況を共有するときに。「on the same boat」とは普通言わない。"}
+{"title": "the ball is in your court", "body": "「次はあなたの番だ」「判断はそちらしだい」。テニスでボールが相手コートにある状況から。"}
+{"title": "think outside the box", "body": "「固定観念にとらわれずに考える」。枠の外で考える、という意味のビジネス表現。"}
+{"title": "a win-win", "body": "「双方に得がある」。交渉で「This is a win-win situation.」と言えば、お互いにメリットがあることを示す。"}
+{"title": "a ballpark figure", "body": "「おおよその数字」。野球場の中にさえあれば、というたとえ。見積もりの概算を聞くときに使う。"}
+{"title": "back to square one", "body": "「振り出しに戻る」。計画が失敗して、最初からやり直すことになったときに。"}
+{"title": "cut corners", "body": "「手を抜く」「節約のために質を落とす」。角を曲がらず近道するイメージ。悪い意味で使う。"}
+{"title": "go the extra mile", "body": "「期待以上の努力をする」。求められた以上のことをするときに。ほめ言葉としてよく使われる。"}
+{"title": "learn the ropes", "body": "「仕事のコツを覚える」。帆船でロープの扱いを覚えることから。新人が仕事に慣れていく様子に。"}
+{"title": "on track", "body": "「予定どおり進んでいる」。「The project is on track.」で順調。遅れているなら「behind schedule」"}
+{"title": "behind schedule", "body": "「予定より遅れている」。進捗報告の基本表現。前倒しなら「ahead of schedule」"}
+{"title": "a tight deadline", "body": "「きつい締め切り」。余裕のない期限のこと。「We're on a tight deadline.」で切羽詰まっている状態。"}
+{"title": "work from home", "body": "「在宅勤務する」。「WFH」と略すことも多い。「remote work」は場所を問わない働き方全般を指す。"}
+{"title": "day off", "body": "「休みの日」。「I'm taking a day off tomorrow.」で明日休みをとる。病欠なら「call in sick」"}
+{"title": "call in sick", "body": "「病欠の連絡を入れる」。体調不良で仕事を休むと職場に電話やメッセージで伝えること。"}
+{"title": "Claim", "body": "英語の「claim」は「主張する」「請求する」。日本語の「クレーム(苦情)」は「complaint」と言う。"}
+{"title": "complain", "body": "「苦情を言う」「不満を言う」。お店に文句を言うなら「complain to the manager」。名詞は「complaint」"}
+{"title": "Mansion", "body": "英語の「mansion」は大邸宅。日本の「マンション」は「apartment」や「condo」と言うほうが正確。"}
+{"title": "Smart", "body": "英語の「smart」は「頭がいい」「おしゃれ」。体型の「スマート」は「slim」や「slender」と言う。"}
+{"title": "Naive", "body": "英語の「naive」は「世間知らず」「考えが甘い」という否定的な意味。繊細さは「sensitive」と言う。"}
+{"title": "Tension", "body": "英語の「tension」は「緊張」「張りつめた空気」。「テンションが高い」は「excited」「hyper」と言う。"}
+{"title": "Motivated", "body": "「モチベーションが高い」は「I'm motivated.」と形容詞で言うのが自然。強めるなら「highly motivated」。"}
+{"title": "Consent", "body": "英語の「consent」は「同意」。電源の「コンセント」は米では「outlet」、英では「socket」と言う。"}
+{"title": "Note PC", "body": "「ノートパソコン」は英語で「laptop」。「note PC」は和製英語で、ほとんど通じない。"}
+{"title": "Sign", "body": "書類の「サイン」は「signature」。有名人の「サイン」は「autograph」。「sign」は動詞か「標識」の意味。"}
+{"title": "Front", "body": "ホテルの「フロント」は「front desk」や「reception」。「front」だけだと「前面」の意味にしかならない。"}
+{"title": "Morning call", "body": "ホテルの「モーニングコール」は「wake-up call」。「morning call」は和製英語でふつう通じない。"}
+{"title": "Baby car", "body": "「ベビーカー」は米で「stroller」、英で「pushchair」や「buggy」。「baby car」はおもちゃの車に聞こえる。"}
+{"title": "Handle", "body": "車の「ハンドル」は「steering wheel」。英語の「handle」は取っ手やつまみのこと。"}
+{"title": "Silver seat", "body": "電車の「シルバーシート」は和製英語。英語圏では「priority seat」などと表示されることが多い。"}
+{"title": "Salaryman", "body": "「サラリーマン」は和製英語。英語では「office worker」や「company employee」と言うほうが伝わりやすい。"}
+{"title": "OL", "body": "「OL(オフィスレディ)」は和製英語。英語では性別を問わず「office worker」と言う。"}
+{"title": "Part-time job", "body": "「バイト」はドイツ語の「Arbeit」から。英語では「part-time job」。「I work part-time.」と言う。"}
+{"title": "Trump", "body": "トランプ遊びは英語で「cards」や「playing cards」。英語の「trump」は「切り札」という意味。"}
+{"title": "Sharp pencil", "body": "「シャープペンシル」は米で「mechanical pencil」、英で「propelling pencil」。和製英語なので注意。"}
+{"title": "Stapler", "body": "「ホッチキス」は英語で「stapler」。ホッチキスは商標や人名に由来するとされ、英語では通じない。"}
+{"title": "Cooler", "body": "日本の「クーラー」は「air conditioner」や「AC」。英語の「cooler」はおもに保冷箱を指す。"}
+{"title": "Gasoline stand", "body": "「ガソリンスタンド」は米で「gas station」、英で「petrol station」。「gasoline stand」は和製英語。"}
+{"title": "Pierce", "body": "アクセサリーの「ピアス」は「earrings」。「pierce」は「穴をあける」という動詞。耳の穴は「pierced ears」"}
+{"title": "Training wear", "body": "「トレーナー」は英語で「sweatshirt」。英語の「trainer」は「指導者」、英国では「運動靴」も指す。"}
+{"title": "Parka", "body": "フード付きの「パーカー」は「hoodie」が近い。英語の「parka」はおもに防寒用の厚手のジャケットを指す。"}
+{"title": "Y-shirt", "body": "「ワイシャツ」は英語で「dress shirt」や「shirt」。「white shirt」が日本でなまったという説がある。"}
+{"title": "Order made", "body": "「オーダーメイド」は和製英語。英語では「custom-made」や「made-to-order」、服なら「tailor-made」"}
+{"title": "My pace", "body": "「マイペースな人」は和製英語に近い。英語では「He does things at his own pace.」のように言う。"}
+{"title": "Challenge", "body": "日本語の「チャレンジする」は「try」が近い。英語の「challenge」は名詞で「難題」、動詞は「異議を唱える」"}
+{"title": "Present", "body": "「プレゼン」は英語でも「presentation」で通じる。「present」は「贈り物」や「出席している」の意味が中心。"}
+{"title": "Recycle shop", "body": "「リサイクルショップ」は英語で「secondhand store」や「thrift store」。英国では「charity shop」も。"}
+{"title": "Free dial", "body": "「フリーダイヤル」は商標にもとづく和製英語。英語では「toll-free number」と言う。"}
+{"title": "Gutsy pose", "body": "「ガッツポーズ」は和製英語。英語にぴったりの言葉はなく、「fist pump」などと表現する。"}
+{"title": "Skinship", "body": "「スキンシップ」は和製英語。英語では「physical contact」や「affection」などで言いかえる。"}
+{"title": "Fight!", "body": "応援の「ファイト!」は英語では「けんかしろ」に聞こえる。「Good luck!」「You can do it!」と言う。"}
+{"title": "Do your best.", "body": "励ましの「がんばって」に使えるが、言い方しだいで上から目線にも。「Good luck!」「You got this!」が自然。"}
+{"title": "You got this.", "body": "「あなたならできる」。挑戦する人への励まし。「Do your best.」より友達目線で前向きな響き。"}
+{"title": "Viking", "body": "「バイキング」は和製英語的な使い方。食べ放題は英語で「buffet」や「all-you-can-eat」と言う。"}
+{"title": "Take out", "body": "米では「to go」や「takeout」、英では「takeaway」。注文時は「For here or to go?」と聞かれる。"}
+{"title": "For here or to go?", "body": "「店内でお召し上がりですか、お持ち帰りですか」。米国のカフェやファストフードでよく聞かれる。"}
+{"title": "Service", "body": "日本語の「サービス(無料のおまけ)」は英語で「on the house」や「free」。「service」は「接客」の意味。"}
+{"title": "It's on the house.", "body": "「お店のおごりです」「サービスです」。飲食店が無料で出すときの決まり文句。"}
+{"title": "Reform", "body": "家の「リフォーム」は「renovation」や「remodel」。英語の「reform」は制度や組織の改革を指す。"}
+{"title": "Cunning", "body": "テストの「カンニング」は「cheating」。英語の「cunning」は「ずるがしこい」という形容詞。"}
+{"title": "Nails", "body": "「ネイルしてもらった」は「I got my nails done.」。「nail」は爪そのもので、単数だと釘の意味にもなる。"}
+{"title": "Mistake と miss", "body": "「ミスした」は「I made a mistake.」。「I missed.」は「乗り遅れた」「(的を)外した」などの意味になる。"}
+{"title": "High tension", "body": "「ハイテンション」は和製英語。英語の「high tension」は「高電圧」や「一触即発の緊張」の意味になる。"}
+{"title": "Over action", "body": "「オーバーアクション」は和製英語。英語では「exaggerated」や「over the top」と言う。"}
+{"title": "Nighter", "body": "「ナイター」は和製英語。夜の試合は英語で「night game」と言う。"}
+{"title": "Golden week", "body": "「ゴールデンウィーク」は日本独自の呼び名。説明するなら「a series of national holidays in early May」"}
+{"title": "Where is the restroom?", "body": "「トイレはどこですか」。米国では「restroom」「bathroom」、英国では「toilet」や「loo」が一般的。"}
+{"title": "Toilet", "body": "米国で「toilet」は便器そのものを指す感じが強く、直接的に響く。場所を聞くなら「restroom」がやわらかい。"}
+{"title": "Can I get ...?", "body": "「〜をください」。米国のカフェやレストランで注文するときによく使われる、くだけすぎない言い方。"}
+{"title": "I'll have ...", "body": "「〜にします」。レストランで料理を選んで注文するときの定番。「I'll have the steak.」など。"}
+{"title": "Could I see the menu?", "body": "「メニューを見せてもらえますか」。席についてメニューが来ないときに。「menu, please」でも通じる。"}
+{"title": "What do you recommend?", "body": "「おすすめは何ですか」。レストランで迷ったときに。店員さんとの会話のきっかけにもなる。"}
+{"title": "Check, please.", "body": "「お会計お願いします」。米国では「check」、英国では「bill」。「Can I get the check?」とも言う。"}
+{"title": "Keep the change.", "body": "「おつりはとっておいて」。タクシーなどでチップ代わりにおつりを渡すときのひとこと。"}
+{"title": "Is tip included?", "body": "「チップは含まれていますか」。会計に「service charge」や「gratuity」と書かれていれば含まれていることが多い。"}
+{"title": "gratuity", "body": "「チップ」のていねいな言い方。レシートに「gratuity included」とあれば、チップはすでに含まれている。"}
+{"title": "Medium rare, please.", "body": "ステーキの焼き方。生に近い順に「rare」「medium rare」「medium」「medium well」「well done」。"}
+{"title": "No ice, please.", "body": "「氷なしで」。米国では飲み物に氷がたっぷり入るのがふつう。少なめなら「Light ice, please.」"}
+{"title": "refill", "body": "「おかわり」。米国の飲食店ではソフトドリンクのおかわりが無料のことも多い。「Free refills?」で確認できる。"}
+{"title": "Can I get this to go?", "body": "「これ、持ち帰りにできますか」。食べきれなかった料理を包んでもらうときに。「a box」を頼む言い方も。"}
+{"title": "doggy bag", "body": "食べ残しを持ち帰る袋。今は「Can I get a box?」のほうがふつうに使われる。"}
+{"title": "I have a reservation.", "body": "「予約しています」。ホテルやレストランで。続けて「under Tanaka」と言えば「田中の名前で」。"}
+{"title": "under the name of ...", "body": "「〜の名前で」。予約時に「A table for two under Sato.」のように使う。「under」が名義を表す。"}
+{"title": "A table for two, please.", "body": "「2名です」。レストランの入り口で人数を伝える言い方。「Two, please.」だけでも通じる。"}
+{"title": "Check-in, please.", "body": "「チェックインをお願いします」。ホテルのフロントで。「I'd like to check in.」とも言える。"}
+{"title": "Could I have a late checkout?", "body": "「チェックアウトを遅らせてもらえますか」。追加料金がかかる場合もあるので確認するとよい。"}
+{"title": "Is breakfast included?", "body": "「朝食は付いていますか」。ホテル予約や受付で確認する定番。宿泊料金のしくみは国や宿でちがう。"}
+{"title": "Could you store my luggage?", "body": "「荷物を預かってもらえますか」。チェックイン前やチェックアウト後に。「luggage」は数えられない名詞。"}
+{"title": "luggage と baggage", "body": "どちらも「手荷物」で、数えられない名詞。「a luggage」は誤り。数えるなら「a piece of luggage」"}
+{"title": "The air conditioner isn't working.", "body": "「エアコンが動きません」。「isn't working」で「故障している」を言える。ほかの設備にも使える。"}
+{"title": "Window or aisle?", "body": "「窓側と通路側、どちらにしますか」。飛行機のチェックインでよく聞かれる。通路側は「aisle seat」"}
+{"title": "aisle", "body": "「通路」。発音は「アイル」で、「s」は読まない。飛行機の通路側の席は「aisle seat」"}
+{"title": "carry-on", "body": "「機内持ち込み手荷物」。預ける荷物は「checked baggage」。「Is this okay as a carry-on?」で確認できる。"}
+{"title": "boarding pass", "body": "「搭乗券」。保安検査や搭乗口で見せる。航空券そのものは「ticket」と言う。"}
+{"title": "layover", "body": "「乗り継ぎの待ち時間」。「I have a three-hour layover.」のように使う。長めの途中滞在は「stopover」。"}
+{"title": "connecting flight", "body": "「乗り継ぎ便」。「I have a connecting flight.」と言えば、乗り継ぎを急いでいることが伝わる。"}
+{"title": "What's the purpose of your visit?", "body": "入国審査での質問「訪問の目的は?」。観光なら「Sightseeing.」、仕事なら「Business.」と答える。"}
+{"title": "How long are you staying?", "body": "入国審査の質問「どのくらい滞在しますか」。「For five days.」「A week.」と期間を答えればよい。"}
+{"title": "Anything to declare?", "body": "税関で「申告するものはありますか」。なければ「Nothing to declare.」と答える。"}
+{"title": "My luggage didn't come out.", "body": "「荷物が出てきません」。空港で荷物が届かないとき。手続きは「baggage claim」の窓口で行う。"}
+{"title": "baggage claim", "body": "空港の「手荷物受取所」。「claim」はここでは「(権利として)受け取る」の意味で、苦情ではない。"}
+{"title": "How do I get to ...?", "body": "「〜へはどう行けばいいですか」。道や交通手段をたずねる基本形。「the station」などを続ける。"}
+{"title": "Is it within walking distance?", "body": "「歩いて行ける距離ですか」。道を聞いたあとに確認すると、タクシーを使うかの判断に役立つ。"}
+{"title": "Could you take a picture of us?", "body": "「写真を撮ってもらえますか」。観光地で。「Could you take our picture?」でもよい。"}
+{"title": "Say cheese!", "body": "写真を撮るときのかけ声。「cheese」と言うと口角が上がって笑顔に見えるからとされる。"}
+{"title": "One-way or round-trip?", "body": "「片道ですか往復ですか」。切符を買うときに聞かれる。英国では往復を「return」と言う。"}
+{"title": "Does this train go to ...?", "body": "「この電車は〜に行きますか」。乗る前に確認する言い方。バスなら「Does this bus go to ...?」"}
+{"title": "Could you tell me when to get off?", "body": "「降りる場所を教えてもらえますか」。バスや電車で行き先に自信がないとき、運転手やまわりの人に。"}
+{"title": "Just looking.", "body": "「見ているだけです」。お店で声をかけられたときに。「I'm just looking, thanks.」とお礼を添えるとよい。"}
+{"title": "Can I try this on?", "body": "「試着してもいいですか」。服や靴を試すときに。試着室は「fitting room」や「changing room」"}
+{"title": "Do you have this in a different size?", "body": "「別のサイズはありますか」。色なら「in a different color」。サイズは国ごとに表記がちがうので注意。"}
+{"title": "I'll take it.", "body": "「これにします」「買います」。買い物で決めたときのひとこと。迷っているなら「I'll think about it.」"}
+{"title": "Can I pay by card?", "body": "「カードで払えますか」。「Do you take credit cards?」とも言う。現金なら「pay in cash」"}
+{"title": "Could I get a receipt?", "body": "「レシートをもらえますか」。最近は「Do you want a receipt?」と聞かれ、メールで送られることもある。"}
+{"title": "Is there a discount?", "body": "「割引はありますか」。市場などでは値引き交渉もある。「Can you give me a better price?」とも言える。"}
+{"title": "tax-free", "body": "「免税」。空港の免税店は「duty-free shop」。「Can I get a tax refund?」で払い戻しをたずねられる。"}
+{"title": "I'd like to exchange money.", "body": "「両替したいです」。両替所は「currency exchange」。手数料は「commission」や「fee」"}
+{"title": "I lost my passport.", "body": "「パスポートをなくしました」。海外で紛失したら警察で届けを出し、日本大使館や領事館に連絡する。"}
+{"title": "My wallet was stolen.", "body": "「財布を盗まれました」。盗難の届けは「police report」。保険の請求に必要になることが多い。"}
+{"title": "I need a doctor.", "body": "「医者に診てもらいたいです」。救急なら米国やカナダは911、英国は999、EUの多くは112。"}
+{"title": "I'm allergic to ...", "body": "「〜にアレルギーがあります」。「I'm allergic to nuts.」など。食事の注文時に伝えると安心。"}
+{"title": "I feel sick.", "body": "「気分が悪い」。米国では吐き気をふくむことが多い。英国では「I feel ill.」がより一般的。"}
+{"title": "I have a headache.", "body": "「頭が痛い」。「ache」は痛みで、「stomachache」は腹痛、「toothache」は歯痛になる。"}
+{"title": "pharmacy", "body": "「薬局」。米国では「drugstore」とも、英国では「chemist」とも言う。処方薬は「prescription」"}
+{"title": "Help!", "body": "「助けて!」。緊急時の叫び。泥棒なら「Thief!」、火事なら「Fire!」と叫ぶ。"}
+{"title": "Is it safe to walk around here?", "body": "「このあたりは歩いても安全ですか」。夜の外出前などに、ホテルの人に聞いておくと安心。"}
+{"title": "Could you speak more slowly?", "body": "「もう少しゆっくり話してもらえますか」。遠慮せずに頼んでいい。たいていの人はこころよく応じてくれる。"}
+{"title": "How do you say ... in English?", "body": "「〜は英語で何と言いますか」。言葉がわからないときの頼れる質問。会話の流れを止めずにすむ。"}
+{"title": "What does ... mean?", "body": "「〜はどういう意味ですか」。知らない単語を聞き返すときに。「mean」の前は「does」になる。"}
+{"title": "Sorry?", "body": "語尾を上げると「何と言いました?」と聞き返す意味。英国でよく使われる。「Pardon?」はややかたい。"}
+{"title": "Pardon?", "body": "「もう一度お願いします」。ていねいな聞き返し。「I beg your pardon?」はさらにかしこまった言い方。"}
+{"title": "What?", "body": "聞き返しに「What?」だけだと「はぁ?」とぶっきらぼうに響くことがある。「Sorry?」のほうが無難。"}
+{"title": "Huh?", "body": "「え?」。くだけた聞き返しで、親しい間柄向け。目上や仕事では避けたほうがいい。"}
+{"title": "I want ...", "body": "「〜がほしい」。子どもっぽく、要求が強く聞こえることがある。大人は「I'd like ...」を使うのが無難。"}
+{"title": "Give me ...", "body": "「〜をくれ」。命令形なので、お店で使うとぶっきらぼうに聞こえる。「Can I have ...?」がていねい。"}
+{"title": "Please を付けても命令", "body": "「Sit down, please.」も命令形には変わりない。ていねいに頼むなら「Would you like to have a seat?」"}
+{"title": "Have a seat.", "body": "「どうぞお座りください」。「Sit down.」より柔らかい言い方。来客や面接の場面でよく使われる。"}
+{"title": "You should ...", "body": "「〜すべき」と訳されがちだが、実際は「〜したらいいよ」という軽い提案。強い義務なら「must」"}
+{"title": "You had better ...", "body": "「〜したほうがいい」と習うが、実際は「〜しないとまずいことになるよ」という警告に近い強い言い方。"}
+{"title": "Why don't you ...?", "body": "「〜したらどう?」という提案。「なぜ〜しないの?」と責めているわけではない。"}
+{"title": "Why did you come to Japan?", "body": "直訳だと理由を問いつめる響きになりやすい。「What brought you to Japan?」がやわらかい。"}
+{"title": "What brought you here?", "body": "「どうしてここに来たの?」のやわらかい聞き方。何があなたをここへ連れてきたのか、という発想。"}
+{"title": "Can you speak English?", "body": "能力を問う響きがあり、失礼に聞こえることも。「Do you speak English?」のほうが自然でていねい。"}
+{"title": "Can you eat sushi?", "body": "「食べられる?」と能力を問う形は失礼に響くことがある。「Do you like sushi?」がやわらか。"}
+{"title": "I'm sorry.", "body": "感謝すべき場面でも「sorry」と言いがちなので注意。事故などでは非を認めたと受けとられることもある。"}
+{"title": "Sorry と Thank you", "body": "待たせたら「Sorry to keep you waiting.」もいいが、「Thank you for waiting.」と感謝で言うと好印象。"}
+{"title": "I can't speak English.", "body": "英語で言いながら「話せない」は少し変に聞こえる。「My English isn't very good.」が自然。"}
+{"title": "My English isn't very good.", "body": "「英語があまり得意ではありません」。会話の前置きに。相手もゆっくり話してくれることが多い。"}
+{"title": "Yes と No の答え方", "body": "否定疑問文「Don't you like it?」には、好きなら「Yes」、嫌いなら「No」。日本語とは逆になる。"}
+{"title": "See you.", "body": "「またね」。次に会う予定がなくても使える軽い別れのあいさつ。「See ya.」とくずすこともある。"}
+{"title": "Goodbye.", "body": "日常ではややあらたまった響き。長い別れにも聞こえるので、ふだんは「See you.」「Bye.」が多い。"}
+{"title": "Nice to meet you.", "body": "初対面のあいさつ。別れぎわは「Nice meeting you.」と「-ing」にして「お会いできてよかった」とする。"}
+{"title": "Nice meeting you.", "body": "初対面の人と別れるときのあいさつ「お会いできてよかったです」。出会いがしらの「Nice to meet you.」と区別。"}
+{"title": "Nice to see you.", "body": "知っている人に会ったときの「会えてうれしい」。初対面は「meet」、2回目以降は「see」が基本。"}
+{"title": "How do you do?", "body": "教科書の定番だが、今はかなり古風でかしこまった言い方。ふだんは「Nice to meet you.」で十分。"}
+{"title": "I'm fine, thank you. And you?", "body": "教科書どおりで間違いではないが、日常ではやや固い。「Good, thanks. You?」くらいが自然。"}
+{"title": "Please call me Ken.", "body": "「ケンと呼んでください」。英語圏では早めに下の名前で呼び合うことが多い。距離が縮まるひとこと。"}
+{"title": "Mr. と Ms.", "body": "「Mr.」「Ms.」は名字の前につける。「Mr. Ken」のように下の名前につけるのは誤り。"}
+{"title": "Ms.", "body": "既婚・未婚を問わない女性の敬称。「Miss」「Mrs.」と迷ったら「Ms.」を使うのが無難とされる。"}
+{"title": "you guys", "body": "「みんな」「あなたたち」。米国の口語で、女性をふくむグループにも使う。ただしくだけた言い方。"}
+{"title": "Hey, you!", "body": "「おい、そこの人」。呼びかけとしてはかなりぶしつけ。人を呼ぶなら「Excuse me.」を使う。"}
+{"title": "Foreigner", "body": "「よそ者」の響きを持つことがある。「people from overseas」や「international visitors」がやわらかい。"}
+{"title": "Old people", "body": "やや直接的で失礼に響くことも。「older people」「seniors」「elderly people」が無難とされる。"}
+{"title": "Fat", "body": "人に使うとかなり失礼。体型にふれる必要があるなら「big」「heavy」などに言いかえるが、ふれないのが無難。"}
+{"title": "Handicapped", "body": "今は古い言い方とされ、避けられる傾向がある。「people with disabilities」や「disabled people」が一般的。"}
+{"title": "Chairman", "body": "性別を問わない「chair」や「chairperson」が増えている。同様に「police officer」「firefighter」も一般的。"}
+{"title": "piece of cake", "body": "「楽勝」「朝飯前」。「The test was a piece of cake.」のように、とても簡単なことを言う。"}
+{"title": "It's not rocket science.", "body": "「そんなに難しいことじゃない」。ロケット工学ほど難しくはない、というたとえ。"}
+{"title": "hit the books", "body": "「猛勉強する」。本をたたくのではなく、本に向かってがんばるイメージ。試験前によく使う。"}
+{"title": "hit the sack", "body": "「寝る」「床につく」。「I'm going to hit the sack.」で「もう寝るね」。「hit the hay」も同じ。"}
+{"title": "under the weather", "body": "「体調がすぐれない」。「I'm feeling a bit under the weather.」で、軽い不調をやんわり伝えられる。"}
+{"title": "cost an arm and a leg", "body": "「ものすごく高い」。腕と脚を差し出すほどの値段、というたとえ。「It cost me an arm and a leg.」"}
+{"title": "rip-off", "body": "「ぼったくり」。「That's a rip-off!」で「高すぎる!」。旅行先で値段に驚いたときに。"}
+{"title": "once in a blue moon", "body": "「ごくまれに」。めったに起きないことのたとえ。「I eat out once in a blue moon.」"}
+{"title": "spill the beans", "body": "「秘密をもらす」。うっかり口をすべらせるときに。「Who spilled the beans?」で「誰がばらしたの?」"}
+{"title": "let the cat out of the bag", "body": "「秘密をうっかりもらす」。「spill the beans」と同じく、内緒の話がばれてしまうことを言う。"}
+{"title": "break the ice", "body": "「場をなごませる」「緊張をほぐす」。初対面の気まずい空気をとかすこと。雑談は「icebreaker」"}
+{"title": "beat around the bush", "body": "「遠回しに言う」「要点をぼかす」。「Don't beat around the bush.」で「はっきり言って」"}
+{"title": "get to the point", "body": "「要点を言う」。「Let me get to the point.」で「単刀直入に言うと」。話が長いときの促しにも。"}
+{"title": "in a nutshell", "body": "「要するに」「ひとことで言えば」。クルミの殻に収まるほど短く、という意味。まとめるときに。"}
+{"title": "long story short", "body": "「手短に言うと」。長い話をはしょって結論を言うときに。「To make a long story short」の略。"}
+{"title": "by the way", "body": "「ところで」。話題を変えるときに。チャットでは「BTW」と略すことも多い。"}
+{"title": "speaking of which", "body": "「そういえば」「その話で思い出したけど」。直前の話題につなげて別の話をするときに。"}
+{"title": "on second thought", "body": "「やっぱり」「考え直してみると」。一度言ったことを撤回するときに。英国では「on second thoughts」"}
+{"title": "to be honest", "body": "「正直に言うと」。本音を切り出す前置き。チャットでは「TBH」。多用すると普段は不正直に聞こえることも。"}
+{"title": "actually", "body": "「実は」「実際は」。相手の思いこみを訂正するときにも使う。「Actually, I'm from Osaka.」"}
+{"title": "basically", "body": "「要するに」「基本的には」。口ぐせのように多用されやすいが、使いすぎると中身がなく聞こえる。"}
+{"title": "kind of", "body": "「ちょっと」「なんとなく」。断定を避けてやわらげる。口語では「kinda」とくずすこともある。"}
+{"title": "I guess.", "body": "「たぶんね」「そうかもね」。自信がないときや、気のりしない同意に。言い方しだいで投げやりにも聞こえる。"}
+{"title": "It depends.", "body": "「場合によるね」。一概に言えないときの返事。「It depends on the weather.」と条件を続けられる。"}
+{"title": "Either is fine.", "body": "「どちらでもいいよ」。2つから選ぶときに。3つ以上なら「Anything is fine.」"}
+{"title": "Whatever.", "body": "「なんでもいい」のつもりでも、「どうでもいい」「勝手にすれば」と投げやりに聞こえやすいので注意。"}
+{"title": "I don't care.", "body": "「どうでもいい」と冷たく聞こえやすい。「どちらでもいい」なら「I don't mind.」を使う。"}
+{"title": "I don't mind.", "body": "「かまいませんよ」「どちらでもいいよ」。相手の提案を気にしないと伝える、やわらかい言い方。"}
+{"title": "It's raining cats and dogs.", "body": "「土砂降りだ」。教科書で有名だが、今の日常会話ではやや古風。「It's pouring.」のほうがよく使う。"}
+{"title": "It's pouring.", "body": "「土砂降りだ」。日常でよく使う言い方。小雨なら「It's drizzling.」"}
+{"title": "a pain in the neck", "body": "「やっかいなもの」「うっとうしい人」。首の痛みのように不快な存在。「This job is a pain in the neck.」"}
+{"title": "pull someone's leg", "body": "「からかう」「かつぐ」。「Are you pulling my leg?」で「からかってるの?」"}
+{"title": "cold feet", "body": "「おじけづく」。「get cold feet」の形で、直前になって怖くなること。結婚式前の心変わりによく使う。"}
+{"title": "butterflies in my stomach", "body": "「緊張でそわそわする」。おなかの中をチョウが飛ぶような感覚。本番前やデート前に。"}
+{"title": "a blessing in disguise", "body": "「不幸中の幸い」「災い転じて福となる」。最初は悪く見えたことが、結果的によかったときに。"}
+{"title": "the last straw", "body": "「我慢の限界」。わら1本で背骨が折れるラクダのたとえから。「That was the last straw.」"}
+{"title": "on thin ice", "body": "「危ない立場にいる」。薄い氷の上を歩くように、あと一歩で失敗や叱責を受ける状況。"}
+{"title": "out of the blue", "body": "「突然」「思いがけず」。青空から急に何かが降ってくるイメージ。連絡が急に来たときなどに。"}
+{"title": "a no-brainer", "body": "「考えるまでもないこと」。答えが明らかで、迷う必要のない選択のこと。"}
+{"title": "sleep on it", "body": "「ひと晩考える」。すぐ決めずに翌日まで考えるときに。「Let me sleep on it.」は決断を保留する定番。"}
+{"title": "under the table", "body": "「こっそり」「裏で」。とくに不正な支払いを言う。「He was paid under the table.」"}
+{"title": "get the hang of it", "body": "「コツをつかむ」。「You'll get the hang of it.」で「すぐ慣れるよ」。新しいことを始めた人に。"}
+{"title": "learn by heart", "body": "「暗記する」。「memorize」と同じ意味で、詩やせりふなどを丸ごと覚えるときに使う。"}
+{"title": "rule of thumb", "body": "「経験則」「大まかな目安」。親指を物差しがわりにしたことに由来するとされる。"}
+{"title": "in hot water", "body": "「困ったことになっている」。とくに叱られたり罰を受けたりしそうな状況。「I'm in hot water.」"}
+{"title": "go Dutch", "body": "「割り勘にする」。古くからある表現だが、今は「split the bill」のほうがふつうに使われる。"}
+{"title": "a couch potato", "body": "「ソファでごろごろしてテレビばかり見ている人」。運動不足の怠け者を軽くからかう言い方。"}
+{"title": "night owl", "body": "「夜型の人」。フクロウのように夜に活動する人。朝型の人は「early bird」"}
+{"title": "early bird", "body": "「早起きの人」「朝型の人」。「The early bird catches the worm.」は「早起きは三文の徳」に近い。"}
+{"title": "the elephant in the room", "body": "「みんな気づいているのに誰も口にしない問題」。部屋の中のゾウを見て見ぬふりをするたとえ。"}
+{"title": "May I ask who's calling?", "body": "「どちらさまでしょうか」。電話を受けたときのていねいな聞き方。「Who are you?」は失礼になる。"}
+{"title": "Who are you?", "body": "「あんた誰?」と強く聞こえる。電話なら「May I ask who's calling?」、対面なら名乗ってから聞くとよい。"}
+{"title": "Hold on, please.", "body": "「少々お待ちください」。電話で相手を待たせるときに。「One moment, please.」も同じ意味でていねい。"}
+{"title": "I'll put you through.", "body": "「おつなぎします」。電話を担当者に転送するときの決まり文句。「put through」でつなぐ。"}
+{"title": "He's not available right now.", "body": "「ただいま席を外しております」。電話で不在を伝えるていねいな言い方。理由までは言わなくてよい。"}
+{"title": "Can I take a message?", "body": "「ご伝言を承りましょうか」。不在の人あての電話で。伝言を残したい側は「Can I leave a message?」"}
+{"title": "You're breaking up.", "body": "「電波が途切れています」。電話やオンライン会議で声が途切れるときに。「I can't hear you well.」も。"}
+{"title": "You're on mute.", "body": "「ミュートになっていますよ」。オンライン会議の定番フレーズ。自分なら「Sorry, I was on mute.」"}
+{"title": "Can you see my screen?", "body": "「画面は見えていますか」。オンライン会議で画面共有したときの確認。共有は「share my screen」"}
+{"title": "Let's get started.", "body": "「始めましょう」。会議の開始のひとこと。「Shall we get started?」とするとよりやわらかい。"}
+{"title": "Thank you all for coming.", "body": "「お集まりいただきありがとうございます」。会議や発表の冒頭で。オンラインなら「for joining」"}
+{"title": "Let's move on.", "body": "「次に進みましょう」。会議で議題を切りかえるときに。「Let's move on to the next item.」"}
+{"title": "Any questions?", "body": "「ご質問は?」。発表の最後に。「Does anyone have any questions?」とするとていねい。"}
+{"title": "That's a great question.", "body": "「いい質問ですね」。答えを考える時間をかせぐ前置きにもなる。多用すると決まり文句に聞こえる。"}
+{"title": "I'm not sure I follow.", "body": "「話についていけていないかも」。説明がわからないときのやわらかい言い方。「follow」は理解する意味。"}
+{"title": "Correct me if I'm wrong.", "body": "「間違っていたら訂正してください」。自分の理解を確認するときや、意見をひかえめに言うときの前置き。"}
+{"title": "If I understand correctly, ...", "body": "「私の理解が正しければ」。相手の発言を要約して確認するときの前置き。誤解を防ぐのに役立つ。"}
+{"title": "What I mean is ...", "body": "「つまり私が言いたいのは」。うまく伝わらなかったときに言い直す前置き。"}
+{"title": "Let me put it another way.", "body": "「別の言い方をすると」。相手に伝わっていないと感じたときに、表現を変えて説明し直す。"}
+{"title": "I'd like to add something.", "body": "「付け加えたいことがあります」。会議で発言したいときの切り出し方。割りこみすぎない言い方。"}
+{"title": "Sorry to interrupt, but ...", "body": "「お話中すみませんが」。会議で割って入るときのクッション。英語の会議では発言しないと存在感がない。"}
+{"title": "I couldn't agree more.", "body": "「まったく同感です」。直訳は「これ以上は同意できない」だが、最大限の同意を表す。"}
+{"title": "I'm not sure I agree.", "body": "「同意しかねます」。「I disagree.」より角が立たない反対の伝え方。英語でもやわらかさは大切。"}
+{"title": "I disagree.", "body": "「反対です」。はっきりしているぶん強く聞こえる。「I see it a bit differently.」のほうが穏やか。"}
+{"title": "I see it differently.", "body": "「私は少し違う見方をしています」。相手を否定せず、自分の意見を出すときのやわらかい言い方。"}
+{"title": "Let's agree to disagree.", "body": "「意見が違うことを認め合おう」。議論が平行線のとき、気まずくせずに切り上げる言い方。"}
+{"title": "Let me think about it.", "body": "「少し考えさせてください」。その場で決めたくないときに。交渉では即答を避けるのに役立つ。"}
+{"title": "That works for me.", "body": "「それで大丈夫です」。日程や提案に同意するときに。「Does Monday work for you?」とも聞ける。"}
+{"title": "Does ... work for you?", "body": "「〜はご都合いかがですか」。日程調整の定番。「Does 3 p.m. work for you?」のように使う。"}
+{"title": "I'm afraid I can't make it.", "body": "「残念ながら行けません」。「make it」は「間に合う」「都合がつく」。誘いや会議を断るときに。"}
+{"title": "make it", "body": "「間に合う」「都合がつく」「成功する」。「We made it!」で「間に合った!」「やった!」"}
+{"title": "reschedule", "body": "「日程を変更する」。「Could we reschedule the meeting?」で会議の日程変更をお願いできる。"}
+{"title": "postpone", "body": "「延期する」。「put off」もほぼ同じ意味。中止は「cancel」、前倒しは「move up」や「bring forward」"}
+{"title": "push back", "body": "「(予定を)後ろにずらす」。「push the meeting back to Friday」。反発するという意味にもなる。"}
+{"title": "on short notice", "body": "「急な話で」「直前の連絡で」。「Sorry for the short notice.」で「急なお知らせですみません」"}
+{"title": "a quick sync", "body": "「ちょっとした打ち合わせ」。認識をそろえるための短いミーティング。IT業界などでよく使う。"}
+{"title": "bandwidth", "body": "通信の帯域幅から転じて「余力」。「I don't have the bandwidth.」で「手が回らない」。"}
+{"title": "touch on", "body": "「軽くふれる」。会議で「I'd like to touch on the budget.」と言えば、予算に少しふれたい意味。"}
+{"title": "go over", "body": "「見直す」「確認する」。「Let's go over the details.」で詳細を確認しよう。"}
+{"title": "brainstorm", "body": "「アイデアを出し合う」。自由に案を出す会議の手法。「Let's brainstorm some ideas.」"}
+{"title": "feedback", "body": "「意見」「評価」。数えられない名詞なので「a feedback」「feedbacks」とは言わない。"}
+{"title": "information", "body": "数えられない名詞で、複数形の「informations」は誤り。数えるなら「a piece of information」"}
+{"title": "advice", "body": "数えられない名詞で「advices」とは言わない。動詞は「advise」で、つづりと発音が変わる。"}
+{"title": "equipment", "body": "「設備」「機材」。数えられない名詞で「equipments」は誤り。日本人がよくまちがえる単語のひとつ。"}
+{"title": "homework", "body": "数えられない名詞で「homeworks」は誤り。「do my homework」のように使う。「housework」も同様。"}
+{"title": "furniture", "body": "「家具」。数えられない名詞で「furnitures」は誤り。1点なら「a piece of furniture」"}
+{"title": "staff", "body": "「スタッフ」は集団を指す言葉で、ひとりなら「a staff member」。「a staff」とは普通言わない。"}
+{"title": "people", "body": "「人々」で複数扱い。「peoples」は「民族」の意味になる。ひとりなら「a person」"}
+{"title": "news", "body": "語尾が「s」だが単数扱い。「The news is ...」とする。数えるなら「a piece of news」"}
+{"title": "a lot of と many", "body": "肯定文では「a lot of」が自然。「many」は否定文や疑問文、かたい文章で使われることが多い。"}
+{"title": "I'm boring.", "body": "「退屈だ」のつもりでも「私はつまらない人間です」になる。退屈しているなら「I'm bored.」"}
+{"title": "I'm exciting.", "body": "「わくわくしている」なら「I'm excited.」。「-ing」は人をわくわくさせる側、「-ed」は感じる側。"}
+{"title": "I'm interesting.", "body": "「興味がある」なら「I'm interested.」。「I'm interesting.」は「私っておもしろい人」になってしまう。"}
+{"title": "I'm confusing.", "body": "「混乱している」なら「I'm confused.」。「I'm confusing.」は「私の話はわかりにくい」という意味になる。"}
+{"title": "Let's と Shall we", "body": "どちらも誘いだが「Shall we ...?」は相手の意向をたずねる分ていねい。米国では「Shall」自体があまり使われない。"}
+{"title": "I think so, too.", "body": "「私もそう思う」。正しい英語だが、会話では「Exactly.」「Totally.」「Same here.」も自然。"}
+{"title": "Exactly.", "body": "「まさにそのとおり」。相手の言ったことに強く同意するときに。相づちとしても便利。"}
+{"title": "Totally.", "body": "「ほんとそれ」「完全に同意」。米国のくだけた会話で多い相づち。「Absolutely.」はややていねい。"}
+{"title": "Absolutely.", "body": "「もちろんです」「全くそのとおり」。強い同意や快諾を示す。否定なら「Absolutely not.」で強く拒否。"}
+{"title": "Definitely.", "body": "「絶対に」「間違いなく」。誘いへの返事で使えば「もちろん行く!」と強い前向きさを表せる。"}
+{"title": "Probably.", "body": "「たぶん」。実はかなり確率が高い言い方で、7〜8割以上のイメージとされる。低いなら「maybe」"}
+{"title": "Maybe.", "body": "「もしかしたら」。日本語の「たぶん」より確信が低め。半々くらいのイメージで、誘いへの返事だと脈なしに聞こえることも。"}
+{"title": "Perhaps.", "body": "「おそらく」「もしかすると」。「maybe」よりややかたく、ていねいな響き。英国でよく使われる。"}
+{"title": "I hope so.", "body": "「そうだといいね」。望ましいことに。望ましくないことには「I hope not.」で「そうでないといいね」"}
+{"title": "I hope not.", "body": "「そうならないといいね」。「Will it rain tomorrow?」「I hope not.」のように、望まない事態に。"}
+{"title": "I don't think so.", "body": "「そうは思わない」。英語では「I think it's not ...」より、否定を前に出すこの形のほうが自然。"}
+{"title": "Not really.", "body": "「そうでもない」「あまり」。強く否定せず、やんわりと「No」を伝えられる便利な返事。"}
+{"title": "Not at all.", "body": "「全然」「どういたしまして」。お礼への返事にも使え、英国でよく聞く。「Would you mind ...?」への快諾にも。"}
+{"title": "Sort of.", "body": "「まあね」「ある程度は」。はっきり答えにくいときの返事。「kind of」とほぼ同じ意味。"}
+{"title": "It's not my cup of tea.", "body": "「私の好みではない」。お茶好きの英国らしい言い方。否定の形で、やんわり好みでないことを伝える。"}
+{"title": "I'm into ...", "body": "「〜にはまっている」。「I'm into yoga these days.」のように、今夢中になっているものを言う。"}
+{"title": "I'm a big fan of ...", "body": "「〜が大好き」。人だけでなく、食べ物や習慣にも使える。「I'm not a big fan of ...」でやんわり苦手。"}
+{"title": "I'm not a fan of ...", "body": "「〜はあまり好きじゃない」。「I hate ...」より角が立たない、苦手の伝え方。"}
+{"title": "I hate ...", "body": "「大嫌い」でかなり強い言葉。食べ物などの苦手は「I don't really like ...」とやわらげるのが無難。"}
+{"title": "Would you like ...?", "body": "「〜はいかがですか」。ていねいにすすめる言い方。「Do you want ...?」より大人っぽく聞こえる。"}
+{"title": "Would you like some more?", "body": "「おかわりはいかが?」。答えるときは「Yes, please.」か「No, thank you. I'm full.」"}
+{"title": "Yes, please.", "body": "すすめられたものを受けるときの返事。「Yes」だけより、「please」をつけるとぐっとていねいになる。"}
+{"title": "No, thank you.", "body": "「いいえ、けっこうです」。「No」だけでは冷たいので、断るときは「thank you」を必ず添える。"}
+{"title": "Can I get you anything?", "body": "「何かお持ちしましょうか」。来客や同僚への気づかいのひとこと。飲み物などをすすめるときに。"}
+{"title": "What can I get you?", "body": "店員の「ご注文は?」。バーやカフェでよく聞く。答えは「I'll have ...」や「Can I get ...?」"}
+{"title": "Anything else?", "body": "「ほかにご注文は?」。お店でよく聞かれる。なければ「That's it.」や「That's all, thanks.」"}
+{"title": "That's it.", "body": "「以上です」「それだ」。注文の終わりに使えるほか、「That's it!」で「まさにそれ!」の意味にも。"}
+{"title": "Is this seat taken?", "body": "「この席空いてますか」。カフェや電車で。「taken」は「取られている」。空いていれば「No, go ahead.」"}
+{"title": "Go ahead.", "body": "「どうぞ」。許可や先をゆずるときに。「Can I use this?」「Sure, go ahead.」のように使う。"}
+{"title": "Watch out!", "body": "「危ない!」「気をつけて!」。とっさの注意に。「Look out!」も同じ意味で使える。"}
+{"title": "Watch your step.", "body": "「足元に気をつけて」。段差やすべりやすい場所で。「Mind your step.」は英国でよく使う。"}
+{"title": "Mind the gap.", "body": "「すき間にご注意ください」。ロンドンの地下鉄のアナウンスで有名。電車とホームのすき間のこと。"}
+{"title": "Calm down.", "body": "「落ち着いて」。怒っている人に言うと、かえって火に油を注ぐことも。「Take a deep breath.」が穏やか。"}
+{"title": "Cheer up!", "body": "「元気を出して!」。落ちこんでいる人への励ましの言葉。軽い落ちこみに使うのが自然。"}
+{"title": "Don't worry about it.", "body": "「気にしないで」。相手が謝ってきたときやお礼を言われたときに、さらりと返せる。"}
+{"title": "It happens.", "body": "「よくあることだよ」。失敗した相手をなぐさめるときに。「Things happen.」も同じ。"}
+{"title": "Better luck next time.", "body": "「次はうまくいくよ」。負けたり失敗したりした人へのなぐさめ。軽く言うと皮肉に響くこともある。"}
+{"title": "You deserve it.", "body": "「当然の結果だよ」「それにふさわしいよ」。昇進やごほうびを祝うときに。悪いことにも使える。"}
+{"title": "Well done!", "body": "「よくやったね!」。成果をほめる言葉。目上から目下へ言う響きもあるので、上司には「Great job!」など。"}
+{"title": "Great job!", "body": "「よくやったね!」。仕事や作業をほめる定番。「Good job!」よりさらにほめる気持ちが強い。"}
+{"title": "I'm proud of you.", "body": "「あなたを誇りに思う」。家族や親しい人の成果をたたえるときに。日本語より気軽に使われる。"}
+{"title": "Way to go!", "body": "「やったね!」「その調子!」。成功をたたえるくだけた言い方。皮肉で言うと「やってくれたな」にも。"}
+{"title": "Good thinking.", "body": "「いい考えだね」「冴えてるね」。相手の機転をほめるときに。"}
+{"title": "I'll keep that in mind.", "body": "「覚えておきます」。助言や注意を受けたときの返事。「Thanks for the tip.」と組み合わせても。"}
+{"title": "Thanks for the tip.", "body": "「教えてくれてありがとう」。「tip」はチップのほか「助言」「ちょっとしたコツ」の意味もある。"}
+{"title": "Nice weather, isn't it?", "body": "「いい天気ですね」。天気は世界共通の無難な雑談ネタ。とくに英国人は天気の話が大好きと言われる。"}
+{"title": "small talk", "body": "「雑談」。エレベーターや会議の前などの短い世間話。天気や週末の予定が定番の話題。"}
+{"title": "How was your weekend?", "body": "「週末どうだった?」。月曜の職場でよく交わされる定番の雑談。「Did you do anything fun?」も。"}
+{"title": "Any plans for the weekend?", "body": "「週末の予定は?」。金曜日の定番の雑談。「Not really, just relaxing.」と軽く返せばいい。"}
+{"title": "TGIF", "body": "「Thank God it's Friday」の略で「やっと金曜日だ!」。週末を前にした解放感を表す言葉。"}
+{"title": "What have you been up to?", "body": "「最近どうしてた?」。久しぶりに会った人への声かけ。「Not much.」や近況を答えればいい。"}
+{"title": "Same old, same old.", "body": "「相変わらずだよ」。近況を聞かれて、特に変化がないときのくだけた返事。"}
+{"title": "So far, so good.", "body": "「今のところ順調」。新しい仕事や旅行の調子を聞かれたときに。まだ途中というニュアンスがある。"}
+{"title": "It could be worse.", "body": "「もっと悪いこともありうるし、まあまあだよ」。不満はあっても前向きにとらえる返事。"}
+{"title": "Couldn't be better.", "body": "「最高だよ」。直訳は「これ以上よくなりえない」。調子を聞かれたときの最上級の返事。"}
+{"title": "Hang on a second.", "body": "「ちょっと待って」。くだけた言い方。「Just a sec.」も同じ。ていねいには「Just a moment, please.」"}
+{"title": "I'll be right back.", "body": "「すぐ戻ります」。席を外すときに。チャットでは「BRB」と略すこともある。"}
+{"title": "I have to go.", "body": "「もう行かなきゃ」。会話を切り上げるとき。「I've got to go.」「I gotta go.」はくだけた形。"}
+{"title": "It was nice talking to you.", "body": "「お話しできてよかったです」。会話を気持ちよく終えるひとこと。パーティーなどで重宝する。"}
+{"title": "Let's get together sometime.", "body": "「今度また集まろう」。社交辞令として使われることも多く、具体的な日程がないと実現しないことも。"}
+{"title": "Let's have lunch sometime.", "body": "「今度ランチでも」。日本語と同じく社交辞令の場合もある。本気なら日にちを提案するとよい。"}
+{"title": "Drop me a line.", "body": "「連絡してね」。手紙やメールなど短い便りをくれ、という意味。「line」はLINEアプリではない。"}
+{"title": "Text me.", "body": "「メッセージ送って」。スマホのショートメッセージやチャットを送ること。「text」は動詞にもなる。"}
+{"title": "What's your number?", "body": "「電話番号は?」。連絡先を聞く気軽な言い方。SNSなら「Are you on Instagram?」など。"}
+{"title": "Let me know.", "body": "「教えてね」「知らせてね」。予定や返事を待つときに。「Let me know if you need anything.」"}
+{"title": "If you need anything, just ask.", "body": "「何かあったら遠慮なく言ってね」。新しい同僚や客への気づかいのひとこと。"}
+{"title": "Feel free to ...", "body": "「遠慮なく〜してください」。「Feel free to contact me.」でメールの結びにも使える。"}
+{"title": "Don't hesitate to ...", "body": "「ご遠慮なく〜してください」。「Don't hesitate to ask.」など。「Feel free to」よりややかたい。"}
+{"title": "It's my fault.", "body": "「私のせいです」。自分の非をはっきり認めるときに。くだけた場では「My bad.」"}
+{"title": "I apologize for ...", "body": "「〜についておわびします」。「I'm sorry」よりあらたまった謝罪。ビジネスメールで使われる。"}
+{"title": "It won't happen again.", "body": "「二度といたしません」。謝罪のあとに再発防止を約束するひとこと。"}
+{"title": "No hard feelings.", "body": "「悪く思わないでね」「恨みっこなしで」。勝負や議論のあとで、わだかまりを残さないために。"}
+{"title": "Let bygones be bygones.", "body": "「過ぎたことは水に流そう」。仲直りするときの言い方。「bygone」は「過去のこと」"}
+{"title": "I didn't mean it.", "body": "「そんなつもりじゃなかった」。うっかり相手を傷つけたときの言い訳とおわびに。"}
+{"title": "That's not what I meant.", "body": "「そういう意味じゃないんです」。誤解されたときにやわらかく訂正するひとこと。"}
+{"title": "Are you serious?", "body": "「本気?」「マジで?」。驚きや疑いを表す。「Seriously?」とひとことで言うこともできる。"}
+{"title": "You're kidding!", "body": "「冗談でしょ!」「うそ!」。信じられない話を聞いたときの驚きのリアクション。"}
+{"title": "Oh my gosh!", "body": "「なんてこと!」。「Oh my God」を避けたやわらかい言い方。宗教的な配慮から「gosh」に言いかえる。"}
+{"title": "Oh my God", "body": "驚きを表すが、神の名をみだりに使うのを嫌う人もいる。「Oh my gosh」「Oh my goodness」が無難。"}
+{"title": "That's awesome!", "body": "「すごい!」「最高!」。米国の会話でよく使うほめ言葉。もとは「畏敬の念を起こさせる」という意味。"}
+{"title": "That's terrible.", "body": "「ひどいね」「大変だったね」。悪い知らせへの共感。「That's awful.」もほぼ同じ意味。"}
+{"title": "What a relief!", "body": "「ほっとした!」。心配が解消したときに。「That's a relief.」も同じ意味。"}
+{"title": "I'm jealous.", "body": "「うらやましい」。冗談めかしてよく使う。日本語の「嫉妬」ほど重い意味で使われないことも多い。"}
+{"title": "envy と jealous", "body": "「envy」は人の持ち物をうらやむこと。「jealous」は失うことへの不安や嫉妬もふくむ。会話では混用もされる。"}
+{"title": "Lucky you!", "body": "「いいなあ!」「ついてるね!」。相手の幸運をうらやましがる軽いひとこと。"}
+{"title": "That's so me.", "body": "「まさに私っぽい」。自分らしい行動や物に対して。「That's so you.」で「あなたらしい」"}
+{"title": "It's a deal.", "body": "「それで決まり」「交渉成立」。約束や取り決めがまとまったときに。「Deal!」だけでも使える。"}
+{"title": "Deal?", "body": "「これでいい?」「決まりね?」。条件を提示して同意を求めるときに。答えは「Deal!」"}
+{"title": "I promise.", "body": "「約束する」。誓う気持ちを強く伝える。日本語の「約束」より重く聞こえることもある。"}
+{"title": "appointment", "body": "医者や美容院、仕事の面会など「予約・約束」。友達と遊ぶ約束は「I have plans.」と言う。"}
+{"title": "I have plans.", "body": "「予定があるんだ」。誘いを断るときにも使える。友達と会う約束は「plans」で表すのが自然。"}
+{"title": "date", "body": "「デート」のほか「日付」の意味も。「What's the date today?」は日付の質問。曜日なら「What day is it?」"}
+{"title": "What time is it?", "body": "「何時ですか」。見知らぬ人には「Excuse me, do you have the time?」がていねい。"}
+{"title": "Do you have the time?", "body": "「今何時かわかりますか」。「the」がないと「お時間ありますか」という別の意味になるので注意。"}
+{"title": "see と watch と look", "body": "「look」は意識して目を向ける、「watch」は動くものをじっと見る、「see」は自然に目に入る。"}
+{"title": "hear と listen", "body": "「hear」は自然に聞こえる、「listen」は意識して耳を傾ける。「Listen to me.」で「聞いて」"}
+{"title": "speak と talk", "body": "「speak」は一方向に話す・言語を話す、「talk」は相手とのやりとり。「talk with」で話し合う。"}
+{"title": "say と tell", "body": "「say」は言葉そのもの、「tell」は相手に情報を伝える。「tell」は「tell me」と相手をとる。"}
+{"title": "borrow と lend", "body": "「borrow」は借りる、「lend」は貸す。「Can I borrow your pen?」。トイレは「use」を使う。"}
+{"title": "Can I borrow the toilet?", "body": "その場で使うものには「borrow」より「use」が自然。「Can I use the bathroom?」と言う。"}
+{"title": "come と go", "body": "英語の「come」は相手のいる場所へ近づく。呼ばれて「今行く」は「I'm coming!」で、「going」ではない。"}
+{"title": "I'm coming!", "body": "「今行きます!」。呼ばれたときの返事。相手の方へ向かうので「go」ではなく「come」を使う。"}
+{"title": "bring と take", "body": "「bring」は話し手のいる所へ持ってくる、「take」はよそへ持っていく。視点の位置で使い分ける。"}
+{"title": "remember と remind", "body": "「remember」は自分が覚えている・思い出す。「remind」は人に思い出させる。「Remind me later.」"}
+{"title": "Remind me to ...", "body": "「〜するのを忘れてたら言ってね」。「Remind me to call her.」のように、人にリマインドを頼む。"}
+{"title": "expect と wait", "body": "「wait」は待つ行為、「expect」は来るはずだと予期すること。「I'm expecting a call.」で電話を待っている。"}
+{"title": "I'm expecting.", "body": "目的語なしで「I'm expecting.」と言うと「妊娠しています」という意味になる。ていねいな婉曲表現。"}
+{"title": "lose と miss", "body": "「lose」はなくす・負ける、「miss」は逃す・恋しく思う。「I miss you.」は「会いたい」"}
+{"title": "I miss you.", "body": "「さみしい」「会いたい」。離れている人に言う。「miss」は、あるべきものがない状態を表す。"}
+{"title": "hope と wish", "body": "「hope」は実現の可能性があること、「wish」は実現しそうにないこと。「I wish I were rich.」"}
+{"title": "I wish I could.", "body": "「できたらいいんだけど」。誘いを断るときに、行きたい気持ちを残しながら断れる。"}
+{"title": "almost と most", "body": "「ほとんどの人」は「most people」か「almost all people」。「almost people」は誤り。"}
+{"title": "every day と everyday", "body": "離すと「毎日」(副詞)、くっつけると「日常の」(形容詞)。「I walk every day.」「everyday life」"}
+{"title": "sometime と sometimes", "body": "「sometime」は「いつか」、「sometimes」は「ときどき」。1文字で意味が変わる。"}
+{"title": "already と yet", "body": "「already」は肯定文で「もう」、「yet」は否定文で「まだ」、疑問文で「もう」。"}
+{"title": "since と for", "body": "期間は「for three years」、起点は「since 2020」。「since three years」は誤り。"}
+{"title": "by と until", "body": "「by」は期限「〜までに」、「until」は継続「〜までずっと」。「Finish it by 5.」「Wait until 5.」"}
+{"title": "in と after", "body": "「in 10 minutes」は今から10分後。「after 10 minutes」は過去の話や、ある時点からの経過に使う。"}
+{"title": "I'll be there in 5 minutes.", "body": "「5分で着きます」。今から5分後は「in」。待ち合わせの連絡でとても使う。"}
+{"title": "last night と yesterday night", "body": "「昨夜」は「last night」。「yesterday night」は不自然。ただ「yesterday morning」はふつうに言う。"}
+{"title": "this morning", "body": "「今朝」。「today morning」とは言わない。「今夜」も「tonight」で「today night」は誤り。"}
+{"title": "go shopping", "body": "「買い物に行く」。「go to shopping」は誤り。「go swimming」「go fishing」なども同じ形。"}
+{"title": "go home", "body": "「帰宅する」。「home」は副詞なので「go to home」とは言わない。「come home」「get home」も同じ。"}
+{"title": "discuss", "body": "「〜について話し合う」だが「discuss about」は誤り。「discuss the plan」と目的語を直接とる。"}
+{"title": "marry", "body": "「〜と結婚する」は「marry him」で「with」は不要。状態なら「be married to」"}
+{"title": "enter", "body": "「〜に入る」は「enter the room」で「into」は不要。ただし名詞の「entry into」は別。"}
+{"title": "contact", "body": "「〜に連絡する」は「contact me」。「contact to me」は誤り。名詞なら「get in contact with」"}
+{"title": "approach", "body": "「〜に近づく」は「approach the station」で「to」は不要。「approach to the station」は誤り。"}
+{"title": "reach", "body": "「〜に着く」は「reach Tokyo」。「reach to Tokyo」は誤り。「arrive at」「get to」と言いかえも可。"}
+{"title": "arrive at と arrive in", "body": "駅や空港など地点は「at」、都市や国など広い場所は「in」。「arrive at the airport」「arrive in Tokyo」"}
+{"title": "on the train と in the car", "body": "電車やバス、飛行機は「on」、車やタクシーは「in」。立って歩ける乗り物は「on」が目安。"}
+{"title": "on time と in time", "body": "「on time」は時間どおり、「in time」は間に合って。「The train left on time.」「I made it in time.」"}
+{"title": "at the end と in the end", "body": "「at the end of」はある期間の終わり、「in the end」は「結局」。「In the end, we stayed home.」"}
+{"title": "a little と little", "body": "「a little」は「少しある」、「little」は「ほとんどない」。aの有無で前向き・後ろ向きが変わる。"}
+{"title": "a few と few", "body": "「a few」は「少しある」、「few」は「ほとんどない」。数えられる名詞に使う。"}
+{"title": "lend me a hand", "body": "「手を貸して」。「Can you lend me a hand?」で手伝いを頼める。「give me a hand」も同じ。"}
+{"title": "Can you give me a hand?", "body": "「手伝ってくれる?」。気軽に手助けを頼む言い方。「Can you help me?」より口語的。"}
+{"title": "I can manage.", "body": "「なんとかなります」「自分でできます」。手伝いを申し出られたが、ひとりで大丈夫なときに。"}
+{"title": "Need a hand?", "body": "「手伝おうか?」。重そうな荷物を持つ人などに。気軽な申し出のひとこと。"}
+{"title": "Let me help you.", "body": "「手伝いますよ」。申し出の言い方。「Let me」は「私にさせて」という気持ちがこもる。"}
+{"title": "Allow me.", "body": "「私がやりましょう」。ドアを開けたり荷物を持ったりするときの、紳士的でていねいなひとこと。"}
+{"title": "No need.", "body": "「必要ないよ」「おかまいなく」。申し出を軽く断るときに。「There's no need.」とも。"}
+{"title": "You shouldn't have.", "body": "「そんな、気をつかわなくてよかったのに」。贈り物をもらったときの、うれしさをこめたお礼。"}
+{"title": "It's just a small gift.", "body": "「ささやかなものですが」。英語では「つまらないもの」と言わず、気持ちを前向きに伝えるのがふつう。"}
+{"title": "つまらないものですが", "body": "直訳の「This is a boring thing.」は誤解のもと。「I hope you like it.」と前向きに渡すのが英語流。"}
