@@ -10,6 +10,9 @@ import { DX } from './tract';
 import { LiveVoice, SAMPLE_RATE } from './live';
 import { TubeView } from './tube';
 import { roomResponse } from './room';
+import { loadJaDict, readJapanese } from './lang/ja/frontend';
+import type { JaDict } from './lang/ja/morph';
+import { accentPhrases } from './lang/ja/accent';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -717,8 +720,14 @@ const speedEl = $<HTMLInputElement>('speed');
 const moraeEl = $('morae');
 const noteEl = $('say-note');
 const NOTE = noteEl.textContent ?? '';
+// ページが落ち着いたら、辞書を先に読みこんでおく
+setTimeout(() => { void ensureDict(true); }, 2500);
+
 const EXAMPLES = [
   'こんにちは。わたしは、こえのからくりです。',
+  '今日は、いい天気ですね。',
+  '東京駅から新幹線に乗って、大阪へ行きました。',
+  '明日の朝、駅の前で待っていますよ。',
   'あいうえお、かきくけこ、さしすせそ、たちつてと、なにぬねの。',
   'はひふへほ、まみむめも、やゆよ、らりるれろ、わをん。',
   'がぎぐげご、ざじずぜぞ、だぢづでど、ばびぶべぼ、ぱぴぷぺぽ。',
@@ -732,7 +741,7 @@ $('examples').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ex]');
   if (!b) return;
   textEl.value = EXAMPLES[+b.dataset.ex!];
-  say(false);
+  void say(false);
 });
 
 // かえるのうた(ドイツ民謡)のメロディー: [ノート番号, 拍数]
@@ -755,26 +764,58 @@ function stopSpeech() {
   $('speak').classList.remove('on');
 }
 
-function say(singing: boolean) {
+// 漢字かなまじり文を読むための辞書(数 MB)。はじめて「しゃべる」「うたう」を押したときに読みこむ
+let jaDict: JaDict | null = null;
+let dictFailed = false;
+async function ensureDict(quiet = false): Promise<JaDict | null> {
+  if (jaDict || dictFailed) return jaDict;
+  if (!quiet) noteEl.textContent = '辞書を読みこんでいます…(はじめの 1 回だけ)';
+  try { jaDict = await loadJaDict('./dict/ja-dict.json'); }
+  catch (e) { console.warn('辞書を読みこめませんでした', e); dictFailed = true; }
+  return jaDict;
+}
+
+async function say(singing: boolean) {
   vowelOff();
   holdEl.checked = false;
   live.target.on = false;
   stopSpeech();
-  const { morae, skipped } = parse(textEl.value);
-  noteEl.textContent = skipped.length ? `読めない文字をとばしました: ${[...new Set(skipped)].join(' ')}(ひらがな・カタカナで入れてください)` : NOTE;
-  noteEl.classList.toggle('warn', skipped.length > 0);
+  const btn0 = $(singing ? 'sing' : 'speak');
+  btn0.classList.add('busy');
+  const reading = readJapanese(textEl.value, await ensureDict());
+  btn0.classList.remove('busy');
+  const { morae, skipped } = parse(reading.text);
+  const bad = [...new Set([...skipped, ...reading.unknown])];
+  noteEl.textContent = bad.length
+    ? `読めない文字をとばしました: ${bad.join(' ')}`
+    : dictFailed ? '辞書を読みこめなかったので、ひらがな・カタカナだけ読みます。' + NOTE : NOTE;
+  noteEl.classList.toggle('warn', bad.length > 0 || dictFailed);
+  // 拍の並び。アクセントで高いところは上に出す(東京式: 句の 1 拍目は低く、2 拍目から核まで高い)
+  const high = new Set<number>();
+  if (!singing) {
+    for (const ap of accentPhrases(morae, parse)) {
+      for (let k = ap.start; k < ap.end; k++) {
+        const pos = k - ap.start + 1;
+        const hi = ap.type === 1 ? pos === 1 : pos >= 2 && (ap.type === 0 || pos <= ap.type);
+        if (hi) high.add(k);
+      }
+    }
+  }
   moraeEl.textContent = '';
-  morae.forEach((m) => {
+  morae.forEach((m, k) => {
     const sp = document.createElement('span');
     sp.textContent = m.kana === ' ' || m.kana === '　' ? '·' : m.kana;
-    if (m.kind === 'pause') sp.className = 'p';
-    if (m.devoiced) sp.className = 'dv';
+    const cls: string[] = [];
+    if (m.kind === 'pause') cls.push('p');
+    if (m.devoiced) cls.push('dv');
+    if (high.has(k)) cls.push('hi');
+    sp.className = cls.join(' ');
     sp.title = m.devoiced ? '声帯をふるわせない音(無声化)' : '';
     moraeEl.appendChild(sp);
   });
   if (!morae.length) return;
   const { ctx, master } = getAudio();
-  const btn = $(singing ? 'sing' : 'speak');
+  const btn = btn0;
   btn.classList.add('busy');
   // 声道の計算には少し時間がかかるので、ボタンの表示を変えてから始める
   setTimeout(() => {
@@ -799,8 +840,8 @@ function say(singing: boolean) {
     btn.classList.add('on');
   }, 30);
 }
-$('say').addEventListener('submit', (e) => { e.preventDefault(); say(false); });
-$('sing').addEventListener('click', () => (utter ? stopSpeech() : say(true)));
+$('say').addEventListener('submit', (e) => { e.preventDefault(); void say(false); });
+$('sing').addEventListener('click', () => (utter ? stopSpeech() : void say(true)));
 textEl.addEventListener('keydown', (e) => e.stopPropagation());
 textEl.addEventListener('keyup', (e) => e.stopPropagation());
 

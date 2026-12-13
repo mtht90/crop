@@ -14,10 +14,11 @@ export interface Mora {
   c: Cons;
   v: Vowel;
   pause?: number; // 区切りの長さ(拍の何倍)
-  end?: 'stop' | 'question'; // 文の終わり
+  end?: 'stop' | 'question' | 'exclaim'; // 文の終わり
   devoiced?: boolean; // 「です」の「す」のような、声帯を震わせない母音
   nucleus?: boolean; // アクセントの核(この拍のあとで高さが下がる)。文の中で ' や ＼ をつけたところ
   apStart?: boolean; // ここからアクセント句(ひとまとまりの高さの山)が始まる。文の中で / をつけたところ
+  minorPhrase?: boolean; // 読点はないが、文の切れ目(「〜は」「〜て」のあと)で高さを少し立て直す。文の中で # をつけたところ
 }
 
 const VOWELS: Vowel[] = ['a', 'i', 'u', 'e', 'o'];
@@ -48,7 +49,7 @@ const SMALL_V: Record<string, Vowel> = { 'ぁ': 'a', 'ぃ': 'i', 'ぅ': 'u', '�
 const PALATAL: Partial<Record<Cons, Cons>> = { k: 'ky', g: 'gy', n: 'ny', h: 'hy', hy: 'hy', b: 'by', p: 'py', m: 'my', r: 'ry', s: 'sh', z: 'j', t: 'ch', d: 'j', sh: 'sh', j: 'j', ch: 'ch' };
 const PAUSES: Record<string, [number, Mora['end']?]> = {
   '、': [1.6], '，': [1.6], ',': [1.6], ' ': [0.9], '　': [0.9], '・': [0.9],
-  '。': [3, 'stop'], '．': [3, 'stop'], '.': [3, 'stop'], '！': [3, 'stop'], '!': [3, 'stop'], '\n': [3, 'stop'],
+  '。': [3, 'stop'], '．': [3, 'stop'], '.': [3, 'stop'], '！': [3, 'exclaim'], '!': [3, 'exclaim'], '\n': [3, 'stop'],
   '？': [3, 'question'], '?': [3, 'question'],
 };
 
@@ -60,9 +61,11 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
   const morae: Mora[] = [];
   const skipped: string[] = [];
   let boundary = false;
+  let minor = false;
   /** 拍を足す(/ のすぐあとなら、そこからアクセント句を始める) */
   const push = (m: Mora) => {
     if (boundary) { m.apStart = true; boundary = false; }
+    if (minor) { m.minorPhrase = true; minor = false; }
     morae.push(m);
   };
   for (let i = 0; i < s.length; i++) {
@@ -84,6 +87,7 @@ export function parse(text: string): { morae: Mora[]; skipped: string[] } {
       continue;
     }
     if (ch === '/' || ch === '|' || ch === '｜' || ch === '／') { boundary = true; continue; }
+    if (ch === '#' || ch === '＃') { boundary = true; minor = true; continue; }
     if (ch === 'ん') { push({ kana: ch, kind: 'N', c: 'n', v: 'u' }); continue; }
     if (ch === 'っ') { push({ kana: ch, kind: 'Q', c: '', v: 'u' }); continue; }
     if (ch === 'ー') {

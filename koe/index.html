@@ -83,7 +83,7 @@
         <label class="pitch">はやさ <input type="range" id="speed" min="0.6" max="1.6" step="0.05" value="1" /></label>
         <label class="pitch" title="壁・床・天井ではね返った音を足します(ふつうの部屋で 1 m ほど離れて聞いたとき)"><input type="checkbox" id="room" checked /> 部屋の響き</label>
       </div>
-      <p class="note" id="say-note">ひらがな・カタカナで入れてください(漢字は読めません)。あいうえおのボタンは押している間だけ声が出ます。アクセントは辞書で自動で決めますが、「は'し」のように ' で下がる直前の音を、/ で区切りを指定できます。声は、舌・唇・声帯の動きから、のどの中の空気の振動を計算して作っています。</p>
+      <p class="note" id="say-note">漢字かなまじりの文が読めます(読みとアクセントは約 34 万語の辞書と Open JTalk の規則で決めます。上にずれている拍がアクセントの高いところ)。あいうえおのボタンは押している間だけ声が出ます。アクセントを自分で決めたいときは、かなで「は'し」のように ' で下がる直前の音を、/ で区切りを書きます。声は、舌・唇・声帯の動きから、のどの中の空気の振動を計算して作っています。</p>
     </footer>
 
     <button id="credit-open">クレジット</button>
@@ -93,6 +93,7 @@
         ライセンス: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
       <p>Z-Anatomy のもとになったデータ: BodyParts3D, © The Database Center for Life Science(ライフサイエンス統合データベースセンター), <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></p>
       <p>声帯はこのアプリで作った簡単な形です(元のモデルには入っていません)。</p>
+      <p>読みとアクセントの辞書: NAIST Japanese Dictionary(© 2009 Nara Institute of Science and Technology、BSD ライセンス)を Open JTalk 版から変換したもの。アクセント句とアクセント結合の規則は <a href="https://open-jtalk.sourceforge.net/" target="_blank" rel="noopener">Open JTalk</a>(© 2008-2014 Nagoya Institute of Technology、修正 BSD ライセンス)から移しました。全文は dict/LICENSE.md にあります。</p>
       <form method="dialog"><button>閉じる</button></form>
     </dialog>
 

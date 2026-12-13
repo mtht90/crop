@@ -64,10 +64,12 @@ input[type=range] { accent-color: #58a6ff; }
 #speak:hover { background: #388bfd; }
 #examples { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 #examples button { font-size: 12px; padding: 3px 10px; border-radius: 999px; color: #8b949e; }
-#morae { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; min-height: 26px; }
+#morae { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; min-height: 26px; padding-top: 6px; }
 #morae span { font-size: 15px; padding: 1px 5px; border-radius: 6px; color: #8b949e; background: #161b22; }
 #morae span.p { background: none; padding: 1px 2px; }
 #morae span.dv { color: #6e7681; font-style: italic; }
+/* アクセントで高いところ(東京式の高低)を上にずらして見せる */
+#morae span.hi { transform: translateY(-6px); color: #c9d1d9; box-shadow: inset 0 2px 0 #d29922; }
 #morae span.now { color: #fff; background: #1f6feb; }
 .knobs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; width: 100%; }
 #say-note.warn { color: #f0883e; }
