@@ -125,7 +125,7 @@ function buildWidget(item, index, family, mode, now) {
   const title = w.addText(item.title);
   title.font = F.title(small ? 19 : large ? 30 : 23);
   title.textColor = INK;
-  title.lineLimit = small ? 2 : 1;
+  title.lineLimit = 2; // 名言など長い見出しは2行に
   title.minimumScaleFactor = 0.5;
 
   if (item.reading) {
