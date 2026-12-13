@@ -1,12 +1,18 @@
 // 声道の物理モデル(のど〜唇を細い輪切りの管の連なりとして、空気の圧力の波の伝わり方を計算する)
 //
-//   肺(一定の圧力) → 声帯(開いたり閉じたりするすき間) → 声道(断面積の違う管が 40 本ほど) → 唇から外へ
+//   肺 → 気管(声門の下の管) → 声帯(2 質量モデル) → 声道(断面積の違う管が 40 本ほど) → 唇から外へ
 //                                                       └ 軟口蓋のところで鼻への分かれ道 → 鼻の穴から外へ
 //
 // - 管と管のつなぎ目では、断面積の差に応じて波の一部がはね返る(Kelly-Lochbaum 型の波動伝搬)
 // - 声帯を通る空気の量は、肺の圧力と声道からはね返ってきた波の圧力から毎サンプル解く(Titze の相互作用モデル)
 // - 狭いところ(声帯・舌と口蓋のすき間・唇)を速い空気が通ると乱流の雑音が生まれる(レイノルズ数で決める)
 // - 唇と鼻の穴からの放射は、低い音ははね返り、高い音ほど外へ抜ける
+// - 声門の下にも気管という管があり、声帯の開閉で生まれた波が肺の側にも伝わる(声門下共鳴、Ishizaka ほか 1976)。
+//   肺の側は気管支が細かく枝分かれしていて、波はほとんど返ってこない
+// - 声帯を通る速い噴流は、すぐ上の仮声帯・喉頭蓋に当たって乱流の雑音(息の成分)を作る。声帯のうしろの閉じきらない
+//   すき間(後部声門間隙)からはいつも息がもれ、女性・子どもの声の息っぽさになる(Klatt & Klatt 1990)
+// - 声の高さを決める筋肉の張りや肺の圧力は、神経の信号のゆらぎで細かく揺れる(Titze 1991)。
+//   これが周期ごとのわずかな乱れ(ジッター・シマー)になる
 // 単位は cgs(cm, g, s)。管 1 本の長さは、音が 1 サンプルで進む距離(DX)。
 
 import { VocalFolds } from './folds';
@@ -20,6 +26,15 @@ export const DX = C / FS;
 export let F0_AT_Q1 = 168;
 export const setF0AtQ1 = (v: number) => { F0_AT_Q1 = v; };
 const OPEN_RATE = 30; // cm^2/s
+/** 声門の乱流の雑音の強さ(流速^3 × √面積 にかける係数) */
+export let GLOTTAL_NOISE = 2e-9;
+export const setGlottalNoise = (v: number) => { GLOTTAL_NOISE = v; };
+export let FORCE_NOISE = 0.06;
+export const setForceNoise = (v: number) => { FORCE_NOISE = v; };
+export let PS_NOISE = 1.2;
+export const setPsNoise = (v: number) => { PS_NOISE = v; };
+const R_AW = 1.5; // 気道の抵抗 dyn·s/cm^5
+const GN_AT = 3; // 声門から管 3 本ぶん上(約 1.2 cm)
 
 /** 声道の長さ(cm)から管の数を決める */
 export const sectionsFor = (lengthCm: number) => Math.max(20, Math.round(lengthCm / DX));
@@ -48,7 +63,7 @@ export class Tract {
   velum = 0; // 軟口蓋のすき間 cm^2
   glottis: GlottisState = { f0: 120, abduct: 0.04, vib: 0, ps: 0 };
   /** 計算した結果(3D の表示用) */
-  readonly out = { ag: 0, ug: 0, noise: 0, constriction: 0, turb: false };
+  readonly out = { ag: 0, ug: 0, noise: 0, glotNoise: 0, constriction: 0, turb: false };
 
   private f: Float64Array;
   private b: Float64Array;
@@ -70,6 +85,18 @@ export class Tract {
   leakArea = 0.004;
   private flut = 0;
   private trem = 0;
+  /** 神経・筋肉のゆらぎ(張りと肺の圧力)。15 Hz・8 Hz くらいまでの速さのゆれ */
+  private tensNz = 0;
+  private fNz = 0;
+  private psNz = 0;
+  /** 気管(声門の下の管)。断面が一様なので、行きと帰りの遅れ線で表す */
+  private readonly subN: number;
+  private readonly subA: number;
+  private readonly subUp: Float64Array;
+  private readonly subDown: Float64Array;
+  private subPos = 0;
+  private subLp = 0;
+  private uSlow = 0;
   private qCorr = 1;
   private lastPeriod = 0;
   private psCur = 0;
@@ -80,7 +107,8 @@ export class Tract {
   private uNosePrev = 0;
   private seed = 22222;
   /** 声門の乱流(息の音)と、せばめの乱流(摩擦の音)。それぞれ音の色を整えるフィルターを持つ */
-  private gNz = new Noise(0.985, 0.2);
+  private gNz = new Noise(0.94, 0.45);
+  private lkNz = new Noise(0.94, 0.45);
   private cNz = new Noise(0.985, 0.2);
   private srcAt = -1;
   private srcGain = 0;
@@ -88,6 +116,12 @@ export class Tract {
   constructor(lengthCm: number) {
     this.n = sectionsFor(lengthCm);
     this.folds = new VocalFolds({ lg: 1.4 * Math.sqrt(lengthCm / 17.5) });
+    // 気管: 男性で長さ 12 cm・断面積 2.5 cm^2 ほど(体の大きさに合わせて縮める)
+    const sz = lengthCm / 17.5;
+    this.subN = Math.max(12, Math.round((12 * sz) / DX));
+    this.subA = 2.5 * sz * sz;
+    this.subUp = new Float64Array(this.subN);
+    this.subDown = new Float64Array(this.subN);
     this.velumAt = Math.round(this.n * 0.56);
     const n = this.n;
     this.target = new Float64Array(n).fill(3);
@@ -166,9 +200,13 @@ export class Tract {
     // ---- 声帯(2 質量モデル)----
     const fo0 = this.folds;
     // 声の高さ: 張り Q を、目標の高さと実際に測った周期から合わせる。ごく小さなゆれ(flutter・tremor)も足す
-    this.flut += (this.rnd() * 0.0008 - this.flut * 0.0004); // ゆっくりしたゆらぎ(1/f に近い)
+    this.flut += (this.rnd() * 0.0008 - this.flut * 0.0004); // ゆっくりしたゆらぎ(1/f に近い、6 Hz まで)
     this.trem += 2 * Math.PI * 5.2 / FS;
-    const want = g.f0 * (1 + this.flut * 0.9 + 0.0025 * Math.sin(this.trem));
+    // 神経・筋肉のゆらぎ: 白色雑音を 15 Hz(声帯の張り)・25 Hz(呼吸の筋肉と声門の下の圧力)までで丸めたもの。
+    // 標準偏差はおよそ 0.4%・2%(丸めたあとの標準偏差は 0.013・0.017)
+    this.tensNz += (this.rnd() - this.tensNz) * 0.00107;
+    this.psNz += (this.rnd() - this.psNz) * 0.0018;
+    const want = g.f0 * (1 + this.flut * 0.6 + this.tensNz * 0.3 + 0.0025 * Math.sin(this.trem));
     if (fo0.period > 0 && fo0.period !== this.lastPeriod) {
       this.lastPeriod = fo0.period;
       const meas = 1 / fo0.period;
@@ -180,34 +218,62 @@ export class Tract {
     const a0 = g.abduct + (1 - g.vib) * 0.08;
     fo0.leak = this.leakArea;
     const Ae = Math.max(A[0], 0.05);
+    const As = this.subA;
     const bin = b[0];
+    // 気管の上の端に届いた、肺の側からの波
+    const sp = this.subPos;
+    const upIn = this.subUp[sp];
     const ag = fo0.area();
     this.out.ag = ag;
-    // 声帯を通る空気の量(肺の圧力と、声道からはね返ってきた波から解く: Titze の式)
+    // 声帯を通る空気の量(声門の下と上の両方の管からはね返ってきた波から解く: Titze の式)
+    // kt·ρ/2·(U/ag)^2 = (2·upIn − ρc/As·U) − (2·bin + ρc/Ae·U)
     let ug = 0;
     if (ag > 1e-6) {
       const kt = 1.0;
-      const ratio = ag / Ae;
-      const dp = this.psCur - 2 * bin;
-      // kt·ρ/2·(U/ag)^2 = ps − (2·bin + ρc/Ae·U) を U について解く
+      const ratio = ag * (1 / Ae + 1 / As);
+      const dp = 2 * upIn - 2 * bin;
       const q = (2 * kt * Math.abs(dp)) / (RHO * C * C);
       const mag = ((ag * C) / kt) * (-ratio + Math.sqrt(ratio * ratio + q));
       ug = dp >= 0 ? mag : -mag;
     }
+    const pSub = 2 * upIn - ((RHO * C) / As) * ug;
     const pSup = 2 * bin + ((RHO * C) / Ae) * ug;
-    fo0.step(a0, this.psCur, pSup, 1 / FS, this.rnd() * 40);
+    // 気管: 声門から肺へ下りる波を入れ、肺の端で、肺の圧力と(ほとんど吸いこまれる)はね返りから上る波を作る
+    const downOut = this.subDown[sp];
+    this.subDown[sp] = (pSub - upIn) * 0.9985;
+    // 肺は大きな袋なので、ゆっくりした圧力は肺の圧力のまま保つ(ゆっくりした成分は圧力源としてはね返す)。
+    // 速い波は細かく枝分かれした気管支に吸いこまれ、少し(2 割)だけ返る。肺の圧力にも神経のゆらぎがのる
+    // 気道の抵抗(約 1.5 cmH2O/(L/s)): 息をたくさん流すと、声門の下の圧力は下がる
+    this.uSlow += (ug - this.uSlow) * 0.0014;
+    const psLung = this.psCur * (1 + this.psNz * PS_NOISE) - R_AW * Math.max(0, this.uSlow);
+    this.subLp += (downOut - this.subLp) * 0.0014; // 20 Hz より遅い成分
+    this.subUp[sp] = (psLung - this.subLp + 0.2 * (downOut - this.subLp)) * 0.9985;
+    this.subPos = sp + 1 === this.subN ? 0 : sp + 1;
+    // 噴流の乱れが声帯の表面を押す力のゆらぎ(数百 Hz までの成分)。強さは流れの圧力差に比例
+    this.fNz += (this.rnd() - this.fNz) * 0.035;
+    fo0.step(a0, pSub, pSup, 1 / FS, this.fNz * FORCE_NOISE * Math.max(0, pSub - pSup) * fo0.lg);
     this.psup += (pSup - this.psup) * 0.0008;
     this.out.ug = ug;
-    // 声門の乱流(息の音、「は」行・ささやき)
+    // 声門の乱流(息の音、「は」行・ささやき)。流れを、振動する部分と、うしろの閉じきらないすき間に分け、
+    // それぞれの噴流から雑音の強さを出す。乱流の音源の強さは Stevens (1971) の U^3 / A^2.5(= 流速^3 × √面積)に比例し、
+    // レイノルズ数が小さい(層流)うちは出ない
     let gNoise = 0;
-    if (ag > 0.005) {
-      const re = (Math.abs(ug) * 2) / (Math.sqrt(Math.PI * ag) * NU);
-      const ex = Math.max(0, re * re - 1500 * 1500);
-      gNoise = this.gNz.next(this.rnd()) * 3.0e-6 * ex;
+    if (ag > 1e-4 && ug > 0) {
+      const lk = Math.min(fo0.leak, ag);
+      const uLk = ug * (lk / ag), uMain = ug - uLk, aMain = ag - lk;
+      const jet = (u: number, a: number) => {
+        if (a < 1e-4 || u <= 0) return 0;
+        const v = u / a;
+        const re = (v * 2 * Math.sqrt(a / Math.PI)) / NU;
+        const on = Math.min(1, Math.max(0, (re - 1200) / 1200));
+        return v * v * v * Math.sqrt(a) * on;
+      };
+      gNoise = (this.gNz.next(this.rnd()) * jet(uMain, aMain) + this.lkNz.next(this.rnd()) * jet(uLk, lk)) * GLOTTAL_NOISE;
     }
+    this.out.glotNoise = gNoise;
 
     // ---- つなぎ目での波のはね返り ----
-    fo[0] = bin + ((RHO * C) / Ae) * ug + gNoise * 0.5;
+    fo[0] = bin + ((RHO * C) / Ae) * ug;
     const v = this.velumAt;
     for (let i = 0; i < n - 1; i++) {
       const al = A[i], ar = A[i + 1];
@@ -226,6 +292,8 @@ export class Tract {
         if (i + 1 === v) this.fno[0] = 0;
       }
     }
+    // 声門の噴流が当たるところ(声門の 1 cm ほど上)に、息の雑音の源を置く
+    if (gNoise !== 0) { const k = GN_AT; fo[k] += gNoise * 0.5; bo[k - 1] -= gNoise * 0.5; }
     // 乱流の雑音: 狭いところのすぐ下流に圧力の源を置く
     if (this.srcAt > 0 && this.srcGain > 0) {
       const pn = this.cNz.next(this.rnd()) * this.srcGain;

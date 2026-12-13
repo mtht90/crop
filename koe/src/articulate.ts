@@ -11,6 +11,7 @@ import { VOWELS, NEUTRAL, vowelArea, applyGesture, type VowelP, type Gesture } f
 import type { Mora, Cons, Vowel } from './lang/ja/kana';
 import { japaneseProsody, type MoraTiming } from './lang/ja/intonation';
 import { fujisaki, singingF0, type Note } from './prosody';
+import { vowelDuration, specialMoraDuration, hashJitter, type DurationContext } from './lang/ja/duration';
 
 // ---------- 声の種類 ----------
 export type VoiceKind = 'male' | 'female' | 'child';
@@ -192,6 +193,19 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     return sc(d);
   };
   let breathing = true; // 句のはじめ(肺の圧力を上げる)
+  // 拍ごとに、句の中の位置・句末かどうか・ばらつき(時間長モデルの入力)
+  const seed = morae.reduce((h, m) => (Math.imul(h, 31) + (m.kana?.charCodeAt(0) ?? 7)) >>> 0, 17);
+  const durCtx: DurationContext[] = [];
+  for (let a = 0; a < morae.length;) {
+    if (morae[a].kind === 'pause') { durCtx[a] = { pos: 0, count: 1, final: false, speed: opt.speed, jitter: 0.5 }; a++; continue; }
+    let b = a;
+    while (b + 1 < morae.length && morae[b + 1].kind !== 'pause') b++;
+    for (let k = a; k <= b; k++) {
+      const fin = k === b ? (morae[k].end === 'question' || morae[b + 1]?.end === 'question' ? 'question' : 'statement') : false;
+      durCtx[k] = { pos: k - a, count: b - a + 1, final: fin, speed: opt.speed, jitter: hashJitter(seed, k) };
+    }
+    a = b + 1;
+  }
 
   for (let i = 0; i < morae.length; i++) {
     const m = morae[i];
@@ -204,10 +218,10 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       const nextLead = nx && nx.kind !== 'pause' ? consLead(nx) : 0;
       len = Math.max(0.08, beats * sing.beat + consLead(m) - nextLead);
       midi = note;
-    } else if (m.kind !== 'pause') {
-      // 句の終わりの拍はのびる(句末伸長)
-      if (!nx || nx.kind === 'pause') len *= m.end === 'question' ? 1.7 : 1.3;
     }
+    // 話し声の拍の長さは時間長モデルで決める(lang/ja/duration.ts)
+    const dctx = durCtx[i];
+    if (!sing && (m.kind === 'long' || m.kind === 'N' || m.kind === 'Q')) len = specialMoraDuration(m.kind, dctx);
     const start = t;
 
     if (m.kind === 'pause') {
@@ -338,8 +352,11 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       gestOff(tc - 0.01, tc + 0.025);
       glot(tc - 0.015, tc + 0.02, VOICED, 1);
     } else if (cs.manner === 'h') {
+      // 母音にはさまれた「は」行は、声帯を少しだけ開く(息まじりの声になることも多い)
       const d = sc(0.065);
-      glot(t - 0.01, t + 0.025, 0.3, 0.25);
+      // (声門の面積は 0.1〜0.2 cm^2 ほど、流れは 0.5 L/s ほど。開きすぎると、肺の息が一気に抜けてしまう)
+      const mid = i > 0 && morae[i - 1].kind !== 'pause';
+      glot(t - 0.01, t + 0.025, mid ? 0.1 : 0.14, mid ? 0.15 : 0);
       velum.hold(t); velum.add(t + 0.02, 0);
       tc = t + d;
       glot(tc - 0.01, tc + 0.025, VOICED, 1);
@@ -378,7 +395,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     }
 
     // 母音: 子音のあとに目標の構えへ
-    const vLen = Math.max(len * (sing ? 0.55 : 0.4), len - (tc - t));
+    const vLen = sing ? Math.max(len * 0.55, len - (tc - t)) : vowelDuration(m, tc - t, dctx);
     const vEnd = tc + vLen;
     const trans = yStart || m.c === 'w' ? 0.075 : 0.05;
     setV(Math.max(tc + 0.02, Math.min(vEnd - 0.01, tc + trans)), tgt);
@@ -435,6 +452,7 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
     return f0Arr[i0] * (1 - fr) + f0Arr[i0 + 1] * fr;
   };
 
+  const basePitch = 440 * Math.pow(2, (opt.pitch - 69) / 12);
   // ---- 物理計算 ----
   const tract = new Tract(vk.length);
   tract.folds.lg = vk.lg;
@@ -465,7 +483,8 @@ export function speak(morae: Mora[], opt: SpeakOptions): Utterance {
       f0: f0At(tt),
       abduct: Math.max(0, abduct.at(tt)),
       vib: Math.min(1, Math.max(0, vib.at(tt))),
-      ps: Math.max(0, ps.at(tt)) * (sing ? 1 : psEnv(tt)),
+      // 話し声では、高さが上がるところ(アクセントの山)で肺の圧力も少し上がる(声の高さと強さは一緒に動く: Strik & Boves 1992)
+      ps: Math.max(0, ps.at(tt)) * (sing ? 1 : psEnv(tt) * Math.sqrt(Math.min(1.6, Math.max(0.6, f0At(tt) / basePitch)))),
     };
     if (block % REC === 0) {
       frames.push({

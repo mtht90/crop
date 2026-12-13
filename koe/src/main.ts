@@ -9,6 +9,7 @@ import { VOWELS, NEUTRAL, areaToGap, type Vowel, type VowelP } from './artic';
 import { DX } from './tract';
 import { LiveVoice, SAMPLE_RATE } from './live';
 import { TubeView } from './tube';
+import { roomResponse } from './room';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -598,7 +599,9 @@ canvas.addEventListener('pointerup', (e) => {
 
 // ---------- 音の出口 ----------
 // 声道の計算は 44.1 kHz で作るので、音の出口も同じ速さにする
-let audio: { ctx: AudioContext; master: GainNode; analyser: AnalyserNode } | null = null;
+let audio: { ctx: AudioContext; master: GainNode; analyser: AnalyserNode; wet: GainNode } | null = null;
+const roomEl = $<HTMLInputElement>('room');
+roomEl.addEventListener('change', () => { if (audio) audio.wet.gain.setTargetAtTime(roomEl.checked ? 1 : 0, audio.ctx.currentTime, 0.05); });
 function getAudio() {
   if (!audio) {
     let ctx: AudioContext;
@@ -610,9 +613,19 @@ function getAudio() {
     analyser.smoothingTimeConstant = 0.6;
     analyser.minDecibels = -100;
     analyser.maxDecibels = -25;
+    // 部屋の響き(鏡像法で作ったはね返り)を、そのままの声に足す
+    const conv = ctx.createConvolver();
+    conv.normalize = false;
+    const [irL, irR] = roomResponse(ctx.sampleRate);
+    const ir = ctx.createBuffer(2, irL.length, ctx.sampleRate);
+    ir.copyToChannel(irL as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(irR as Float32Array<ArrayBuffer>, 1);
+    conv.buffer = ir;
+    const wet = ctx.createGain();
+    wet.gain.value = roomEl.checked ? 1 : 0;
     master.connect(analyser);
+    master.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
     analyser.connect(ctx.destination);
-    audio = { ctx, master, analyser };
+    audio = { ctx, master, analyser, wet };
     live.connect(ctx, master);
   }
   if (audio.ctx.state === 'suspended') void audio.ctx.resume();
