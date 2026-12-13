@@ -1,4 +1,5 @@
 // ひとくち — 雑学・ことばをホーム画面に届けるウィジェット(Scriptable 用)
+// 見た目は辞書カード風: 生成りの紙 + 明朝の見出し + 角ゴの本文 + 種類ごとの差し色(藍・朱・松葉)
 //
 // ウィジェットの「Parameter」で切り替え:
 //   空 or hour … 1時間ごとに変わる
@@ -8,10 +9,26 @@
 const DATA_URL = "https://mtht90.github.io/crop/hitokuchi/items.json";
 const CACHE_FILE = "hitokuchi-items.json";
 
-const COLORS = {
-  "雑学": "#7fd1ff",
-  "ことば": "#ffd36b",
-  "カタカナ語": "#b6f28a",
+// ---------- 色と書体(辞書カード風) ----------
+// 紙・墨・差し色。ライト/ダークで自動切り替え
+const PAPER = Color.dynamic(new Color("#f5f0e6"), new Color("#1b1a17"));
+const INK = Color.dynamic(new Color("#23201c"), new Color("#ece6d8"));
+const SUB = Color.dynamic(new Color("#8a8378"), new Color("#8f887c"));
+const ACCENT = {
+  "雑学": ["#2b4c7e", "#86a8e0"],      // 藍
+  "ことば": ["#c2412d", "#ef8a72"],    // 朱
+  "カタカナ語": ["#3f7a4f", "#8cc79b"], // 松葉
+};
+function accentOf(type) {
+  const [l, d] = ACCENT[type] || ["#23201c", "#ece6d8"];
+  return Color.dynamic(new Color(l), new Color(d));
+}
+// iPhone に最初から入っている書体
+const F = {
+  title: (s) => new Font("HiraMinProN-W6", s),   // ヒラギノ明朝 W6
+  body: (s) => new Font("HiraginoSans-W3", s),   // ヒラギノ角ゴ W3
+  label: (s) => new Font("HiraginoSans-W6", s),  // ヒラギノ角ゴ W6
+  num: (s) => new Font("Menlo-Regular", s),      // 等幅数字
 };
 
 // ---------- データ ----------
@@ -58,65 +75,94 @@ function nextChange(date, mode) {
 function pick(items, slot) {
   const n = items.length;
   const P = 7919;
-  const i = ((slot % n) * (P % n)) % n;
-  return items[(i + n) % n];
+  return ((slot % n) * (P % n)) % n;
 }
 
 // ---------- 見た目 ----------
-function buildWidget(item, family, mode, now) {
-  const w = new ListWidget();
-  const bg = new LinearGradient();
-  bg.colors = [new Color("#1c1c24"), new Color("#2a2a36")];
-  bg.locations = [0, 1];
-  w.backgroundGradient = bg;
-  w.setPadding(14, 16, 14, 16);
-
-  const accent = new Color(COLORS[item.type] || "#ffffff");
+function buildWidget(item, index, family, mode, now) {
   const small = family === "small";
   const large = family === "large" || family === "extraLarge";
+  const accent = accentOf(item.type);
 
-  // 見出し行: 種類 ・ 時刻
+  const w = new ListWidget();
+  w.backgroundColor = PAPER;
+  w.setPadding(small ? 14 : 16, small ? 14 : 18, small ? 12 : 14, small ? 14 : 18);
+
+  // 見出し行: 「雑学  No.012」 ……… 「14時」
   const head = w.addStack();
   head.centerAlignContent();
   const tag = head.addText(item.type);
-  tag.font = Font.boldSystemFont(small ? 10 : 11);
+  tag.font = F.label(small ? 10 : 11);
   tag.textColor = accent;
+  head.addSpacer(6);
+  const no = head.addText("No." + String(index + 1).padStart(3, "0"));
+  no.font = F.num(small ? 9 : 10);
+  no.textColor = SUB;
   head.addSpacer();
-  const when = head.addText(mode === "day" ? "今日のひとくち" : `${now.getHours()}時のひとくち`);
-  when.font = Font.systemFont(small ? 9 : 10);
-  when.textColor = new Color("#ffffff", 0.45);
+  if (!small) {
+    const when = head.addText(mode === "day" ? `${now.getMonth() + 1}/${now.getDate()}` : `${now.getHours()}時`);
+    when.font = F.num(10);
+    when.textColor = SUB;
+  }
 
-  w.addSpacer(small ? 4 : 6);
+  w.addSpacer(small ? 6 : 8);
 
-  // 見出し語
+  // 見出し語(明朝)
   const title = w.addText(item.title);
-  title.font = Font.boldSystemFont(small ? 18 : large ? 26 : 22);
-  title.textColor = Color.white();
+  title.font = F.title(small ? 19 : large ? 30 : 23);
+  title.textColor = INK;
   title.lineLimit = small ? 2 : 1;
   title.minimumScaleFactor = 0.5;
 
   if (item.reading) {
+    w.addSpacer(2);
     const r = w.addText(item.reading);
-    r.font = Font.systemFont(small ? 10 : 12);
-    r.textColor = new Color("#ffffff", 0.6);
+    r.font = F.body(small ? 9 : 11);
+    r.textColor = SUB;
   }
 
-  w.addSpacer(small ? 4 : 6);
+  // 差し色の短い線
+  w.addSpacer(small ? 6 : 8);
+  const bar = w.addStack();
+  bar.size = new Size(small ? 16 : 22, 2.5);
+  bar.backgroundColor = accent;
+  bar.cornerRadius = 1.25;
+  w.addSpacer(small ? 6 : 8);
 
+  // 本文(角ゴ)
   const body = w.addText(item.body);
-  body.font = Font.systemFont(small ? 11 : large ? 15 : 13);
-  body.textColor = new Color("#ffffff", 0.88);
+  body.font = F.body(small ? 11 : large ? 15 : 13);
+  body.textColor = INK;
   body.lineLimit = small ? 4 : large ? 0 : 3;
-  body.minimumScaleFactor = 0.75;
+  body.minimumScaleFactor = 0.8;
 
+  // 大サイズだけ: 例文と次の時刻
   if (large && item.example) {
-    w.addSpacer(10);
-    const ex = w.addText("例) " + item.example);
-    ex.font = Font.italicSystemFont(14);
-    ex.textColor = accent;
+    w.addSpacer(14);
+    const ex = w.addStack();
+    ex.spacing = 8;
+    const mark = ex.addStack();
+    mark.backgroundColor = accent;
+    mark.cornerRadius = 3;
+    mark.setPadding(1, 5, 1, 5);
+    const m = mark.addText("例");
+    m.font = F.label(11);
+    m.textColor = PAPER;
+    const et = ex.addText(item.example);
+    et.font = F.body(14);
+    et.textColor = INK;
   }
 
   w.addSpacer();
+
+  if (large) {
+    const foot = w.addStack();
+    foot.addSpacer();
+    const next = nextChange(now, mode);
+    const nt = foot.addText(mode === "day" ? "つぎは あした" : `つぎは ${next.getHours()}時`);
+    nt.font = F.body(10);
+    nt.textColor = SUB;
+  }
   return w;
 }
 
@@ -135,16 +181,17 @@ const param = (args.widgetParameter || (args.queryParameters || {}).mode || "").
 const mode = param === "day" ? "day" : "hour";
 const now = new Date();
 const items = await loadItems();
-const item = pick(items, slotOf(now, mode));
+const index = pick(items, slotOf(now, mode));
+const item = items[index];
 
 if (config.runsInWidget) {
-  const w = buildWidget(item, config.widgetFamily, mode, now);
+  const w = buildWidget(item, index, config.widgetFamily, mode, now);
   w.refreshAfterDate = nextChange(now, mode);
   w.url = `scriptable:///run/${encodeURIComponent(Script.name())}?mode=${mode}`;
   Script.setWidget(w);
 } else {
   // アプリから直接実行したときは、中サイズのプレビューと全文
-  const w = buildWidget(item, "medium", mode, now);
+  const w = buildWidget(item, index, "medium", mode, now);
   await w.presentMedium();
   await showDetail(item);
 }
