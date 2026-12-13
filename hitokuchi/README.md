@@ -3,8 +3,9 @@
 ためになる豆知識を、1時間ごと(または1日ごと)にホーム画面のウィジェットに出す。
 App Store にアプリを出さず、無料アプリ **Scriptable** の上で動かす。
 
-- `items.json` … ネタ。GitHub Pages(`https://mtht90.github.io/crop/hitokuchi/items.json`)に置かれ、ウィジェットが読みに行く。
-  **ここに足して main に入れれば、iPhone 側は何もしなくても増える。**
+- `src/*.jsonl` … ネタの原本(20ジャンル・約1万件)。増やし方・作り方は `HOWTO.md`。
+- `items.json` … `tools/build.py` が原本から作る、ウィジェット用のまとめ。GitHub Pages(`https://mtht90.github.io/crop/hitokuchi/items.json`)に置かれ、ウィジェットが読みに行く。
+  **原本に足して build し、main に入れれば、iPhone 側は何もしなくても増える。**
   形: `{ "genre", "title", "reading"?, "body", "example"?, "color"?, "date"? }`。`body` は60字くらいまでが中サイズに収まる。
   - `genre` は20種類。色は系統ごと(`hitokuchi.js` の `GROUPS`):
     朱=ことわざ・漢字・語源・英語・和製英語 / 松葉=ライフハック・食べ物・体・お金・法律 /
