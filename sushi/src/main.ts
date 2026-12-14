@@ -117,12 +117,19 @@ function startGame(): void {
 
 // 称号(点数で決まる)
 const RANKS = [
-  { name: '見習い', min: 0 },
-  { name: '一人前', min: 3000 },
-  { name: '板前', min: 8000 },
-  { name: '花板', min: 16000 },
-  { name: '大将', min: 30000 },
-  { name: '名人', min: 50000 },
+  { name: '皿洗い', min: 0 },
+  { name: '見習い', min: 1000 },
+  { name: '追い回し', min: 2500 },
+  { name: '焼き方', min: 4500 },
+  { name: '煮方', min: 7000 },
+  { name: '一人前', min: 10000 },
+  { name: '脇板', min: 14000 },
+  { name: '花板', min: 19000 },
+  { name: '板長', min: 25000 },
+  { name: '大将', min: 32000 },
+  { name: '名人', min: 40000 },
+  { name: '達人', min: 50000 },
+  { name: '伝説', min: 65000 },
 ];
 
 function rankOf(score: number) {
@@ -229,7 +236,11 @@ function fillRecords(): void {
   $('recServed').textContent = rec.served.toLocaleString();
   $('recCombo').textContent = String(rec.maxCombo);
   $('recLevel').textContent = String(rec.maxLevel);
-  $('rankLadder').innerHTML = RANKS.map((r) => `<span class="${best >= r.min && rec.plays ? 'got' : ''}"><b>${r.name}</b> ${r.min.toLocaleString()}</span>`).join(' ・ ');
+  // 称号の一覧。取ったものは色つき、いまの称号は朱色で囲む
+  const now = rec.plays ? rankOf(best) : null;
+  $('rankLadder').innerHTML = RANKS.map(
+    (r) => `<li class="${now && best >= r.min ? 'got' : ''} ${r === now ? 'now' : ''}"><b>${r.name}</b><small>${r.min.toLocaleString()}</small></li>`,
+  ).join('');
 }
 
 $<HTMLInputElement>('optSound').addEventListener('change', (e) => {

@@ -319,9 +319,14 @@ body.shake #app { animation: shake .3s; }
 .neta-list small { display: block; font-size: 10px; color: #8a5a3a; }
 .stats.records { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; text-align: center; }
 .stats.records dd { font-size: 24px; }
-.rank-ladder { margin-top: 12px; font-size: 12px; font-weight: 800; color: #8a5a3a; line-height: 1.6; text-align: center; }
-.rank-ladder b { color: #c8452f; }
-.rank-ladder .got { color: #4a2a18; }
+.ladder-title { margin-top: 12px; font-size: 12px; font-weight: 800; color: #8a5a3a; }
+.rank-ladder { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+.rank-ladder li { border-radius: 10px; padding: 4px 2px 3px; text-align: center; background: #efe3cf; color: #b09a80; }
+.rank-ladder b { display: block; font-family: 'Zen Antique', serif; font-weight: 400; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.rank-ladder small { display: block; font-size: 10px; font-weight: 800; }
+.rank-ladder .got { background: #fff; color: #4a2a18; box-shadow: 0 2px 0 #e6d2b2; }
+.rank-ladder .got b { color: #c8452f; }
+.rank-ladder .now { box-shadow: 0 0 0 2px #c8452f, 0 2px 0 #e6d2b2; }
 .toggle {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px;
