@@ -87,11 +87,13 @@ function fitSize(text, family) {
     const r = countLines(text, size, box.w);
     if (r.lines > maxLines) continue;
     // 最後の行に1〜2字だけ残る(「なら/ず」)ときは、1段小さくして収まりがよくなるならそちら
-    const next = box.sizes[box.sizes.indexOf(size) + 1];
-    if (r.lines > 1 && r.last < size * 2.5 && next) {
-      const r2 = countLines(text, next, box.w);
-      const max2 = Math.floor(box.h / (next * LINE_HEIGHT));
-      if (r2.lines <= max2 && (r2.lines < r.lines || r2.last >= next * 2.5)) return next;
+    if (r.lines > 1 && r.last < size * 2.5) {
+      const k = box.sizes.indexOf(size);
+      for (const next of box.sizes.slice(k + 1, k + 4)) { // 3段まで小さくしてみる
+        const r2 = countLines(text, next, box.w);
+        const max2 = Math.floor(box.h / (next * LINE_HEIGHT));
+        if (r2.lines <= max2 && (r2.lines < r.lines || r2.last >= next * 2.5)) return next;
+      }
     }
     return size;
   }
@@ -150,6 +152,13 @@ function pick(quotes, slot, family) {
 }
 
 // ---------- 見た目 ----------
+// 狭いところでは長い名前を姓だけに(「ウォルト・ホイットマン」→「ホイットマン」)
+function shortWho(who, max) {
+  if (who.length <= max) return who;
+  const parts = who.split(/[・=＝]/);
+  return parts.length > 1 ? parts[parts.length - 1] : who;
+}
+
 function quoteText(stack, q, size, color) {
   const t = stack.addText(q.text);
   t.font = F.quote(size);
@@ -197,7 +206,7 @@ function buildHome({ q, i, size }, family, mode, now) {
   // 言った人(右寄せ)
   const foot = w.addStack();
   foot.addSpacer();
-  const who = foot.addText("— " + q.who);
+  const who = foot.addText("— " + (small ? shortWho(q.who, 9) : q.who));
   who.font = F.who(small ? 10 : 11);
   who.textColor = SUB;
   who.lineLimit = 1;
@@ -252,7 +261,7 @@ function buildAccessory({ q, size }, family) {
   t.lineLimit = 0;
   t.minimumScaleFactor = 0.7;
   w.addSpacer(2);
-  const who = w.addText("— " + q.who);
+  const who = w.addText("— " + shortWho(q.who, 14));
   who.font = F.who(10);
   who.textOpacity = 0.75;
   who.lineLimit = 1;
