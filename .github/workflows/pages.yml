@@ -4,6 +4,7 @@
 #   /photolog/ … フォトログ(photolog-web)
 #   /sushi/    … すしさばき(sushi)
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
+#   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
@@ -11,7 +12,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -90,6 +91,8 @@ jobs:
           cp -r sushi/dist/. site/sushi/
           mkdir -p site/hitokuchi
           cp -r hitokuchi/. site/hitokuchi/
+          mkdir -p site/hitokoto
+          cp -r hitokoto/. site/hitokoto/
 
       - uses: actions/upload-pages-artifact@v3
         with:

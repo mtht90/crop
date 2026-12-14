@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひとこと — ウィジェットの入れ方</title>
+<style>
+  body { margin: 0; font-family: "Hiragino Sans", -apple-system, system-ui, sans-serif; background: #f5f0e6; color: #23201c; line-height: 1.7; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-family: "Hiragino Mincho ProN", serif; font-size: 28px; margin: 0 0 4px; }
+  .lead { color: #8a8378; margin: 0 0 24px; }
+  ol { padding-left: 1.3em; }
+  li { margin-bottom: 10px; }
+  b { color: #c2412d; font-weight: 600; }
+  code { background: #e8e1d3; padding: 1px 6px; border-radius: 4px; }
+  button { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; border: 0; border-radius: 12px; background: #2b4c7e; color: #f5f0e6; margin: 8px 0 20px; }
+  pre { background: #ebe5d9; padding: 12px; border-radius: 8px; font-size: 11px; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  a { color: #2b4c7e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ひとこと</h1>
+  <p class="lead">古今東西の名言を、1時間ごと(または1日ごと)にホーム画面へ。<br>言った人と出典つき。</p>
+  <ol>
+    <li>App Store で無料の <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a> を入れる。</li>
+    <li>名言の書体「さつき源代明朝」(フリーフォント)を iPhone に入れる:配布元 <a href="https://okoneya.jp/font/">okoneya.jp/font</a> から zip をダウンロード →「ファイル」アプリで zip を開いて展開 → 書体を入れられる無料アプリ(iFont など)で <code>SatsukiGendaiMincho-M.ttf</code> を開き、案内どおりにプロファイルを入れる(設定 → 一般 → VPNとデバイス管理)。入れなくても動きますが、名言が別の書体になります。</li>
+    <li>下の <b>スクリプトをコピー</b> を押す。</li>
+    <li>Scriptable を開き、右上の <b>+</b> → 貼り付け。上の題名を <code>ひとこと</code> にして <b>Done</b>。</li>
+    <li>ホーム画面を長押し → 左上の <b>+</b>(または「編集」→「ウィジェットを追加」)→ <b>Scriptable</b> を選び、好きな大きさを追加。</li>
+    <li>置いたウィジェットを長押し → <b>ウィジェットを編集</b> → Script に <code>ひとこと</code> を選ぶ。<br>
+      1日1回にしたいときは Parameter に <code>day</code> と入れる(空なら1時間ごと)。</li>
+  </ol>
+  <p><b>ロック画面にも置けます</b>: ロック画面を長押し →「カスタマイズ」→ ロック画面 → 時計の下の枠をタップ → <b>Scriptable</b> の丸(1:1)か横長(1:2)を追加 → 置いたウィジェットをタップして Script に <code>ひとこと</code> を選ぶ。時計の上の1行にも置けます。</p>
+  <p>ウィジェットをタップすると、出典とひとこと解説が見られます。</p>
+  <p>名言は<b>見切れません</b>。長さに合わせて文字の大きさを選び、置いた大きさに収まらない長い名言はとばして次の名言を出します(ロック画面は短い名言だけ)。</p>
+  <button id="copy">スクリプトをコピー</button>
+  <pre id="src">読み込み中…</pre>
+</main>
+<script>
+  const pre = document.getElementById('src');
+  const btn = document.getElementById('copy');
+  fetch('hitokoto.js').then(r => r.text()).then(t => { pre.textContent = t; });
+  btn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(pre.textContent);
+    btn.textContent = 'コピーしました';
+    setTimeout(() => { btn.textContent = 'スクリプトをコピー'; }, 2000);
+  });
+</script>
+</body>
+</html>
