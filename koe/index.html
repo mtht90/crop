@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ほたるのこえ</title>
+<meta name="description" content="声の高さでほたるを飛ばすゲーム。マイクだけで遊べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1530;--ink:#f3f0d8;--glow:#d9ff6a;--sub:#8fa7d6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-weight:700;font-size:18px;text-shadow:0 1px 6px #0008}
+#hud .hearts{letter-spacing:4px;color:var(--glow)}
+#note{position:fixed;right:16px;bottom:max(14px,env(safe-area-inset-bottom));font-weight:700;font-size:15px;color:var(--sub);pointer-events:none}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#0b1530b0;backdrop-filter:blur(3px)}
+.panel[hidden]{display:none}
+.card{max-width:440px;text-align:center}
+h1{font-size:48px;line-height:1.05;margin:0 0 12px;font-weight:900;color:var(--glow);text-shadow:0 0 24px #d9ff6a88}
+h2{font-size:30px;line-height:1.1;margin:0 0 10px;font-weight:900}
+p{margin:0 0 14px;color:#dfe6f7}
+.small{font-size:14px;color:var(--sub)}
+button{font:inherit;font-weight:700;font-size:18px;min-height:48px;padding:10px 26px;margin:6px;border-radius:999px;border:0;background:var(--glow);color:#16230a;cursor:pointer;box-shadow:0 0 22px #d9ff6a66}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #f3f0d855}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.meter{height:12px;border-radius:6px;background:#ffffff1a;overflow:hidden;margin:14px auto;max-width:300px}
+.meter i{display:block;height:100%;width:0;background:var(--glow);transition:width .08s}
+.big{font-size:42px;font-weight:900;color:var(--glow);margin:4px 0 10px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="hearts" id="hearts"></span><span id="score">0</span></div>
+<div id="note"></div>
+
+<div class="panel" id="title">
+  <div class="card">
+    <h1>ほたるのこえ</h1>
+    <p>声の<b>高さ</b>で、ほたるが上下にとぶ。<br>声の<b>大きさ</b>で、光がひろがって玉を引きよせる。</p>
+    <p>光の玉をあつめて、くろい影はよけよう。<br>だまると、ゆっくり下に落ちていく。</p>
+    <button id="bStart">マイクで遊ぶ</button>
+    <button class="ghost" id="bNoMic">マイクなしで</button>
+    <p class="small" id="micMsg">ハミングや「うー」「あー」がいちばん安定します。</p>
+  </div>
+</div>
+
+<div class="panel" id="calib" hidden>
+  <div class="card">
+    <h2 id="cTitle">いちばん低い声で</h2>
+    <p id="cText">「うー」と2秒のばしてください</p>
+    <div class="big" id="cHz">—</div>
+    <div class="meter"><i id="cBar"></i></div>
+    <button class="ghost" id="bSkip">いつもの設定で始める</button>
+  </div>
+</div>
+
+<div class="panel" id="over" hidden>
+  <div class="card">
+    <h2>おつかれさま</h2>
+    <div class="big" id="final">0</div>
+    <p id="best" class="small"></p>
+    <button id="bAgain">もう一度</button>
+    <button class="ghost" id="bRecal">声の高さを測りなおす</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);makeScenery()}
+addEventListener('resize',resize);
+
+const store={get(k,d){try{const v=localStorage.getItem('hotaru.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('hotaru.'+k,JSON.stringify(v))}catch(e){}}};
+let range=store.get('range',{lo:110,hi:440});
+
+/* ---------- マイク・音の高さ ---------- */
+let ac=null,an=null,buf=null,micOn=false;
+let pitch=-1,vol=0,pitchHist=[];
+async function startMic(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ac.createMediaStreamSource(st);
+  an=ac.createAnalyser();an.fftSize=2048;src.connect(an);
+  buf=new Float32Array(an.fftSize);micOn=true;
+}
+function detect(b,sr){
+  let n=b.length,rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/n);
+  vol=vol*0.6+Math.min(1,rms*8)*0.4;
+  if(rms<0.012)return -1;
+  const minLag=Math.floor(sr/1100),maxLag=Math.min(Math.floor(sr/65),n>>1),m=n-maxLag;
+  const c=new Float32Array(maxLag+1);
+  let e0=0;for(let i=0;i<m;i++)e0+=b[i]*b[i];
+  for(let l=minLag;l<=maxLag;l++){let s=0,e1=0;for(let i=0;i<m;i++){s+=b[i]*b[i+l];e1+=b[i+l]*b[i+l]}c[l]=s/Math.sqrt(e0*e1+1e-9)}
+  let best=-1,bl=-1;
+  for(let l=minLag+1;l<maxLag;l++){if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>best){best=c[l];bl=l}}
+  if(best<0.55)return -1;
+  // 倍音の取りちがい防止: 最大値の9割をこえる最初の山を使う
+  for(let l=minLag+1;l<maxLag;l++){if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>best*0.9){bl=l;break}}
+  const a=c[bl-1],bb=c[bl],cc=c[bl+1],sh=(a-cc)/(2*(a-2*bb+cc)||1);
+  return sr/(bl+(isFinite(sh)?sh:0));
+}
+function readMic(){
+  if(!micOn)return;
+  an.getFloatTimeDomainData(buf);
+  const f=detect(buf,ac.sampleRate);
+  if(f>0){pitchHist.push(f);if(pitchHist.length>5)pitchHist.shift();pitch=[...pitchHist].sort((a,b)=>a-b)[pitchHist.length>>1]}
+  else{pitchHist.length=0;pitch=-1}
+}
+const NOTES=['ド','ド#','レ','レ#','ミ','ファ','ファ#','ソ','ソ#','ラ','ラ#','シ'];
+const noteName=f=>{const n=Math.round(12*Math.log2(f/440))+69;return NOTES[(n%12+12)%12]+(Math.floor(n/12)-1)};
+const toY=f=>{const t=(Math.log(f)-Math.log(range.lo))/(Math.log(range.hi)-Math.log(range.lo));return 1-Math.max(-0.05,Math.min(1.05,t))};
+
+/* ---------- 景色 ---------- */
+let hills=[],grass=[],starsBg=[];
+function makeScenery(){
+  starsBg=Array.from({length:Math.round(W*H/5000)},()=>({x:Math.random()*W,y:Math.random()*H*0.7,r:Math.random()*1.3+0.3,t:Math.random()*6}));
+  hills=[0,1].map(k=>Array.from({length:14},(_,i)=>H*(0.62+k*0.1)+Math.sin(i*1.7+k*3)*H*0.05+Math.random()*H*0.03));
+  grass=Array.from({length:Math.ceil(W/7)+4},(_,i)=>({h:10+Math.random()*34,s:Math.random()*6}));
+}
+let scroll=0;
+function drawSky(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070d22');g.addColorStop(.6,'#13265a');g.addColorStop(1,'#1d3a6e');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(const s of starsBg){const x=((s.x-scroll*0.03)%W+W)%W;cx.globalAlpha=.4+.4*Math.sin(t*1.5+s.t);cx.fillStyle='#fff';cx.fillRect(x,s.y,s.r,s.r)}
+  cx.globalAlpha=1;
+  const mx=W*0.8,my=H*0.18,mr=Math.min(W,H)*0.07;
+  const mg=cx.createRadialGradient(mx,my,mr*.6,mx,my,mr*3);mg.addColorStop(0,'#fff6cf55');mg.addColorStop(1,'#fff6cf00');
+  cx.fillStyle=mg;cx.fillRect(mx-mr*3,my-mr*3,mr*6,mr*6);
+  cx.fillStyle='#fff6cf';cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();
+  hills.forEach((pts,k)=>{
+    const sp=[0.08,0.2][k],seg=W/(pts.length-3),off=(scroll*sp)%(seg*pts.length);
+    cx.fillStyle=['#18306a','#102450'][k];cx.beginPath();cx.moveTo(0,H);
+    for(let i=-1;i<pts.length*2;i++){const x=i*seg-off;cx.lineTo(x,pts[(i%pts.length+pts.length)%pts.length])}
+    cx.lineTo(W,H);cx.fill();
+  });
+}
+function drawGrass(t){
+  const base=H-18,off=(scroll*0.6)%7;
+  cx.fillStyle='#081430';cx.fillRect(0,base,W,H);
+  cx.strokeStyle='#081430';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();
+  grass.forEach((g,i)=>{const x=i*7-off,sw=Math.sin(t*1.6+g.s+i*0.3)*5;cx.moveTo(x,base+2);cx.quadraticCurveTo(x+sw*.4,base-g.h*.5,x+sw,base-g.h)});
+  cx.stroke();
+}
+
+/* ---------- ゲーム ---------- */
+let state='title',mode='mic',hold=false;
+let P,orbs,shades,parts,score,lives,speed,timeLeftInv,elapsed,spawnO,spawnS,best=store.get('best',0);
+function reset(){
+  P={x:W*0.26,y:H*0.5,vy:0,trail:[],r:9,glow:24};
+  orbs=[];shades=[];parts=[];score=0;lives=3;speed=150;timeLeftInv=0;elapsed=0;spawnO=0.4;spawnS=2.5;
+  updHud();
+}
+function updHud(){$('score').textContent=score;$('hearts').textContent='●'.repeat(Math.max(0,lives))+'○'.repeat(Math.max(0,3-lives))}
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=40+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6+Math.random()*.4,c:col})}}
+
+function step(dt){
+  elapsed+=dt;speed=150+elapsed*4;scroll+=speed*dt;
+  const top=H*0.1,bot=H-40;
+  let aim=null;
+  if(mode==='mic'){if(pitch>0)aim=top+toY(pitch)*(bot-top)}
+  if(aim!=null){P.vy=(aim-P.y)*7;P.y+=P.vy*dt}
+  else{
+    const acc=mode==='mic'?120:(hold?-900:500);
+    P.vy=Math.max(-420,Math.min(260,P.vy+acc*dt));P.y+=P.vy*dt;
+  }
+  P.y=Math.max(top-20,Math.min(bot,P.y));
+  const glow=mode==='mic'?20+vol*90:hold?50:24;P.glow=glow;
+  P.trail.push({x:P.x,y:P.y});if(P.trail.length>26)P.trail.shift();
+  for(const q of P.trail)q.x-=speed*dt;
+
+  spawnO-=dt;if(spawnO<=0){spawnO=0.55+Math.random()*0.5;
+    const gold=Math.random()<0.1;orbs.push({x:W+20,y:top+Math.random()*(bot-top),gold,ph:Math.random()*6})}
+  spawnS-=dt;if(spawnS<=0){spawnS=Math.max(0.9,2.6-elapsed*0.03)+Math.random()*0.8;
+    shades.push({x:W+50,y0:top+Math.random()*(bot-top),amp:20+Math.random()*60,ph:Math.random()*6,r:20+Math.random()*16,w:1+Math.random()*1.5})}
+
+  for(const o of orbs){
+    o.x-=speed*dt;o.ph+=dt*3;
+    const dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy);
+    if(d<glow*1.4&&d>1){const pull=260*dt*(1-d/(glow*1.4+1))*3;o.x+=dx/d*pull;o.y+=dy/d*pull}
+    if(d<P.r+10){o.dead=true;const v=o.gold?5:1;score+=v;updHud();burst(o.x,o.y,o.gold?'#ffd75a':'#d9ff6a',o.gold?18:8);blip(o.gold?2:1)}
+  }
+  orbs=orbs.filter(o=>!o.dead&&o.x>-30);
+  for(const s of shades){
+    s.x-=speed*1.15*dt;s.ph+=dt*s.w;s.y=s.y0+Math.sin(s.ph)*s.amp;
+    if(timeLeftInv<=0&&Math.hypot(P.x-s.x,P.y-s.y)<s.r*0.8+P.r){
+      lives--;updHud();timeLeftInv=1.6;burst(P.x,P.y,'#9db4ff',22);thud();s.dead=true;
+      if(lives<=0)return gameOver();
+    }
+  }
+  shades=shades.filter(s=>!s.dead&&s.x>-80);
+  timeLeftInv=Math.max(0,timeLeftInv-dt);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94;p.l-=dt}
+  parts=parts.filter(p=>p.l>0);
+}
+
+function glowDot(x,y,r,col,a){const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');cx.globalAlpha=a;cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2);cx.globalAlpha=1}
+function drawGame(t){
+  for(const o of orbs){const pul=1+Math.sin(o.ph)*.15;glowDot(o.x,o.y,28*pul,o.gold?'#ffd75acc':'#d9ff6aaa',1);cx.fillStyle=o.gold?'#fff4c2':'#f6ffd6';cx.beginPath();cx.arc(o.x,o.y,o.gold?6:4.5,0,7);cx.fill()}
+  for(const s of shades){
+    cx.fillStyle='#03060f';cx.globalAlpha=.88;cx.beginPath();
+    for(let i=0;i<=20;i++){const a=i/20*Math.PI*2,rr=s.r*(1+Math.sin(a*5+t*4+s.ph)*.12);cx.lineTo(s.x+Math.cos(a)*rr*1.15,s.y+Math.sin(a)*rr)}
+    cx.fill();cx.globalAlpha=1;
+    cx.fillStyle='#ff6b8a';const ey=s.y-s.r*0.15;cx.beginPath();cx.arc(s.x-s.r*.35,ey,2.6,0,7);cx.arc(s.x+s.r*.05,ey,2.6,0,7);cx.fill();
+  }
+  // ほたる
+  P.trail.forEach((q,i)=>glowDot(q.x,q.y,6+i*0.5,'#d9ff6a',i/P.trail.length*0.35));
+  const blink=timeLeftInv>0&&Math.floor(t*12)%2;
+  if(!blink){
+    glowDot(P.x,P.y,P.glow*1.4,'#d9ff6a88',1);
+    cx.save();cx.translate(P.x,P.y);
+    const fl=Math.sin(t*40)*0.5;
+    cx.fillStyle='#c8d7ff99';cx.beginPath();cx.ellipse(-2,-7,9,4,-0.5+fl,0,7);cx.ellipse(-2,-7,8,3.5,-1.1-fl,0,7);cx.fill();
+    cx.fillStyle='#2a2238';cx.beginPath();cx.ellipse(1,-1,8,5,0,0,7);cx.fill();
+    cx.fillStyle='#ff7a5c';cx.beginPath();cx.arc(8,-2,3.4,0,7);cx.fill();
+    cx.fillStyle='#f6ffb0';cx.beginPath();cx.ellipse(-7,2,6,5,0,0,7);cx.fill();
+    cx.restore();
+  }
+  for(const p of parts){cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.fillRect(p.x-1.5,p.y-1.5,3,3)}cx.globalAlpha=1;
+  // 声の目盛り(右はし)
+  if(mode==='mic'){
+    const top=H*0.1,bot=H-40,x=W-10;
+    cx.fillStyle='#ffffff14';cx.fillRect(x-3,top,6,bot-top);
+    if(pitch>0){const y=top+toY(pitch)*(bot-top);cx.fillStyle='#d9ff6a';cx.beginPath();cx.arc(x,y,6,0,7);cx.fill()}
+    cx.fillStyle='#ffffff20';cx.fillRect(x-3,bot-(bot-top)*vol,6,(bot-top)*vol);
+  }
+}
+
+/* ---------- 効果音(マイクに拾われにくい短い音) ---------- */
+function tone(f,d,type,g){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,ac.currentTime);v.gain.exponentialRampToValueAtTime(1e-4,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+const blip=k=>{tone(k>1?1568:1318,.12,'sine',.05);if(k>1)setTimeout(()=>tone(2093,.15,'sine',.05),70)};
+const thud=()=>tone(110,.3,'triangle',.12);
+
+/* ---------- 声の高さ測定 ---------- */
+let calib=null;
+function startCalib(){
+  state='calib';show('calib');calib={stage:0,got:[],t:0};setCalibText();
+}
+function setCalibText(){
+  $('cTitle').textContent=calib.stage?'いちばん高い声で':'いちばん低い声で';
+  $('cText').textContent=calib.stage?'「いー」と2秒のばしてください(裏声でもOK)':'「うー」と2秒のばしてください';
+  $('cBar').style.width='0';$('cHz').textContent='—';
+}
+function calibStep(dt){
+  if(pitch>0){calib.got.push(pitch);calib.t+=dt;$('cHz').textContent=noteName(pitch)}
+  $('cBar').style.width=Math.min(100,calib.t/2*100)+'%';
+  if(calib.t>=2){
+    const s=[...calib.got].sort((a,b)=>a-b),med=s[s.length>>1];
+    if(calib.stage===0){calib.lo=med;calib.stage=1;calib.got=[];calib.t=0;setCalibText()}
+    else{
+      let lo=calib.lo,hi=med;if(hi<lo)[lo,hi]=[hi,lo];
+      // 端まで声を出さなくても届くよう、すこし内側にする
+      const k=Math.log(hi/lo);if(k<Math.log(1.5)){const m=Math.sqrt(lo*hi);lo=m/1.3;hi=m*1.3}
+      else{lo*=Math.exp(k*0.08);hi/=Math.exp(k*0.08)}
+      range={lo,hi};store.set('range',range);store.set('calibrated',true);begin();
+    }
+  }
+}
+
+/* ---------- 画面の切りかえ ---------- */
+function show(id){for(const p of ['title','calib','over'])$(p).hidden=p!==id}
+function begin(){reset();state='play';show(null)}
+function gameOver(){
+  state='over';if(score>best){best=score;store.set('best',best)}
+  $('final').textContent=score;$('best').textContent='ベスト '+best;show('over');
+}
+$('bStart').onclick=async()=>{
+  try{await startMic();mode='mic';store.get('calibrated',false)?begin():startCalib()}
+  catch(e){$('micMsg').textContent='マイクが使えませんでした。ブラウザの設定で許可するか、「マイクなしで」を選んでください。'}
+};
+$('bNoMic').onclick=()=>{mode='hold';try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}begin()};
+$('bSkip').onclick=()=>{range={lo:110,hi:440};begin()};
+$('bAgain').onclick=begin;
+$('bRecal').onclick=()=>micOn?startCalib():$('bNoMic').onclick();
+const down=e=>{if(e.target.tagName!=='BUTTON')hold=true},up=()=>hold=false;
+addEventListener('pointerdown',down);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.code==='Space'){hold=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code==='Space')hold=false});
+
+/* ---------- ループ ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  readMic();
+  if(state==='play')step(dt);else scroll+=40*dt;
+  if(state==='calib')calibStep(dt);
+  drawSky(t);
+  if(state==='play'||state==='over')drawGame(t);
+  else{for(let i=0;i<14;i++){const x=(i*137+t*20*(1+i%3))%W,y=H*0.45+Math.sin(t+i)*H*0.25;glowDot(x,y,18,'#d9ff6a99',0.5+0.5*Math.sin(t*2+i))}}
+  drawGrass(t);
+  $('note').textContent=micOn&&pitch>0?noteName(pitch)+'  '+Math.round(pitch)+'Hz':'';
+  requestAnimationFrame(frame);
+}
+resize();reset();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
