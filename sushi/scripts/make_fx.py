@@ -6,14 +6,7 @@ from PIL import Image
 
 src = sys.argv[1]
 PICK = {
-    'dot': 'circle_05',      # ぼんやりした光の粒
-    'sparkle': 'star_07',    # きらっと光る十字
-    'ring': 'circle_02',     # 広がる輪
-    'smoke': 'smoke_04',     # 煙
-    'heart': 'symbol_01',    # ハート
-    'star': 'symbol_02',     # 星
-    'glow': 'magic_05',      # 大きな光
-    'streak': 'trace_06',    # 光の筋
+    'sparkle': 'star_07',    # 正解時の小さなキラッ
 }
 os.makedirs('public/img/fx', exist_ok=True)
 SOLID = {'heart', 'star'}  # 形のはっきりしたものは、透明の版から陰影を残して作る
