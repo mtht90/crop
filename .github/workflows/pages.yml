@@ -3,6 +3,7 @@
 #   /volley/   … スパイクスターズ(volley)
 #   /photolog/ … フォトログ(photolog-web)
 #   /sushi/    … すしさばき(sushi)
+#   /onibarai/ … 鬼祓いの札(onibarai)
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
@@ -11,7 +12,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'onibarai/**', 'hitokuchi/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,7 @@ jobs:
             volley/package-lock.json
             photolog-web/package-lock.json
             sushi/package-lock.json
+            onibarai/package-lock.json
 
       # Tiny Swords の zip は一度取れたら Actions のキャッシュに入れておき、毎回 itch.io に取りに行かない
       - uses: actions/cache@v4
@@ -78,6 +80,12 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build onibarai
+        working-directory: onibarai
+        run: |
+          npm ci
+          npm run build
+
       - name: Merge sites
         run: |
           mkdir -p site
@@ -88,6 +96,8 @@ jobs:
           cp -r photolog-web/dist/. site/photolog/
           mkdir -p site/sushi
           cp -r sushi/dist/. site/sushi/
+          mkdir -p site/onibarai
+          cp -r onibarai/dist/. site/onibarai/
           mkdir -p site/hitokuchi
           cp -r hitokuchi/. site/hitokuchi/
 
