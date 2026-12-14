@@ -124,7 +124,8 @@ export class Renderer {
     const death = fx.deathT >= 0 ? Math.min(1, fx.deathT / 0.9) : 0;
     const zoom = (1 + fx.beat * 0.04) * (1 + death * 0.18) * (1 - fx.menu * 0.12);
     const sc = baseScale * zoom;
-    const tilt = 0.84 + 0.05 * Math.sin(realTime * 0.6);
+    // 遠近: ふだんは少し傾け、ワープ中は大きくつぶす
+    const tilt = (0.84 + 0.05 * Math.sin(realTime * 0.6)) * (1 - g.squash * 0.42);
     const sk = fx.shake * Math.min(W, H) * 0.03;
     const cx = W / 2 + (Math.random() - 0.5) * sk;
     const cy = H / 2 + (Math.random() - 0.5) * sk + fx.menu * H * 0.08;

@@ -79,6 +79,8 @@ function startGame(): void {
   fx.flash = 0.35;
   passedBest = false;
   $('record').classList.add('hidden');
+  $('hint').className = 'hint';
+  $('alert').className = 'alert';
   $('best').textContent = `BEST ${fmt(getBest(levelId))}`;
   audio.startMusic(LEVELS[levelId].track);
   audio.play('go', 0.9);
@@ -126,6 +128,31 @@ function toast(text: string): void {
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// 仕掛けが初めて出た時の説明
+const MECH_HINTS: Record<string, string> = {
+  FORK: '分かれ道：奥の壁を見て、正しい空きを選べ',
+  SURGE: 'サージ：壁の速さが急に変わる',
+  FLIP: 'フリップ：画面がひっくり返る',
+  WARP: 'ワープ：遠近がゆがむ',
+};
+let alertTimer = 0;
+function alertMsg(text: string, kind: string): void {
+  const el = $('alert');
+  el.textContent = text;
+  el.className = 'alert show ' + kind;
+  clearTimeout(alertTimer);
+  alertTimer = window.setTimeout(() => (el.className = 'alert'), 1400);
+}
+let hintTimer = 0;
+function hintMsg(name: string, text: string): void {
+  const el = $('hint');
+  $('hintName').textContent = name;
+  $('hintText').textContent = text;
+  el.className = 'hint show';
+  clearTimeout(hintTimer);
+  hintTimer = window.setTimeout(() => (el.className = 'hint'), 2600);
 }
 
 function setPause(on: boolean): void {
@@ -306,6 +333,18 @@ function frame(now: number): void {
           toast(game.stageName);
         }
       } else if (ev === 'death' && !game.demo) onDeath();
+      else if (ev === 'surgeUp' || ev === 'surgeDown') {
+        const up = ev === 'surgeUp';
+        alertMsg(up ? '▲ SPEED UP' : '▼ SLOW DOWN', up ? 'up' : 'down');
+        audio.play(up ? 'stageup' : 'move', 0.6, up ? 1.4 : 0.6);
+      } else if (ev === 'flip') {
+        fx.flash = Math.max(fx.flash, 0.35);
+        fx.shake = Math.max(fx.shake, 0.25);
+        audio.play('select', 0.6, 0.7);
+      } else if (ev.startsWith('warn:')) {
+        const hint = MECH_HINTS[ev.slice(5)];
+        if (hint) hintMsg(ev.slice(5), hint);
+      }
     }
   }
   if (fx.deathT >= 0) fx.deathT += dt;

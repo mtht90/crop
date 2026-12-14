@@ -87,6 +87,24 @@ const P: Record<string, Gen> = {
     rows.unshift({ mask: maskWhere(n, (i) => i === mod(s, n)), thick: -1 });
     return rows;
   },
+  // 分かれ道: 空きが2つ。すぐ後ろの壁は片方からしか間に合わない(先を読んで選ぶ)
+  fork(n, rnd) {
+    const rows: Row[] = [];
+    const h = Math.floor(n / 2);
+    let pos = ri(rnd, 0, n - 1);
+    const c = ri(rnd, 1, 2);
+    for (let k = 0; k < c; k++) {
+      // 正解の空き a。今いる所か、その反対側
+      const a = rnd() < 0.5 ? pos : pos + h;
+      const d = ri(rnd, -1, 1);
+      // 最初の分かれ道は、どこにいても正解へ間に合うように(反対側まで)間隔をとる
+      rows.push({ mask: ringExcept(n, a, a + h), thick: 0.85, travel: k === 0 ? h : a === pos ? 0 : h });
+      // 正解の空きから次の空きへの距離(0〜1レーン)だけで間隔を決める
+      rows.push({ mask: ringExcept(n, a + d), travel: Math.abs(d) });
+      pos = a + d;
+    }
+    return rows;
+  },
   // いくつかの型をつなげた連続技
   chain(n, rnd) {
     return [...P.ring(n, rnd), ...P.alternate(n, rnd), ...P.zigzag(n, rnd)];

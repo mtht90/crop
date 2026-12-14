@@ -54,6 +54,20 @@ export class Game {
   spawnDist = 2.4;
   /** 確認用: 当たっても死なない */
   god = false;
+  /** 壁の速さの一時的な倍率(サージ) */
+  surge = 1;
+  private surgeTarget = 1;
+  private surgeTimer = 7;
+  private surgeHold = 0;
+  private surgeDelay = 0;
+  private surgeNext = 1;
+  /** 画面の180度反転の残り角度 */
+  private flipLeft = 0;
+  private flipTimer = 9;
+  /** 遠近のつぶれ具合(0〜1)。描画が使う */
+  squash = 0;
+  /** その回で初めて出た仕掛け(お知らせを1回だけ出すため) */
+  private seen = new Set<string>();
 
   constructor(levelId: number, demo = false) {
     this.level = LEVELS[levelId];
@@ -67,11 +81,26 @@ export class Game {
     const t = this.time;
     return Math.min(1.5, 1 + 0.22 * Math.min(1, t / 60) + 0.0025 * Math.max(0, t - 60));
   }
-  get wallSpeed(): number {
+  /** サージを含まない壁の速さ */
+  get baseWallSpeed(): number {
     return this.level.wallSpeed * this.speedMul;
   }
+  get wallSpeed(): number {
+    return this.baseWallSpeed * this.surge;
+  }
+  /** 自機の回転も壁と同じ割合で速くなる(間に合わなくならないように) */
   get turnSpeed(): number {
-    return this.level.turnSpeed * (1 + (this.speedMul - 1) * 0.6);
+    return this.level.turnSpeed * this.speedMul;
+  }
+  /** 仕掛けが今の段階で有効か */
+  on(m: keyof LevelDef['mech']): boolean {
+    const at = this.level.mech[m];
+    return at >= 0 && this.stage >= at;
+  }
+  private announce(name: string): void {
+    if (this.seen.has(name)) return;
+    this.seen.add(name);
+    this.events.push('warn:' + name);
   }
 
   update(dt: number, dir: number): void {
@@ -100,6 +129,51 @@ export class Game {
     this.camBoost = Math.max(0, this.camBoost - dt * 0.9);
     const spin = this.level.spin * (1 + this.stage * 0.08) * (1 + this.camBoost * 1.6);
     this.camAngle += this.camDir * spin * dt;
+
+    // サージ: ときどき壁が速く(または遅く)なる。始まる少し前に知らせる
+    if (this.on('surge') && !this.demo) {
+      this.surgeTimer -= dt;
+      if (this.surgeHold > 0) {
+        this.surgeHold -= dt;
+        if (this.surgeHold <= 0) this.surgeTarget = 1;
+      } else if (this.surgeDelay > 0) {
+        // 予告から少し待って速さを変える
+        this.surgeDelay -= dt;
+        if (this.surgeDelay <= 0) {
+          this.surgeTarget = this.surgeNext;
+          this.surgeHold = 2.2 + Math.random() * 1.5;
+          this.surgeTimer = this.surgeHold + 5 + Math.random() * 5;
+        }
+      } else if (this.surgeTimer <= 0) {
+        const up = Math.random() < 0.6;
+        this.surgeNext = up ? 1.3 : 0.7;
+        this.surgeDelay = 0.8;
+        this.events.push(up ? 'surgeUp' : 'surgeDown');
+        this.announce('SURGE');
+      }
+      this.surge += (this.surgeTarget - this.surge) * Math.min(1, dt * 2.5);
+    }
+
+    // 画面の180度反転
+    if (this.on('flip') && !this.demo) {
+      this.flipTimer -= dt;
+      if (this.flipTimer <= 0) {
+        this.flipLeft = Math.PI;
+        this.flipTimer = 6 + Math.random() * 6;
+        this.events.push('flip');
+        this.announce('FLIP');
+      }
+    }
+    if (this.flipLeft > 0) {
+      const k = Math.min(this.flipLeft, (Math.PI * dt) / 0.22);
+      this.flipLeft -= k;
+      this.camAngle += k * this.camDir;
+    }
+
+    // 遠近のつぶれ
+    const sq = this.on('squash') ? 0.5 + 0.5 * Math.sin(this.time * 0.9) : 0;
+    this.squash += (sq - this.squash) * Math.min(1, dt * 2);
+    if (sq > 0.5) this.announce('WARP');
 
     // 辺の数の変形
     if (this.morph > 0) {
@@ -153,7 +227,7 @@ export class Game {
   private placePattern(): void {
     const L = this.level;
     // 後半は辺の数が変わることがある
-    if (L.id >= 1 && this.stage >= 3 && this.lastMask && Math.random() < 0.12) {
+    if (this.on('morph') && this.lastMask && Math.random() < 0.12) {
       const choices = [5, 6, 7].filter((x) => x !== this.n);
       this.pendingN = choices[Math.floor(Math.random() * choices.length)];
       this.frontier = this.spawnDist + 10;
@@ -162,14 +236,19 @@ export class Game {
     // 段階が上がるほど難しいパターンが出やすい
     const unlocked = Math.min(L.patterns.length, 4 + this.stage + L.id);
     const pool = L.patterns.slice(0, unlocked);
-    const name = pool[Math.floor(Math.random() * pool.length)];
+    let name = pool[Math.floor(Math.random() * pool.length)];
+    if (this.on('fork') && Math.random() < 0.25) {
+      name = 'fork';
+      this.announce('FORK');
+    }
     const rows = makePattern(name, this.n, Math.random);
 
-    const v = this.wallSpeed;
+    // サージで速くなっても間に合うよう、間隔は最大の速さで計算する
+    const v = this.baseWallSpeed * (this.on('surge') ? 1.3 : 1);
     const w = this.turnSpeed;
     const laneAng = TAU / this.n;
     const baseT = 0.05 + v * 0.04;
-    const stageTight = 1 - Math.min(0.25, this.stage * 0.045);
+    const stageTight = 1 - Math.min(0.15, this.stage * 0.03);
     let pillar: number | null = null;
     let firstD = 0;
     let first = true;
@@ -183,7 +262,9 @@ export class Game {
       if (!this.lastMask) {
         d = this.frontier;
       } else {
-        const travel = first ? travelLanes(this.lastMask, row.mask) : row.travel ?? travelLanes(this.lastMask, row.mask);
+        const travel = first
+          ? Math.max(travelLanes(this.lastMask, row.mask), row.travel ?? 0)
+          : row.travel ?? travelLanes(this.lastMask, row.mask);
         // レーンの端から端へ動く分の余裕(+0.4レーン)を足す
         const lanes = travel > 0 ? travel + 0.4 : 0;
         const time = ((lanes * laneAng) / w) * 1.08 + L.reaction * stageTight + (row.extra ?? 0) + (first ? 0.3 * stageTight : 0);

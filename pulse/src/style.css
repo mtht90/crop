@@ -448,3 +448,74 @@ kbd {
   color: #fff;
   text-shadow: 0 0 12px var(--accent);
 }
+
+/* サージなどの短い警告 */
+.alert {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  text-align: center;
+  font-weight: 900;
+  font-size: clamp(18px, 3.4vw, 30px);
+  letter-spacing: 0.3em;
+  pointer-events: none;
+  opacity: 0;
+}
+.alert.show {
+  animation: alert 1.4s ease-out forwards;
+}
+.alert.up {
+  color: #ff5a4f;
+  text-shadow: 0 0 16px #f33;
+}
+.alert.down {
+  color: #6cf;
+  text-shadow: 0 0 16px #39f;
+}
+@keyframes alert {
+  0%,
+  40%,
+  80% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* 仕掛けの説明(初めて出た時だけ) */
+.hint {
+  position: fixed;
+  left: 50%;
+  top: calc(max(14px, env(safe-area-inset-top)) + 70px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 18px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  white-space: nowrap;
+}
+.hint.show {
+  opacity: 1;
+}
+.hint b {
+  font-weight: 900;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-shadow: 0 0 10px var(--accent);
+}
+.hint span {
+  font-family: var(--jp);
+  font-weight: 700;
+  font-size: 13px;
+}
