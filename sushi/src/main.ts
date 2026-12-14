@@ -3,7 +3,8 @@ import './style.css';
 import * as THREE from 'three';
 import { loadAssets, buildStage, fitCamera, SEAT_X, SEAT_Z, type Stage, type Assets } from './world';
 import { Game, type Dir, type OverStats } from './game';
-import { loadAudio, unlockAudio, play, setQuiet, setMuted } from './audio';
+import { loadAudio, unlockAudio, play, setQuiet, setMuted, setBgmOn, playBgm, suspendAudio } from './audio';
+import { Fx } from './fx';
 import { NETA } from './neta';
 import { Crowd } from './crowd';
 
@@ -27,7 +28,7 @@ const OPT_KEY = 'sushi-sabaki-options';
 const TUTORIAL_KEY = 'sushi-sabaki-tutorial';
 let best = Number(localStorage.getItem(BEST_KEY) ?? 0);
 type Records = { plays: number; served: number; maxCombo: number; maxLevel: number };
-type Options = { sound: boolean; vibe: boolean };
+type Options = { sound: boolean; bgm: boolean; vibe: boolean };
 function load<T>(key: string, def: T): T {
   try {
     return { ...def, ...JSON.parse(localStorage.getItem(key) ?? '{}') };
@@ -36,12 +37,14 @@ function load<T>(key: string, def: T): T {
   }
 }
 let rec: Records = load(REC_KEY, { plays: 0, served: 0, maxCombo: 0, maxLevel: 0 });
-const opt: Options = load(OPT_KEY, { sound: true, vibe: true });
+const opt: Options = load(OPT_KEY, { sound: true, bgm: true, vibe: true });
 setMuted(!opt.sound);
+setBgmOn(opt.bgm);
 
 let assets: Assets;
 let stage: Stage;
 let crowd: Crowd;
+let fx: Fx;
 let game: Game;
 let paused = false;
 
@@ -54,11 +57,12 @@ async function boot(): Promise<void> {
   await audio;
   stage = buildStage(canvas, assets);
   crowd = new Crowd(stage.scene, assets);
+  fx = new Fx(stage.scene, BASE);
 
   game = new Game(stage, assets, {
     onHud: ({ score, lives, level, combo, mult, speed }) => {
       $('speed').textContent = `×${speed.toFixed(1)}`;
-      $('score').textContent = score.toLocaleString();
+      setScore(score);
       $('lives').innerHTML = [0, 1, 2].map((i) => `<img src="${BASE}img/${i < lives ? 'star-red' : 'star-empty'}.png" alt="">`).join('');
       $('level').textContent = String(level);
       $('combo').innerHTML = combo >= 2 ? `${combo} コンボ <small>×${mult.toFixed(1)}</small>` : '';
@@ -70,6 +74,34 @@ async function boot(): Promise<void> {
       el.classList.remove('burst');
       void el.offsetWidth;
       el.classList.add('burst');
+    },
+    onFx: (kind, at, o) => {
+      switch (kind) {
+        case 'serve':
+          fx.serve(at, headPos.set((o?.side ?? 0) * (SEAT_X - 0.25), 1.45, SEAT_Z).clone(), o?.combo ?? 0);
+          break;
+        case 'gold':
+          fx.gold(at);
+          if (!game.demo) flash('gold');
+          break;
+        case 'trash':
+          fx.trash(at);
+          break;
+        case 'miss':
+          fx.miss(at);
+          if (!game.demo) flash('bad');
+          break;
+        case 'trail':
+          fx.trail(at, !!o?.gold, o?.dt ?? 0.016);
+          break;
+        case 'combo':
+          fx.combo(at);
+          if (!game.demo) flash('combo');
+          break;
+        case 'level':
+          if (!game.demo) confetti();
+          break;
+      }
     },
     onOver: (s) => showOver(s),
   }, $('bubbles'));
@@ -94,6 +126,7 @@ window.addEventListener('resize', resize);
 // タイトル・結果画面の後ろでは、CPU が音なしで遊んでいるところを流す
 function startDemo(): void {
   setQuiet(true);
+  playBgm('title');
   document.body.classList.add('demo');
   game.start(true);
 }
@@ -112,7 +145,10 @@ function startGame(): void {
   guide.hidden = false;
   guide.classList.remove('fade');
   setTimeout(() => guide.classList.add('fade'), 4000);
+  fx.clear();
+  shownScore = 0;
   game.start();
+  playBgm('play');
 }
 
 // 称号(点数で決まる)
@@ -206,6 +242,7 @@ function openPanel(name: string, beforeStart = false): void {
   if (name === 'settings') {
     $<HTMLInputElement>('optSound').checked = opt.sound;
     $<HTMLInputElement>('optVibe').checked = opt.vibe;
+    $<HTMLInputElement>('optBgm').checked = opt.bgm;
   }
   panel.hidden = false;
   panel.querySelector<HTMLElement>('.pane.on')!.scrollTop = 0;
@@ -248,6 +285,11 @@ $<HTMLInputElement>('optSound').addEventListener('change', (e) => {
   setMuted(!opt.sound);
   localStorage.setItem(OPT_KEY, JSON.stringify(opt));
   play('click', 0.4);
+});
+$<HTMLInputElement>('optBgm').addEventListener('change', (e) => {
+  opt.bgm = (e.target as HTMLInputElement).checked;
+  setBgmOn(opt.bgm);
+  localStorage.setItem(OPT_KEY, JSON.stringify(opt));
 });
 $<HTMLInputElement>('optVibe').addEventListener('change', (e) => {
   opt.vibe = (e.target as HTMLInputElement).checked;
@@ -321,6 +363,51 @@ function popAt(text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold'
     void document.body.offsetWidth;
     document.body.classList.add('shake');
   }
+}
+
+// ---- 画面全体の光(金の皿・10 コンボ・ミス) ----
+const flashEl = $('flash');
+function flash(kind: 'gold' | 'combo' | 'bad'): void {
+  flashEl.className = '';
+  void flashEl.offsetWidth;
+  flashEl.className = kind;
+}
+
+// レベルアップ: 上から紙吹雪
+const CONFETTI = ['#e8553f', '#ffd24a', '#5fb6ff', '#6fd18a', '#ff8fb1', '#fff4d8'];
+function confetti(): void {
+  const box = $('confetti');
+  box.innerHTML = '';
+  for (let i = 0; i < 46; i++) {
+    const c = document.createElement('i');
+    c.style.left = `${Math.random() * 100}%`;
+    c.style.background = CONFETTI[i % CONFETTI.length];
+    c.style.setProperty('--d', `${(Math.random() - 0.5) * 140}px`);
+    c.style.setProperty('--r', `${(Math.random() - 0.5) * 1080}deg`);
+    c.style.animationDelay = `${Math.random() * 0.35}s`;
+    c.style.animationDuration = `${1.4 + Math.random() * 0.8}s`;
+    box.appendChild(c);
+  }
+  setTimeout(() => (box.innerHTML = ''), 2800);
+}
+
+// 点数は、すっと数え上げる(増えたときは少しはねる)
+let shownScore = 0;
+let targetScore = 0;
+const scoreEl = $('score');
+function setScore(v: number): void {
+  if (v > targetScore && targetScore > 0) {
+    scoreEl.classList.remove('bump');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('bump');
+  }
+  targetScore = v;
+  if (v < shownScore) shownScore = v;
+}
+function tickScore(dt: number): void {
+  if (shownScore === targetScore) return;
+  shownScore = Math.min(targetScore, shownScore + Math.max(1, (targetScore - shownScore) * Math.min(1, dt * 12)));
+  scoreEl.textContent = Math.round(shownScore).toLocaleString();
 }
 
 let toastTimer = 0;
@@ -423,6 +510,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('visibilitychange', () => {
   paused = document.hidden;
+  suspendAudio(document.hidden);
   // 遊んでいる途中でアプリを離れたら、一時停止にしておく
   if (document.hidden && canPause()) setPaused(true);
 });
@@ -440,6 +528,8 @@ function loop(now: number): void {
       stage.belt.offset.y = (stage.belt.offset.y + (v * dt) / 0.9) % 1;
     }
     crowd.update(dt);
+    fx.update(dt);
+    tickScore(dt);
     placeBubbles();
   }
   stage.renderer.render(stage.scene, stage.camera);

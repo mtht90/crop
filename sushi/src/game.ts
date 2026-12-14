@@ -39,6 +39,8 @@ interface Customer {
   grace: number; // 吹き出しが出てから判定しない残り時間
 }
 
+export type FxKind = 'serve' | 'gold' | 'trash' | 'miss' | 'trail' | 'combo' | 'level';
+
 export interface OverStats {
   score: number;
   served: number;
@@ -52,10 +54,14 @@ export interface GameEvents {
   onPop: (text: string, world: THREE.Vector3, kind: 'good' | 'bad' | 'gold' | 'safe' | 'soft') => void;
   onToast: (text: string) => void;
   onComboBurst: () => void;
+  // エフェクト: serve / gold / trash / miss / trail / combo
+  onFx: (kind: FxKind, at: THREE.Vector3, opt?: { combo?: number; side?: number; gold?: boolean; dt?: number }) => void;
   onOver: (s: OverStats) => void;
 }
 
 const ORDERS_PER_LEVEL = 15;
+// 琴の音階(陽音階に近い 5 音)。半音いくつ上か
+const KOTO_STEPS = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21];
 const QUEUE_LEN = 4; // 吹き出しに見えている注文の数(次の 1 つ + 先の 3 つ)
 const BASE_SPEED = 2.1; // はじめの速さ
 const SPEED_STEP = 0.035; // 1 皿さばくごとに上がる分
@@ -322,13 +328,13 @@ export class Game {
     if (!this.running || this.overTimer >= 0) return;
     const p = this.target();
     if (!p) return;
-    play('swipe', 0.35);
+    play('swipe', 0.32, 0.94 + Math.random() * 0.12, dir === 'left' ? -0.6 : dir === 'right' ? 0.6 : 0);
     if (dir === 'down') {
       // 次の注文のネタは捨てるとミス(切りかわったばかりは見逃す)
       const wanted = this.customers.some((c) => c.state === 'wait' && c.grace <= 0 && c.queue[0] === p.neta);
       this.fly(p, TRASH_POS.clone().add(new THREE.Vector3(0, 0.75, 0)), 0.32, () => {
         if (wanted) this.miss(p, 'もったいない!', TRASH_POS);
-        else this.good(p, 30, TRASH_POS, 'trash');
+        else this.good(p, 30, TRASH_POS, 'trash', 0);
       });
       return;
     }
@@ -337,7 +343,7 @@ export class Game {
     this.fly(p, dest, 0.3, () => {
       const seatPos = new THREE.Vector3(c.side * (SEAT_X - 0.4), 1.0, SEAT_Z);
       if (c.state === 'wait' && c.queue[0] === p.neta) {
-        this.good(p, 100, seatPos, 'serve');
+        this.good(p, 100, seatPos, 'serve', c.side);
         this.completed++;
         this.playAnim(c, 'eat', false);
         setTimeout(() => c.state === 'wait' && this.playAnim(c, 'idle', true), 700);
@@ -364,23 +370,35 @@ export class Game {
     p.onLand = onLand;
   }
 
-  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash'): void {
+  private good(p: Plate, base: number, at: THREE.Vector3, kind: 'serve' | 'trash', side: number): void {
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.served++;
     const pts = base * this.mult * (p.gold ? 3 : 1);
     this.score += pts;
     if (p.gold) {
-      play('gold', 0.5);
+      play('gold', 0.55, 1, side * 0.5);
+      this.ev.onFx('gold', p.obj.position);
       this.ev.onPop(`金の皿! +${Math.round(pts)}`, at, 'gold');
     } else {
       this.ev.onPop(`+${Math.round(pts)}`, at, 'good');
     }
-    play(kind === 'trash' ? 'trash' : 'correct', 0.5, 1 + Math.min(this.combo, 20) * 0.015);
+    // コンボが続くと、琴の音が音階で上がっていく(10 ごとに一回りして、太鼓とかき鳴らし)
+    const note = KOTO_STEPS[(this.combo - 1) % KOTO_STEPS.length];
+    if (kind === 'trash') {
+      play('trash', 0.55);
+      play('koto', 0.22, 2 ** ((note - 12) / 12));
+      this.ev.onFx('trash', TRASH_POS);
+    } else {
+      play('clink', 0.5, 0.97 + Math.random() * 0.06, side * 0.6);
+      play('koto', 0.42, 2 ** (note / 12), side * 0.35);
+      this.ev.onFx('serve', p.obj.position, { combo: this.combo, side });
+    }
     if (this.combo > 0 && this.combo % 10 === 0) {
       // 画面の真ん中には出さず、上のコンボ表示を光らせるだけ
-      play('combo', 0.6);
+      play('combo', 0.7);
       this.ev.onComboBurst();
+      this.ev.onFx('combo', new THREE.Vector3(0, 2.3, -4.2));
     }
     this.removePlate(p);
     this.hud();
@@ -391,6 +409,7 @@ export class Game {
     if (!this.demo) this.lives--;
     play('wrong', 0.6);
     this.ev.onPop(text, at.clone().add(new THREE.Vector3(0, 0.3, 0)), 'bad');
+    this.ev.onFx('miss', p ? p.obj.position : at);
     if (p) this.removePlate(p);
     if (navigator.vibrate && !this.demo && this.vibe) navigator.vibrate(80);
     if (this.lives <= 0) {
@@ -404,7 +423,7 @@ export class Game {
   private soft(text: string, at: THREE.Vector3): void {
     const broke = this.combo > 0;
     this.combo = 0;
-    play('wrong', 0.25, 1.25);
+    play('soft', 0.5);
     this.ev.onPop(broke ? `${text}\nコンボ終了` : text, at.clone().add(new THREE.Vector3(0, 0.3, 0)), 'soft');
     this.hud();
   }
@@ -423,6 +442,7 @@ export class Game {
   private levelUp(): void {
     this.level++;
     play('levelup', 0.5);
+    this.ev.onFx('level', new THREE.Vector3());
     const news = unlocked(this.level).filter((n) => n.level === this.level).map((n) => n.name);
     this.ev.onToast(`レベル ${this.level}!` + (news.length ? `\n新しいネタ:${news.join('・')}` : '\nスピードアップ'));
   }
@@ -481,6 +501,7 @@ export class Game {
         p.obj.position.lerpVectors(p.from!, p.to!, e);
         p.obj.position.y += Math.sin(k * Math.PI) * 0.6;
         p.obj.rotation.y += dt * 6;
+        this.ev.onFx('trail', p.obj.position, { gold: p.gold, dt });
         if (k >= 1) p.onLand!();
       }
     }
