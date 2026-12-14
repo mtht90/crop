@@ -1,7 +1,11 @@
 // ひとこと — 名言をホーム画面・ロック画面に届けるウィジェット(Scriptable 用)
 //
-// ウィジェットの「Parameter」で切り替え:
-//   空 or hour … 1時間ごとに変わる / day … 1日ごとに変わる
+// 名言は2種類: いやし(疲れたときに。休んでいい・大丈夫)/ げんき(背中を押す)。
+// ふだんは時間帯で出し分ける: 朝(5〜11時)は げんき、夕方〜夜(18〜4時)は いやし、昼はどちらも。
+//
+// ウィジェットの「Parameter」で切り替え(「,」で組み合わせられる。例: day,いやし):
+//   空 … 1時間ごとに変わる / day … 1日ごとに変わる(時間帯の出し分けはしない)
+//   いやし(iyashi)… いやしだけ / げんき(genki)… げんきだけ / まぜ(mix)… 時間帯にかかわらず両方
 // 名言は GitHub Pages の quotes.json から読み、読めないときは前回の分を使う。
 //
 // 見切れ対策:
@@ -26,7 +30,21 @@ const F = {
 const PAPER = Color.dynamic(new Color("#f5f0e6"), new Color("#1b1a17"));
 const INK = Color.dynamic(new Color("#23201c"), new Color("#ece6d8"));
 const SUB = Color.dynamic(new Color("#8a8378"), new Color("#8f887c"));
-const ACCENT = Color.dynamic(new Color("#c2412d"), new Color("#ef8a72")); // 朱
+const ACCENT = {
+  げんき: Color.dynamic(new Color("#c2412d"), new Color("#ef8a72")), // 朱
+  いやし: Color.dynamic(new Color("#2b4c7e"), new Color("#86a8e0")), // 藍
+};
+const accentOf = (q) => ACCENT[q.mood] || ACCENT.げんき;
+
+// 時間帯でどちらを出すか(null は両方)
+function moodFor(date, mode, force) {
+  if (force) return force;
+  if (mode === "day") return null;
+  const h = date.getHours();
+  if (h >= 5 && h < 12) return "げんき";
+  if (h >= 18 || h < 5) return "いやし";
+  return null;
+}
 
 // ---------- 大きさごとの「名言を置ける箱」と、試す文字サイズ ----------
 // 箱はいちばん小さい iPhone(SE: 小148×148 / 中321×148 / 大321×324)から余白・見出し・名前の行を
@@ -137,14 +155,16 @@ function nextChange(date, mode) {
 
 // このサイズに収まる名言だけを残し、その中で時間枠ごとに順番に出す
 // (収まらない名言は、このサイズでは出さない。続けて同じ名言になることもない)
-function pick(quotes, slot, family) {
+function pick(quotes, slot, family, mood) {
   const fits = [];
   quotes.forEach((q, i) => {
+    if (mood && q.mood && q.mood !== mood) return;
     const text = family === "accessoryInline" ? `${q.text} ${q.who}` : q.text;
     const size = fitSize(text, family);
     if (size) fits.push({ q, i, size });
   });
   if (fits.length) return fits[((slot % fits.length) + fits.length) % fits.length];
+  if (mood) return pick(quotes, slot, family, null); // その種類がひとつも無いときは両方から
   // どれも収まらない(ありえないが念のため): いちばん短いもの
   let best = 0;
   quotes.forEach((q, i) => { if (q.text.length < quotes[best].text.length) best = i; });
@@ -178,9 +198,9 @@ function buildHome({ q, i, size }, family, mode, now) {
   if (large) {
     const head = w.addStack();
     head.centerAlignContent();
-    const tag = head.addText("ひとこと");
+    const tag = head.addText(q.mood ? `ひとこと・${q.mood}` : "ひとこと");
     tag.font = F.who(11);
-    tag.textColor = ACCENT;
+    tag.textColor = accentOf(q);
     head.addSpacer(6);
     const no = head.addText("No." + String(i + 1).padStart(3, "0"));
     no.font = F.num(10);
@@ -191,10 +211,10 @@ function buildHome({ q, i, size }, family, mode, now) {
     when.textColor = SUB;
     w.addSpacer(12);
   } else {
-    // 朱の短い線で書き出しの印に
+    // 短い色の線で書き出しの印に(げんき=朱、いやし=藍)
     const bar = w.addStack();
     bar.size = new Size(small ? 14 : 18, 2.5);
-    bar.backgroundColor = ACCENT;
+    bar.backgroundColor = accentOf(q);
     bar.cornerRadius = 1.25;
     w.addSpacer(small ? 6 : 8);
   }
@@ -279,20 +299,25 @@ async function showDetail(q) {
 }
 
 // ---------- 実行 ----------
-const param = (args.widgetParameter || (args.queryParameters || {}).mode || "").trim().toLowerCase();
-const mode = param === "day" ? "day" : "hour";
+const param = (args.widgetParameter || (args.queryParameters || {}).p || "").trim().toLowerCase();
+const words = param.split(/[,、\s]+/);
+const mode = words.includes("day") ? "day" : "hour";
+const force = words.some((x) => x === "いやし" || x === "iyashi") ? "いやし"
+  : words.some((x) => x === "げんき" || x === "genki") ? "げんき" : null;
+const mix = words.includes("まぜ") || words.includes("mix");
 const now = new Date();
 const quotes = await loadQuotes();
 const family = config.widgetFamily || "medium";
-const chosen = pick(quotes, slotOf(now, mode), family);
+const mood = mix ? null : moodFor(now, mode, force);
+const chosen = pick(quotes, slotOf(now, mode), family, mood);
 
 if (config.runsInWidget) {
   const w = family.startsWith("accessory") ? buildAccessory(chosen, family) : buildHome(chosen, family, mode, now);
   w.refreshAfterDate = nextChange(now, mode);
-  w.url = `scriptable:///run/${encodeURIComponent(Script.name())}?mode=${mode}`;
+  w.url = `scriptable:///run/${encodeURIComponent(Script.name())}?p=${encodeURIComponent(param)}`;
   Script.setWidget(w);
 } else {
-  const w = buildHome(pick(quotes, slotOf(now, mode), "medium"), "medium", mode, now);
+  const w = buildHome(pick(quotes, slotOf(now, mode), "medium", mood), "medium", mode, now);
   await w.presentMedium();
   await showDetail(chosen.q);
 }

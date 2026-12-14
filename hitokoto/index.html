@@ -21,7 +21,7 @@
 <body>
 <main>
   <h1>ひとこと</h1>
-  <p class="lead">古今東西の名言を、1時間ごと(または1日ごと)にホーム画面へ。<br>言った人と出典つき。</p>
+  <p class="lead">疲れたときに効く言葉と、背中を押す言葉を、1時間ごと(または1日ごと)にホーム画面へ。<br>朝は<b>げんき</b>、夕方から夜は<b style="color:#2b4c7e">いやし</b>。言った人と出典つき。</p>
   <ol>
     <li>App Store で無料の <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a> を入れる。</li>
     <li>名言の書体「さつき源代明朝」(フリーフォント)を iPhone に入れる:配布元 <a href="https://okoneya.jp/font/">okoneya.jp/font</a> から zip をダウンロード →「ファイル」アプリで zip を開いて展開 → 書体を入れられる無料アプリ(iFont など)で <code>SatsukiGendaiMincho-M.ttf</code> を開き、案内どおりにプロファイルを入れる(設定 → 一般 → VPNとデバイス管理)。入れなくても動きますが、名言が別の書体になります。</li>
@@ -29,7 +29,8 @@
     <li>Scriptable を開き、右上の <b>+</b> → 貼り付け。上の題名を <code>ひとこと</code> にして <b>Done</b>。</li>
     <li>ホーム画面を長押し → 左上の <b>+</b>(または「編集」→「ウィジェットを追加」)→ <b>Scriptable</b> を選び、好きな大きさを追加。</li>
     <li>置いたウィジェットを長押し → <b>ウィジェットを編集</b> → Script に <code>ひとこと</code> を選ぶ。<br>
-      1日1回にしたいときは Parameter に <code>day</code> と入れる(空なら1時間ごと)。</li>
+      Parameter は空のままでOK(1時間ごと、朝はげんき・夕方から夜はいやし)。<br>
+      変えたいとき: <code>day</code> … 1日1回 / <code>いやし</code> … いやしだけ / <code>げんき</code> … げんきだけ / <code>まぜ</code> … 時間帯に関係なく両方。<code>day,いやし</code> のように「,」で組み合わせられます。</li>
   </ol>
   <p><b>ロック画面にも置けます</b>: ロック画面を長押し →「カスタマイズ」→ ロック画面 → 時計の下の枠をタップ → <b>Scriptable</b> の丸(1:1)か横長(1:2)を追加 → 置いたウィジェットをタップして Script に <code>ひとこと</code> を選ぶ。時計の上の1行にも置けます。</p>
   <p>ウィジェットをタップすると、出典とひとこと解説が見られます。</p>
