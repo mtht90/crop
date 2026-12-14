@@ -392,7 +392,7 @@ export class Game {
     } else {
       play('clink', 0.5, 0.97 + Math.random() * 0.06, side * 0.6);
       play('koto', 0.42, 2 ** (note / 12), side * 0.35);
-      this.ev.onFx('serve', p.obj.position, { combo: this.combo, side });
+      this.ev.onFx('serve', p.obj.position, { combo: this.combo, side, gold: p.gold });
     }
     if (this.combo > 0 && this.combo % 10 === 0) {
       // 画面の真ん中には出さず、上のコンボ表示を光らせるだけ

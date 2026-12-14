@@ -78,24 +78,15 @@ async function boot(): Promise<void> {
     onFx: (kind, at, o) => {
       switch (kind) {
         case 'serve':
-          fx.serve(at, headPos.set((o?.side ?? 0) * (SEAT_X - 0.25), 1.45, SEAT_Z).clone(), o?.combo ?? 0);
+          fx.sparkle(at, !!o?.gold);
           break;
         case 'gold':
-          fx.gold(at);
           if (!game.demo) flash('gold');
           break;
-        case 'trash':
-          fx.trash(at);
-          break;
         case 'miss':
-          fx.miss(at);
           if (!game.demo) flash('bad');
           break;
-        case 'trail':
-          fx.trail(at, !!o?.gold, o?.dt ?? 0.016);
-          break;
         case 'combo':
-          fx.combo(at);
           if (!game.demo) flash('combo');
           break;
         case 'level':
