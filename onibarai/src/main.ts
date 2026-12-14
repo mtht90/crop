@@ -230,8 +230,16 @@ function titleHtml() {
   </div>`;
 }
 
+let confirmNew = false;
 function startNew() {
-  if (lastSeenRun && !confirm('いまの冒険は消えます。はじめからにしますか?')) return;
+  // セーブがあるときは 2 回押してもらう(confirm はブラウザによって使えないため)
+  if (lastSeenRun && !confirmNew) {
+    confirmNew = true;
+    toast('いまの冒険は消えます。<br>もう一度押すと、はじめからになります');
+    setTimeout(() => (confirmNew = false), 4000);
+    return;
+  }
+  confirmNew = false;
   run = newRun();
   lastSeenRun = null;
   mapScrolled = false;
