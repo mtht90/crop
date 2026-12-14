@@ -371,9 +371,11 @@ function confetti(): void {
   box.innerHTML = '';
   for (let i = 0; i < 46; i++) {
     const c = document.createElement('i');
-    c.style.left = `${Math.random() * 100}%`;
+    // 皿が出てくるレーンの奥にかからないよう、左右の端だけに降らせる(外へ流れる)
+    const left = i % 2 === 0;
+    c.style.left = `${left ? Math.random() * 16 : 84 + Math.random() * 16}%`;
     c.style.background = CONFETTI[i % CONFETTI.length];
-    c.style.setProperty('--d', `${(Math.random() - 0.5) * 140}px`);
+    c.style.setProperty('--d', `${(left ? -1 : 1) * Math.random() * 60}px`);
     c.style.setProperty('--r', `${(Math.random() - 0.5) * 1080}deg`);
     c.style.animationDelay = `${Math.random() * 0.35}s`;
     c.style.animationDuration = `${1.4 + Math.random() * 0.8}s`;
