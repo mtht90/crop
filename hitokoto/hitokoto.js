@@ -54,8 +54,8 @@ const LAYOUT = {
   medium:               { w: 282, h: 90,  sizes: [28, 26, 24, 22, 20, 19, 18, 17, 16, 15, 14] },
   large:                { w: 282, h: 194, sizes: [38, 34, 32, 30, 28, 26, 24, 22, 21, 20, 19, 18, 17, 16] },
   extraLarge:           { w: 600, h: 210, sizes: [32, 30, 28, 26, 24, 22, 20, 18] },
-  accessoryRectangular: { w: 148, h: 44,  sizes: [15, 14, 13, 12, 11] },
-  accessoryCircular:    { w: 52,  h: 44,  sizes: [15, 14, 13, 12, 11] },
+  accessoryRectangular: { w: 138, h: 41,  sizes: [15, 14, 13, 12, 11] },
+  accessoryCircular:    { w: 54,  h: 42,  sizes: [14, 13, 12, 11, 10] },
   accessoryInline:      { w: 230, h: 16,  sizes: [12] },
 };
 const LINE_HEIGHT = 1.32; // 行の高さ(文字サイズに対する倍率)。明朝はやや広めに見積もる
@@ -253,37 +253,58 @@ function buildHome({ q, i, size }, family, mode, now) {
   return w;
 }
 
-// ロック画面(白黒で描かれるので色は使わない)
+// ロック画面(iOS が白黒・単色で描く)。ホーム画面と同じ組み方にする:
+//   うっすらした台紙 → 短い線 → 名言(さつき源代明朝)→ 右寄せの「— 名前」
+const LOCK_INK = new Color("#ffffff");
+function lockBar(stack, width) {
+  const bar = stack.addStack();
+  bar.size = new Size(width, 2);
+  bar.backgroundColor = LOCK_INK;
+  bar.cornerRadius = 1;
+}
 function buildAccessory({ q, size }, family) {
   const w = new ListWidget();
   if (family === "accessoryInline") {
-    const t = w.addText(`${q.text} ${q.who}`);
+    const t = w.addText(`${q.text} — ${shortWho(q.who, 10)}`);
     t.font = F.who(12);
     return w;
   }
+  w.addAccessoryWidgetBackground = true; // ホーム画面のカードにあたる台紙
   if (family === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = true;
-    w.setPadding(6, 7, 6, 7);
+    w.setPadding(8, 4, 6, 4);
+    const top = w.addStack();
+    top.addSpacer();
+    lockBar(top, 10);
+    top.addSpacer();
+    w.addSpacer(3);
     const row = w.addStack();
     row.addSpacer();
     const t = row.addText(q.text);
     t.font = F.quote(size);
+    t.textColor = LOCK_INK;
     t.centerAlignText();
     t.lineLimit = 0;
     t.minimumScaleFactor = 0.6;
     row.addSpacer();
+    w.addSpacer();
     return w;
   }
-  // 横長: 名言 → 言った人
-  w.setPadding(0, 2, 0, 2);
+  // 横長(1:2)
+  w.setPadding(6, 9, 5, 9);
+  lockBar(w, 12);
+  w.addSpacer(3);
   const t = w.addText(q.text);
   t.font = F.quote(size);
+  t.textColor = LOCK_INK;
   t.lineLimit = 0;
   t.minimumScaleFactor = 0.7;
-  w.addSpacer(2);
-  const who = w.addText("— " + shortWho(q.who, 14));
-  who.font = F.who(10);
-  who.textOpacity = 0.75;
+  w.addSpacer();
+  const foot = w.addStack();
+  foot.addSpacer();
+  const who = foot.addText("— " + shortWho(q.who, 12));
+  who.font = F.who(9);
+  who.textColor = LOCK_INK;
+  who.textOpacity = 0.7;
   who.lineLimit = 1;
   who.minimumScaleFactor = 0.6;
   return w;
