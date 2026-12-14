@@ -185,11 +185,11 @@ const list: EnemyDef[] = [
     ),
   },
   {
-    id: 'oomukade', name: '大百足', art: '🐛', hp: [110, 116],
+    id: 'oomukade', name: '大鰐鮫', art: '🦈', hp: [110, 116],
     ai: cycle(
-      () => atk('百の脚', 3, 6),
-      () => atk('毒顎', 10, 1, pPoison(6), ['atk', 'debuff']),
-      () => def('とぐろ', 18, strUp(2), ['def', 'buff']),
+      () => atk('荒波', 3, 6),
+      () => atk('毒の牙', 10, 1, pPoison(6), ['atk', 'debuff']),
+      () => def('潜航', 18, strUp(2), ['def', 'buff']),
     ),
   },
   // 最後のぬし
