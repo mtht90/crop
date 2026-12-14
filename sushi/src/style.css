@@ -99,7 +99,7 @@ body.demo #bubbles, body.demo #pops, body.demo #toast { display: none; }
 }
 
 #toast {
-  position: absolute; left: 50%; top: 19%;
+  position: absolute; left: 50%; top: 74%; /* 皿が出てくるレーンの奥を隠さないよう、手前の空いたところに出す */
   transform: translate(-50%, -50%);
   font-size: 30px; font-weight: 800; text-align: center; color: #ffd24a;
   text-shadow: 0 3px 0 #8a3b12, 0 0 12px rgba(0,0,0,.5);
@@ -127,7 +127,7 @@ body.demo #bubbles, body.demo #pops, body.demo #toast { display: none; }
 /* 画面全体の光 */
 #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 #flash.gold { background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(255, 200, 60, .55)); animation: flash .6s ease-out; }
-#flash.combo { background: radial-gradient(ellipse at 50% 55%, rgba(255, 240, 190, .25), transparent 40%, rgba(255, 170, 40, .6)); animation: flash .8s ease-out; }
+#flash.combo { background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(255, 170, 40, .6)); animation: flash .8s ease-out; }
 #flash.bad { background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(220, 30, 30, .55)); animation: flash .45s ease-out; }
 @keyframes flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 /* 紙吹雪 */
