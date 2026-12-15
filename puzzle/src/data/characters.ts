@@ -107,10 +107,6 @@ const ROWS: Row[] = [
   ['q_dog', 'ワンタ', 'N', 160, { kind: 'trace', name: 'くんくんサーチ', desc: '3秒間なぞったぷにを全部消せる', charge: 26, power: 5.15, dur: 3 }, '穴をほるとなにか見つけてくる。'],
   ['q_cat', 'トラにゃん', 'N', 160, { kind: 'shape', name: 'ねこのひっかき', desc: '×の形に消す', charge: 26, power: 4.2, size: 3.6, shape: 'x' }, 'しましまがじまんのネコ。'],
   ['q_henry', 'ヘンリー', 'N', 160, { kind: 'shape', name: 'リュートの二重奏', desc: '横2列をまとめて消す', charge: 26, power: 2.72, size: 3.8, shape: 'hline2' }, '船でいちばんの音楽家。'],
-  ['s_lp1', 'ひげじい', 'N', 160, { kind: 'timeStop', name: 'ながーいむかしばなし', desc: '時間が2.5秒止まって、まんなかを消す', charge: 28, power: 2.3, size: 2.6, dur: 2.5 }, '話しはじめると長い、もの知りおじいさん。'],
-  ['s_lp2', 'あごひげ', 'N', 160, { kind: 'shape', name: 'どっしりブロック', desc: '四角の形に消す', charge: 27, power: 3.69, size: 3.4, shape: 'square' }, '無口だけど料理がうまい。'],
-  ['s_lp3', 'きんぱつくん', 'N', 160, { kind: 'shape', name: 'お日さまビーム', desc: 'ボウルの上のほうを消す', charge: 27, power: 3.77, size: 3.0, shape: 'top' }, 'お日さまみたいに元気な男の子。'],
-  ['s_lp4', 'ほっぺちゃん', 'N', 160, { kind: 'shape', name: 'ほっぺハート', desc: 'ハートの形に消す', charge: 26, power: 5.23, size: 3.6, shape: 'heart' }, 'ほっぺがいつもピンク色。'],
   // R
   ['l_knight', '見習い騎士', 'R', 160, { kind: 'shape', name: 'たてのいちげき', desc: 'ひし形に消す', charge: 30, power: 6.06, size: 4.0, shape: 'diamond' }, 'かぶとが大きくてちょっと前が見えない。'],
   ['l_barbarian', 'クマかぶり', 'R', 160, { kind: 'bombs', name: 'ダブルボム', desc: 'ボムを2個おとす', charge: 30, power: 5.82, amount: 2 }, 'クマの毛皮がお気に入りの戦士。'],
@@ -207,6 +203,11 @@ export const RETIRED: Record<string, { name: string; refund: number }> = {
   l_mage: { name: 'とんがり帽', refund: 6000 },
   mage: { name: 'メイジ', refund: 20000 },
   skel_mage: { name: 'ホネ魔導士', refund: 60000 },
+  // the low-poly pack (ほっぺちゃん's style) didn't match the rest
+  s_lp1: { name: 'ひげじい', refund: 5000 },
+  s_lp2: { name: 'あごひげ', refund: 5000 },
+  s_lp3: { name: 'きんぱつくん', refund: 5000 },
+  s_lp4: { name: 'ほっぺちゃん', refund: 5000 },
 };
 
 export const STARTER_ID = 'kh_a';

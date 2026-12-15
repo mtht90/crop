@@ -11,5 +11,4 @@ The following models are licensed under CC BY 4.0 (https://creativecommons.org/l
 - "Chibi Yste" by xmnepank (https://sketchfab.com/3d-models/chibi-yste-fdcb874a61284a5aa7aa8cf5d9f57b5b) - piece s_yste
 - "Hellhound Monster Girl ~Chibi~" by Shortskirts (https://sketchfab.com/3d-models/hellhound-monster-girl-chibi-4791884022a743f6a8d240e0ce692274) - piece s_hound
 - "Lightning Mage (Free Download)" by Adipriatna (https://sketchfab.com/3d-models/lightning-mage-free-download-f89b591b51cb42c98f84606999e4ec89) - piece s_mage (hat removed)
-- "Low Poly Characters (PACK)" by micaelsampaio (https://sketchfab.com/3d-models/low-poly-characters-pack-f1c8018af59643e0b009a6f018ed9fd9) - pieces s_lp1-s_lp4
 - "Young priestess" by minghauLoh (https://sketchfab.com/3d-models/young-priestess-a7aa853215eb4e1ab5ddea41879d9ff2) - piece s_priest
