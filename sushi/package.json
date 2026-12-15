@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "build:json": "vite build && node scripts/glb-to-json.mjs"
+    "build:json": "vite build && node scripts/glb-to-json.mjs",
+    "start": "node render/server.mjs"
   },
   "dependencies": {
     "three": "0.186.1"
