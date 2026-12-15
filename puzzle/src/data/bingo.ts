@@ -30,9 +30,9 @@ const GROUPS: Record<Who, string[]> = {
   skeleton: ['skull', 'skel_minion', 'skel_warrior', 'skel_rogue'],
   beard: ['mh_a', 'mh_b', 'mh_c', 'bh_a', 'bh_b', 'q_captain'],
   animal: ['q_chicken', 'q_pigeon', 'q_dog', 'q_cat'],
-  pirate: ['q_anne', 'q_henry', 'q_captain'],
-  monster: ['q_yeti', 'q_goleling', 'q_orc', 'q_ninja', 'q_dragon'],
-  chibi: ['c_student', 'c_short', 'c_merchant', 'c_archer', 'c_ninja', 'c_knight', 'c_kuro', 'c_pony', 'c_maskbob', 'c_maskT', 'c_pumpkin', 'b_chan', 'b_chanG', 's_neko', 's_yste', 's_priest', 's_mage', 's_witch', 's_hound'],
+  pirate: ['q_anne', 'q_captain'],
+  monster: ['q_dragon'],
+  chibi: ['c_student', 'c_merchant', 'c_archer', 'c_ninja', 'c_knight', 'c_pony', 'c_maskbob', 'c_pumpkin', 'b_chan', 's_mage', 's_witch', 's_hound'],
 };
 
 export const CARDS: Card[] = [
