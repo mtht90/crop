@@ -1,0 +1,44 @@
+{
+  "name": "uchikomi-stage",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VRMキャラが動くタイピングゲーム",
+  "main": "electron/main.cjs",
+  "author": "mtht90",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "io.github.mtht90.uchikomi",
+    "productName": "UchikomiStage",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "UchikomiStage-${version}.exe"
+    }
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

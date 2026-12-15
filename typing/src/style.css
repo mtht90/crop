@@ -1,0 +1,449 @@
+:root {
+  --pink: #ff6fae;
+  --pink2: #ffb3d4;
+  --blue: #6fb8ff;
+  --ink: #3a2c5c;
+  --glass: rgba(255, 255, 255, 0.72);
+  font-family: 'Yu Gothic UI', 'Hiragino Maru Gothic ProN', 'Meiryo', 'Noto Sans JP', sans-serif;
+  color: var(--ink);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+body {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.9), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(255, 210, 240, 0.9), transparent 45%),
+    linear-gradient(160deg, #cfe6ff 0%, #f3dcff 55%, #ffe1ef 100%);
+}
+body::before {
+  /* うっすら水玉 */
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 2px, transparent 2.5px);
+  background-size: 34px 34px;
+  pointer-events: none;
+}
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- パネル(タイトル・結果) ---------- */
+.panel {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 5vw;
+  width: min(440px, 90vw);
+  padding: 28px 28px 22px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border-radius: 28px;
+  box-shadow: 0 20px 60px rgba(120, 80, 180, 0.22), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+  animation: panelIn 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-46%) scale(0.96);
+  }
+}
+h1 {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+h1 span {
+  display: block;
+  font-size: 22px;
+  color: var(--pink);
+  letter-spacing: 0.3em;
+}
+.sub {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+.modes {
+  display: grid;
+  gap: 10px;
+}
+.modes button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  text-align: left;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 0 #e5d6f5;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.modes button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--pink2);
+}
+.modes button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pink2);
+}
+.modes b {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  font-size: 18px;
+}
+.modes .name {
+  font-weight: 700;
+  font-size: 18px;
+}
+.modes .desc {
+  grid-column: 2;
+  font-size: 12.5px;
+  opacity: 0.65;
+}
+.modes .best {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  font-size: 12px;
+  color: var(--pink);
+  font-weight: 700;
+}
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.chara {
+  width: 100%;
+  font-size: 13px;
+}
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #d94f8f;
+}
+.btn.ghost {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #e5d6f5;
+}
+.hint {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  opacity: 0.6;
+  line-height: 1.6;
+}
+
+/* ---------- 遊んでいるとき ---------- */
+#hud .top {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+.stat {
+  min-width: 96px;
+  padding: 8px 14px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(120, 80, 180, 0.14);
+}
+.stat small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.stat span {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.stat.big span {
+  font-size: 28px;
+}
+.hurry {
+  color: #ff3d6e;
+  animation: pulse 0.5s infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+#combo {
+  position: fixed;
+  right: 7vw;
+  top: 34%;
+  text-align: center;
+  transition: opacity 0.3s;
+  color: var(--pink);
+  text-shadow: 0 3px 0 #fff, 0 0 20px rgba(255, 255, 255, 0.9);
+}
+#combo span {
+  display: block;
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#combo small {
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+#combo.hot {
+  color: #ffae00;
+}
+#combo.bump span {
+  animation: bump 0.18s;
+}
+#combo.broke {
+  animation: broke 0.35s;
+}
+@keyframes bump {
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes broke {
+  30% {
+    transform: translateX(-8px) rotate(-6deg);
+    color: #9a8bb3;
+  }
+}
+
+/* 流れてくる言葉 */
+#stream {
+  position: fixed;
+  left: 50%;
+  bottom: 9vh;
+  width: 0;
+  height: 0;
+}
+.card {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 260px;
+  max-width: 80vw;
+  padding: 12px 24px 14px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border-radius: 22px;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  box-shadow: 0 10px 30px rgba(120, 80, 180, 0.18);
+  transition: transform 0.45s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.45s;
+}
+.card.instant {
+  transition: none;
+}
+.card:not(.current) {
+  min-width: 0;
+  max-width: 330px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card.current {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 40px rgba(255, 111, 174, 0.3), inset 0 0 0 3px var(--pink2);
+}
+.card.gone {
+  opacity: 0 !important;
+}
+.card .text {
+  font-size: 30px;
+  font-weight: 800;
+}
+.card.current .text {
+  font-size: 36px;
+}
+.card .kana {
+  margin-top: 2px;
+  font-size: 16px;
+  opacity: 0.7;
+}
+.card .roma {
+  margin-top: 6px;
+  font-family: Consolas, 'Cascadia Mono', 'Menlo', monospace;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  color: #b8a9d4;
+}
+.card .done {
+  color: var(--pink);
+}
+.card .kana .done {
+  opacity: 1;
+}
+.card .roma .next {
+  color: var(--ink);
+  border-bottom: 3px solid var(--pink);
+}
+.card.shake {
+  animation: shake 0.25s;
+}
+@keyframes shake {
+  25% {
+    margin-left: -8px;
+  }
+  75% {
+    margin-left: 8px;
+  }
+}
+.esc {
+  position: fixed;
+  left: 18px;
+  bottom: 14px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+/* カウントダウン */
+#count {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 140px;
+  font-weight: 900;
+  color: var(--pink);
+  text-shadow: 0 6px 0 #fff;
+  pointer-events: none;
+}
+#count.pop {
+  animation: countPop 0.6s;
+}
+@keyframes countPop {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- 結果 ---------- */
+#result h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+}
+#resNew {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd34d, #ff8cc6);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  animation: pulse 0.6s infinite alternate;
+}
+.resMain {
+  margin: 14px 0 10px;
+}
+.resMain small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.6;
+}
+.resMain span {
+  font-size: 52px;
+  font-weight: 900;
+  color: var(--pink);
+  font-variant-numeric: tabular-nums;
+}
+.resGrid {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 6px 14px;
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+.resGrid dt {
+  opacity: 0.6;
+}
+.resGrid dd {
+  margin: 0;
+  font-weight: 800;
+}
+.resBtns {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- そのほか ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 14px;
+  z-index: 50;
+}
+body[data-scene='play'] #toast {
+  top: 96px;
+}
+#drop {
+  position: fixed;
+  inset: 16px;
+  display: grid;
+  place-items: center;
+  border: 4px dashed var(--pink);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.5);
+  font-size: 24px;
+  font-weight: 800;
+  z-index: 60;
+  pointer-events: none;
+}

@@ -1,0 +1,28 @@
+# うちこみステージ(typing)の Windows 用 exe を作って、Actions の成果物(Artifacts)に置く
+name: typing-exe
+
+on:
+  push:
+    paths: ['typing/**', '.github/workflows/typing-exe.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: typing/package-lock.json
+      - name: Build exe
+        working-directory: typing
+        run: |
+          npm ci
+          npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UchikomiStage-win-x64
+          path: typing/release/UchikomiStage-*.exe
+          compression-level: 0
