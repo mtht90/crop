@@ -22,6 +22,9 @@ uniform float uSnow;    // 雪 0..1
 uniform float uAspect;
 uniform vec3 uTop;
 uniform vec3 uBot;
+uniform float uMoon;    // 月の満ち欠け 0=新月 0.5=満月
+uniform float uFog;     // 霧 0..1
+uniform float uFlash;   // 稲光 0..1
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -49,7 +52,9 @@ void main() {
   col += sunCol * (smoothstep(0.06, 0.05, sd) * 1.2 + exp(-sd * 6.0) * 0.45) * smoothstep(-0.15, 0.05, uSunH) * (1.0 - uCloud * 0.7);
   vec2 mp = vec2(1.0 - uSunX, 0.2 - uSunH * 0.6);
   vec2 md = (uv - mp) * vec2(uAspect, 1.0);
-  float moon = smoothstep(0.045, 0.04, length(md)) * (1.0 - smoothstep(0.045, 0.04, length(md - vec2(0.022, 0.012))));
+  float mk = uMoon * 2.0 - 1.0;
+  vec2 mo = vec2(sign(mk + 1e-4) * (1.0 - abs(mk)) * 0.095, 0.0);
+  float moon = smoothstep(0.045, 0.04, length(md)) * (1.0 - smoothstep(0.045, 0.04, length(md - mo)) * 0.93);
   col += vec3(1.0, 0.95, 0.8) * (moon * 1.1 + exp(-length(md) * 9.0) * 0.18) * smoothstep(0.0, -0.2, uSunH) * (1.0 - uCloud * 0.8);
 
   // 星(またたく)
@@ -137,6 +142,8 @@ void main() {
       col = mix(col, vec3(1.0), flake * uSnow * (0.9 - fi * 0.2));
     }
   }
+  col = mix(col, mix(uBot, vec3(0.78, 0.8, 0.84) * (0.25 + uDay * 0.75), 0.6), uFog * 0.75);
+  col += vec3(0.75, 0.8, 1.0) * uFlash;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -157,6 +164,9 @@ export function makeSky(w: number, h: number) {
       uAspect: { value: w / h },
       uTop: { value: new THREE.Color() },
       uBot: { value: new THREE.Color() },
+      uMoon: { value: 0.5 },
+      uFog: { value: 0 },
+      uFlash: { value: 0 },
     },
     depthWrite: false,
   });

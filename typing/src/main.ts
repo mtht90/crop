@@ -3,12 +3,13 @@ import './style.css';
 import { Stage } from './stage';
 import { loadVrm } from './avatar';
 import { RomajiMatcher, normalizeKana } from './romaji';
-import { GENERATED_COUNT, WORDS, Word, WordBag } from './words';
+import { GENERATED_COUNT, GENRES, Genre, Word, WordBag, genreCount } from './words';
 import { sound } from './sound';
 import { Mode, getBest, loadSavedVrm, saveVrm, submit } from './store';
 import { CharaRef, bundled, gallery, isCached, loadBundled, loadOnline, saveChara, savedChara, urlCandidates } from './chara';
 import type { TimeMode, WeatherMode } from './room';
 import { TouchKeyboard, isTouch } from './touchkb';
+import { PLACES, Place, fetchWeather, locate, savePlace } from './realsky';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = makeStage();
@@ -22,7 +23,8 @@ function makeStage(): Stage {
     setTimeout(() => toast('3D 表示が使えないので、キャラなしで動いています', 5000));
     // どのメソッドを呼ばれても何もしない代わり
     const noop = () => {};
-    return new Proxy({}, { get: () => noop }) as unknown as Stage;
+    const any: object = new Proxy({}, { get: (_, k) => (k === 'room' ? any : k === 'then' ? undefined : noop), set: () => true });
+    return any as unknown as Stage;
   }
 }
 
@@ -63,7 +65,9 @@ const AHEAD = 6;
 
 type Card = { word: Word; matcher: RomajiMatcher; el: HTMLDivElement };
 let mode: Mode = 'endless';
-let bag = new WordBag();
+let genreIdx = Math.max(0, GENRES.findIndex(([k]) => k === localStorage.getItem('uchikomi.genre')));
+const genre = (): Genre => GENRES[genreIdx][0];
+let bag = new WordBag(genre());
 let cards: Card[] = [];
 let startAt = 0;
 let endAt = 0;
@@ -86,7 +90,7 @@ function newCard(): Card {
 
 function start(m: Mode) {
   mode = m;
-  bag = new WordBag();
+  bag = new WordBag(genre());
   $('stream').innerHTML = '';
   cards = [];
   for (let i = 0; i < AHEAD; i++) cards.push(newCard());
@@ -204,15 +208,33 @@ function advance() {
   layoutCards(false);
 }
 
+/** 狭い画面(スマホ縦など)では次の言葉を横に並べず、いまのカードの上に小さく出す */
+const narrow = () => window.innerWidth < 760;
+/** 次の言葉を置く位置: いまのカードの右はし＋すきま */
+function queueX() {
+  const w = cards[0]?.el.offsetWidth ?? 520;
+  return Math.max(300, w / 2 + 150);
+}
+/** カードに収まるよう、文字の長さと画面の幅から大きさを決める */
+function fitCard(el: HTMLElement, word: Word, roma: number) {
+  const avail = Math.min(window.innerWidth * 0.92, 860) - (narrow() ? 28 : 48);
+  const text = [...word.text].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  el.style.setProperty('--fs-text', `${clamp(avail / (text * 1.04), 16, narrow() ? 28 : 36)}px`);
+  el.style.setProperty('--fs-kana', `${clamp(avail / ([...word.kana].length * 1.02), 11, 16)}px`);
+  el.style.setProperty('--fs-roma', `${clamp(avail / (roma * 0.62), 12, narrow() ? 22 : 26)}px`);
+}
+window.addEventListener('resize', () => scene !== 'title' && cards.length && layoutCards(true));
+
 /** いまの言葉を真ん中に、次の言葉を右に小さく並べる(打ちきるごとに左へ流れる) */
 function layoutCards(instant: boolean) {
   cards.forEach((c, i) => {
-    const x = i === 0 ? 0 : 300 + (i - 1) * 210;
+    const x = i === 0 ? 0 : queueX() + (i - 1) * 210;
     const s = i === 0 ? 1 : 0.62 - (i - 1) * 0.05;
     c.el.classList.toggle('current', i === 0);
     c.el.classList.toggle('instant', instant);
     c.el.style.transform = `translate(calc(-50% + ${x}px), 0) scale(${s})`;
-    c.el.style.opacity = i === 0 ? '1' : String(Math.max(0, 0.85 - (i - 1) * 0.17));
+    c.el.style.opacity = i === 0 ? '1' : narrow() ? '0' : String(Math.max(0, 0.85 - (i - 1) * 0.17));
     c.el.style.zIndex = String(10 - i);
     if (i > 0) c.el.innerHTML = `<div class="text">${esc(c.word.text)}</div>`;
   });
@@ -229,7 +251,10 @@ function renderCurrent() {
   const rest = m.restText;
   stage.setScreen(screenLines, m.typedText);
   tkb.hint(rest[0]);
+  fitCard(c.el, c.word, m.typedText.length + rest.length);
   c.el.innerHTML =
+    (narrow() && cards[1] ? `<div class="upnext">つぎ: ${esc(cards[1].word.text)}</div>` : '') +
+    (c.word.tag ? `<div class="tag">${esc(c.word.tag)}</div>` : '') +
     `<div class="text">${esc(c.word.text)}</div>` +
     `<div class="kana"><span class="done">${esc(kana.slice(0, k))}</span>${esc(kana.slice(k))}</div>` +
     `<div class="roma"><span class="done">${esc(m.typedText)}</span><span class="next">${esc(rest.slice(0, 1))}</span>${esc(rest.slice(1))}</div>`;
@@ -316,7 +341,7 @@ window.addEventListener('keydown', (e) => {
 
 function backToTitle() {
   show('title');
-$('wordCount').textContent = `お題 ${WORDS.length.toLocaleString()} 語 ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;
+updateWordCount();
   stage.setMood('title');
 }
 
@@ -574,8 +599,8 @@ window.addEventListener('drop', async (e) => {
 })();
 
 // ---------- 時間帯と天気 ----------
-const TIMES: [TimeMode, string][] = [['auto', '今の時刻'], ['morning', '朝'], ['day', '昼'], ['evening', '夕方'], ['night', '夜']];
-const WEATHERS: [WeatherMode, string][] = [['auto', 'おまかせ'], ['clear', '晴れ'], ['cloudy', 'くもり'], ['rain', '雨'], ['snow', '雪']];
+const TIMES: [TimeMode, string][] = [['auto', 'リアル'], ['morning', '朝'], ['day', '昼'], ['evening', '夕方'], ['night', '夜']];
+const WEATHERS: [WeatherMode, string][] = [['auto', 'リアル'], ['clear', '晴れ'], ['cloudy', 'くもり'], ['rain', '雨'], ['snow', '雪']];
 let timeIdx = Math.max(0, TIMES.findIndex(([k]) => k === localStorage.getItem('uchikomi.time')));
 let weatherIdx = Math.max(0, WEATHERS.findIndex(([k]) => k === localStorage.getItem('uchikomi.weather')));
 function applyEnv() {
@@ -599,6 +624,52 @@ $('weatherBtn').addEventListener('click', (e) => {
 applyEnv();
 setInterval(() => ($('envNow').textContent = stage.room.describe()), 1000);
 
+// ---------- 現実の天気 ----------
+// 選んだ場所の天気を 15 分ごとに取りにいく(取れない環境では、それっぽい天気のまま)
+let weatherTimer = 0;
+async function refreshWeather() {
+  clearTimeout(weatherTimer);
+  weatherTimer = window.setTimeout(refreshWeather, 15 * 60_000);
+  if (!stage.room) return;
+  try {
+    stage.room.real = await fetchWeather(stage.room.place);
+  } catch (err) {
+    console.warn('天気を取れませんでした', err);
+  }
+}
+function setPlace(p: Place) {
+  if (!stage.room) return;
+  stage.room.place = p;
+  stage.room.real = null;
+  savePlace(p);
+  refreshWeather();
+}
+{
+  const sel = $<HTMLSelectElement>('placeSel');
+  const cur = stage.room?.place;
+  const opts = [...PLACES];
+  if (cur && !opts.some((p) => p.name === cur.name)) opts.unshift(cur);
+  sel.innerHTML =
+    opts.map((p, i) => `<option value="${i}"${p.name === cur?.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('') +
+    (ARTIFACT ? '' : '<option value="here">現在地を使う</option>');
+  sel.addEventListener('change', async () => {
+    sel.blur();
+    if (sel.value !== 'here') return setPlace(opts[Number(sel.value)]);
+    try {
+      const p = await locate();
+      opts.unshift(p);
+      sel.insertAdjacentHTML('afterbegin', `<option value="0">現在地</option>`);
+      [...sel.options].forEach((o, i) => o.value !== 'here' && (o.value = String(i)));
+      sel.value = '0';
+      setPlace(p);
+    } catch (err) {
+      toast((err as Error).message);
+      sel.value = String(opts.findIndex((p) => p.name === stage.room?.place.name));
+    }
+  });
+  refreshWeather();
+}
+
 // ---------- そのほか ----------
 let toastTimer = 0;
 function toast(msg: string, ms = 2200) {
@@ -618,4 +689,16 @@ function updateHint() {
   $('hintHow').textContent = touchMode ? '下に出るキーボードでローマ字を打ってね' : '半角英数(IME オフ)で遊んでね';
 }
 updateHint();
-$('wordCount').textContent = `お題 ${WORDS.length.toLocaleString()} 語 ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;
+function updateWordCount() {
+  const g = genre();
+  const gen = g === 'kyoyo' || g === 'kotoba' ? '' : ` ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;
+  $('wordCount').textContent = `お題 ${genreCount(g).toLocaleString()} 語${g === 'all' ? gen : g === 'trend' ? ' ＋ 組み合わせ' : g === 'kurashi' ? gen : ''}`;
+  $('genreBtn').textContent = `お題: ${GENRES[genreIdx][1]}`;
+}
+$('genreBtn').addEventListener('click', (e) => {
+  genreIdx = (genreIdx + 1) % GENRES.length;
+  localStorage.setItem('uchikomi.genre', genre());
+  (e.currentTarget as HTMLElement).blur();
+  updateWordCount();
+});
+updateWordCount();

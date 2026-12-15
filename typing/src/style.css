@@ -747,3 +747,78 @@ body.touch #title .hint {
 body.touch .kbonly {
   display: none;
 }
+
+/* ---------- いまのカードを画面に収める ---------- */
+.card.current {
+  white-space: normal;
+  width: max-content;
+  max-width: min(92vw, 860px);
+}
+.card.current .text {
+  font-size: var(--fs-text, 36px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.card.current .kana {
+  font-size: var(--fs-kana, 16px);
+  overflow-wrap: anywhere;
+}
+.card.current .roma {
+  font-size: var(--fs-roma, 26px);
+  letter-spacing: 0.02em;
+  word-break: break-all;
+}
+.card .tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: #ffe3f0;
+  color: #d4508e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.card .upnext {
+  font-size: 11px;
+  opacity: 0.55;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  .card.current {
+    padding: 8px 12px 10px;
+  }
+}
+
+/* 背の低い画面ではパネルの中をスクロール */
+.panel {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px), (max-height: 600px) {
+  .panel {
+    padding: 18px 18px 14px;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, 94vw);
+    animation-name: panelInM;
+  }
+  #title h1 {
+    margin: 0;
+  }
+}
+#placeSel {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  max-width: 9em;
+}
+@keyframes panelInM {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.96);
+  }
+}

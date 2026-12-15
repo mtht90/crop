@@ -1,6 +1,7 @@
 // 部屋。机・いす・キーボード・マグ・猫・植物・窓の外の景色など。時間帯と天気で明かりが変わる。
 import * as THREE from 'three';
 import { makeGlass, makeSky } from './sky';
+import { Place, RealWeather, moonPhase, savedPlace, sunPosition } from './realsky';
 
 export type TimeMode = 'auto' | 'morning' | 'day' | 'evening' | 'night';
 export type WeatherMode = 'auto' | 'clear' | 'cloudy' | 'rain' | 'snow';
@@ -112,7 +113,14 @@ export class Room {
   weatherMode: WeatherMode = 'auto';
   /** 0..24 の時刻(見た目に使う、なめらかに動く) */
   private hour = 12;
-  private weather = { cloud: 0.3, rain: 0, snow: 0 };
+  private weather = { cloud: 0.3, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 2 };
+  /** 現実の場所と、そこの天気(取れたら) */
+  place: Place = savedPlace();
+  real: RealWeather | null = null;
+  private flash = 0;
+  private nextBolt = 5;
+  /** いまの太陽(表示用) */
+  sunElev = 0;
 
   private sky = makeSky(13, 7.5);
   private glass = makeGlass(WIN.w, WIN.h);
@@ -829,23 +837,45 @@ export class Room {
     return { auto: real, morning: 7.2, day: 13, evening: 17.6, night: 22 }[this.timeMode];
   }
 
+  /** 現実の天気が新しいうち(2 時間)は、それを使う */
+  get realActive() {
+    return this.weatherMode === 'auto' && !!this.real && Date.now() - this.real.at < 2 * 3600_000;
+  }
+
   private targetWeather() {
     const d = new Date();
+    if (this.realActive) {
+      const r = this.real!;
+      return { cloud: r.cloud, rain: r.rain, snow: r.snow, fog: r.fog, thunder: r.thunder, wind: r.wind };
+    }
     let w: Exclude<WeatherMode, 'auto'> = 'clear';
     if (this.weatherMode === 'auto') {
-      // 1 時間ごとに変わる、決まった並びの天気
+      // 現実の天気が取れないとき: 1 時間ごとに変わる、決まった並びの天気
       const seed = Math.sin((d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate()) * 24 + d.getHours()) * 43758.5453;
       const r = seed - Math.floor(seed);
       const winter = [11, 0, 1].includes(d.getMonth());
       w = r < 0.5 ? 'clear' : r < 0.72 ? 'cloudy' : r < 0.9 ? (winter ? 'snow' : 'rain') : 'rain';
     } else w = this.weatherMode;
-    return { clear: { cloud: 0.25, rain: 0, snow: 0 }, cloudy: { cloud: 0.8, rain: 0, snow: 0 }, rain: { cloud: 1, rain: 1, snow: 0 }, snow: { cloud: 0.85, rain: 0, snow: 1 } }[w];
+    const base = { fog: 0, thunder: 0, wind: 2 };
+    return {
+      clear: { ...base, cloud: 0.25, rain: 0, snow: 0 },
+      cloudy: { ...base, cloud: 0.8, rain: 0, snow: 0 },
+      rain: { ...base, cloud: 1, rain: 1, snow: 0, wind: 4 },
+      snow: { ...base, cloud: 0.85, rain: 0, snow: 1 },
+    }[w];
   }
 
   /** いまの天気の名前(表示用) */
   describe(): string {
+    const e = this.sunElev;
     const h = this.hour;
-    const tod = h < 5 ? '深夜' : h < 10 ? '朝' : h < 16 ? '昼' : h < 19 ? '夕方' : '夜';
+    const am = h < 12;
+    const tod = e > 12 ? (h < 10 ? '朝' : h < 15 ? '昼' : '午後') : e > -1 ? (am ? '朝' : '夕方') : e > -12 ? (am ? '明け方' : '夕暮れ') : h < 4 || h >= 22 ? '深夜' : '夜';
+    if (this.realActive) {
+      const r = this.real!;
+      const temp = Number.isFinite(r.temp) ? ` ${Math.round(r.temp)}℃` : '';
+      return `${this.place.name} ${tod}・${r.label}${temp}`;
+    }
     const w = this.weather;
     const wn = w.snow > 0.5 ? '雪' : w.rain > 0.5 ? '雨' : w.cloud > 0.6 ? 'くもり' : '晴れ';
     return `${tod}・${wn}`;
@@ -859,10 +889,31 @@ export class Room {
     if (diff < -12) diff += 24;
     this.hour = (this.hour + diff * (1 - Math.exp(-dt * 1.5)) + 24) % 24;
     const tw = this.targetWeather();
-    for (const k of ['cloud', 'rain', 'snow'] as const) this.weather[k] += (tw[k] - this.weather[k]) * (1 - Math.exp(-dt * 0.8));
+    for (const k of ['cloud', 'rain', 'snow', 'fog', 'thunder', 'wind'] as const) this.weather[k] += (tw[k] - this.weather[k]) * (1 - Math.exp(-dt * 0.8));
 
     const h = this.hour;
-    const sunH = Math.sin(((h - 6) / 12) * Math.PI);
+    // 太陽: 「今の時刻」なら、選んだ場所の本当の高さと方角。そうでなければ時刻から決める
+    let sunH: number;
+    let sunX: number;
+    const now0 = new Date();
+    if (this.timeMode === 'auto') {
+      const sp = sunPosition(now0, this.place.lat, this.place.lon);
+      this.sunElev = sp.elev;
+      sunH = Math.sin((sp.elev * Math.PI) / 180) * 1.25;
+      // 窓は南向き: 東(90°)が左、西(270°)が右
+      sunX = 0.15 + Math.min(1, Math.max(0, (sp.az - 90) / 180)) * 0.7;
+    } else {
+      sunH = Math.sin(((h - 6) / 12) * Math.PI);
+      sunX = 0.15 + ((h - 6) / 12) * 0.7;
+      this.sunElev = Math.asin(Math.max(-1, Math.min(1, sunH))) * 57.3;
+    }
+    // 雷
+    this.flash = Math.max(0, this.flash - dt * 6);
+    if (this.weather.thunder > 0.5 && t > this.nextBolt) {
+      this.flash = 0.6 + Math.random() * 0.4;
+      this.nextBolt = t + 4 + Math.random() * 14;
+    }
+    const flash = this.flash * (0.5 + 0.5 * Math.sin(t * 60));
     const day = smooth(-0.12, 0.25, sunH);
     const dusk = Math.max(0, 1 - Math.abs(sunH - 0.05) / 0.3) * (1 - this.weather.cloud * 0.5);
     const night = 1 - day;
@@ -871,7 +922,10 @@ export class Room {
     const u = this.sky.u;
     u.uTime.value = t;
     u.uSunH.value = sunH;
-    u.uSunX.value = 0.15 + ((h - 6) / 12) * 0.7;
+    u.uSunX.value = sunX;
+    u.uMoon.value = moonPhase(now0);
+    u.uFog.value = this.weather.fog;
+    u.uFlash.value = flash * 0.5;
     u.uDay.value = day;
     u.uDusk.value = dusk;
     u.uCloud.value = cloud;
@@ -886,16 +940,16 @@ export class Room {
     (u.uBot.value as THREE.Color).copy(bot);
     this.glass.u.uTime.value = t;
     this.glass.u.uRain.value = rain;
-    this.glass.u.uFog.value = snow * 0.5 + night * 0.05;
+    this.glass.u.uFog.value = snow * 0.5 + night * 0.05 + this.weather.fog * 0.35;
 
     // 部屋の明かり
     const dim = 1 - cloud * 0.3 - rain * 0.15;
-    this.hemi.intensity = (0.35 + day * 0.85) * dim + 0.12;
+    this.hemi.intensity = (0.35 + day * 0.85) * dim + 0.12 + flash * 0.8;
     this.hemi.color.setRGB(0.9 + dusk * 0.1, 0.85 + day * 0.1, 0.85 + day * 0.1 - dusk * 0.2).lerp(new THREE.Color(0.45, 0.5, 0.85), night * 0.6);
     this.hemi.groundColor.setRGB(0.55, 0.42, 0.36).multiplyScalar(0.5 + day * 0.5);
     this.sun.intensity = (day * 2.2 * (1 - cloud * 0.7) + night * 0.35 * (1 - cloud)) * (1 - rain * 0.5);
     this.sun.color.setRGB(1, 0.93, 0.82).lerp(new THREE.Color(1, 0.6, 0.4), dusk).lerp(new THREE.Color(0.6, 0.7, 1.0), night);
-    const sunAz = ((h - 12) / 12) * 1.2;
+    const sunAz = ((sunX - 0.5) / 0.35) * 1.2;
     this.sun.position.set(WIN.x - Math.sin(sunAz) * 2.5, 1.6 + Math.max(0.2, sunH) * 2.4, WALL_Z - 3);
     const lampOn = smooth(0.35, 0.8, night + cloud * 0.25 + rain * 0.2);
     const flicker = 1 + Math.sin(t * 13) * 0.01 + Math.sin(t * 7.3) * 0.015;
@@ -918,7 +972,8 @@ export class Room {
     }
 
     // 植物とカーテン(そよ風)
-    const wind = 0.6 + 0.4 * Math.sin(t * 0.37) * Math.sin(t * 0.11);
+    const gust = 0.6 + 0.4 * Math.sin(t * 0.37) * Math.sin(t * 0.11);
+    const wind = gust * (0.55 + Math.min(1.6, this.weather.wind / 5));
     for (const p of this.plants) p.o.rotation.z = Math.sin(t * 1.1 + p.phase) * p.amp * wind + Math.sin(t * 2.7 + p.phase) * p.amp * 0.3;
     this.curtains.forEach((m, i) => {
       const pos = m.geometry.attributes.position as THREE.BufferAttribute;
