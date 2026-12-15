@@ -1,0 +1,45 @@
+{
+  "name": "hayate",
+  "version": "0.1.0",
+  "description": "声や文字で指示すると、AI(Claude)が Windows の画面を見てマウスとキーボードで作業するアプリ",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsc && electron .",
+    "dist:win": "tsc && electron-builder --win portable zip --x64"
+  },
+  "author": "mtht90",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "typescript": "5.9.3"
+  },
+  "productName": "Hayate",
+  "repository": "github:mtht90/crop",
+  "private": true,
+  "build": {
+    "appId": "io.github.mtht90.hayate",
+    "productName": "Hayate",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "renderer/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "Hayate-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Hayate-${version}-portable.exe"
+    }
+  }
+}
