@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>うたごえ録音キット</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">うたごえ録音キット</a>
+  <div class="total" id="total" title="録音できた歌の長さ(目安60分)">
+    <div class="bar"><i id="totalBar"></i></div>
+    <span id="totalText">0分</span>
+  </div>
+  <nav id="nav">
+    <a href="#/">ホーム</a>
+    <a href="#/check">環境チェック</a>
+    <a href="#/range">音域</a>
+    <a href="#/rec">収録</a>
+    <a href="#/free">じゆう録音</a>
+    <a href="#/export">書き出し</a>
+    <a href="manual.html" target="_blank">マニュアル</a>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="toast" class="toast" hidden></div>
+<noscript>JavaScript を有効にしてください。</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
