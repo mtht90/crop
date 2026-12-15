@@ -89,15 +89,8 @@ type Row = [id: string, name: string, rarity: Rarity, atk: number, skill: Skill,
 const ROWS: Row[] = [
   // N
   ['kh_a', 'キリッと', 'N', 160, { kind: 'bombs', name: 'ころころボム', desc: 'ボムを1個おとす', charge: 24, power: 3.77, amount: 1 }, 'まゆげに自信あり。毎朝ととのえている。'],
-  ['kh_b', 'ツンツン', 'N', 160, { kind: 'hline', name: 'よこなぎ', desc: '横一列をまとめて消す', charge: 26, power: 3.41, size: 1.7 }, 'ツンツン頭の見習い剣士。'],
-  ['kh_c', 'きりり', 'N', 160, { kind: 'vline', name: 'たてわり', desc: '縦一列をまとめて消す', charge: 26, power: 4.67, size: 1.7 }, 'まじめで几帳面。おかたづけが得意。'],
-  ['rh_a', 'ロングヘア', 'N', 160, { kind: 'shape', name: 'さらさらウェーブ', desc: '波の形に消す', charge: 25, power: 4.6, size: 3.6, shape: 'wave' }, 'さらさらの長い髪がじまん。'],
   ['rh_b', 'ブロンド', 'N', 160, { kind: 'circle', name: 'おひるねドーン', desc: 'まんなかを丸く消す', charge: 27, power: 7.66, amount: 1, size: 3.0 }, 'のんびり屋さん。お昼寝が大好き。'],
-  ['rh_c', 'ボブ', 'N', 160, { kind: 'paint', name: 'おとどけもの', desc: '11個を多い色にぬりかえる', charge: 24, power: 2.84, amount: 11 }, 'すばしっこい村の配達係。'],
-  ['mh_a', 'ひげ長老', 'N', 160, { kind: 'diag', name: 'ながーいおひげ', desc: 'ななめ一列をまとめて消す', charge: 26, power: 4.27, size: 1.7 }, 'ながーいおひげの物知りおじいさん。'],
   ['mh_b', 'ひげ先生', 'N', 160, { kind: 'cross', name: 'ばってんチェック', desc: '十字にまとめて消す', charge: 28, power: 2.83, size: 1.3 }, '魔法学校の先生。宿題が多い。'],
-  ['mh_c', 'ひげ見習い', 'N', 160, { kind: 'bigMaker', name: 'みならいマジック', desc: '3個をデカピースに変える', charge: 25, power: 0.79, amount: 3 }, 'おひげを伸ばし中の見習い魔法使い。'],
-  ['bh_a', 'ひげ親方', 'N', 160, { kind: 'bottom', name: 'かなづちドン', desc: 'ボウルの底をまとめて消す', charge: 27, power: 5.69, size: 2.2 }, '鍛冶屋の親方。声が大きい。'],
   ['bh_b', 'ひげ兄貴', 'N', 160, { kind: 'rim', name: 'ぐるっとひとまわり', desc: 'ボウルのふちを一周消す', charge: 28, power: 1.35, size: 1.6 }, '力持ちの兄貴分。面倒見がいい。'],
   ['c_student', 'まなぶちゃん', 'N', 160, { kind: 'timePlus', name: 'しゅくだいタイム', desc: '時間を2秒のばして5個消す', charge: 26, power: 2.41, amount: 5, dur: 2 }, '宿題はいつもギリギリに終わらせる。'],
   ['q_chicken', 'コケッコ', 'N', 160, { kind: 'escalate', name: 'コケコッコー連打', desc: 'だんだん増える連続攻撃（3回）', charge: 25, power: 1.69, amount: 3 }, '朝いちばんに大声で起こしてくれる。'],
@@ -201,6 +194,13 @@ export const RETIRED: Record<string, { name: string; refund: number }> = {
   c_maskT: { name: 'マスクぱっつん', refund: 20000 },
   b_chanG: { name: 'ゴーグルブレン', refund: 20000 },
   q_ninja: { name: 'ドロン', refund: 20000 },
+  kh_b: { name: 'ツンツン', refund: 5000 },
+  kh_c: { name: 'きりり', refund: 5000 },
+  rh_a: { name: 'ロングヘア', refund: 5000 },
+  rh_c: { name: 'ボブ', refund: 5000 },
+  mh_a: { name: 'ひげ長老', refund: 5000 },
+  mh_c: { name: 'ひげ見習い', refund: 5000 },
+  bh_a: { name: 'ひげ親方', refund: 5000 },
 };
 
 export const STARTER_ID = 'kh_a';

@@ -26,9 +26,9 @@ export interface Card {
 }
 
 const GROUPS: Record<Who, string[]> = {
-  knight: ['kh_a', 'kh_b', 'kh_c', 'l_knight', 'knight', 'c_knight'],
+  knight: ['kh_a', 'l_knight', 'knight', 'c_knight'],
   skeleton: ['skull', 'skel_minion', 'skel_warrior', 'skel_rogue'],
-  beard: ['mh_a', 'mh_b', 'mh_c', 'bh_a', 'bh_b', 'q_captain'],
+  beard: ['mh_b', 'bh_b', 'q_captain'],
   animal: ['q_chicken', 'q_pigeon', 'q_dog', 'q_cat'],
   pirate: ['q_anne', 'q_captain'],
   monster: ['q_dragon'],

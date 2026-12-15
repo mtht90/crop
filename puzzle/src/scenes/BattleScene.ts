@@ -1354,8 +1354,7 @@ export class BattleScene extends Scene {
 
   /** Which prop each character's move uses (rendered KayKit models). */
   private static PROPS: Record<string, string> = {
-    kh_a: 'obs:bomb', kh_b: 'sword', kh_c: 'axe', rh_a: 'star', rh_b: 'star', rh_c: 'star', mh_a: 'staff', mh_b: 'sword', mh_c: 'staff',
-    bh_a: 'hammer', bh_b: 'star', l_knight: 'shield', skull: 'obs:skull', skel_minion: 'obs:bone_a',
+    kh_a: 'obs:bomb', rh_b: 'star', mh_b: 'sword',     bh_b: 'star', l_knight: 'shield', skull: 'obs:skull', skel_minion: 'obs:bone_a',
     knight: 'lightning', barbarian: 'hammer', rogue: 'dagger', hood: 'dagger', skel_warrior: 'sword', skel_rogue: 'dagger',
     c_student: 'obs:book', c_merchant: 'obs:sack', c_archer: 'arrow', c_ninja: 'dagger', c_knight: 'sword',
     c_pony: 'dagger', c_maskbob: 'star', c_pumpkin: 'obs:bomb', b_chan: 'star',     q_chicken: 'star', q_pigeon: 'star', q_dog: 'obs:bomb', q_cat: 'dagger', q_anne: 'sword', q_dragon: 'lightning', q_captain: 'obs:bomb',
