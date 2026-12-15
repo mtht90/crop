@@ -1,3 +1,4 @@
+import { ARTIFACT } from './safe';
 import './style.css';
 import { Stage } from './stage';
 import { loadVrm } from './avatar';
@@ -7,6 +8,7 @@ import { sound } from './sound';
 import { Mode, getBest, loadSavedVrm, saveVrm, submit } from './store';
 import { CharaRef, bundled, gallery, isCached, loadBundled, loadOnline, saveChara, savedChara, urlCandidates } from './chara';
 import type { TimeMode, WeatherMode } from './room';
+import { TouchKeyboard, isTouch } from './touchkb';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = makeStage();
@@ -18,8 +20,9 @@ function makeStage(): Stage {
     // 3D が使えない環境でもタイピングだけは遊べるようにする
     console.error(err);
     setTimeout(() => toast('3D 表示が使えないので、キャラなしで動いています', 5000));
+    // どのメソッドを呼ばれても何もしない代わり
     const noop = () => {};
-    return { setAvatar: noop, useDefaultAvatar: noop, setMood: noop, onKey: noop, onWord: noop, onMiss: noop } as unknown as Stage;
+    return new Proxy({}, { get: () => noop }) as unknown as Stage;
   }
 }
 
@@ -33,7 +36,25 @@ function show(s: Scene) {
   $('count').hidden = s !== 'count';
   $('result').hidden = s !== 'result';
   document.body.dataset.scene = s;
+  tkb.show(touchMode && (s === 'play' || s === 'count'));
 }
+
+// ---------- タッチ端末 ----------
+let touchMode = isTouch();
+const tkb = new TouchKeyboard(
+  (k) => scene === 'play' && onType(k),
+  () => (scene === 'play' ? finish(true) : scene === 'count' ? backToTitle() : undefined),
+);
+function setTouchMode(on: boolean) {
+  if (touchMode === on) return;
+  touchMode = on;
+  document.body.classList.toggle('touch', on);
+  tkb.show(on && (scene === 'play' || scene === 'count'));
+  updateHint();
+}
+document.body.classList.toggle('touch', touchMode);
+// 指でさわったら画面キーボードを出す。本物のキーボードで打ったらしまう
+window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && setTouchMode(true), true);
 
 // ---------- 1 回分のゲーム ----------
 const TIME_LIMIT = 60;
@@ -142,6 +163,7 @@ function onType(key: string) {
     missedThisWord = true;
     sound.miss();
     stage.onMiss();
+    tkb.miss(key);
     c.el.classList.remove('shake');
     void c.el.offsetWidth;
     c.el.classList.add('shake');
@@ -206,6 +228,7 @@ function renderCurrent() {
   const k = m.kanaProgress;
   const rest = m.restText;
   stage.setScreen(screenLines, m.typedText);
+  tkb.hint(rest[0]);
   c.el.innerHTML =
     `<div class="text">${esc(c.word.text)}</div>` +
     `<div class="kana"><span class="done">${esc(kana.slice(0, k))}</span>${esc(kana.slice(k))}</div>` +
@@ -287,6 +310,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key.length !== 1) return;
   e.preventDefault();
   if (e.repeat) return;
+  setTouchMode(false);
   onType(e.key.toLowerCase());
 });
 
@@ -384,6 +408,8 @@ $('pickerClose').addEventListener('click', closePicker);
 $('picker').addEventListener('click', (e) => {
   if (e.target === $('picker')) closePicker();
 });
+// アーティファクト版は外のサイトから取れないので、オンラインのタブを出さない
+if (ARTIFACT) document.querySelector<HTMLElement>('[data-tab="online"]')?.remove();
 document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
   b.addEventListener('click', () => {
     pickerTab = b.dataset.tab!;
@@ -538,7 +564,7 @@ window.addEventListener('drop', async (e) => {
       const v = await loadSavedVrm();
       if (v) return useChara(c, v.name.replace(/\.vrm$/i, ''), async () => v.data);
     }
-    if (c?.kind === 'online') return useChara(c, c.name, () => loadOnline(c.url));
+    if (c?.kind === 'online' && !ARTIFACT) return useChara(c, c.name, () => loadOnline(c.url));
     const list = await bundled();
     const b = list.find((x) => c?.kind === 'bundled' && x.file === c.file) ?? list[0];
     if (b) useChara({ kind: 'bundled', file: b.file }, b.name, () => loadBundled(b.file));
@@ -588,4 +614,8 @@ function esc(s: string) {
 }
 
 show('title');
+function updateHint() {
+  $('hintHow').textContent = touchMode ? '下に出るキーボードでローマ字を打ってね' : '半角英数(IME オフ)で遊んでね';
+}
+updateHint();
 $('wordCount').textContent = `お題 ${WORDS.length.toLocaleString()} 語 ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;

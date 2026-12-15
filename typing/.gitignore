@@ -4,3 +4,5 @@ release
 *.vrm
 public/vrm
 .vrm-cache
+dist-artifact
+.artifact.json

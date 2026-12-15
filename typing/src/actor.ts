@@ -492,10 +492,10 @@ export class Actor {
         headTilt = Math.sin(t * 2) * 0.08;
       } else {
         // 頭をかく
-        const top = headSeat.clone().add(new THREE.Vector3(-0.08 * this.scale, 0.06 * this.scale, 0));
+        const top = headSeat.clone().add(new THREE.Vector3(-0.13 * this.scale, 0.1 * this.scale, 0.03 * this.scale));
         rT.copy(top);
         rT.x += Math.sin(t * 10) * 0.015;
-        rPalm = [new THREE.Vector3(0.5, 1, 0).normalize(), new THREE.Vector3(1, 0, 0)];
+        rPalm = [new THREE.Vector3(0.8, 1, 0.1).normalize(), new THREE.Vector3(1, -0.3, 0).normalize()];
         rCurl = 0.7;
         headTilt = -0.15;
         this.target('happy', 0.4);
@@ -624,7 +624,7 @@ export class Actor {
     const cosA = (a * a + d * d - b * b) / (2 * a * d);
     const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
     // ひじは下・外・少し後ろへ
-    const pole = new THREE.Vector3(arm.s * 0.7, -1, -0.35);
+    const pole = new THREE.Vector3(arm.s * 0.3, -1, -0.45);
     const perp = pole.sub(dirT.clone().multiplyScalar(pole.dot(dirT))).normalize();
     const elbow = s.clone().addScaledVector(dirT, a * cosA).addScaledVector(perp, a * sinA);
     const wrist = s.clone().addScaledVector(dirT, d);
@@ -634,21 +634,42 @@ export class Actor {
     arm.lower.updateMatrixWorld(true);
   }
 
-  /** 手の向き。palm = [指の向き, 手のひらの向き]、null ならキーボードの上(指は前、手のひらは下) */
+  /** 手の向き。palm = [指の向き, 手の甲と逆(手のひら)の向き]、null ならキーボードの上(指は前、手のひらは下) */
   private orientHand(arm: Arm, palm: [THREE.Vector3, THREE.Vector3] | null) {
     const rootQ = this.a.root.getWorldQuaternion(Q());
-    const fingerDir = palm ? palm[0].clone().normalize() : new THREE.Vector3(arm.s * -0.15, -0.25, 1).normalize();
-    const palmN = palm ? palm[1].clone().normalize() : new THREE.Vector3(arm.s * 0.15, -1, 0).normalize();
-    // 休むときはもう少し寝かせる
-    const restX = new THREE.Vector3(arm.s, 0, 0).applyQuaternion(rootQ);
-    const restUp = new THREE.Vector3(0, 1, 0).applyQuaternion(rootQ);
+    const toWorld = (v: THREE.Vector3) => v.applyQuaternion(Q().setFromAxisAngle(UP, this.baseRotY).invert()).applyQuaternion(rootQ);
+    // 指の向き・手のひらの向きは「キャラ基準(キャラが +Z を向く)」で書いてあるので、いまの体の向きへ
+    let fingerDir: THREE.Vector3;
+    if (palm) fingerDir = toWorld(palm[0].clone().normalize());
+    else {
+      // キーボードの上: 前腕の流れに沿わせつつ、少し前へ戻す(手首が横に折れないように)
+      const fa = arm.hand.getWorldPosition(V()).sub(arm.lower.getWorldPosition(V()));
+      fa.y = 0;
+      fa.normalize().lerp(toWorld(FWD.clone()), 0.35).normalize();
+      fingerDir = fa.add(new THREE.Vector3(0, -0.22, 0)).normalize();
+    }
+    const palmN = toWorld(palm ? palm[1].clone().normalize() : new THREE.Vector3(arm.s * 0.25, -1, 0.1).normalize());
+    // T ポーズの手: 指はキャラの外側(左手ならキャラの左)、手の甲は上。
+    // VRM0 は 180 度回して読み込んでいるが、「キャラの左」はどちらでも同じなので、キャラ基準の向きをそのまま使う
+    const restX = toWorld(new THREE.Vector3(arm.s, 0, 0));
+    const restUp = toWorld(new THREE.Vector3(0, 1, 0));
+    // 正規化ボーンは T ポーズで手のワールド回転 = root の回転
     const want = basisQ(fingerDir, palmN.clone().negate());
     const rest = basisQ(restX, restUp);
-    const worldQ = want.multiply(rest.invert()).multiply(rootQ);
-    const parentQ = arm.hand.parent!.getWorldQuaternion(Q()).invert();
-    const local = parentQ.multiply(worldQ);
-    // 手首が折れすぎないように、前腕からの曲がりを抑える
-    arm.hand.quaternion.slerpQuaternions(new THREE.Quaternion(), local, 0.85);
+    const handWorld = want.multiply(rest.invert()).multiply(rootQ);
+    // 前腕から見た手の回転
+    const lowerW = arm.lower.getWorldQuaternion(Q());
+    const local = lowerW.clone().invert().multiply(handWorld);
+    // ねじり(前腕の軸まわり)は前腕に任せる。手首だけでひねると皮がつぶれて、ふにゃっと見える
+    const axis = arm.hand.position.clone().normalize();
+    const { swing, twist } = swingTwist(local, axis);
+    arm.lower.quaternion.multiply(twist);
+    arm.lower.updateMatrixWorld(true);
+    // 手首の曲がりは 55 度まで
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
+    const lim = 0.96;
+    if (ang > lim) swing.slerp(new THREE.Quaternion(), 1 - lim / ang);
+    arm.hand.quaternion.copy(swing);
     arm.hand.updateMatrixWorld(true);
   }
 
@@ -685,6 +706,16 @@ function aim(bone: THREE.Object3D, childLocal: THREE.Vector3, worldDir: THREE.Ve
   const parentQ = bone.parent!.getWorldQuaternion(Q()).invert();
   const want = worldDir.clone().applyQuaternion(parentQ).normalize();
   bone.quaternion.setFromUnitVectors(childLocal.clone().normalize(), want);
+}
+
+/** q を、axis まわりのねじり(twist)とそれ以外(swing)に分ける。q = twist * swing */
+function swingTwist(q: THREE.Quaternion, axis: THREE.Vector3) {
+  const p = axis.clone().multiplyScalar(axis.dot(new THREE.Vector3(q.x, q.y, q.z)));
+  const twist = new THREE.Quaternion(p.x, p.y, p.z, q.w);
+  if (twist.lengthSq() < 1e-9) twist.identity();
+  else twist.normalize();
+  const swing = twist.clone().invert().multiply(q);
+  return { swing, twist };
 }
 
 function basisQ(x: THREE.Vector3, upHint: THREE.Vector3) {

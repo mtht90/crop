@@ -11,6 +11,7 @@
 - 半角英数(IME オフ)で打つ。`shi / si`、`chi / ti`、`っ` は子音の重ね打ち、`ん` は次が子音なら `n` 1 回、など、いろいろな打ち方が通る
 - ミスなく打ち続けるとコンボが伸びて、スコアの倍率が上がる
 - F11 で全画面
+- タッチ端末(スマホ・タブレット)では、画面の下にローマ字用のキーボードが出る。次に押すキーが光る。本物のキーボードで打つと自動でしまう
 
 ### お題
 
@@ -49,10 +50,16 @@ npm run dist:win   # release/ に Windows 用インストーラー(UchikomiStage
 インストーラー(NSIS)は Windows か wine が要るので、ふだんは GitHub Actions(`.github/workflows/typing-exe.yml`、windows-latest)で作って Artifacts に置いている。
 zip の方は Linux でも作れる(展開して `UchikomiStage.exe` を起動)。
 
+### アーティファクト版
+
+`npm run build:artifact` で `dist-artifact/` に、外部通信なし・同梱キャラ 8 体のブラウザ版を作る(オンライン一覧は出ない)。
+アーティファクトには .vrm をページのファイルとして置けないので、VRM は .glb の asset として上げて、その場所を `.artifact.json`(git 管理外)に書いておくと `vrm/index.json` に入る。
+
 ### scripts
 
 - `fetch_vrms.py`: 同梱キャラをダウンロードし、VRM 内のライセンス情報で再配布してよいものだけ残し、大きなテクスチャを縮めて、サムネイルと `public/vrm/index.json` を作る
 - `compact_vrm.py`: VRM(GLB)のテクスチャを 1024px 以下にして作り直す
+- `build_artifact.py`: アーティファクト版を作る
 - `make_gallery.py`: [open-source-avatars](https://github.com/ToxSam/open-source-avatars) の一覧から CC0 のものだけを `src/gallery.json` にまとめる
 
 ## クレジット・ライセンス

@@ -595,3 +595,155 @@ body[data-scene='play'] #toast {
   justify-self: center;
   margin: 10px;
 }
+
+/* ---------- タッチ端末: 画面キーボード ---------- */
+:root {
+  --kh: clamp(40px, 7.2vh, 58px);
+}
+html {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#tkb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  padding: 8px max(6px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: rgba(255, 245, 252, 0.72);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 -8px 30px rgba(120, 80, 180, 0.16);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tkrow {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  max-width: 760px;
+  margin: 0 auto 5px;
+}
+.tkrow:last-child {
+  margin-bottom: 0;
+}
+.tk {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--kh);
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: 700 clamp(16px, 2.6vh, 22px) / 1 Consolas, 'Menlo', monospace;
+  box-shadow: 0 3px 0 #e2d3f2;
+  padding: 0;
+  touch-action: none;
+}
+.tk.wide {
+  flex: 2 1 0;
+  font-family: inherit;
+  font-size: 14px;
+}
+.tk.space {
+  flex: 5 1 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: #a597c0;
+}
+.tk.quit {
+  background: #f4ecfb;
+  color: #8a77a8;
+}
+.tk.next {
+  background: var(--pink2);
+  box-shadow: 0 3px 0 var(--pink), 0 0 0 2px var(--pink) inset;
+}
+.tk.hit {
+  animation: tkhit 0.14s;
+}
+.tk.bad {
+  animation: tkbad 0.3s;
+}
+@keyframes tkhit {
+  40% {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #e2d3f2;
+    background: #ffe3f0;
+  }
+}
+@keyframes tkbad {
+  30% {
+    background: #ffc2cf;
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+body.tkb-on #stream {
+  bottom: calc(4 * var(--kh, 52px) + 52px + env(safe-area-inset-bottom));
+}
+body.tkb-on .esc {
+  display: none;
+}
+body.touch #title .hint {
+  font-size: 12px;
+}
+/* 小さい画面 */
+@media (max-width: 700px) {
+  #hud .top {
+    top: calc(8px + env(safe-area-inset-top));
+    gap: 4px;
+    width: calc(100vw - 12px);
+    justify-content: center;
+  }
+  .stat {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 5px 4px;
+    border-radius: 12px;
+  }
+  .stat small {
+    font-size: 9.5px;
+  }
+  .stat span {
+    font-size: 15px;
+  }
+  .stat.big span {
+    font-size: 18px;
+  }
+  #combo {
+    top: 16%;
+    right: 4vw;
+  }
+  #combo span {
+    font-size: 42px;
+  }
+  .card {
+    min-width: 0;
+    padding: 8px 14px 10px;
+    border-radius: 16px;
+    max-width: 92vw;
+  }
+  .card:not(.current) {
+    max-width: 200px;
+  }
+  .card .text {
+    font-size: 20px;
+  }
+  .card.current .text {
+    font-size: 24px;
+  }
+  .card .kana {
+    font-size: 13px;
+  }
+  .card .roma {
+    font-size: 18px;
+  }
+}
+body.touch .kbonly {
+  display: none;
+}

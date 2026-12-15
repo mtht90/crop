@@ -12,6 +12,8 @@ export type BundledChara = {
   author: string;
   copyright: string;
   credit: boolean;
+  /** VRM の置き場所(なければ ./vrm/<file>) */
+  src?: string;
 };
 export type GalleryCollection = { name: string; orig: string; license: string; items: [string, string, string][] };
 
@@ -49,7 +51,9 @@ export async function bundled(): Promise<BundledChara[]> {
 }
 
 export async function loadBundled(file: string): Promise<ArrayBuffer> {
-  const r = await fetch(`./vrm/${file}`);
+  // アーティファクト版は VRM を別の置き場(asset)に置いていて、その場所が src に入っている
+  const src = (await bundled()).find((m) => m.file === file)?.src;
+  const r = await fetch(src ?? `./vrm/${file}`);
   if (!r.ok) throw new Error(`${file} が見つかりません`);
   return r.arrayBuffer();
 }

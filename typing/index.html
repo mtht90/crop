@@ -2,9 +2,10 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:" />
     <title>うちこみステージ</title>
+    <meta name="claude:search" content="VRM のキャラが机で一緒にタイピングしてくれる、ローマ字のタイピングゲーム。窓の外の空や天気が移ろう部屋で、流れてくる日本語の言葉をエンドレス・60 秒タイムアタック・20 問スプリントで打つ。タッチ端末では画面キーボードで遊べる。" />
   </head>
   <body>
     <canvas id="stage"></canvas>
@@ -14,7 +15,7 @@
       <h1><span>うちこみ</span>ステージ</h1>
       <p class="sub">打つたびに、キャラがいっしょにノってくれるタイピング</p>
       <div class="modes">
-        <button data-mode="endless"><b>1</b><span class="name">エンドレス</span><span class="desc">ずっと流れてくる。Esc でおしまい</span><span class="best" data-best="endless"></span></button>
+        <button data-mode="endless"><b>1</b><span class="name">エンドレス</span><span class="desc">ずっと流れてくる<span class="kbonly">。Esc でおしまい</span></span><span class="best" data-best="endless"></span></button>
         <button data-mode="time60"><b>2</b><span class="name">タイムアタック</span><span class="desc">60 秒でどこまで稼げるか</span><span class="best" data-best="time60"></span></button>
         <button data-mode="sprint20"><b>3</b><span class="name">スプリント</span><span class="desc">20 問を何秒で打ちきれるか</span><span class="best" data-best="sprint20"></span></button>
       </div>
@@ -28,7 +29,7 @@
         <button id="weatherBtn" class="btn ghost small">天気: おまかせ</button>
         <span id="envNow"></span>
       </div>
-      <p class="hint">半角英数(IME オフ)で遊んでね ・ <span id="wordCount"></span> ・ F11 で全画面</p>
+      <p class="hint"><span id="hintHow">半角英数(IME オフ)で遊んでね</span> ・ <span id="wordCount"></span><span class="kbonly"> ・ F11 で全画面</span></p>
     </section>
 
     <!-- 遊んでいるとき -->
@@ -61,8 +62,8 @@
         <dt>時間</dt><dd id="resTime"></dd>
       </dl>
       <div class="resBtns">
-        <button id="retry" class="btn">もう一回 (Enter)</button>
-        <button id="toTitle" class="btn ghost">タイトルへ (Esc)</button>
+        <button id="retry" class="btn">もう一回<span class="kbonly"> (Enter)</span></button>
+        <button id="toTitle" class="btn ghost">タイトルへ<span class="kbonly"> (Esc)</span></button>
       </div>
     </section>
 

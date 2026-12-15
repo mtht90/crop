@@ -90,7 +90,11 @@ export class Stage {
   }
 
   /** 画面ごとのカメラの位置 */
+  /** 確認用: カメラを固定する */
+  debugShot: Shot | null = null;
+
   private shot(): Shot {
+    if (this.debugShot) return this.debugShot;
     const f = this.actor?.fit;
     const kb = f?.kb ?? new THREE.Vector3(0, 0.74, 0.4);
     const s = f?.scale ?? 1;
