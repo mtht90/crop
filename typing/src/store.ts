@@ -21,6 +21,9 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   });
 }
 
+export const cacheGet = (url: string) => tx<ArrayBuffer | undefined>('readonly', (s) => s.get(`cache:${url}`));
+export const cachePut = (url: string, data: ArrayBuffer) => tx('readwrite', (s) => s.put(data, `cache:${url}`));
+
 export const saveVrm = (name: string, data: ArrayBuffer) => tx('readwrite', (s) => s.put({ name, data }, 'vrm'));
 export const loadSavedVrm = () => tx<{ name: string; data: ArrayBuffer } | undefined>('readonly', (s) => s.get('vrm'));
 export const clearVrm = () => tx('readwrite', (s) => s.delete('vrm'));

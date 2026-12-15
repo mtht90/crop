@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:" />
     <title>うちこみステージ</title>
   </head>
   <body>
@@ -20,11 +20,15 @@
       </div>
       <div class="opts">
         <div class="chara">キャラ: <b id="charaName">デフォルト</b></div>
-        <label class="btn">VRM を読み込む<input id="vrmInput" type="file" accept=".vrm" hidden /></label>
-        <button id="vrmReset" class="btn ghost" hidden>デフォルトにもどす</button>
+        <button id="charaBtn" class="btn">キャラを選ぶ</button>
         <button id="soundBtn" class="btn ghost">音: ON</button>
       </div>
-      <p class="hint">VRoid Studio で書き出した .vrm をドラッグ＆ドロップしても読み込めます ・ 半角英数(IME オフ)で遊んでね</p>
+      <div class="opts env">
+        <button id="timeBtn" class="btn ghost small">時間: 今の時刻</button>
+        <button id="weatherBtn" class="btn ghost small">天気: おまかせ</button>
+        <span id="envNow"></span>
+      </div>
+      <p class="hint">半角英数(IME オフ)で遊んでね ・ <span id="wordCount"></span> ・ F11 で全画面</p>
     </section>
 
     <!-- 遊んでいるとき -->
@@ -61,6 +65,24 @@
         <button id="toTitle" class="btn ghost">タイトルへ (Esc)</button>
       </div>
     </section>
+
+    <!-- キャラ選び -->
+    <div id="picker" hidden>
+      <div class="picker-box">
+        <div class="picker-head">
+          <h2>キャラを選ぶ</h2>
+          <div class="tabs">
+            <button data-tab="bundled">収録キャラ</button>
+            <button data-tab="online">オンライン</button>
+            <button data-tab="custom">自分の VRM</button>
+          </div>
+          <button id="pickerClose" class="btn ghost small">とじる (Esc)</button>
+        </div>
+        <div id="pickerInfo"></div>
+        <div id="pickerGrid"></div>
+      </div>
+      <input id="vrmInput" type="file" accept=".vrm" hidden />
+    </div>
 
     <div id="toast" hidden></div>
     <div id="drop" hidden>ここに .vrm をはなして読み込み</div>

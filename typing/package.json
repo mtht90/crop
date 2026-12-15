@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win portable --x64"
+    "dist:win": "npm run build && electron-builder --win nsis zip --x64"
   },
   "build": {
     "appId": "io.github.mtht90.uchikomi",
@@ -23,12 +23,21 @@
       "output": "release"
     },
     "win": {
-      "target": "portable",
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "signAndEditExecutable": false
     },
-    "portable": {
-      "artifactName": "UchikomiStage-${version}.exe"
-    }
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "UchikomiStage-Setup-${version}.exe",
+      "shortcutName": "うちこみステージ"
+    },
+    "artifactName": "UchikomiStage-${version}-win-x64.${ext}",
+    "compression": "normal"
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.6.1",

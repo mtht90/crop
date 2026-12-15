@@ -2,12 +2,15 @@ import './style.css';
 import { Stage } from './stage';
 import { loadVrm } from './avatar';
 import { RomajiMatcher, normalizeKana } from './romaji';
-import { Word, WordBag } from './words';
+import { GENERATED_COUNT, WORDS, Word, WordBag } from './words';
 import { sound } from './sound';
-import { Mode, clearVrm, getBest, loadSavedVrm, saveVrm, submit } from './store';
+import { Mode, getBest, loadSavedVrm, saveVrm, submit } from './store';
+import { CharaRef, bundled, gallery, isCached, loadBundled, loadOnline, saveChara, savedChara, urlCandidates } from './chara';
+import type { TimeMode, WeatherMode } from './room';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = makeStage();
+(window as unknown as { __stage: Stage }).__stage = stage;
 function makeStage(): Stage {
   try {
     return new Stage($('stage') as unknown as HTMLCanvasElement);
@@ -50,6 +53,7 @@ let combo = 0;
 let maxCombo = 0;
 let score = 0;
 let missedThisWord = false;
+let screenLines: string[] = [];
 
 function newCard(): Card {
   const word = bag.next();
@@ -66,6 +70,7 @@ function start(m: Mode) {
   cards = [];
   for (let i = 0; i < AHEAD; i++) cards.push(newCard());
   correct = miss = wordsDone = combo = maxCombo = score = 0;
+  screenLines = [];
   missedThisWord = false;
   $('timeLabel').textContent = m === 'time60' ? 'のこり' : m === 'sprint20' ? 'タイム' : '経過';
   layoutCards(true);
@@ -124,7 +129,7 @@ function finish(aborted = false) {
   $('resTime').textContent = `${time.toFixed(1)} 秒`;
   show('result');
   sound.finish();
-  stage.setMood('result', isBest ? 1 : Math.max(0.3, acc - 0.2));
+  stage.setMood('result', isBest ? 'best' : acc >= 0.9 ? 'good' : 'meh');
   refreshBest();
 }
 
@@ -147,12 +152,13 @@ function onType(key: string) {
     maxCombo = Math.max(maxCombo, combo);
     score += 10 * (1 + Math.min(combo, 100) / 50);
     sound.key(combo);
-    stage.onKey();
+    stage.onKey(key, combo);
     if (r === 'done') {
       wordsDone++;
       // ノーミスで打ちきるとボーナス
       score += c.matcher.typedText.length * (missedThisWord ? 2 : 6);
       missedThisWord = false;
+      screenLines.push(`${c.word.text}  ${c.matcher.typedText}`);
       sound.word(combo);
       stage.onWord(combo);
       advance();
@@ -199,6 +205,7 @@ function renderCurrent() {
   const kana = normalizeKana(c.word.kana);
   const k = m.kanaProgress;
   const rest = m.restText;
+  stage.setScreen(screenLines, m.typedText);
   c.el.innerHTML =
     `<div class="text">${esc(c.word.text)}</div>` +
     `<div class="kana"><span class="done">${esc(kana.slice(0, k))}</span>${esc(kana.slice(k))}</div>` +
@@ -252,6 +259,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (!$('picker').hidden) {
+    if (e.key === 'Escape') closePicker();
+    return;
+  }
   if (scene === 'title') {
     const m = ({ '1': 'endless', '2': 'time60', '3': 'sprint20' } as Record<string, Mode>)[e.key];
     if (m) start(m);
@@ -281,6 +292,7 @@ window.addEventListener('keydown', (e) => {
 
 function backToTitle() {
   show('title');
+$('wordCount').textContent = `お題 ${WORDS.length.toLocaleString()} 語 ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;
   stage.setMood('title');
 }
 
@@ -312,34 +324,188 @@ function refreshBest() {
 }
 refreshBest();
 
-// ---------- VRM ----------
-async function useVrm(name: string, data: ArrayBuffer, save: boolean) {
-  toast(`${name} を読み込み中…`, 60000);
+// ---------- キャラ ----------
+let loadingChara = false;
+async function useChara(ref: CharaRef, label: string, get: () => Promise<ArrayBuffer>) {
+  if (loadingChara) return;
+  loadingChara = true;
+  toast(`${label} を呼んでいます…`, 120000);
   try {
-    const a = await loadVrm(data);
+    const data = await get();
+    const a = await loadVrm(data, label);
     stage.setAvatar(a);
-    $('charaName').textContent = name.replace(/\.vrm$/i, '');
-    $('vrmReset').hidden = false;
-    if (save) await saveVrm(name, data);
-    toast(`${name.replace(/\.vrm$/i, '')} がステージに来ました！`);
+    $('charaName').textContent = label;
+    saveChara(ref);
+    toast(`${label} がやってきました！`);
+    markCurrent();
   } catch (err) {
     console.error(err);
     toast(`読み込めませんでした: ${(err as Error).message}`, 5000);
+  } finally {
+    loadingChara = false;
   }
+}
+
+async function useCustom(name: string, data: ArrayBuffer) {
+  await saveVrm(name, data);
+  await useChara({ kind: 'custom' }, name.replace(/\.vrm$/i, ''), async () => data);
+}
+
+function useDefault() {
+  stage.useDefaultAvatar();
+  $('charaName').textContent = 'デフォルト';
+  saveChara({ kind: 'default' });
+  markCurrent();
 }
 
 $<HTMLInputElement>('vrmInput').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
   const f = input.files?.[0];
   input.value = '';
-  if (f) await useVrm(f.name, await f.arrayBuffer(), true);
+  if (f) {
+    closePicker();
+    await useCustom(f.name, await f.arrayBuffer());
+  }
 });
-$('vrmReset').addEventListener('click', async () => {
-  stage.useDefaultAvatar();
-  $('charaName').textContent = 'デフォルト';
-  $('vrmReset').hidden = true;
-  await clearVrm();
+
+// キャラ選び(収録・オンライン)
+let pickerTab = 'bundled';
+let galleryCol = 0;
+let galleryShown = 0;
+function openPicker() {
+  $('picker').hidden = false;
+  renderPicker();
+}
+function closePicker() {
+  $('picker').hidden = true;
+}
+$('charaBtn').addEventListener('click', openPicker);
+$('pickerClose').addEventListener('click', closePicker);
+$('picker').addEventListener('click', (e) => {
+  if (e.target === $('picker')) closePicker();
 });
+document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
+  b.addEventListener('click', () => {
+    pickerTab = b.dataset.tab!;
+    renderPicker();
+  }),
+);
+
+function currentKey(): string {
+  const c = savedChara();
+  if (!c) return 'bundled:Sendagaya_Shino.vrm';
+  return c.kind === 'bundled' ? `bundled:${c.file}` : c.kind === 'online' ? `online:${c.url}` : c.kind;
+}
+function markCurrent() {
+  const k = currentKey();
+  document.querySelectorAll<HTMLElement>('.chara-card').forEach((el) => el.classList.toggle('on', el.dataset.key === k));
+}
+
+async function renderPicker() {
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === pickerTab));
+  const grid = $('pickerGrid');
+  const info = $('pickerInfo');
+  grid.innerHTML = '';
+  if (pickerTab === 'bundled') {
+    const list = await bundled();
+    info.innerHTML = `この中に入っているキャラ(${list.length} 人)。すぐ呼べます。`;
+    const def = card('default', 'デフォルト', '', '図形でできたキャラ');
+    def.addEventListener('click', () => {
+      useDefault();
+      closePicker();
+    });
+    grid.appendChild(def);
+    for (const c of list) {
+      const el = card(`bundled:${c.file}`, c.name, c.thumb ? `./vrm/${c.thumb}` : '', `${c.source}<br>${licenseLabel(c.license)}${c.credit ? ` ・ ©${esc(c.copyright || c.author)}` : ''}`);
+      el.addEventListener('click', () => {
+        closePicker();
+        useChara({ kind: 'bundled', file: c.file }, c.name, () => loadBundled(c.file));
+      });
+      grid.appendChild(el);
+    }
+  } else if (pickerTab === 'online') {
+    const total = gallery.reduce((n, c) => n + c.items.length, 0);
+    info.innerHTML =
+      `自由に使える(CC0)公開アバター ${total.toLocaleString()} 人から選べます。選ぶとダウンロードして、次からはすぐ呼べます。<br>` +
+      `<span class="cols">${gallery.map((c, i) => `<button class="chip${i === galleryCol ? ' on' : ''}" data-col="${i}">${esc(c.name)} <small>${c.items.length}</small></button>`).join('')}</span>`;
+    info.querySelectorAll<HTMLButtonElement>('[data-col]').forEach((b) =>
+      b.addEventListener('click', () => {
+        galleryCol = Number(b.dataset.col);
+        renderPicker();
+      }),
+    );
+    galleryShown = 0;
+    showMoreGallery();
+  } else {
+    info.innerHTML = 'VRoid Studio などで書き出した .vrm を読み込めます(画面にドラッグ＆ドロップでも OK)。';
+    const el = document.createElement('label');
+    el.className = 'chara-card upload';
+    el.innerHTML = `<div class="ph">＋</div><b>VRM ファイルを選ぶ</b>`;
+    el.appendChild($('vrmInput'));
+    grid.appendChild(el);
+    const saved = await loadSavedVrm().catch(() => undefined);
+    if (saved) {
+      const c = card('custom', saved.name.replace(/\.vrm$/i, ''), '', '前に読み込んだ VRM');
+      c.addEventListener('click', () => {
+        closePicker();
+        useChara({ kind: 'custom' }, saved.name.replace(/\.vrm$/i, ''), async () => saved.data);
+      });
+      grid.appendChild(c);
+    }
+  }
+  markCurrent();
+}
+
+function showMoreGallery() {
+  const grid = $('pickerGrid');
+  grid.querySelector('.more')?.remove();
+  const col = gallery[galleryCol];
+  const end = Math.min(col.items.length, galleryShown + 60);
+  for (let i = galleryShown; i < end; i++) {
+    const [name, url, thumb] = col.items[i];
+    const el = card(`online:${url}`, name, thumb, `${esc(col.name)} ・ CC0`);
+    const img = el.querySelector('img');
+    if (img) {
+      // IPFS の画像は混んでいたら別の入口から
+      const alts = urlCandidates(thumb);
+      let n = 0;
+      img.addEventListener('error', () => {
+        if (++n < alts.length) img.src = alts[n];
+        else img.replaceWith(Object.assign(document.createElement('div'), { className: 'ph', textContent: '?' }));
+      });
+    }
+    isCached(url).then((c) => c && el.classList.add('cached'));
+    el.addEventListener('click', () => {
+      closePicker();
+      useChara({ kind: 'online', url, name }, name, () => loadOnline(url));
+    });
+    grid.appendChild(el);
+  }
+  galleryShown = end;
+  if (end < col.items.length) {
+    const more = document.createElement('button');
+    more.className = 'more btn ghost';
+    more.textContent = `もっと見る(のこり ${col.items.length - end} 人)`;
+    more.addEventListener('click', showMoreGallery);
+    grid.appendChild(more);
+  }
+  markCurrent();
+}
+
+function card(key: string, name: string, thumb: string, sub: string) {
+  const el = document.createElement('button');
+  el.className = 'chara-card';
+  el.dataset.key = key;
+  el.innerHTML = `${thumb ? `<img loading="lazy" src="${esc(thumb)}" alt="">` : `<div class="ph">${esc(name.slice(0, 1))}</div>`}<b>${esc(name)}</b><small>${sub}</small>`;
+  return el;
+}
+
+function licenseLabel(l: string) {
+  if (l.startsWith('CC0')) return 'CC0';
+  if (l.includes('vrm.dev/licenses')) return 'VRM ライセンス';
+  if (l.includes('hub.vroid.com')) return '再配布可';
+  return esc(l);
+}
 
 let dragDepth = 0;
 window.addEventListener('dragenter', (e) => {
@@ -359,13 +525,53 @@ window.addEventListener('drop', async (e) => {
   if (!f) return;
   if (!/\.vrm$/i.test(f.name)) return toast('.vrm ファイルを入れてね');
   if (scene === 'play' || scene === 'count') return;
-  await useVrm(f.name, await f.arrayBuffer(), true);
+  closePicker();
+  await useCustom(f.name, await f.arrayBuffer());
 });
 
-// 前回の VRM を戻す
-loadSavedVrm()
-  .then((v) => v && useVrm(v.name, v.data, false))
-  .catch(() => {});
+// 前回のキャラを呼ぶ(はじめてなら収録キャラの 1 人目)
+(async () => {
+  const c = savedChara();
+  try {
+    if (c?.kind === 'default') return;
+    if (c?.kind === 'custom') {
+      const v = await loadSavedVrm();
+      if (v) return useChara(c, v.name.replace(/\.vrm$/i, ''), async () => v.data);
+    }
+    if (c?.kind === 'online') return useChara(c, c.name, () => loadOnline(c.url));
+    const list = await bundled();
+    const b = list.find((x) => c?.kind === 'bundled' && x.file === c.file) ?? list[0];
+    if (b) useChara({ kind: 'bundled', file: b.file }, b.name, () => loadBundled(b.file));
+  } catch {
+    /* デフォルトのまま */
+  }
+})();
+
+// ---------- 時間帯と天気 ----------
+const TIMES: [TimeMode, string][] = [['auto', '今の時刻'], ['morning', '朝'], ['day', '昼'], ['evening', '夕方'], ['night', '夜']];
+const WEATHERS: [WeatherMode, string][] = [['auto', 'おまかせ'], ['clear', '晴れ'], ['cloudy', 'くもり'], ['rain', '雨'], ['snow', '雪']];
+let timeIdx = Math.max(0, TIMES.findIndex(([k]) => k === localStorage.getItem('uchikomi.time')));
+let weatherIdx = Math.max(0, WEATHERS.findIndex(([k]) => k === localStorage.getItem('uchikomi.weather')));
+function applyEnv() {
+  stage.setTime(TIMES[timeIdx][0]);
+  stage.setWeather(WEATHERS[weatherIdx][0]);
+  $('timeBtn').textContent = `時間: ${TIMES[timeIdx][1]}`;
+  $('weatherBtn').textContent = `天気: ${WEATHERS[weatherIdx][1]}`;
+  localStorage.setItem('uchikomi.time', TIMES[timeIdx][0]);
+  localStorage.setItem('uchikomi.weather', WEATHERS[weatherIdx][0]);
+}
+$('timeBtn').addEventListener('click', (e) => {
+  timeIdx = (timeIdx + 1) % TIMES.length;
+  (e.currentTarget as HTMLElement).blur();
+  applyEnv();
+});
+$('weatherBtn').addEventListener('click', (e) => {
+  weatherIdx = (weatherIdx + 1) % WEATHERS.length;
+  (e.currentTarget as HTMLElement).blur();
+  applyEnv();
+});
+applyEnv();
+setInterval(() => ($('envNow').textContent = stage.room.describe()), 1000);
 
 // ---------- そのほか ----------
 let toastTimer = 0;
@@ -382,3 +588,4 @@ function esc(s: string) {
 }
 
 show('title');
+$('wordCount').textContent = `お題 ${WORDS.length.toLocaleString()} 語 ＋ 組み合わせ ${Math.floor(GENERATED_COUNT / 10000)} 万通り以上`;

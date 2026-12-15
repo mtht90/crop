@@ -1,4 +1,4 @@
-# うちこみステージ(typing)の Windows 用 exe を作って、Actions の成果物(Artifacts)に置く
+# うちこみステージ(typing)の Windows 用インストーラーと zip を作って、Actions の成果物(Artifacts)に置く
 name: typing-exe
 
 on:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,7 +16,24 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: typing/package-lock.json
-      - name: Build exe
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache VRM downloads
+        uses: actions/cache@v4
+        with:
+          path: typing/.vrm-cache
+          key: vrm-cache-${{ hashFiles('typing/scripts/fetch_vrms.py') }}
+          restore-keys: vrm-cache-
+      - name: Fetch bundled VRM models
+        working-directory: typing
+        env:
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: '1'
+        run: |
+          pip install pillow
+          python scripts/fetch_vrms.py
+      - name: Build installer
         working-directory: typing
         run: |
           npm ci
@@ -24,5 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: UchikomiStage-win-x64
-          path: typing/release/UchikomiStage-*.exe
+          path: |
+            typing/release/UchikomiStage-Setup-*.exe
+            typing/release/UchikomiStage-*-win-x64.zip
           compression-level: 0

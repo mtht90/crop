@@ -447,3 +447,151 @@ body[data-scene='play'] #toast {
   z-index: 60;
   pointer-events: none;
 }
+
+/* ---------- 部屋版の調整 ---------- */
+.panel {
+  background: rgba(255, 255, 255, 0.8);
+}
+.opts.env {
+  margin-top: 10px;
+  font-size: 12px;
+}
+#envNow {
+  opacity: 0.6;
+}
+.btn.small {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.card {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+/* キャラ選び */
+#picker {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(30, 20, 50, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+}
+.picker-box {
+  width: min(980px, 94vw);
+  height: min(680px, 90vh);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 26px;
+  box-shadow: 0 30px 80px rgba(40, 20, 80, 0.35);
+  animation: panelIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.picker-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+.tabs button,
+.chip {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #f1e8fa;
+  font-weight: 700;
+  font-size: 13px;
+}
+.tabs button.on,
+.chip.on {
+  background: var(--pink);
+  color: #fff;
+}
+.chip {
+  margin: 6px 6px 0 0;
+  font-size: 12px;
+}
+.chip small {
+  opacity: 0.7;
+}
+#pickerInfo {
+  margin: 12px 0 10px;
+  font-size: 13px;
+  opacity: 0.85;
+  line-height: 1.6;
+}
+#pickerGrid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+  align-content: start;
+  padding: 4px;
+}
+.chara-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 10px;
+  border: none;
+  border-radius: 16px;
+  background: #faf6fd;
+  box-shadow: 0 3px 0 #eadff5;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.chara-card:hover {
+  transform: translateY(-3px);
+}
+.chara-card.on {
+  box-shadow: 0 0 0 3px var(--pink);
+}
+.chara-card.cached::after {
+  content: '保存ずみ';
+  font-size: 10px;
+  color: #6aa86a;
+}
+.chara-card img,
+.chara-card .ph {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffe1ee, #dfe8ff);
+}
+.chara-card .ph {
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  font-weight: 900;
+  color: #fff;
+}
+.chara-card b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.chara-card small {
+  font-size: 10.5px;
+  opacity: 0.6;
+  line-height: 1.4;
+}
+.chara-card.upload {
+  justify-content: center;
+}
+.more {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 10px;
+}
