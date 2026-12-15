@@ -1,7 +1,7 @@
 {
   "name": "uchikomi-stage",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "VRMキャラが動くタイピングゲーム",
   "main": "electron/main.cjs",
   "author": "mtht90",
@@ -38,10 +38,19 @@
       "shortcutName": "うちこみステージ"
     },
     "artifactName": "UchikomiStage-${version}-win-x64.${ext}",
-    "compression": "normal"
+    "compression": "normal",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mtht90",
+        "repo": "crop",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.6.1",
+    "electron-updater": "^6.8.11",
     "three": "^0.187.0"
   },
   "devDependencies": {

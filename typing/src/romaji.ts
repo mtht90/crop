@@ -177,3 +177,8 @@ export class RomajiMatcher {
     this.buf = '';
   }
 }
+
+/** かな 1 字を打つときの最初のキー(キャラの手の動き用) */
+export function firstKey(kana: string): string {
+  return SINGLE[kana]?.[0]?.[0] ?? 'k';
+}

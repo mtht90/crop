@@ -1,10 +1,14 @@
-# うちこみステージ(typing)の Windows 用インストーラーと zip を作って、Actions の成果物(Artifacts)に置く
+# うちこみステージ(typing)の Windows 用インストーラーと zip を作って、GitHub Releases に出す。
+# インストール済みのアプリはここ(latest.yml)を見て自動更新する。Actions の成果物(Artifacts)にも置く。
 name: typing-exe
 
 on:
   push:
     paths: ['typing/**', '.github/workflows/typing-exe.yml']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -33,11 +37,15 @@ jobs:
         run: |
           pip install pillow
           python scripts/fetch_vrms.py
-      - name: Build installer
+      - name: Build installer and publish release
         working-directory: typing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm ci
-          npm run dist:win
+          npm version 0.2.${{ github.run_number }} --no-git-tag-version
+          npm run build
+          npx electron-builder --win nsis zip --x64 --publish always
       - uses: actions/upload-artifact@v4
         with:
           name: UchikomiStage-win-x64

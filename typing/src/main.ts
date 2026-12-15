@@ -2,7 +2,8 @@ import { ARTIFACT } from './safe';
 import './style.css';
 import { Stage } from './stage';
 import { loadVrm } from './avatar';
-import { RomajiMatcher, normalizeKana } from './romaji';
+import { RomajiMatcher, firstKey, normalizeKana } from './romaji';
+import { KanaMatcher, MOD } from './kana';
 import { GENERATED_COUNT, GENRES, Genre, Word, WordBag, genreCount } from './words';
 import { sound } from './sound';
 import { Mode, getBest, loadSavedVrm, saveVrm, submit } from './store';
@@ -46,15 +47,29 @@ let touchMode = isTouch();
 const tkb = new TouchKeyboard(
   (k) => scene === 'play' && onType(k),
   () => (scene === 'play' ? finish(true) : scene === 'count' ? backToTitle() : undefined),
+  () => rebuildMatchers(),
 );
+/** フリック(かな)で打つか、ローマ字で打つか */
+const kanaMode = () => touchMode && tkb.layout === 'flick';
+type Matcher = RomajiMatcher | KanaMatcher;
+const makeMatcher = (kana: string): Matcher => (kanaMode() ? new KanaMatcher(kana) : new RomajiMatcher(kana));
+/** 打ち方が変わったら、並んでいる言葉の判定を作り直す(いまの言葉は最初から) */
+function rebuildMatchers() {
+  document.body.classList.toggle('kana-mode', kanaMode());
+  for (const c of cards) c.matcher = makeMatcher(c.word.kana);
+  if (cards.length) renderCurrent();
+  updateHint();
+}
 function setTouchMode(on: boolean) {
   if (touchMode === on) return;
   touchMode = on;
+  rebuildMatchers();
   document.body.classList.toggle('touch', on);
   tkb.show(on && (scene === 'play' || scene === 'count'));
   updateHint();
 }
 document.body.classList.toggle('touch', touchMode);
+document.body.classList.toggle('kana-mode', kanaMode());
 // 指でさわったら画面キーボードを出す。本物のキーボードで打ったらしまう
 window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && setTouchMode(true), true);
 
@@ -63,7 +78,7 @@ const TIME_LIMIT = 60;
 const SPRINT = 20;
 const AHEAD = 6;
 
-type Card = { word: Word; matcher: RomajiMatcher; el: HTMLDivElement };
+type Card = { word: Word; matcher: Matcher; el: HTMLDivElement };
 let mode: Mode = 'endless';
 let genreIdx = Math.max(0, GENRES.findIndex(([k]) => k === localStorage.getItem('uchikomi.genre')));
 const genre = (): Genre => GENRES[genreIdx][0];
@@ -85,7 +100,7 @@ function newCard(): Card {
   const el = document.createElement('div');
   el.className = 'card';
   $('stream').appendChild(el);
-  return { word, matcher: new RomajiMatcher(word.kana), el };
+  return { word, matcher: makeMatcher(word.kana), el };
 }
 
 function start(m: Mode) {
@@ -178,7 +193,7 @@ function onType(key: string) {
     maxCombo = Math.max(maxCombo, combo);
     score += 10 * (1 + Math.min(combo, 100) / 50);
     sound.key(combo);
-    stage.onKey(key, combo);
+    stage.onKey(key === MOD ? 'j' : /^[a-z]$/.test(key) ? key : firstKey(key), combo);
     if (r === 'done') {
       wordsDone++;
       // ノーミスで打ちきるとボーナス
@@ -221,7 +236,7 @@ function fitCard(el: HTMLElement, word: Word, roma: number) {
   const text = [...word.text].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
   const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
   el.style.setProperty('--fs-text', `${clamp(avail / (text * 1.04), 16, narrow() ? 28 : 36)}px`);
-  el.style.setProperty('--fs-kana', `${clamp(avail / ([...word.kana].length * 1.02), 11, 16)}px`);
+  el.style.setProperty('--fs-kana', `${clamp(avail / ([...word.kana].length * 1.02), 11, kanaMode() ? 26 : 16)}px`);
   el.style.setProperty('--fs-roma', `${clamp(avail / (roma * 0.62), 12, narrow() ? 22 : 26)}px`);
 }
 window.addEventListener('resize', () => scene !== 'title' && cards.length && layoutCards(true));
@@ -250,14 +265,21 @@ function renderCurrent() {
   const k = m.kanaProgress;
   const rest = m.restText;
   stage.setScreen(screenLines, m.typedText);
-  tkb.hint(rest[0]);
-  fitCard(c.el, c.word, m.typedText.length + rest.length);
+  const isKana = m instanceof KanaMatcher;
+  if (isKana) {
+    const e = m.expect;
+    tkb.hint(e?.ch, e?.needMod);
+  } else tkb.hint(rest[0]);
+  fitCard(c.el, c.word, isKana ? kana.length : m.typedText.length + rest.length);
+  const kanaLine = isKana
+    ? `<span class="done">${esc(m.typedText)}</span><span class="next">${esc(kana.slice(k, k + 1))}</span>${esc(kana.slice(k + 1))}`
+    : `<span class="done">${esc(kana.slice(0, k))}</span>${esc(kana.slice(k))}`;
   c.el.innerHTML =
     (narrow() && cards[1] ? `<div class="upnext">つぎ: ${esc(cards[1].word.text)}</div>` : '') +
     (c.word.tag ? `<div class="tag">${esc(c.word.tag)}</div>` : '') +
     `<div class="text">${esc(c.word.text)}</div>` +
-    `<div class="kana"><span class="done">${esc(kana.slice(0, k))}</span>${esc(kana.slice(k))}</div>` +
-    `<div class="roma"><span class="done">${esc(m.typedText)}</span><span class="next">${esc(rest.slice(0, 1))}</span>${esc(rest.slice(1))}</div>`;
+    `<div class="kana">${kanaLine}</div>` +
+    (isKana ? '' : `<div class="roma"><span class="done">${esc(m.typedText)}</span><span class="next">${esc(rest.slice(0, 1))}</span>${esc(rest.slice(1))}</div>`);
 }
 
 function updateHud() {
@@ -684,9 +706,23 @@ function esc(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
 
+// exe の自動更新のお知らせ(インストーラー版だけ届く)
+window.native?.onUpdate?.((m) => {
+  const bar = $('updBar');
+  if (m.state === 'downloading') {
+    toast(`新しい版 v${m.version} をダウンロードしています…`, 4000);
+    return;
+  }
+  bar.innerHTML = `新しい版 v${esc(m.version)} の準備ができました <button>いま再起動して更新</button>`;
+  bar.hidden = false;
+  bar.querySelector('button')!.onclick = () => window.native?.restartToUpdate?.();
+  toast('次にアプリを閉じたときにも自動で更新されます', 5000);
+});
+window.native?.version?.().then((v) => ($('appVer').textContent = `v${v}`));
+
 show('title');
 function updateHint() {
-  $('hintHow').textContent = touchMode ? '下に出るキーボードでローマ字を打ってね' : '半角英数(IME オフ)で遊んでね';
+  $('hintHow').textContent = kanaMode() ? '下に出るフリックキーボードでかなを打ってね' : touchMode ? '下に出るキーボードでローマ字を打ってね' : '半角英数(IME オフ)で遊んでね';
 }
 updateHint();
 function updateWordCount() {

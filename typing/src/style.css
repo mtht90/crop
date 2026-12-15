@@ -822,3 +822,121 @@ body.touch .kbonly {
     transform: translate(-50%, -46%) scale(0.96);
   }
 }
+
+/* ---------- フリックキーボード ---------- */
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.8fr);
+  gap: 6px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.tk.fk,
+.tk.fs {
+  position: relative;
+  height: clamp(48px, 8.6vh, 64px);
+  display: grid;
+  place-items: center;
+  font-family: inherit;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tk.fk b {
+  font-size: clamp(20px, 3.2vh, 26px);
+  font-weight: 700;
+}
+.tk.fk i {
+  position: absolute;
+  font-style: normal;
+  font-size: 10px;
+  color: #b3a5cc;
+  line-height: 1;
+}
+.tk.fk .l {
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tk.fk .r {
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tk.fk .u {
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tk.fk .d {
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tk.fk.down {
+  background: #ffe3f0;
+}
+.tk.fs {
+  background: #f4ecfb;
+  color: #7d6a9e;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tk.fs.mod {
+  font-size: 13px;
+  letter-spacing: -0.05em;
+}
+.tk.fs.blank {
+  background: transparent;
+  box-shadow: none;
+}
+.fpop {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -105%);
+  min-width: 58px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--pink);
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(120, 80, 180, 0.3);
+  pointer-events: none;
+}
+.tk-flick {
+  position: relative;
+}
+body[data-kb='flick'].tkb-on #stream {
+  bottom: calc(4 * clamp(48px, 8.6vh, 64px) + 44px + env(safe-area-inset-bottom));
+}
+/* かなで打つときは、かなの行を大きく */
+body.kana-mode .card.current .kana {
+  opacity: 1;
+  margin-top: 4px;
+}
+body.kana-mode .card .kana .next {
+  color: var(--ink);
+  border-bottom: 3px solid var(--pink);
+}
+.tk.sw {
+  background: #eef3ff;
+  color: #5a72b5;
+}
+
+/* 自動更新のお知らせ */
+#updBar {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60;
+  background: rgba(255, 255, 255, 0.94); color: #3b2f55; border-radius: 14px;
+  padding: 8px 10px 8px 16px; font-size: 14px; box-shadow: 0 6px 24px rgba(40, 20, 80, 0.25);
+  display: flex; gap: 10px; align-items: center; white-space: nowrap;
+}
+#updBar[hidden] { display: none; }
+#updBar button {
+  border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; cursor: pointer;
+  background: #ff7eb3; color: #fff; font-weight: 700;
+}
+body[data-scene='play'] #updBar { display: none; }
+#appVer { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: rgba(255, 255, 255, 0.55); pointer-events: none; z-index: 5; }
+body[data-scene='play'] #appVer { display: none; }

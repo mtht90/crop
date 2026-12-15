@@ -35,8 +35,37 @@ ipcMain.handle('download', async (_e, url) => {
   throw last ?? new Error('ダウンロードできませんでした');
 });
 
+// 自動更新: インストーラー版だけ。GitHub Releases の新しい版を裏で落として、次に閉じたときに入れかえる
+let mainWin = null;
+function tell(msg) {
+  mainWin?.webContents.send('update', msg);
+}
+function setupAutoUpdate() {
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_DIR) return;
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (i) => tell({ state: 'downloading', version: i.version }));
+  autoUpdater.on('update-downloaded', (i) => tell({ state: 'ready', version: i.version }));
+  autoUpdater.on('error', (e) => console.warn('update:', e?.message ?? e));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 4000);
+  setInterval(check, 3 * 60 * 60 * 1000);
+}
+ipcMain.handle('version', () => app.getVersion());
+ipcMain.handle('restart-to-update', () => {
+  try {
+    require('electron-updater').autoUpdater.quitAndInstall(true, true);
+  } catch {}
+});
+
 function createWindow() {
-  const win = new BrowserWindow({
+  const win = (mainWin = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
@@ -50,7 +79,7 @@ function createWindow() {
       sandbox: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
-  });
+  }));
   Menu.setApplicationMenu(null);
   win.loadURL('app://bundle/index.html');
 
@@ -79,5 +108,6 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   createWindow();
+  setupAutoUpdate();
 });
 app.on('window-all-closed', () => app.quit());

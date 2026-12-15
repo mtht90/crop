@@ -60,7 +60,12 @@ export async function loadBundled(file: string): Promise<ArrayBuffer> {
 
 declare global {
   interface Window {
-    native?: { download(url: string): Promise<Uint8Array> };
+    native?: {
+      download(url: string): Promise<Uint8Array>;
+      version?(): Promise<string>;
+      restartToUpdate?(): Promise<void>;
+      onUpdate?(fn: (m: { state: 'downloading' | 'ready'; version: string }) => void): void;
+    };
   }
 }
 
