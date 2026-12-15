@@ -31,7 +31,25 @@ export type SkillKind =
   | 'escalate' // waves of pops, each bigger than the last
   | 'cleanse' // clears every obstruction, then a blast
   | 'vortex' // pulls pieces into the middle and pops them
-  | 'colorLeast'; // pop every piece of the rarest color
+  | 'colorLeast' // pop every piece of the rarest color
+  // moves you steer with your finger
+  | 'aimTap' // tap spots to blast (amount = taps)
+  | 'pickColor' // tap a piece: its whole color pops
+  | 'slashDraw' // for a few seconds, a drawn line cuts through the pieces
+  | 'lasso' // draw a loop: everything inside pops
+  | 'swipeBeam' // swipe to fire a beam that way (amount = beams)
+  | 'charge' // hold to grow a blast, release to fire it
+  | 'mash' // for a few seconds, every tap pecks a few pieces
+  | 'tornado' // a whirlwind follows the finger and swallows pieces
+  | 'justTap' // tap when the shrinking ring meets the target: perfect = big hit
+  | 'roulette' // tap to stop a wheel of moves
+  // unusual automatic ones
+  | 'meteor' // shooting stars rain down (amount = stars)
+  | 'transform' // every piece turns one color for a few seconds
+  | 'infinite' // for a few seconds, any distance links
+  | 'powerUp' // the next chains hit three times as hard (amount = chains)
+  | 'bombFactory' // for a few seconds, every chain drops a bomb
+  | 'comboKeep'; // the combo jumps and can't break for a few seconds
 
 /** Shapes for the 'shape' skill (centered in the bowl, sized by `size`). */
 export type ShapeId =
@@ -89,38 +107,38 @@ type Row = [id: string, name: string, rarity: Rarity, atk: number, skill: Skill,
 const ROWS: Row[] = [
   // N
   ['kh_a', 'キリッと', 'N', 160, { kind: 'bombs', name: 'ころころボム', desc: 'ボムを1個おとす', charge: 24, power: 3.77, amount: 1 }, 'まゆげに自信あり。毎朝ととのえている。'],
-  ['rh_b', 'ブロンド', 'N', 160, { kind: 'circle', name: 'おひるねドーン', desc: 'まんなかを丸く消す', charge: 27, power: 7.66, amount: 1, size: 3.0 }, 'のんびり屋さん。お昼寝が大好き。'],
-  ['mh_b', 'ひげ先生', 'N', 160, { kind: 'cross', name: 'ばってんチェック', desc: '十字にまとめて消す', charge: 28, power: 2.83, size: 1.3 }, '魔法学校の先生。宿題が多い。'],
-  ['bh_b', 'ひげ兄貴', 'N', 160, { kind: 'rim', name: 'ぐるっとひとまわり', desc: 'ボウルのふちを一周消す', charge: 28, power: 1.35, size: 1.6 }, '力持ちの兄貴分。面倒見がいい。'],
+  ['rh_b', 'ブロンド', 'N', 160, { kind: 'meteor', name: 'ほしふるおひるね', desc: 'ながれ星が8こふってきて、落ちたところを消す', charge: 27, power: 4.6, amount: 8, size: 1.6 }, 'のんびり屋さん。お昼寝が大好き。'],
+  ['mh_b', 'ひげ先生', 'N', 160, { kind: 'pickColor', name: 'はい、きみ！', desc: 'タップしたぷにと同じ色を全部消す', charge: 24, power: 7 }, '魔法学校の先生。宿題が多い。'],
+  ['bh_b', 'ひげ兄貴', 'N', 160, { kind: 'comboKeep', name: 'まかせとけ！', desc: '6秒間コンボが切れない＋10コンボ', charge: 28, power: 1, dur: 6, amount: 10 }, '力持ちの兄貴分。面倒見がいい。'],
   ['c_student', 'まなぶちゃん', 'N', 160, { kind: 'timePlus', name: 'しゅくだいタイム', desc: '時間を2秒のばして5個消す', charge: 26, power: 2.41, amount: 5, dur: 2 }, '宿題はいつもギリギリに終わらせる。'],
-  ['q_chicken', 'コケッコ', 'N', 160, { kind: 'escalate', name: 'コケコッコー連打', desc: 'だんだん増える連続攻撃（3回）', charge: 25, power: 1.69, amount: 3 }, '朝いちばんに大声で起こしてくれる。'],
-  ['q_pigeon', 'ポッポ', 'N', 160, { kind: 'shape', name: 'まめまきツイン', desc: 'ふたつの丸を消す', charge: 25, power: 7.66, size: 3.8, shape: 'twin' }, 'いつも眠そうなハト。まめが好き。'],
+  ['q_chicken', 'コケッコ', 'N', 160, { kind: 'mash', name: 'コケコッコー連打', desc: '4秒間、タップした回数だけつつく', charge: 25, power: 2.3, amount: 2, dur: 4, size: 1.6 }, '朝いちばんに大声で起こしてくれる。'],
+  ['q_pigeon', 'ポッポ', 'N', 160, { kind: 'tornado', name: 'はばたきつむじ風', desc: '3秒間、たつまきを指で動かして まきこむ', charge: 26, power: 2.5, dur: 3, size: 1.8 }, 'いつも眠そうなハト。まめが好き。'],
   ['q_dog', 'ワンタ', 'N', 160, { kind: 'trace', name: 'くんくんサーチ', desc: '3秒間なぞったぷにを全部消せる', charge: 26, power: 5.15, dur: 3 }, '穴をほるとなにか見つけてくる。'],
-  ['q_cat', 'トラにゃん', 'N', 160, { kind: 'shape', name: 'ねこのひっかき', desc: '×の形に消す', charge: 26, power: 4.2, size: 3.6, shape: 'x' }, 'しましまがじまんのネコ。'],
+  ['q_cat', 'トラにゃん', 'N', 160, { kind: 'slashDraw', name: 'ねこのひっかき', desc: '3秒間、なぞったところを切りさく', charge: 26, power: 12, dur: 3, size: 1.3 }, 'しましまがじまんのネコ。'],
   // R
-  ['l_knight', '見習い騎士', 'R', 160, { kind: 'shape', name: 'たてのいちげき', desc: 'ひし形に消す', charge: 30, power: 6.06, size: 4.0, shape: 'diamond' }, 'かぶとが大きくてちょっと前が見えない。'],
-  ['skull', 'ドクロ', 'R', 160, { kind: 'random', name: 'カラカラわらい', desc: 'ランダムに14個消す', charge: 30, power: 2.77, amount: 14 }, 'カラカラ笑うおちゃめなドクロ。'],
+  ['l_knight', '見習い騎士', 'R', 160, { kind: 'powerUp', name: 'きあいため', desc: 'つぎの2回のチェーンが3倍ダメージ', charge: 28, power: 1, amount: 2 }, 'かぶとが大きくてちょっと前が見えない。'],
+  ['skull', 'ドクロ', 'R', 160, { kind: 'roulette', name: 'カラカラルーレット', desc: 'タップで止めて、出たわざが発動', charge: 30, power: 5 }, 'カラカラ笑うおちゃめなドクロ。'],
   ['skel_minion', 'ホネっこ', 'R', 160, { kind: 'tapPop', name: 'ホネまわし', desc: '3秒間タップでまとめて消せる', charge: 40, power: 1.11, dur: 3 }, 'ホネだけど元気いっぱい。'],
   ['c_merchant', 'あきんど', 'R', 160, { kind: 'bombMaker', name: 'おまけボム', desc: '3個をボムに変える', charge: 30, power: 1.05, amount: 3 }, 'なんでも売ってる旅の商人。おまけつき。'],
-  ['c_archer', 'ゆみつかい', 'R', 160, { kind: 'arrows', name: 'アローレイン', desc: '細い縦の列を3本消す', charge: 30, power: 2.23, amount: 3, size: 0.9 }, '森で育った弓の名手。'],
+  ['c_archer', 'ゆみつかい', 'R', 160, { kind: 'swipeBeam', name: 'アローショット', desc: 'はらった方へ やを2本はなつ', charge: 30, power: 3, amount: 2, size: 1.2 }, '森で育った弓の名手。'],
   ['c_pony', 'ポニテ', 'R', 160, { kind: 'shuriken', name: 'クナイなげ', desc: '3か所を小さく丸く消す', charge: 28, power: 9.47, amount: 3, size: 1.7 }, 'ポニーテールがトレードマークのしのび見習い。'],
-  ['c_maskbob', 'マスクボブ', 'R', 160, { kind: 'paint', name: 'おそろいカラー', desc: '16個を多い色にぬりかえる', charge: 26, power: 8.38, amount: 16 }, '人見知りなのでマスクがてばなせない。'],
-  ['b_chan', 'ブレンちゃん', 'R', 160, { kind: 'shape', name: 'ドーナツうずまき', desc: 'うずまきの形に消す', charge: 28, power: 3.41, size: 4.4, shape: 'spiral' }, 'ドーナツとおさるさんが大好きな3Dの女の子。'],
+  ['c_maskbob', 'マスクボブ', 'R', 160, { kind: 'transform', name: 'おそろいへんしん', desc: 'まんなかを消して、4秒間ぷにが全部同じ色になる', charge: 30, power: 4, dur: 4, size: 2.6 }, '人見知りなのでマスクがてばなせない。'],
+  ['b_chan', 'ブレンちゃん', 'R', 160, { kind: 'lasso', name: 'ぐるっとドーナツ', desc: 'ぐるっとかこんだ中を全部消す', charge: 28, power: 4, size: 3.6 }, 'ドーナツとおさるさんが大好きな3Dの女の子。'],
   ['q_anne', 'アン', 'R', 160, { kind: 'shape', name: 'ダブルアックス', desc: 'Vの形に消す', charge: 28, power: 8.72, size: 3.8, shape: 'chevron' }, '力じまんの女海賊。'],
   // SR
   ['knight', 'ナイト', 'SR', 160, { kind: 'colorBlast', name: 'いっせい攻撃', desc: 'いちばん多い色を全部消す', charge: 18, power: 4.1 }, '王国を守る正義の騎士。'],
   ['barbarian', 'バーバリアン', 'SR', 160, { kind: 'bottom', name: 'じならし', desc: 'ボウルの下半分をまとめて消す', charge: 22, power: 2.9, size: 4.4 }, 'クマの頭をかぶった豪快な戦士。'],
   ['rogue', 'ローグ', 'SR', 160, { kind: 'escalate', name: 'れんぞくアロー', desc: 'だんだん増える連続攻撃（5回）', charge: 28, power: 1.71, amount: 5 }, '身軽な弓の名手。'],
-  ['hood', 'フードローグ', 'SR', 160, { kind: 'tapPop', name: 'フードの手品', desc: '3秒間タップでまとめて消せる', charge: 32, power: 0.89, dur: 3 }, 'フードの奥で何を考えているのかな？'],
-  ['c_ninja', 'くのいち', 'SR', 160, { kind: 'shuriken', name: 'しゅりけん乱舞', desc: '5か所を小さく丸く消す', charge: 24, power: 6.69, amount: 5, size: 1.8 }, '口数は少ないけど面倒見はいい。'],
-  ['q_dragon', 'ドラコ', 'SR', 160, { kind: 'hline', name: 'ほのおのブレス', desc: '太い横一列を消す', charge: 24, power: 5.48, size: 2.4 }, '小さいけれど立派なドラゴン。'],
-  ['s_mage', 'ライカ', 'SR', 160, { kind: 'shape', name: 'いなずまの道', desc: 'ギザギザのいなずま形に消す', charge: 24, power: 9.18, size: 3.6, shape: 'zigzag' }, 'かみなりの魔法が得意な魔法使い。'],
+  ['hood', 'フードローグ', 'SR', 160, { kind: 'infinite', name: 'どこでもてじな', desc: '4秒間、はなれていても何個でもつながる', charge: 30, power: 1, dur: 4 }, 'フードの奥で何を考えているのかな？'],
+  ['c_ninja', 'くのいち', 'SR', 160, { kind: 'aimTap', name: 'しゅりけんねらいうち', desc: 'タップした場所を3回ねらって消す', charge: 24, power: 6, amount: 3, size: 2.0 }, '口数は少ないけど面倒見はいい。'],
+  ['q_dragon', 'ドラコ', 'SR', 160, { kind: 'charge', name: 'ためブレス', desc: '長おしでためて、はなすとドーン', charge: 22, power: 20, size: 4.2 }, '小さいけれど立派なドラゴン。'],
+  ['s_mage', 'ライカ', 'SR', 160, { kind: 'justTap', name: 'いなずまジャスト', desc: 'リングが重なったしゅんかんにタップで大ダメージ', charge: 24, power: 8, size: 3.6 }, 'かみなりの魔法が得意な魔法使い。'],
   ['s_witch', 'ハロウィンまじょ', 'SR', 160, { kind: 'shape', name: 'ジャック・オ・スマイル', desc: 'にっこり顔の形に消す', charge: 26, power: 9.17, size: 4.2, shape: 'smile' }, 'ハロウィンの夜にだけあらわれる魔女っ子。ぼうしはお休み中。'],
   // SSR
   ['skel_warrior', 'ホネ戦士', 'SSR', 160, { kind: 'twoColor', name: 'ダブルブレイク', desc: '多い2色を全部消す', charge: 20, power: 1.63 }, '角かぶとのスケルトン戦士。'],
   ['skel_rogue', 'ホネ盗賊', 'SSR', 160, { kind: 'feverTap', name: 'かげのうたげ', desc: 'フィーバー突入＋その間タップでまとめて消せる', charge: 105, power: 0.56 }, '赤いフードの神出鬼没なスケルトン。'],
   ['c_knight', 'ひめきし', 'SSR', 160, { kind: 'xBlast', name: 'ロイヤルクロス', desc: '大きな×字に消して、フィーバーゲージ+30%', charge: 22, power: 1.9, size: 1.5 }, 'かぶとの下はひみつのお姫さま。'],
-  ['q_captain', 'バルバロッサ船長', 'SSR', 160, { kind: 'twoColor', name: 'いっせい砲撃', desc: '多い2色を全部消す', charge: 21, power: 2.42 }, '七つの海をまたにかける大海賊。'],
+  ['q_captain', 'バルバロッサ船長', 'SSR', 160, { kind: 'bombFactory', name: 'ほうげきこうじょう', desc: '5秒間、つなぐたびにボムが出る', charge: 22, power: 1, dur: 5 }, '七つの海をまたにかける大海賊。'],
   ['s_hound', 'ケルベロ', 'SSR', 160, { kind: 'shape', name: 'じごくのきば', desc: '大きな三角形に消す', charge: 22, power: 5.37, size: 4.4, shape: 'triangle' }, 'こわそうに見えて、じつは甘えんぼ。'],
   ['c_pumpkin', 'パンプキン', 'SSR', 160, { kind: 'megaBombs', name: 'ジャック・オ・ボム', desc: '大きなボムを2個おとす', charge: 30, power: 0.93, amount: 2 }, 'ハロウィンにだけあらわれる、かぼちゃ帽子の女の子。'],
 ];
@@ -301,7 +319,7 @@ export function skillAt(c: CharDef, sl: number): Skill {
     ...s,
     // gauges fill 20% faster than they used to, so each use hits a bit softer
     power: s.power * 0.8 * (1 + k * 0.1),
-    amount: s.amount && (['bombs', 'megaBombs', 'circle', 'bombMaker', 'arrows', 'shuriken', 'escalate'].includes(s.kind) ? s.amount + Math.floor(k / 2) : Math.round(s.amount * (1 + k * 0.1))),
+    amount: s.amount && (['bombs', 'megaBombs', 'circle', 'bombMaker', 'arrows', 'shuriken', 'escalate', 'aimTap', 'swipeBeam', 'meteor'].includes(s.kind) ? s.amount + Math.floor(k / 2) : Math.round(s.amount * (1 + k * 0.1))),
     size: s.size && s.size * (1 + k * 0.05),
     dur: s.dur && s.dur + k * 0.6,
   };

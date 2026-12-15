@@ -162,6 +162,8 @@ export class Board {
   tapPop = false;
   /** Skill mode: every piece the finger crosses pops, whatever its color. */
   tracePop = false;
+  /** While >= 0, every new piece comes in this color (a transform move). */
+  forceColor = -1;
   frozen = false;
   /** Seconds the pile stays put after a skill clears an area, so the cleared shape can be seen. */
   hold = 0;
@@ -238,6 +240,7 @@ export class Board {
   }
 
   private pickColor(): number {
+    if (this.forceColor >= 0) return this.forceColor;
     if (Math.random() < 0.7) return Math.floor(Math.random() * this.colors);
     const counts = [0, 0, 0, 0, 0];
     for (const p of this.pieces) if (p.color >= 0 && p.state !== 'dead') counts[p.color]++;
@@ -925,9 +928,9 @@ export class Board {
     this.recolor(near, seed.color);
   }
 
-  recolor(list: Piece[], color: number): void {
+  recolor(list: Piece[], color: number, gap = 0.05): void {
     list.forEach((p, i) => {
-      gsap.delayedCall(i * 0.05, () => {
+      gsap.delayedCall(i * gap, () => {
         if (p.state === 'dead') return;
         p.color = color;
         this.dress(p);

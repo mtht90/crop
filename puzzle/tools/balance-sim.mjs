@@ -16,7 +16,7 @@ for (const id of ids) {
     p.on('pageerror', (e) => console.log(id, 'pageerror', e.message));
     await p.addInitScript(([id, ALL]) => {
       const owned = Object.fromEntries(ALL.map((i) => [i, { lv: 1, count: 1 }]));
-      localStorage.setItem('punitto-battle-save-v2', JSON.stringify({ coins: 0, owned, selected: id, bossLv: 1, tutorialDone: true }));
+      localStorage.setItem('punitto-battle-save-v2', JSON.stringify({ coins: 0, owned, selected: id, bossLv: 1, tutorialDone: true, skillV: 1, settings: { autoSkill: true } }));
     }, [id, ALL]);
     await p.goto(`${url}/?scene=battle`);
     await p.waitForFunction(() => window.__game?.Scenes.current?.board, null, { timeout: 60000 });
@@ -39,6 +39,24 @@ for (const id of ids) {
         await step();
         simT += dt;
         if (sc.phase !== 'play' || (sc.timeLeft <= 0)) { if (sc.timeLeft <= 0) break; continue; }
+        // steered moves: play them like a person would (react after a beat, then do the gesture)
+        if (sc.aim) {
+          const A = sc.aim, k = sc.skill.kind, R = b.w / 2, M = b.h / 2;
+          A.simT = (A.simT ?? 0) + dt;
+          const spot = () => { const ps = b.live().filter((q) => q.kind === 'normal'); const q = ps[Math.floor(Math.random() * ps.length)] ?? { x: R, y: M }; return q; };
+          if (A.simT < (HUMAN ? 0.9 : 0.5)) continue;
+          if (k === 'aimTap' || k === 'mash') { if ((A.simN = (A.simN ?? 0) - dt) <= 0) { A.simN = k === 'mash' ? 0.2 : 0.45; const q = spot(); A.down?.(q.x, q.y); A.up?.(q.x, q.y); } continue; }
+          if (k === 'tornado') { const q = A.simQ ?? (A.simQ = spot()); A.move?.(q.x, q.y); if (Math.random() < 0.02) A.simQ = null; continue; }
+          if (k === 'charge') { if (!A.simH) { A.simH = 1; A.down?.(R, M + R * 0.1); } else if (A.simT > (HUMAN ? 2.4 : 2.0)) A.up?.(R, M + R * 0.1); continue; }
+          if (A.simDone) continue;
+          A.simDone = 1;
+          if (k === 'pickColor') { const c = b.colorCounts(); const col = c.indexOf(Math.max(...c)); const q = b.live().find((p) => p.color === col && p.kind === 'normal') ?? spot(); A.down?.(q.x, q.y); }
+          else if (k === 'slashDraw') { A.down?.(R * 0.2, M); for (let i = 1; i <= 12; i++) A.move?.(R * 0.2 + i * R * 0.13, M + Math.sin(i) * R * 0.3); A.up?.(R * 1.8, M); }
+          else if (k === 'lasso') { A.down?.(R + R * 0.6, M); for (let i = 1; i <= 24; i++) A.move?.(R + Math.cos(i / 24 * 6.28) * R * 0.6, M + Math.sin(i / 24 * 6.28) * R * 0.6); A.up?.(R + R * 0.6, M); }
+          else if (k === 'swipeBeam') { A.simDone = 0; if ((A.simN = (A.simN ?? 0) - dt) <= 0) { A.simN = 0.6; const a = Math.random() * 3.14; A.down?.(R, M); A.up?.(R + Math.cos(a) * R * 0.5, M + Math.sin(a) * R * 0.5); } }
+          else A.down?.(R, M);
+          continue;
+        }
         if ((next -= dt) > 0) continue;
         next = HUMAN ? 1.0 + Math.random() * 0.6 : 0.55 + Math.random() * 0.35; // HUMAN: a casual player's pace
         if (b.tapPop) next = 0.25 + Math.random() * 0.1; // during tap skills people tap fast

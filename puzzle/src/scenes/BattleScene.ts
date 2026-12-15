@@ -41,6 +41,22 @@ const BOWL_D = 696;
 /** Tuned so a normal round lands around 100k–200k (rank D). */
 const SCORE_SCALE = 3;
 const COMBO_WINDOW = 2.4;
+/** How far links reach during どこでもてじな (piece radii on top of the normal reach). */
+const INF_REACH = 4;
+
+/** A move waiting for the finger: handlers get board coordinates. */
+interface Aim {
+  t: number;
+  dur: number;
+  ui: Container;
+  bar: Graphics;
+  down?: (x: number, y: number) => void;
+  move?: (x: number, y: number) => void;
+  up?: (x: number, y: number) => void;
+  tick?: (dt: number) => void;
+  /** Time ran out: do the move on its own (so a hands-off player still gets it). */
+  timeout: () => void;
+}
 const FEVER_TIME = 6.5;
 
 type Phase = 'intro' | 'play' | 'cutin' | 'timeup' | 'end';
@@ -147,6 +163,16 @@ export class BattleScene extends Scene {
   private traceT = 0;
   private stopT = 0;
   private reachT = 0;
+  /** A move you steer with your finger (tap, draw, swipe, hold...) while it's waiting for input. */
+  private aim: Aim | null = null;
+  /** Extra damage factor for the skill pops being resolved right now (a perfect timing tap). */
+  private skillMul = 1;
+  /** Seconds left of transform / long links / bomb factory / unbreakable combo; chains still boosted. */
+  private transformT = 0;
+  private infT = 0;
+  private factoryT = 0;
+  private keepT = 0;
+  private boostChains = 0;
   /** Battle BGM to return to after fever. */
   private track = '';
   private stuckCheckT = 0.5;
@@ -559,12 +585,12 @@ export class BattleScene extends Scene {
         void this.timeUp();
       }
       // combo decay
-      if (this.combo > 0) {
+      if (this.combo > 0 && this.keepT <= 0) {
         this.comboT -= dt;
         if (this.comboT <= 0) this.combo = 0;
       }
             // a full gauge fires the skill by itself (setting), between traces so it never cuts a chain
-      if (this.skillCharge >= this.chargeNeed && Save.data.settings.autoSkill && this.board.chain.length === 0) void this.activateSkill();
+      if (this.skillCharge >= this.chargeNeed && Save.data.settings.autoSkill && this.board.chain.length === 0 && !this.aim) void this.activateSkill();
       if (this.tapT > 0) {
         this.tapT -= dt;
         if (this.tapT <= 0) this.board.tapPop = false;
@@ -574,6 +600,17 @@ export class BattleScene extends Scene {
         if (this.traceT <= 0) this.board.tracePop = false;
       }
       if (this.stopT > 0) this.stopT -= dt;
+      if (this.aim) this.aimStep(dt);
+      if (this.transformT > 0) {
+        this.transformT -= dt;
+        if (this.transformT <= 0) this.board.forceColor = -1;
+      }
+      if (this.infT > 0) {
+        this.infT -= dt;
+        if (this.infT <= 0) this.board.reachMod = Math.max(0, this.board.reachMod - INF_REACH);
+      }
+      if (this.factoryT > 0) this.factoryT -= dt;
+      if (this.keepT > 0) this.keepT -= dt;
       if (this.reachT > 0) {
         this.reachT -= dt;
         if (this.reachT <= 0) this.board.reachMod = Math.max(0, this.board.reachMod - 0.9);
@@ -691,11 +728,14 @@ export class BattleScene extends Scene {
       const p = local(e);
       if (!inBoard(p)) return;
       this.pointerId = e.pointerId;
+      // a steered move takes the finger instead of the board
+      if (this.aim) return this.aim.down?.(p.x, p.y);
       this.board.pointerDown(p.x, p.y);
     };
     const move = (ev: Event) => {
       const e = ev as PointerEvent;
       if (e.pointerId !== this.pointerId || this.paused) return;
+      if (this.aim) return this.aim.move?.(local(e).x, local(e).y);
       const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       if (events.length) for (const ce of events) this.board.pointerMove(local(ce).x, local(ce).y);
       else this.board.pointerMove(local(e).x, local(e).y);
@@ -705,6 +745,7 @@ export class BattleScene extends Scene {
       if (e.pointerId !== this.pointerId) return;
       this.pointerId = null;
       if (this.phase !== 'play') return;
+      if (this.aim) return this.aim.up?.(local(e).x, local(e).y);
       if (e.type === 'pointercancel') return this.board.cancelChain();
       // take the last stretch of the swipe into account before committing
       const p = local(e);
@@ -759,13 +800,24 @@ export class BattleScene extends Scene {
     } else if (cause === 'bomb') mult *= 1.15;
     // tap skills: each tap does 3/5 of what the same group would as a chain
     if (meta.tap) mult *= 0.6;
-    else if (cause === 'skill') mult *= this.skill.power * 0.6;
+    else if (cause === 'skill') mult *= this.skill.power * 0.6 * this.skillMul;
     else if (cause === 'rock') weight = pops.length * 2;
     if ((cause === 'chain' || cause === 'fever') && pops.some((p) => p.cursed)) {
       mult *= 0.5;
       this.floatText('のろわれた…', this.boardX + meta.x, this.boardY + meta.y - 40, 0xc58cff, 30);
     }
     if (this.def.passive?.kind === 'guard' && cause === 'chain' && meta.chain >= 7) mult *= 1.3;
+    if ((cause === 'chain' || cause === 'fever') && !meta.tap && meta.chain >= 3) {
+      // きあいため: the charged-up chains hit three times as hard
+      if (this.boostChains > 0) {
+        this.boostChains--;
+        mult *= 3;
+        this.floatText('3ばい！', this.boardX + meta.x, this.boardY + meta.y - 110, 0xff7a3a, 54);
+        this.shake(6, 0.2);
+      }
+      // ほうげきこうじょう: every chain leaves a bomb behind
+      if (this.factoryT > 0) gsap.delayedCall(0.35, () => this.phase === 'play' && this.board.spawnBomb(meta.x, Math.max(this.board.r, meta.y - this.board.r), false));
+    }
     if (this.def.passive?.kind === 'oath' && this.feverOn) mult *= 1.2;
     if (this.effects.has('barrier')) mult *= 0.5;
     for (const p of pops) {
@@ -1012,7 +1064,7 @@ export class BattleScene extends Scene {
 
   // ----------------------------------------------------------------- skill
   private async activateSkill(): Promise<void> {
-    if (this.phase !== 'play' || this.paused || this.skillCharge < this.chargeNeed || this.effects.has('skillSeal')) return;
+    if (this.phase !== 'play' || this.paused || this.aim || this.skillCharge < this.chargeNeed || this.effects.has('skillSeal')) return;
     this.phase = 'cutin';
     this.board.forceRelease();
     this.board.inputEnabled = false;
@@ -1361,9 +1413,8 @@ export class BattleScene extends Scene {
     s_mage: 'lightning', s_witch: 'obs:bomb', s_hound: 'lightning',
   };
 
-  private runSkill(): void {
+  private runSkill(s: Skill = this.skill): void {
     const b = this.board;
-    const s = this.skill;
     const r = b.r;
     const R = b.w / 2;
     const M = b.h / 2;
@@ -1685,6 +1736,70 @@ export class BattleScene extends Scene {
         this.strikes(prop, pieces().filter((p) => p.color === c), () => b.popWhere((p) => p.color === c, R, M));
         break;
       }
+      case 'aimTap':
+      case 'pickColor':
+      case 'slashDraw':
+      case 'lasso':
+      case 'swipeBeam':
+      case 'charge':
+      case 'mash':
+      case 'tornado':
+      case 'justTap':
+      case 'roulette':
+        this.steer(s, prop, glow, size);
+        break;
+      case 'meteor': {
+        const n = s.amount ?? 6;
+        for (let i = 0; i < n; i++) {
+          gsap.delayedCall(i * 0.16, () => {
+            if (this.phase !== 'play' && this.phase !== 'cutin') return;
+            const ps = pieces();
+            const t = ps.length ? ps[Math.floor(Math.random() * ps.length)] : { x: R, y: M };
+            this.meteorAt(t.x, t.y, size, glow);
+          });
+        }
+        Sound.whoosh(0.7, true);
+        break;
+      }
+      case 'transform': {
+        const target = order[0];
+        b.recolor(b.live().filter((p) => p.kind === 'normal' && p.color !== target), target, 0.006);
+        b.forceColor = target;
+        this.transformT = s.dur ?? 3;
+        this.flashBoard(COLORS[target].glow);
+        gsap.delayedCall(0.5, () => this.phase === 'play' && this.blastAt(R, M + R * 0.1, size, COLORS[target].glow));
+        void banner(this.overlay, 'ぜんぶ同じ色に！', 360, this.boardY + b.h * 0.45, { size: 58, color: COLORS[target].glow, stroke: 0x2a1630, hold: 0.5 });
+        this.skillHit(4, COLORS[target].glow);
+        break;
+      }
+      case 'infinite':
+        this.infT = s.dur ?? 4;
+        b.reachMod += INF_REACH;
+        this.orbit(prop, 6, 0.8);
+        void banner(this.overlay, 'どこでもつながる！', 360, this.boardY + b.h * 0.45, { size: 58, color: 0xd9a0ff, stroke: 0x2a0050, hold: 0.5 });
+        this.skillHit(4, 0xd9a0ff);
+        break;
+      case 'powerUp':
+        this.boostChains += s.amount ?? 2;
+        this.flashBoard(0xff7a3a);
+        void banner(this.overlay, `つぎの${this.boostChains}回 3ばい！`, 360, this.boardY + b.h * 0.45, { size: 56, color: 0xff9a5a, stroke: 0x4a1000, hold: 0.5 });
+        Sound.play('powerUp', { vol: 0.7, rate: 0.9 });
+        this.skillHit(3, 0xff7a3a);
+        break;
+      case 'bombFactory':
+        this.factoryT = s.dur ?? 6;
+        for (let i = 0; i < 2; i++) gsap.delayedCall(i * 0.2, () => (b.spawnBomb(R + (i - 0.5) * R * 0.5, -r, false).body.velocity.y = 900));
+        void banner(this.overlay, 'つなぐとボムが出る！', 360, this.boardY + b.h * 0.45, { size: 56, color: 0xffd23f, stroke: 0x4a2a00, hold: 0.5 });
+        this.skillHit(4, 0xffd23f);
+        break;
+      case 'comboKeep':
+        this.combo += s.amount ?? 10;
+        this.maxCombo = Math.max(this.maxCombo, this.combo);
+        this.comboT = COMBO_WINDOW;
+        this.keepT = s.dur ?? 6;
+        void banner(this.overlay, `${this.combo}コンボ！ きれない！`, 360, this.boardY + b.h * 0.45, { size: 54, color: 0x7cf0ff, stroke: 0x003050, hold: 0.5 });
+        this.skillHit(4, 0x7cf0ff);
+        break;
       case 'allClear':
         this.flashBoard(0xffffff);
         b.shockwave(R, M, b.h * 1.2);
@@ -1692,6 +1807,494 @@ export class BattleScene extends Scene {
         Sound.explosion(true);
         this.shake(14, 0.5);
         break;
+    }
+  }
+
+  // ------------------------------------------------------- steered moves
+  /** Shows what to do and a time bar, and hands the finger to the move until it's done or time runs out. */
+  private startAim(label: string, dur: number, h: Omit<Aim, 't' | 'dur' | 'ui' | 'bar'>): Aim {
+    this.endAim();
+    const ui = new Container();
+    const w = 420;
+    const plate = new Graphics().roundRect(-w / 2, -34, w, 68, 34).fill({ color: 0x2a1630, alpha: 0.78 });
+    const t = txt(label, { size: 30, color: 0xfff27a, stroke: 0x2a1630, strokeWidth: 6 });
+    t.anchor.set(0.5);
+    t.y = -6;
+    const bar = new Graphics();
+    ui.addChild(plate, t, bar);
+    ui.position.set(360, this.boardY + 52);
+    this.overlay.addChild(ui);
+    gsap.from(ui.scale, { x: 0.6, y: 0.6, duration: 0.25, ease: 'back.out(2)' });
+    gsap.to(t.scale, { x: 1.06, y: 1.06, duration: 0.45, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    const a: Aim = { t: dur, dur, ui, bar, ...h };
+    this.aim = a;
+    return a;
+  }
+
+  private aimStep(dt: number): void {
+    const a = this.aim;
+    if (!a) return;
+    a.t -= dt;
+    a.tick?.(dt);
+    if (this.aim !== a) return;
+    const k = Math.max(0, a.t / a.dur);
+    a.bar.clear().roundRect(-180, 20, 360 * k, 8, 4).fill(k < 0.3 ? 0xff6a6a : 0x7cf0ff);
+    if (a.t <= 0) {
+      this.endAim();
+      a.timeout();
+    }
+  }
+
+  /** Finishes the steered move (its effects keep playing). */
+  private endAim(): void {
+    const a = this.aim;
+    if (!a) return;
+    this.aim = null;
+    gsap.killTweensOf(a.ui.children[1]?.scale ?? {});
+    gsap.to(a.ui, { alpha: 0, duration: 0.2, onComplete: () => a.ui.destroy({ children: true }) });
+  }
+
+  /** The nearest pickable piece to a board point (within `max`). */
+  private pieceNear(x: number, y: number, max: number): import('../game/Board').Piece | null {
+    let best: import('../game/Board').Piece | null = null;
+    let bd = max;
+    for (const p of this.board.live()) {
+      if ((p.kind !== 'normal' && p.kind !== 'big') || !this.board.onBoard(p)) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) {
+        bd = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  /** A blast of light at a board point that pops a circle. */
+  private blastAt(x: number, y: number, radius: number, color: number, big = false): void {
+    this.board.shockwave(x, y, radius * 1.4);
+    this.fxTop.ring(this.boardX + x, this.boardY + y, color, radius / 90, 0.4);
+    Sound.explosion(big);
+    this.shake(big ? 10 : 5, big ? 0.3 : 0.15);
+    haptic(big ? [20, 20, 40] : 15);
+    this.zap((px, py) => Math.hypot(px - x, py - y) < radius, x, y, color);
+  }
+
+  /** A shooting star falls onto a board point and pops around it. */
+  private meteorAt(x: number, y: number, radius: number, color: number): void {
+    const st = new Sprite(fx('star_06'));
+    st.anchor.set(0.5);
+    st.tint = 0xfff6a0;
+    st.blendMode = 'add';
+    st.scale.set(0.5);
+    st.position.set(this.boardX + x + 260, this.boardY + y - 520);
+    this.overlay.addChild(st);
+    this.trail(st, 0xfff27a, 0.28);
+    gsap.to(st, { x: this.boardX + x, y: this.boardY + y, rotation: 4, duration: 0.28, ease: 'power2.in', onComplete: () => {
+      st.destroy();
+      this.blastAt(x, y, radius, color);
+    } });
+  }
+
+  /** Moves you steer with your finger. Each one also does itself if time runs out. */
+  private steer(s: Skill, prop: string, glow: number, size: number): void {
+    const b = this.board;
+    const r = b.r;
+    const R = b.w / 2;
+    const M = b.h / 2;
+    const pieces = () => b.live().filter((p) => (p.kind === 'normal' || p.kind === 'big') && b.onBoard(p));
+    const randomSpot = () => {
+      const ps = pieces();
+      const p = ps.length ? ps[Math.floor(Math.random() * ps.length)] : { x: R, y: M };
+      return { x: p.x, y: p.y };
+    };
+    switch (s.kind) {
+      case 'aimTap': {
+        let left = s.amount ?? 3;
+        const fire = (x: number, y: number) => {
+          left--;
+          const sp = this.prop(prop, 90);
+          sp.position.set(this.skillBtn.x, this.skillBtn.y);
+          Sound.whoosh(0.4);
+          gsap.to(sp, { x: this.boardX + x, y: this.boardY + y, rotation: 8, duration: 0.18, ease: 'power1.in', onComplete: () => {
+            sp.destroy();
+            this.blastAt(x, y, size, glow);
+          } });
+        };
+        const a = this.startAim(`ねらってタップ！ のこり${left}`, 5, {
+          down: (x, y) => {
+            if (!this.inBowl(x, y)) return;
+            fire(x, y);
+            (a.ui.children[1] as ReturnType<typeof txt>).text = `ねらってタップ！ のこり${left}`;
+            if (left <= 0) this.endAim();
+          },
+          timeout: () => {
+            const n = left;
+            for (let i = 0; i < n; i++) {
+              const p = randomSpot();
+              gsap.delayedCall(i * 0.2, () => fire(p.x, p.y));
+            }
+          },
+        });
+        break;
+      }
+      case 'pickColor': {
+        const go = (c: number, x: number, y: number) => {
+          this.endAim();
+          this.strikes(prop, pieces().filter((p) => p.color === c), () => b.popWhere((p) => p.color === c, x, y));
+        };
+        this.startAim('消したい色をタップ！', 4, {
+          down: (x, y) => {
+            const q = this.pieceNear(x, y, r * 1.5);
+            if (q) go(q.color, q.x, q.y);
+          },
+          timeout: () => {
+            const counts = b.colorCounts();
+            go(counts.indexOf(Math.max(...counts)), R, M);
+          },
+        });
+        break;
+      }
+      case 'slashDraw': {
+        let last: { x: number; y: number } | null = null;
+        let used = false;
+        let pend: [number, number, number, number][] = [];
+        let flushT = 0;
+        const segDist = (px: number, py: number, [x0, y0, x1, y1]: [number, number, number, number]) => {
+          const dx = x1 - x0;
+          const dy = y1 - y0;
+          const L = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L));
+          return Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy));
+        };
+        const flush = () => {
+          if (!pend.length) return;
+          const segs = pend;
+          pend = [];
+          const [, , ex, ey] = segs[segs.length - 1];
+          b.popWhere((p) => segs.some((sg) => segDist(p.x, p.y, sg) < size), ex, ey);
+          Sound.play('hit2', { vol: 0.4, rate: 1.4 });
+        };
+        const cut = (x: number, y: number) => {
+          if (!last) return;
+          if (Math.hypot(x - last.x, y - last.y) < r * 0.4) return;
+          const g = new Graphics().moveTo(last.x, last.y).lineTo(x, y).stroke({ width: size * 1.6, color: glow, alpha: 0.75, cap: 'round' });
+          g.blendMode = 'add';
+          g.position.set(this.boardX, this.boardY);
+          this.overlay.addChild(g);
+          gsap.to(g, { alpha: 0, duration: 0.45, onComplete: () => g.destroy() });
+          pend.push([last.x, last.y, x, y]);
+          last = { x, y };
+          used = true;
+        };
+        this.startAim('なぞって切りさけ！', s.dur ?? 3, {
+          down: (x, y) => (last = { x, y }),
+          move: (x, y) => cut(x, y),
+          up: () => {
+            flush();
+            last = null;
+          },
+          tick: (dt) => {
+            flushT -= dt;
+            if (flushT <= 0) {
+              flushT = 0.12;
+              flush();
+            }
+          },
+          timeout: () => {
+            flush();
+            if (!used) this.slash(prop, R, M + R * 0.1, 0, size * 1.6, glow);
+          },
+        });
+        break;
+      }
+      case 'lasso': {
+        let path: { x: number; y: number }[] = [];
+        const line = new Graphics();
+        line.position.set(this.boardX, this.boardY);
+        this.overlay.addChild(line);
+        const draw = () => {
+          line.clear();
+          if (path.length < 2) return;
+          line.moveTo(path[0].x, path[0].y);
+          for (const q of path) line.lineTo(q.x, q.y);
+          line.stroke({ width: 10, color: glow, alpha: 0.9, cap: 'round', join: 'round' });
+        };
+        const close = (): boolean => {
+          if (path.length < 8) return false;
+          const poly = path;
+          let area = 0;
+          for (let i = 0; i < poly.length; i++) {
+            const a = poly[i];
+            const z = poly[(i + 1) % poly.length];
+            area += a.x * z.y - z.x * a.y;
+          }
+          if (Math.abs(area) / 2 < r * r * 6) return false;
+          const inside = (x: number, y: number) => {
+            let c = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+              const a = poly[i];
+              const z = poly[j];
+              if (a.y > y !== z.y > y && x < ((z.x - a.x) * (y - a.y)) / (z.y - a.y) + a.x) c = !c;
+            }
+            return c;
+          };
+          const cx = poly.reduce((t, q) => t + q.x, 0) / poly.length;
+          const cy = poly.reduce((t, q) => t + q.y, 0) / poly.length;
+          Sound.explosion(true);
+          this.shake(9, 0.3);
+          this.zap(inside, cx, cy, glow);
+          return true;
+        };
+        const finish = () => {
+          gsap.to(line, { alpha: 0, duration: 0.3, onComplete: () => line.destroy() });
+        };
+        this.startAim('ぐるっとかこもう！', 4, {
+          down: (x, y) => {
+            path = [{ x, y }];
+            draw();
+          },
+          move: (x, y) => {
+            const q = path[path.length - 1];
+            if (q && Math.hypot(x - q.x, y - q.y) > 8) {
+              path.push({ x, y });
+              draw();
+            }
+          },
+          up: () => {
+            if (close()) {
+              this.endAim();
+              finish();
+            } else {
+              path = [];
+              draw();
+            }
+          },
+          timeout: () => {
+            if (!close()) this.blastAt(R, M + R * 0.1, size, glow, true);
+            finish();
+          },
+        });
+        break;
+      }
+      case 'swipeBeam': {
+        let left = s.amount ?? 2;
+        let start: { x: number; y: number } | null = null;
+        const fire = (x: number, y: number, a: number) => {
+          left--;
+          this.slash(prop, x, y, a, size, glow);
+        };
+        const a = this.startAim(`スワイプでうて！ のこり${left}`, 5, {
+          down: (x, y) => (start = { x, y }),
+          up: (x, y) => {
+            if (!start) return;
+            const d = Math.hypot(x - start.x, y - start.y);
+            fire(start.x, start.y, d > r * 0.8 ? Math.atan2(y - start.y, x - start.x) : Math.PI / 2);
+            start = null;
+            (a.ui.children[1] as ReturnType<typeof txt>).text = `スワイプでうて！ のこり${left}`;
+            if (left <= 0) this.endAim();
+          },
+          timeout: () => {
+            const n = left;
+            for (let i = 0; i < n; i++) {
+              const ang = Math.random() * Math.PI;
+              gsap.delayedCall(i * 0.3, () => fire(R, M + R * 0.1, ang));
+            }
+          },
+        });
+        break;
+      }
+      case 'charge': {
+        let hold: { x: number; y: number; t: number } | null = null;
+        const minR = r * 1.4;
+        const ring = new Graphics();
+        ring.position.set(this.boardX, this.boardY);
+        this.overlay.addChild(ring);
+        const radius = () => (hold ? minR + (size - minR) * Math.min(1, hold.t / 1.0) : minR);
+        const fire = (x: number, y: number, rad: number) => {
+          gsap.to(ring, { alpha: 0, duration: 0.2, onComplete: () => ring.destroy() });
+          const full = rad >= size - 1;
+          if (full) this.floatText('MAX！', this.boardX + x, this.boardY + y - rad - 20, 0xff7a3a, 56);
+          this.blastAt(x, y, rad, glow, full);
+        };
+        this.startAim('長おしでためて、はなす！', 5, {
+          down: (x, y) => (hold = { x, y, t: 0 }),
+          move: (x, y) => {
+            if (hold) {
+              hold.x = x;
+              hold.y = y;
+            }
+          },
+          up: () => {
+            if (!hold) return;
+            const h = hold;
+            const rad = radius();
+            hold = null;
+            this.endAim();
+            fire(h.x, h.y, rad);
+          },
+          tick: (dt) => {
+            ring.clear();
+            if (!hold) return;
+            hold.t += dt;
+            const rad = radius();
+            ring.circle(hold.x, hold.y, rad).fill({ color: glow, alpha: 0.18 }).stroke({ width: 6, color: rad >= size - 1 ? 0xff7a3a : 0xffffff, alpha: 0.9 });
+            if (Math.random() < 0.5) this.fxTop.burst(this.boardX + hold.x, this.boardY + hold.y, { count: 1, tex: 'star_06', tint: glow, add: true, speed: [40, 160], size: [0.06, 0.12], gravity: 0, life: [0.2, 0.35] });
+          },
+          timeout: () => {
+            if (hold) fire(hold.x, hold.y, radius());
+            else fire(R, M + R * 0.1, size * 0.8);
+          },
+        });
+        break;
+      }
+      case 'mash': {
+        let taps = 0;
+        const per = s.amount ?? 2;
+        const peck = (x: number, y: number) => {
+          taps++;
+          const near = pieces().sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y)).slice(0, per).filter((p) => Math.hypot(p.x - x, p.y - y) < size * 2.5);
+          if (near.length) b.popWhere((p) => near.includes(p), x, y);
+          this.fxTop.ring(this.boardX + x, this.boardY + y, glow, 0.5, 0.25);
+          Sound.play(['hit1', 'hit2', 'hit3'][taps % 3], { vol: 0.5, rate: 1.2 + Math.min(taps, 20) * 0.02 });
+          haptic(8);
+        };
+        const a = this.startAim('れんだ！ 0回', s.dur ?? 4, {
+          down: (x, y) => {
+            peck(x, y);
+            (a.ui.children[1] as ReturnType<typeof txt>).text = `れんだ！ ${taps}回`;
+          },
+          timeout: () => {
+            if (taps > 0) return this.floatText(`${taps}れんだ！`, 360, this.boardY + b.h * 0.4, 0xfff27a, 60);
+            for (let i = 0; i < 12; i++) gsap.delayedCall(i * 0.08, () => {
+              const p = randomSpot();
+              peck(p.x, p.y);
+            });
+          },
+        });
+        break;
+      }
+      case 'tornado': {
+        const pos = { x: R, y: M + R * 0.1 };
+        let target = { ...pos };
+        let popT = 0;
+        const tw = new Container();
+        for (let i = 0; i < 3; i++) {
+          const g = new Graphics();
+          for (let k = 0; k < 3; k++) g.arc(0, 0, size * (0.5 + i * 0.3), k * 2.1, k * 2.1 + 1.3).stroke({ width: 8 - i * 2, color: i === 0 ? 0xffffff : glow, alpha: 0.85 });
+          tw.addChild(g);
+        }
+        tw.blendMode = 'add';
+        this.overlay.addChild(tw);
+        const place = () => tw.position.set(this.boardX + pos.x, this.boardY + pos.y);
+        place();
+        Sound.whoosh(0.9, true);
+        this.startAim('指でたつまきを動かそう！', s.dur ?? 3, {
+          down: (x, y) => (target = { x, y }),
+          move: (x, y) => (target = { x, y }),
+          tick: (dt) => {
+            pos.x += (target.x - pos.x) * Math.min(1, dt * 10);
+            pos.y += (target.y - pos.y) * Math.min(1, dt * 10);
+            place();
+            tw.children.forEach((c, i) => (c.rotation += dt * (8 - i * 2)));
+            for (const p of pieces()) {
+              const dx = pos.x - p.x;
+              const dy = pos.y - p.y;
+              const d = Math.hypot(dx, dy) || 1;
+              if (d < size * 3) {
+                p.body.velocity.x += (dx / d) * 2400 * dt;
+                p.body.velocity.y += (dy / d) * 2400 * dt;
+              }
+            }
+            popT -= dt;
+            if (popT <= 0) {
+              popT = 0.15;
+              const hit = pieces().filter((p) => Math.hypot(p.x - pos.x, p.y - pos.y) < size);
+              if (hit.length) b.popWhere((p) => hit.includes(p), pos.x, pos.y);
+            }
+          },
+          timeout: () => gsap.to(tw, { alpha: 0, duration: 0.3, onComplete: () => tw.destroy({ children: true }) }),
+        });
+        break;
+      }
+      case 'justTap': {
+        const cx = R;
+        const cy = M + R * 0.1;
+        const core = size * 0.35;
+        const g = new Graphics();
+        g.position.set(this.boardX, this.boardY);
+        this.overlay.addChild(g);
+        let t = 0;
+        const k = () => 3 - 2 * ((t % 1.0) / 1.0);
+        const fire = (q: number) => {
+          gsap.to(g, { alpha: 0, duration: 0.2, onComplete: () => g.destroy() });
+          const [word, mul, rad, col]: [string, number, number, number] = q < 0.15 ? ['PERFECT!!', 1.6, size * 1.2, 0xfff27a] : q < 0.45 ? ['GOOD!', 1, size, 0x7cf0ff] : ['MISS…', 0.5, size * 0.6, 0xb0b0c0];
+          void banner(this.overlay, word, 360, this.boardY + b.h * 0.35, { size: 72, color: col, stroke: 0x2a1630, hold: 0.3 });
+          this.skillMul = mul;
+          this.blastAt(cx, cy, rad, glow, mul > 1);
+          this.skillMul = 1;
+          if (mul > 1) this.flashBoard(0xfff27a);
+        };
+        this.startAim('リングが重なったらタップ！', 3, {
+          down: () => {
+            const q = Math.abs(k() - 1);
+            this.endAim();
+            fire(q);
+          },
+          tick: (dt) => {
+            t += dt;
+            g.clear();
+            g.circle(cx, cy, core).fill({ color: glow, alpha: 0.35 }).stroke({ width: 6, color: 0xffffff });
+            g.circle(cx, cy, core * k()).stroke({ width: 8, color: Math.abs(k() - 1) < 0.15 ? 0xfff27a : glow, alpha: 0.95 });
+          },
+          timeout: () => fire(0.3),
+        });
+        break;
+      }
+      case 'roulette': {
+        const opts: { label: string; color: number; go: () => void }[] = [
+          { label: 'いろけし', color: 0xff7ad9, go: () => this.runSkill({ ...s, kind: 'colorBlast' }) },
+          { label: 'ハート', color: 0xff7ab8, go: () => this.runSkill({ ...s, kind: 'shape', shape: 'heart', size: 4.2 }) },
+          { label: 'ボム×3', color: 0xffd23f, go: () => this.runSkill({ ...s, kind: 'bombs', amount: 3 }) },
+          { label: 'ぐるり', color: 0x9be7ff, go: () => this.runSkill({ ...s, kind: 'rim', size: 1.6 }) },
+          { label: 'たて3本', color: 0x7cf0ff, go: () => this.runSkill({ ...s, kind: 'arrows', amount: 3, size: 1.0 }) },
+          { label: 'フィーバー', color: 0xfff27a, go: () => {
+            this.fever = Math.min(100, this.fever + 60);
+            if (this.fever >= 100 && !this.feverOn) this.startFever();
+            this.skillHit(6, 0xfff27a);
+          } },
+        ];
+        let i = Math.floor(Math.random() * opts.length);
+        let stepT = 0;
+        const box = new Container();
+        const plate = new Graphics().roundRect(-170, -60, 340, 120, 30).fill({ color: 0x2a1630, alpha: 0.85 }).stroke({ width: 6, color: 0xffffff });
+        const word = txt(opts[i].label, { size: 56, font: 'dela', color: opts[i].color, stroke: 0x2a1630, strokeWidth: 8 });
+        word.anchor.set(0.5);
+        box.addChild(plate, word);
+        box.position.set(360, this.boardY + b.h * 0.45);
+        this.overlay.addChild(box);
+        const stop = () => {
+          this.endAim();
+          const o = opts[i];
+          Sound.play('powerUp2', { vol: 0.7 });
+          gsap.to(box.scale, { x: 1.25, y: 1.25, duration: 0.15, yoyo: true, repeat: 1 });
+          gsap.to(box, { alpha: 0, duration: 0.25, delay: 0.55, onComplete: () => box.destroy({ children: true }) });
+          gsap.delayedCall(0.45, () => this.phase === 'play' && o.go());
+        };
+        this.startAim('タップでストップ！', 3, {
+          down: () => stop(),
+          tick: (dt) => {
+            stepT -= dt;
+            if (stepT > 0) return;
+            stepT = 0.09;
+            i = (i + 1) % opts.length;
+            word.text = opts[i].label;
+            word.style.fill = opts[i].color;
+            Sound.play('ui_tap', { vol: 0.25, rate: 1.6 });
+          },
+          timeout: () => stop(),
+        });
+        break;
+      }
     }
   }
 
@@ -2053,6 +2656,8 @@ export class BattleScene extends Scene {
     if (this.phase === 'timeup' || this.phase === 'end') return;
     const wasCutin = this.phase === 'cutin';
     this.phase = 'timeup';
+    this.endAim();
+    this.board.forceColor = -1;
     if (!wasCutin) this.board.forceRelease();
     this.board.inputEnabled = false;
     if (this.feverOn) this.endFever();
