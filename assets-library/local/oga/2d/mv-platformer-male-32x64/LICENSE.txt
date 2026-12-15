@@ -1,0 +1,6 @@
+Title: MV Platformer Male (32x64)
+Author: MoikMellah
+License: CC0
+Source: https://opengameart.org/content/mv-platformer-male-32x64
+
+Downloaded from OpenGameArt.org. Follow the license above (credit the author for CC-BY / OGA-BY; share-alike for CC-BY-SA).

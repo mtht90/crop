@@ -1,0 +1,6 @@
+Title: 16x16 RPG items
+Author: Jetrel
+License: CC0
+Source: https://opengameart.org/content/16x16-rpg-items
+
+Downloaded from OpenGameArt.org. Follow the license above (credit the author for CC-BY / OGA-BY; share-alike for CC-BY-SA).

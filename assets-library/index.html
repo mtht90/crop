@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材ライブラリ — ゲーム・アプリ用の無料/低価格素材</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="local/fonts/noto-sans-jp/font.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>素材ライブラリ</h1>
+    <span class="stats" id="stats"></span>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="bar" id="bar"></div>
+</header>
+<main id="main"></main>
+
+<div class="viewer" id="viewer">
+  <div class="vbox">
+    <div class="vstage" id="vstage">
+      <canvas id="c3d"></canvas>
+      <div class="flat" id="flat"></div>
+      <div class="loading" id="vstatus" hidden></div>
+    </div>
+    <div class="vside" id="vside"></div>
+  </div>
+  <button class="close" id="vclose">✕ 閉じる (Esc)</button>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

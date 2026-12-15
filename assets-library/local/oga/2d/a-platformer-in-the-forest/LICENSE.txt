@@ -1,0 +1,6 @@
+Title: A platformer in the forest
+Author: Buch
+License: CC0
+Source: https://opengameart.org/content/a-platformer-in-the-forest
+
+Downloaded from OpenGameArt.org. Follow the license above (credit the author for CC-BY / OGA-BY; share-alike for CC-BY-SA).

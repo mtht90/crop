@@ -1,0 +1,962 @@
+[
+{
+"cat": "総合",
+"name": "Kenney",
+"url": "https://kenney.nl/assets",
+"price": "free+paid",
+"license": "CC0",
+"note": "2D/3D/UI/音/フォントまで数万点。全部CC0。まとめ買い(All-in-1)は寄付扱いで低価格"
+},
+{
+"cat": "総合",
+"name": "OpenGameArt.org",
+"url": "https://opengameart.org",
+"price": "free",
+"license": "CC0 / CC-BY / CC-BY-SA / GPL 混在",
+"note": "2D・3D・音楽・効果音。作品ごとにライセンスが違うので要確認"
+},
+{
+"cat": "総合",
+"name": "itch.io ゲーム素材(無料)",
+"url": "https://itch.io/game-assets/free",
+"price": "free",
+"license": "作品ごと",
+"note": "個人作家のドット絵・タイルセット・UIが豊富。商用可否は各ページで確認"
+},
+{
+"cat": "総合",
+"name": "itch.io ゲーム素材(セール中)",
+"url": "https://itch.io/game-assets/on-sale",
+"price": "low",
+"license": "作品ごと",
+"note": "数百円〜の有料パックが頻繁にセール。バンドルも多い"
+},
+{
+"cat": "総合",
+"name": "CraftPix.net Freebies",
+"url": "https://craftpix.net/freebies/",
+"price": "free+paid",
+"license": "独自ライセンス(商用可)",
+"note": "2Dキャラ・背景・GUI。有料パックも安価。再配布は不可"
+},
+{
+"cat": "総合",
+"name": "Fab (Epic) 無料アセット",
+"url": "https://www.fab.com/limited-time-free",
+"price": "free+paid",
+"license": "Fab Standard License",
+"note": "期間限定無料が定期的に入れ替わる。Unreal以外のエンジンでも使える物が多い"
+},
+{
+"cat": "総合",
+"name": "Unity Asset Store 無料",
+"url": "https://assetstore.unity.com/?free=true",
+"price": "free+paid",
+"license": "Unity Asset Store EULA",
+"note": "Unity向け。セールで大幅値引きあり。基本Unity内での利用"
+},
+{
+"cat": "総合",
+"name": "Humble Bundle (ソフト/素材バンドル)",
+"url": "https://www.humblebundle.com/software",
+"price": "low",
+"license": "バンドルごと",
+"note": "ゲーム素材やSynty等のバンドルが数千円で出ることがある"
+},
+{
+"cat": "総合",
+"name": "GameDev Market",
+"url": "https://www.gamedevmarket.net",
+"price": "free+paid",
+"license": "独自ライセンス",
+"note": "2D/3D/音楽。無料コーナーあり"
+},
+{
+"cat": "総合",
+"name": "Itch.io バンドル一覧",
+"url": "https://itch.io/bundles",
+"price": "low",
+"license": "バンドルごと",
+"note": "チャリティ・作家まとめ売り。大量の素材が低価格"
+},
+{
+"cat": "総合",
+"name": "BOOTH (pixiv)",
+"url": "https://booth.pm/ja/browse/素材データ",
+"price": "free+paid",
+"license": "作品ごと",
+"note": "日本の作家によるゲーム素材・立ち絵・効果音・フォント。0円〜"
+},
+{
+"cat": "総合",
+"name": "GDQuest / Godot アセットライブラリ",
+"url": "https://godotengine.org/asset-library/asset",
+"price": "free",
+"license": "MIT 等",
+"note": "Godot用のツール・デモ・素材"
+},
+{
+"cat": "2D",
+"name": "Kenney 2Dパック",
+"url": "https://kenney.nl/assets/category:2D",
+"price": "free",
+"license": "CC0",
+"note": "プラットフォーマー・UI・パーティクル等"
+},
+{
+"cat": "2D",
+"name": "LPC (Liberated Pixel Cup) キャラ生成",
+"url": "https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/",
+"price": "free",
+"license": "CC-BY-SA / GPL",
+"note": "歩行・攻撃付きキャラをパーツで組み立て。クレジット表記が必要"
+},
+{
+"cat": "2D",
+"name": "Pixel Frog (itch.io)",
+"url": "https://pixelfrog-assets.itch.io",
+"price": "free+paid",
+"license": "作家規約(商用可)",
+"note": "Pixel Adventure / Tiny Swords 等。再配布は不可"
+},
+{
+"cat": "2D",
+"name": "0x72 (DungeonTileset II)",
+"url": "https://0x72.itch.io",
+"price": "free",
+"license": "CC0",
+"note": "16x16 ダンジョン素材"
+},
+{
+"cat": "2D",
+"name": "Szadi art.",
+"url": "https://szadiart.itch.io",
+"price": "free+paid",
+"license": "作家規約",
+"note": "ファンタジー背景・タイル"
+},
+{
+"cat": "2D",
+"name": "Cup Nooble (Sprout Lands)",
+"url": "https://cupnooble.itch.io",
+"price": "free+paid",
+"license": "作家規約",
+"note": "牧場系のかわいいドット絵"
+},
+{
+"cat": "2D",
+"name": "Anokolisa",
+"url": "https://anokolisa.itch.io",
+"price": "free+paid",
+"license": "作家規約",
+"note": "RPGタイルセット"
+},
+{
+"cat": "2D",
+"name": "ぴぽや倉庫",
+"url": "https://pipoya.net/sozai/",
+"price": "free",
+"license": "独自(商用可・加工可)",
+"note": "RPG用キャラチップ・マップチップ・エフェクト・アイコン。日本語"
+},
+{
+"cat": "2D",
+"name": "いらすとや",
+"url": "https://www.irasutoya.com",
+"price": "free",
+"license": "独自(商用は1作品20点まで等)",
+"note": "万能イラスト。規約に点数制限あり"
+},
+{
+"cat": "2D",
+"name": "ドット絵世界",
+"url": "https://yms.main.jp",
+"price": "free",
+"license": "独自(商用可)",
+"note": "RPGモンスター・キャラのドット絵"
+},
+{
+"cat": "2D",
+"name": "ゆうひな",
+"url": "https://yuhina.sakura.ne.jp",
+"price": "free",
+"license": "独自",
+"note": "RPGキャラチップ"
+},
+{
+"cat": "2D",
+"name": "Rド",
+"url": "https://rpgdot3319.g1.xrea.com",
+"price": "free",
+"license": "独自",
+"note": "ドット絵キャラ・敵"
+},
+{
+"cat": "2D",
+"name": "みんちりえ",
+"url": "https://min-chi.material.jp",
+"price": "free",
+"license": "独自(商用可)",
+"note": "背景写真・背景イラスト・効果音"
+},
+{
+"cat": "2D",
+"name": "きまぐれアフター",
+"url": "https://www5d.biglobe.ne.jp/~gakai/",
+"price": "free",
+"license": "独自",
+"note": "ノベル用背景"
+},
+{
+"cat": "2D",
+"name": "ぐったりにゃんこのホームページ",
+"url": "http://guttari8.sakura.ne.jp",
+"price": "free",
+"license": "独自",
+"note": "背景・タイトル画面素材"
+},
+{
+"cat": "2D",
+"name": "イラストAC / 写真AC",
+"url": "https://www.ac-illust.com",
+"price": "free+paid",
+"license": "独自(商用可)",
+"note": "会員登録で無料DL。DL数制限あり"
+},
+{
+"cat": "2D",
+"name": "Open Peeps / Humaaans",
+"url": "https://www.openpeeps.com",
+"price": "free",
+"license": "CC0",
+"note": "アプリ用の人物イラスト"
+},
+{
+"cat": "2D",
+"name": "unDraw",
+"url": "https://undraw.co",
+"price": "free",
+"license": "unDraw License(商用可)",
+"note": "アプリ・LP向けフラットイラスト。色変更可"
+},
+{
+"cat": "2D",
+"name": "DrawKit",
+"url": "https://www.drawkit.com",
+"price": "free+paid",
+"license": "独自",
+"note": "アプリ用イラスト"
+},
+{
+"cat": "2D",
+"name": "Blush",
+"url": "https://blush.design",
+"price": "free+paid",
+"license": "独自",
+"note": "カスタマイズできるイラスト"
+},
+{
+"cat": "2D",
+"name": "Lorc / Delapouite (game-icons.net)",
+"url": "https://game-icons.net",
+"price": "free",
+"license": "CC-BY 3.0",
+"note": "4000超のゲームアイコン(このライブラリにも収録)"
+},
+{
+"cat": "3D",
+"name": "Poly Haven Models",
+"url": "https://polyhaven.com/models",
+"price": "free",
+"license": "CC0",
+"note": "フォトリアル3Dモデル(このギャラリーで直接プレビュー可)"
+},
+{
+"cat": "3D",
+"name": "Quaternius",
+"url": "https://quaternius.com",
+"price": "free",
+"license": "CC0",
+"note": "ローポリのキャラ・動物・武器・建物。アニメ付き多数"
+},
+{
+"cat": "3D",
+"name": "Kenney 3D",
+"url": "https://kenney.nl/assets/category:3D",
+"price": "free",
+"license": "CC0",
+"note": "ローポリキット(街・宇宙・カート・家具…)"
+},
+{
+"cat": "3D",
+"name": "KayKit (Kay Lousberg)",
+"url": "https://kaylousberg.itch.io",
+"price": "free+paid",
+"license": "CC0",
+"note": "ローポリのダンジョン・キャラ。無料版も充実"
+},
+{
+"cat": "3D",
+"name": "Sketchfab (ダウンロード可・CC)",
+"url": "https://sketchfab.com/search?features=downloadable&licenses=7c23a1ba438d4306920229c12afcb5f9&licenses=322a749bcfa841b29dff1e8a1bb74b0b&type=models",
+"price": "free+paid",
+"license": "CC0 / CC-BY 等",
+"note": "ライセンスで絞り込める。作品ごとに確認"
+},
+{
+"cat": "3D",
+"name": "Poly Pizza",
+"url": "https://poly.pizza",
+"price": "free",
+"license": "CC0 / CC-BY",
+"note": "ローポリモデル検索(旧Google Poly資産含む)"
+},
+{
+"cat": "3D",
+"name": "Smithsonian 3D",
+"url": "https://3d.si.edu",
+"price": "free",
+"license": "CC0(一部)",
+"note": "博物館の実物スキャン"
+},
+{
+"cat": "3D",
+"name": "NASA 3D Resources",
+"url": "https://nasa3d.arc.nasa.gov",
+"price": "free",
+"license": "NASA利用規約",
+"note": "宇宙船・惑星"
+},
+{
+"cat": "3D",
+"name": "Mixamo",
+"url": "https://www.mixamo.com",
+"price": "free",
+"license": "Adobe 規約(ゲーム利用可)",
+"note": "人型キャラの自動リグ+数千のモーション"
+},
+{
+"cat": "3D",
+"name": "VRoid Hub",
+"url": "https://hub.vroid.com",
+"price": "free",
+"license": "モデルごとの条件",
+"note": "VRMアバター。利用条件をモデルごとに確認"
+},
+{
+"cat": "3D",
+"name": "Synty Store (POLYGON)",
+"url": "https://syntystore.com",
+"price": "low",
+"license": "Synty EULA",
+"note": "ローポリ大型パック。セール・バンドルで低価格に"
+},
+{
+"cat": "3D",
+"name": "Fab 期間限定無料",
+"url": "https://www.fab.com/limited-time-free",
+"price": "free",
+"license": "Fab Standard",
+"note": "無料が定期的に入れ替わる"
+},
+{
+"cat": "3D",
+"name": "Khronos glTF Sample Assets",
+"url": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+"price": "free",
+"license": "CC0 / CC-BY 4.0",
+"note": "テスト用の高品質glTF(このギャラリーで閲覧可)"
+},
+{
+"cat": "3D",
+"name": "BlenderKit",
+"url": "https://www.blenderkit.com",
+"price": "free+paid",
+"license": "Royalty Free / CC0",
+"note": "Blender用のモデル・マテリアル"
+},
+{
+"cat": "3D",
+"name": "TurboSquid 無料",
+"url": "https://www.turbosquid.com/Search/3D-Models/free",
+"price": "free+paid",
+"license": "TurboSquid Standard",
+"note": "無料モデルあり"
+},
+{
+"cat": "3D",
+"name": "CGTrader 無料",
+"url": "https://www.cgtrader.com/free-3d-models",
+"price": "free+paid",
+"license": "Royalty Free 等",
+"note": "無料・低価格モデル"
+},
+{
+"cat": "3D",
+"name": "Free3D",
+"url": "https://free3d.com",
+"price": "free",
+"license": "作品ごと",
+"note": "個人利用のみの物もあるので注意"
+},
+{
+"cat": "テクスチャ",
+"name": "ambientCG",
+"url": "https://ambientcg.com",
+"price": "free",
+"license": "CC0",
+"note": "PBRマテリアル2000超。1K〜8K。このライブラリに182セット収録"
+},
+{
+"cat": "テクスチャ",
+"name": "Poly Haven Textures",
+"url": "https://polyhaven.com/textures",
+"price": "free",
+"license": "CC0",
+"note": "PBR。このギャラリーで直接プレビュー可"
+},
+{
+"cat": "テクスチャ",
+"name": "ShareTextures",
+"url": "https://www.sharetextures.com",
+"price": "free",
+"license": "CC0",
+"note": "PBRテクスチャ・モデル"
+},
+{
+"cat": "テクスチャ",
+"name": "cgbookcase",
+"url": "https://www.cgbookcase.com",
+"price": "free",
+"license": "CC0",
+"note": "PBRテクスチャ"
+},
+{
+"cat": "テクスチャ",
+"name": "TextureCan",
+"url": "https://www.texturecan.com",
+"price": "free",
+"license": "CC0",
+"note": "PBRテクスチャ"
+},
+{
+"cat": "テクスチャ",
+"name": "3DTextures.me",
+"url": "https://3dtextures.me",
+"price": "free",
+"license": "CC0",
+"note": "スタイライズド寄りもあり"
+},
+{
+"cat": "テクスチャ",
+"name": "CC0 Textures (まとめサイト)",
+"url": "https://cc0-textures.com",
+"price": "free",
+"license": "CC0",
+"note": "CC0テクスチャのまとめ"
+},
+{
+"cat": "テクスチャ",
+"name": "Textures.com",
+"url": "https://www.textures.com",
+"price": "free+paid",
+"license": "Textures.com License",
+"note": "無料枠あり(1日DL数制限)"
+},
+{
+"cat": "テクスチャ",
+"name": "Poliigon 無料",
+"url": "https://www.poliigon.com/textures/free",
+"price": "free+paid",
+"license": "Poliigon License",
+"note": "高品質。無料素材あり"
+},
+{
+"cat": "テクスチャ",
+"name": "Screaming Brain Studios",
+"url": "https://screamingbrainstudios.itch.io",
+"price": "free",
+"license": "CC0",
+"note": "スタイライズド/ドット絵向けタイル可能テクスチャ"
+},
+{
+"cat": "テクスチャ",
+"name": "Material Maker / ArmorLab",
+"url": "https://www.materialmaker.org",
+"price": "free",
+"license": "MIT",
+"note": "ノードで手続き型テクスチャを自作(ツール)"
+},
+{
+"cat": "テクスチャ",
+"name": "NormalMap-Online",
+"url": "https://cpetry.github.io/NormalMap-Online/",
+"price": "free",
+"license": "-",
+"note": "画像からノーマル/ハイト/AOマップを生成(ツール)"
+},
+{
+"cat": "HDRI",
+"name": "Poly Haven HDRIs",
+"url": "https://polyhaven.com/hdris",
+"price": "free",
+"license": "CC0",
+"note": "1000超。このギャラリーで背景プレビュー可"
+},
+{
+"cat": "HDRI",
+"name": "ambientCG HDRI",
+"url": "https://ambientcg.com/list?type=HDRI",
+"price": "free",
+"license": "CC0",
+"note": "空・屋内"
+},
+{
+"cat": "HDRI",
+"name": "HDRI Skies",
+"url": "https://hdri-skies.com/free-hdris/",
+"price": "free+paid",
+"license": "独自",
+"note": "無料HDRIあり"
+},
+{
+"cat": "HDRI",
+"name": "Skybox 素材 (Kenney / OpenGameArt)",
+"url": "https://opengameart.org/art-search-advanced?keys=skybox",
+"price": "free",
+"license": "CC0 等",
+"note": "キューブマップのスカイボックス"
+},
+{
+"cat": "音楽",
+"name": "魔王魂",
+"url": "https://maou.audio",
+"price": "free",
+"license": "独自(クレジット推奨・商用可)",
+"note": "BGM・効果音・ジングル。日本のゲーム定番"
+},
+{
+"cat": "音楽",
+"name": "DOVA-SYNDROME",
+"url": "https://dova-s.jp",
+"price": "free",
+"license": "独自(商用可)",
+"note": "数万曲のBGM"
+},
+{
+"cat": "音楽",
+"name": "甘茶の音楽工房",
+"url": "https://amachamusic.chagasi.com",
+"price": "free",
+"license": "独自(商用可)",
+"note": "ゆったり・ファンタジー系"
+},
+{
+"cat": "音楽",
+"name": "フリーBGM・音楽素材MusMus",
+"url": "https://musmus.main.jp",
+"price": "free",
+"license": "独自(商用可)",
+"note": "BGM・効果音"
+},
+{
+"cat": "音楽",
+"name": "PeriTune",
+"url": "https://peritune.com",
+"price": "free",
+"license": "独自(商用可)",
+"note": "RPG・バトル曲"
+},
+{
+"cat": "音楽",
+"name": "Incompetech (Kevin MacLeod)",
+"url": "https://incompetech.com/music/royalty-free/",
+"price": "free+paid",
+"license": "CC-BY 4.0",
+"note": "定番。クレジット表記で無料"
+},
+{
+"cat": "音楽",
+"name": "Free Music Archive",
+"url": "https://freemusicarchive.org",
+"price": "free",
+"license": "CC 各種",
+"note": "ライセンスで絞り込み"
+},
+{
+"cat": "音楽",
+"name": "YouTube オーディオライブラリ",
+"url": "https://www.youtube.com/audiolibrary",
+"price": "free",
+"license": "YouTube規約",
+"note": "動画用。ゲーム利用は各曲の条件を確認"
+},
+{
+"cat": "音楽",
+"name": "Eric Matyas (Soundimage.org)",
+"url": "https://soundimage.org",
+"price": "free",
+"license": "クレジット表記で無料",
+"note": "ゲーム向けループ多数"
+},
+{
+"cat": "音楽",
+"name": "Tallbeard Studios",
+"url": "https://tallbeard.itch.io",
+"price": "free+paid",
+"license": "CC-BY / 作家規約",
+"note": "ゲーム音楽パック"
+},
+{
+"cat": "音楽",
+"name": "Pixabay Music",
+"url": "https://pixabay.com/music/",
+"price": "free",
+"license": "Pixabay Content License",
+"note": "商用可・クレジット不要"
+},
+{
+"cat": "効果音",
+"name": "効果音ラボ",
+"url": "https://soundeffect-lab.info",
+"price": "free",
+"license": "独自(商用可)",
+"note": "定番の効果音サイト"
+},
+{
+"cat": "効果音",
+"name": "OtoLogic",
+"url": "https://otologic.jp",
+"price": "free",
+"license": "CC-BY 4.0",
+"note": "効果音・BGM"
+},
+{
+"cat": "効果音",
+"name": "ポケットサウンド",
+"url": "https://pocket-se.info",
+"price": "free",
+"license": "独自(商用可)",
+"note": "効果音・BGM"
+},
+{
+"cat": "効果音",
+"name": "Freesound",
+"url": "https://freesound.org",
+"price": "free",
+"license": "CC0 / CC-BY 等",
+"note": "50万超の音。ライセンスで絞り込み"
+},
+{
+"cat": "効果音",
+"name": "Sonniss GDC Game Audio Bundle",
+"url": "https://sonniss.com/gameaudiogdc",
+"price": "free",
+"license": "Royalty free(商用可)",
+"note": "毎年数十GBの効果音を無料配布"
+},
+{
+"cat": "効果音",
+"name": "Kenney Audio",
+"url": "https://kenney.nl/assets/category:Audio",
+"price": "free",
+"license": "CC0",
+"note": "UI音・インパクト・RPG音"
+},
+{
+"cat": "効果音",
+"name": "ZapSplat",
+"url": "https://www.zapsplat.com",
+"price": "free+paid",
+"license": "独自(無料はクレジット)",
+"note": "大量の効果音"
+},
+{
+"cat": "効果音",
+"name": "jsfxr / sfxr",
+"url": "https://sfxr.me",
+"price": "free",
+"license": "生成音は自由",
+"note": "レトロ効果音をブラウザで生成(ツール)"
+},
+{
+"cat": "効果音",
+"name": "Pixabay Sound Effects",
+"url": "https://pixabay.com/sound-effects/",
+"price": "free",
+"license": "Pixabay Content License",
+"note": "商用可"
+},
+{
+"cat": "ボイス",
+"name": "あみたろの声素材工房",
+"url": "https://amitaro.net",
+"price": "free",
+"license": "独自(商用可・クレジット)",
+"note": "キャラボイス素材"
+},
+{
+"cat": "ボイス",
+"name": "VOICEVOX",
+"url": "https://voicevox.hiroshiba.jp",
+"price": "free",
+"license": "キャラごとの規約",
+"note": "無料の読み上げ。クレジット表記が必要"
+},
+{
+"cat": "ボイス",
+"name": "音読さん / CoeFont 等",
+"url": "https://ondoku3.com",
+"price": "free+paid",
+"license": "サービス規約",
+"note": "TTSで台詞を作る"
+},
+{
+"cat": "UI・アイコン",
+"name": "Iconify (20万超のアイコン)",
+"url": "https://icon-sets.iconify.design",
+"price": "free",
+"license": "セットごと(MIT/Apache/CC-BY等)",
+"note": "このライブラリに28セット・10万超を収録"
+},
+{
+"cat": "UI・アイコン",
+"name": "Material Symbols",
+"url": "https://fonts.google.com/icons",
+"price": "free",
+"license": "Apache 2.0",
+"note": "アプリUIの定番"
+},
+{
+"cat": "UI・アイコン",
+"name": "Lucide",
+"url": "https://lucide.dev",
+"price": "free",
+"license": "ISC",
+"note": "シンプル線アイコン"
+},
+{
+"cat": "UI・アイコン",
+"name": "ICOOON MONO",
+"url": "https://icooon-mono.com",
+"price": "free",
+"license": "独自(商用可)",
+"note": "日本の単色アイコン"
+},
+{
+"cat": "UI・アイコン",
+"name": "Kenney UI Pack",
+"url": "https://kenney.nl/assets/ui-pack",
+"price": "free",
+"license": "CC0",
+"note": "ボタン・パネル(収録済)"
+},
+{
+"cat": "UI・アイコン",
+"name": "Figma Community",
+"url": "https://www.figma.com/community",
+"price": "free",
+"license": "CC-BY 4.0 等",
+"note": "UIキット・デザインシステム"
+},
+{
+"cat": "UI・アイコン",
+"name": "Lottie Files",
+"url": "https://lottiefiles.com/free-animations",
+"price": "free+paid",
+"license": "Lottie Simple License",
+"note": "アプリ用の軽量アニメーション"
+},
+{
+"cat": "UI・アイコン",
+"name": "Rive Community",
+"url": "https://rive.app/community",
+"price": "free",
+"license": "作品ごと",
+"note": "インタラクティブアニメ"
+},
+{
+"cat": "UI・アイコン",
+"name": "Open Doodles",
+"url": "https://www.opendoodles.com",
+"price": "free",
+"license": "CC0",
+"note": "手描き風イラスト"
+},
+{
+"cat": "フォント",
+"name": "Google Fonts",
+"url": "https://fonts.google.com",
+"price": "free",
+"license": "OFL / Apache",
+"note": "日本語50書体超。このライブラリに63書体収録"
+},
+{
+"cat": "フォント",
+"name": "フォントフリー",
+"url": "https://fontfree.me",
+"price": "free",
+"license": "フォントごと",
+"note": "日本語フリーフォントまとめ"
+},
+{
+"cat": "フォント",
+"name": "PixelMplus / 美咲フォント",
+"url": "https://littlelimit.net/misaki.htm",
+"price": "free",
+"license": "OFL / M+",
+"note": "ドット日本語フォント"
+},
+{
+"cat": "フォント",
+"name": "BOOTH フリーフォント",
+"url": "https://booth.pm/ja/search/フリーフォント",
+"price": "free+paid",
+"license": "フォントごと",
+"note": "可愛い日本語フォント"
+},
+{
+"cat": "フォント",
+"name": "Kenney Fonts",
+"url": "https://kenney.nl/assets/kenney-fonts",
+"price": "free",
+"license": "CC0",
+"note": "ゲーム風フォント"
+},
+{
+"cat": "フォント",
+"name": "DaFont",
+"url": "https://www.dafont.com",
+"price": "free",
+"license": "フォントごと(個人のみ多い)",
+"note": "英字装飾フォント。商用可否に注意"
+},
+{
+"cat": "フォント",
+"name": "Fontshare",
+"url": "https://www.fontshare.com",
+"price": "free",
+"license": "ITF Free Font License",
+"note": "高品質な英字フォント"
+},
+{
+"cat": "VFX",
+"name": "Kenney Particle Pack",
+"url": "https://kenney.nl/assets/particle-pack",
+"price": "free",
+"license": "CC0",
+"note": "パーティクル用テクスチャ"
+},
+{
+"cat": "VFX",
+"name": "ぴぽや エフェクト",
+"url": "https://pipoya.net/sozai/assets/effect/",
+"price": "free",
+"license": "独自",
+"note": "2Dエフェクトアニメ"
+},
+{
+"cat": "VFX",
+"name": "Gabriel Aguiar (無料VFX)",
+"url": "https://gabrielaguiarprod.com",
+"price": "free+paid",
+"license": "独自",
+"note": "Unity VFX"
+},
+{
+"cat": "VFX",
+"name": "Shadertoy",
+"url": "https://www.shadertoy.com",
+"price": "free",
+"license": "作品ごと(既定CC-BY-NC-SA)",
+"note": "シェーダー参考。商用は作者確認"
+},
+{
+"cat": "VFX",
+"name": "GodotShaders",
+"url": "https://godotshaders.com",
+"price": "free",
+"license": "CC0 / MIT 等",
+"note": "Godot用シェーダー集"
+},
+{
+"cat": "パレット・ツール",
+"name": "Lospec Palette List",
+"url": "https://lospec.com/palette-list",
+"price": "free",
+"license": "パレットは自由に利用可",
+"note": "ドット絵用パレット(400種収録)"
+},
+{
+"cat": "パレット・ツール",
+"name": "Aseprite",
+"url": "https://www.aseprite.org",
+"price": "low",
+"license": "有料(低価格)/ソースからビルドは無料",
+"note": "ドット絵エディタの定番"
+},
+{
+"cat": "パレット・ツール",
+"name": "LibreSprite / Pixelorama",
+"url": "https://orama-interactive.itch.io/pixelorama",
+"price": "free",
+"license": "MIT",
+"note": "無料ドット絵ツール"
+},
+{
+"cat": "パレット・ツール",
+"name": "Tiled",
+"url": "https://www.mapeditor.org",
+"price": "free",
+"license": "GPL(作ったマップは自由)",
+"note": "タイルマップエディタ"
+},
+{
+"cat": "パレット・ツール",
+"name": "LDtk",
+"url": "https://ldtk.io",
+"price": "free",
+"license": "MIT",
+"note": "レベルエディタ"
+},
+{
+"cat": "パレット・ツール",
+"name": "Blender",
+"url": "https://www.blender.org",
+"price": "free",
+"license": "GPL(作品は自由)",
+"note": "3D制作"
+},
+{
+"cat": "パレット・ツール",
+"name": "Krita",
+"url": "https://krita.org",
+"price": "free",
+"license": "GPL",
+"note": "ペイント"
+},
+{
+"cat": "パレット・ツール",
+"name": "BFXR / ChipTone",
+"url": "https://sfbgames.itch.io/chiptone",
+"price": "free",
+"license": "生成物は自由",
+"note": "レトロ効果音生成"
+},
+{
+"cat": "パレット・ツール",
+"name": "Bosca Ceoil / BeepBox",
+"url": "https://www.beepbox.co",
+"price": "free",
+"license": "生成物は自由",
+"note": "ブラウザで作曲"
+},
+{
+"cat": "パレット・ツール",
+"name": "TexturePacker / free-tex-packer",
+"url": "https://free-tex-packer.com",
+"price": "free",
+"license": "MIT",
+"note": "スプライトシート作成"
+}
+]

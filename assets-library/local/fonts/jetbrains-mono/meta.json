@@ -1,0 +1,1 @@
+{"id": "jetbrains-mono", "family": "JetBrains Mono", "category": "mono", "license": "OFL-1.1", "weights": ["400"], "subsets": ["cyrillic", "cyrillic-ext", "greek", "latin", "latin-ext", "vietnamese"]}

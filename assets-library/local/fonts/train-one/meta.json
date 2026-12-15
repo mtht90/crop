@@ -1,0 +1,1 @@
+{"id": "train-one", "family": "Train One", "category": "jp-display", "license": "OFL-1.1", "weights": ["400"], "subsets": ["cyrillic", "japanese", "latin", "latin-ext"]}

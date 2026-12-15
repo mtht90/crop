@@ -1,0 +1,6 @@
+Title: castle platformer
+Author: Jetrel
+License: CC0
+Source: https://opengameart.org/content/castle-platformer
+
+Downloaded from OpenGameArt.org. Follow the license above (credit the author for CC-BY / OGA-BY; share-alike for CC-BY-SA).

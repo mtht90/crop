@@ -1,0 +1,6 @@
+Title: bomb_explosion_8bit
+Author: Luke.RUSTLTD
+License: CC0
+Source: https://opengameart.org/content/bombexplosion8bit
+
+Downloaded from OpenGameArt.org. Follow the license above (credit the author for CC-BY / OGA-BY; share-alike for CC-BY-SA).
