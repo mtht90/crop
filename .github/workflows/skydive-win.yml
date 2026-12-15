@@ -1,0 +1,30 @@
+# ソラダイブ(skydive)を Windows 用の exe にする
+# できた exe は、この実行の「Artifacts」の SoraDive-windows からダウンロードできる
+name: skydive-windows
+
+on:
+  push:
+    paths: ['skydive/**', '.github/workflows/skydive-win.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: skydive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: skydive/package-lock.json
+      - run: npm ci
+      - run: npm run dist:win -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SoraDive-windows
+          path: |
+            skydive/release/*.exe
+            skydive/release/*.zip
