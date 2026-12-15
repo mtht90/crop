@@ -206,8 +206,6 @@ export class BattleScene extends Scene {
     const cs = COIN_SKILL[this.def.rarity];
     const k = 1 + (this.growth.skill - 1) * 0.1;
     this.coinSkill = { perPiece: cs.perPiece * k, flat: Math.round(cs.flat * k) };
-    // the UR's move is a coin shower: about 7,000 coins a use (70 a piece plus a big flat bonus)
-    if (this.def.passive?.kind === 'royal') this.coinSkill = { perPiece: 70 * k, flat: Math.round(6300 * k) };
     this.bossLv = Save.fightLv();
     this.rematch = this.bossLv < Save.data.bossLv;
     this.bossDef = bossForLevel(this.bossLv);
@@ -769,8 +767,6 @@ export class BattleScene extends Scene {
     }
     if (this.def.passive?.kind === 'guard' && cause === 'chain' && meta.chain >= 7) mult *= 1.3;
     if (this.def.passive?.kind === 'oath' && this.feverOn) mult *= 1.2;
-    // the UR: a little stronger always, much stronger in fever
-    if (this.def.passive?.kind === 'royal') mult *= this.feverOn ? 1.1 * 1.3 : 1.1;
     if (this.effects.has('barrier')) mult *= 0.5;
     for (const p of pops) {
       if (p.kind === 'rock') this.round.broken++;
@@ -908,8 +904,7 @@ export class BattleScene extends Scene {
     this.coinsEarned += n;
     const tx = this.coinLabel.x - 70;
     const ty = this.coinLabel.y;
-    // a big drop (the UR's coin shower) sends more coins flying
-    for (let i = 0; i < Math.min(Math.ceil(n / 3), n >= 1000 ? 24 : 6); i++) {
+    for (let i = 0; i < Math.min(Math.ceil(n / 3), 6); i++) {
       const c = coinIcon(14);
       c.position.set(this.boardX + x + (Math.random() - 0.5) * 40, this.boardY + y);
       this.fxTop.view.addChild(c);
@@ -990,7 +985,7 @@ export class BattleScene extends Scene {
   private startFever(): void {
     this.vsSend('フィーバー！');
     this.feverOn = true;
-    this.feverT = FEVER_TIME + (this.def.passive?.kind === 'oath' ? 2 : this.def.passive?.kind === 'royal' ? 3 : 0);
+    this.feverT = FEVER_TIME + (this.def.passive?.kind === 'oath' ? 2 : 0);
     this.feverCount++;
     this.board.fever = true;
     this.board.forceRelease();
@@ -1026,10 +1021,7 @@ export class BattleScene extends Scene {
     this.skillCharge = Math.max(0, this.skillCharge - this.chargeNeed);
     this.skillUses++;
     this.vsSend('必殺技！');
-    if (this.coinSkill.flat) gsap.delayedCall(1.1, () => {
-      this.dropCoins(this.coinSkill.flat, this.board.w / 2, this.board.h * 0.4);
-      if (this.coinSkill.flat >= 1000) this.floatText(`+${this.coinSkill.flat.toLocaleString('en-US')}コイン！`, 360, this.boardY + this.board.h * 0.3, 0xffd23f, 56);
-    });
+    if (this.coinSkill.flat) gsap.delayedCall(1.1, () => this.dropCoins(this.coinSkill.flat, this.board.w / 2, this.board.h * 0.4));
     await this.cutIn();
     if (this.phase !== 'cutin') return;
     this.phase = 'play';
@@ -1600,7 +1592,7 @@ export class BattleScene extends Scene {
         gsap.delayedCall(0.45, () => {
           this.shake(10, 0.35);
           if (!this.feverOn) {
-            this.fever = Math.min(100, this.fever + 50);
+            this.fever = Math.min(100, this.fever + 30);
             if (this.fever >= 100 && this.phase === 'play') this.startFever();
           }
         });
@@ -2174,7 +2166,7 @@ export class BattleScene extends Scene {
     const bonus = bossCoins;
     const coinBoost = this.items.includes('coin') ? rollCoinBoost() : 1;
     // パンプキン's passive: Halloween treats (+30% coins)
-    const treat = this.def.passive?.kind === 'treat' ? 1.3 : this.def.passive?.kind === 'royal' ? 1.6 : 1;
+    const treat = this.def.passive?.kind === 'treat' ? 1.3 : 1;
     const coins = Math.round((this.coinsEarned + bonus) * coinBoost * treat);
     // character growth: EXP from playing, rare skill tickets from bosses
     const owned = d.owned[this.def.id];
