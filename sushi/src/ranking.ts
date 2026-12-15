@@ -1,6 +1,8 @@
 // みんなのランキング(Cloudflare Pages Functions + D1)
-// サイトが pages.dev ならそのまま /api、ほかの場所(GitHub Pages・Netlify)からは pages.dev の API を呼ぶ
-const API = location.hostname.endsWith('sushi-sabaki.pages.dev') || location.port === '8788' ? '/api/scores' : 'https://sushi-sabaki.pages.dev/api/scores';
+// pages.dev と Render(onrender.com)は自分のサイトの /api を使う(Render は pages.dev へ中継する)
+// ほかの場所(GitHub Pages・Netlify)からは pages.dev の API を呼ぶ
+const SAME = /(^|\.)sushi-sabaki\.pages\.dev$|\.onrender\.com$/.test(location.hostname) || location.port === '8788' || location.port === '10000';
+const API = SAME ? '/api/scores' : 'https://sushi-sabaki.pages.dev/api/scores';
 const PID_KEY = 'sushi-sabaki-pid';
 const NAME_KEY = 'sushi-sabaki-name';
 
