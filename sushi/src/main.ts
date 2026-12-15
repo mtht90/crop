@@ -7,6 +7,7 @@ import { loadAudio, unlockAudio, play, setQuiet, setMuted, setBgmOn, playBgm, su
 import { Fx } from './fx';
 import { NETA } from './neta';
 import { Crowd } from './crowd';
+import { fetchBoard, submit, rename, getName, setName, type Board, type Entry } from './ranking';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -122,6 +123,7 @@ function startDemo(): void {
   game.start(true);
 }
 
+let playStart = 0;
 function startGame(): void {
   unlockAudio();
   setQuiet(false);
@@ -138,6 +140,7 @@ function startGame(): void {
   setTimeout(() => guide.classList.add('fade'), 4000);
   fx.clear();
   shownScore = 0;
+  playStart = performance.now();
   game.start();
   playBgm('play');
 }
@@ -196,6 +199,7 @@ function showOver(s: OverStats): void {
   $('statOrders').textContent = String(s.orders);
   $('statCombo').textContent = String(s.maxCombo);
   $('statLevel').textContent = String(s.level);
+  sendResult({ score: s.score, level: s.level, combo: s.maxCombo, served: s.served, ms: Math.round(performance.now() - playStart) });
   overEl.hidden = false;
   startDemo();
 }
@@ -221,7 +225,7 @@ function toTitle(): void {
 
 // ---- 遊び方・記録・設定・クレジット ----
 const panel = $('panel');
-const PANEL_TITLE: Record<string, string> = { help: '遊び方', records: '記録', settings: '設定', credits: 'クレジット' };
+const PANEL_TITLE: Record<string, string> = { help: '遊び方', ranking: 'ランキング', records: '記録', settings: '設定', credits: 'クレジット' };
 function openPanel(name: string, beforeStart = false): void {
   unlockAudio();
   play('click', 0.4);
@@ -230,6 +234,7 @@ function openPanel(name: string, beforeStart = false): void {
   $('helpStart').hidden = !beforeStart;
   if (name === 'help') fillNeta();
   if (name === 'records') fillRecords();
+  if (name === 'ranking') loadRanking();
   if (name === 'settings') {
     $<HTMLInputElement>('optSound').checked = opt.sound;
     $<HTMLInputElement>('optVibe').checked = opt.vibe;
@@ -248,6 +253,82 @@ $('panelClose').addEventListener('click', () => {
 });
 panel.addEventListener('click', (e) => {
   if (e.target === panel) closePanel();
+});
+
+// ---- みんなのランキング ----
+let lastEntry: Entry | null = null;
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function rankLine(b: Board): string {
+  return b.me ? `全国 <b>${b.me.rank}</b> 位 / ${b.total.toLocaleString()} 人` : `${b.total.toLocaleString()} 人が参加中`;
+}
+
+// 終わったら送る。名前がまだなら、入れてもらってから送る
+function sendResult(e: Entry): void {
+  lastEntry = e.score > 0 ? e : null;
+  const status = $('rkStatus');
+  const join = $('rkJoin');
+  join.hidden = true;
+  if (!lastEntry) {
+    status.textContent = '';
+    return;
+  }
+  if (!getName()) {
+    status.textContent = '';
+    join.hidden = false;
+    return;
+  }
+  status.textContent = 'ランキングに送っています…';
+  void submit(lastEntry).then((b) => showSent(b));
+}
+function showSent(b: Board | null): void {
+  const status = $('rkStatus');
+  if (!b) {
+    status.textContent = 'ランキングにつながりませんでした';
+    return;
+  }
+  status.innerHTML = (b.best ? '自己ベスト! ' : '') + rankLine(b);
+}
+$('rkJoin').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = setName($<HTMLInputElement>('rkJoinName').value);
+  if (!name || !lastEntry) return;
+  play('click', 0.4);
+  $('rkJoin').hidden = true;
+  $('rkStatus').textContent = 'ランキングに送っています…';
+  void submit(lastEntry, name).then((b) => showSent(b));
+});
+
+async function loadRanking(): Promise<void> {
+  $<HTMLInputElement>('rkName').value = getName();
+  $('rkMe').textContent = '読み込み中…';
+  $('rkList').innerHTML = '';
+  const b = await fetchBoard();
+  fillRanking(b);
+}
+function fillRanking(b: Board | null): void {
+  if (!b) {
+    $('rkMe').textContent = 'ランキングにつながりませんでした';
+    return;
+  }
+  $('rkMe').innerHTML = b.me ? `あなたは ${rankLine(b)}` : getName() ? `${rankLine(b)}。遊び終わると記録がのります` : `${rankLine(b)}。名前を決めると参加できます`;
+  $('rkList').innerHTML = b.list.length
+    ? b.list
+        .map((r) => `<li class="${r.me ? 'me' : ''}"><span class="n">${r.rank}</span><span class="who">${esc(r.name)}<small>レベル ${r.level}・最大 ${r.combo} コンボ</small></span><span class="pt">${r.score.toLocaleString()}</span></li>`)
+        .join('')
+    : '<li class="empty">まだだれもいません。一番乗りのチャンス!</li>';
+}
+$('rkNameForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const input = $<HTMLInputElement>('rkName');
+  const had = getName();
+  const name = setName(input.value);
+  input.value = name;
+  input.blur();
+  if (!name || name === had) return;
+  play('click', 0.4);
+  // すでに載っていれば名前を書きかえる。まだなら、次に遊び終わったときから載る
+  void fetchBoard().then(async (b) => fillRanking(b?.me ? await rename(name) : b));
 });
 
 function fillNeta(): void {
@@ -462,6 +543,7 @@ window.addEventListener('pointercancel', () => {
   tracking = false;
 });
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return; // 名前を打っているあいだは操作にしない
   // PC: ← → ↓(A D S でも)でさばく。Enter / スペースで開始・もう一度
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
     if (!panel.hidden) closePanel();

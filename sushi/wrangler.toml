@@ -1,0 +1,10 @@
+# Cloudflare Pages(すしさばき)の設定。ランキングは D1 に保存する
+name = "sushi-sabaki"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sushi-sabaki"
+database_id = "efac5c4e-6736-4387-88c5-4549c35debad"
+migrations_dir = "migrations"

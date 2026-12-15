@@ -27,6 +27,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/')) return; // ランキングはいつも最新を取りに行く
 
   if (req.mode === 'navigate') {
     e.respondWith(

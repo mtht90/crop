@@ -2,7 +2,7 @@
 #   /          … ちいさな島のくらし(idle-village)
 #   /volley/   … スパイクスターズ(volley)
 #   /photolog/ … フォトログ(photolog-web)
-#   /sushi/    … すしさばき(sushi)
+#   /sushi/    … すしさばき(sushi)。https://sushi-sabaki.pages.dev にも出す
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 #   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
@@ -78,6 +78,16 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in private/neta.glb.enc -out public/models/neta.glb -pass env:SUSHI_NETA_KEY
           npm ci
           npm run build
+
+      # すしさばきは Cloudflare Pages(ランキングの API と D1 込み)にも出す。トークンは Secrets の CLOUDFLARE_API_TOKEN
+      - name: Deploy sushi to Cloudflare Pages
+        working-directory: sushi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e17d13120451158ad08931ea7dfee55f
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Secrets に CLOUDFLARE_API_TOKEN がないので Cloudflare には出しません"; exit 0; fi
+          npx wrangler pages deploy dist --project-name sushi-sabaki --branch main --commit-hash "$GITHUB_SHA"
 
       - name: Merge sites
         run: |
