@@ -8,6 +8,10 @@ CC0 はクレジット不要ですが、書いておくと親切です。
 
 182 セット。 https://ambientcg.com (Lennart Demes) — CC0 1.0
 
+## HDRI — Poly Haven (CC0)
+
+16 個 (1K .hdr)。 https://polyhaven.com — CC0 1.0
+
 ## 3D モデル — Khronos glTF Sample Assets
 
 - WaterBottle — Microsoft — CC0-1.0 — https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle

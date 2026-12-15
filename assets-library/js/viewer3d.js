@@ -29,7 +29,7 @@ export const MODEL_EXT = ['glb', 'gltf', 'vrm', 'fbx', 'obj', 'stl', 'ply', 'dae
 export const MAP_KINDS = ['color', 'normal', 'roughness', 'metalness', 'ao', 'displacement', 'opacity', 'emission', 'arm'];
 export const MAP_LABEL = { color: 'カラー', normal: 'ノーマル', roughness: 'ラフネス', metalness: 'メタル', ao: 'AO', displacement: '高さ', opacity: '不透明度', emission: '発光', arm: 'ARM/ORM' };
 
-const ext = (u) => (u.split('?')[0].split('#')[0].split('.').pop() || '').toLowerCase();
+const ext = (u) => { const m = /#\.([a-z0-9]+)$/i.exec(u); return (m ? m[1] : u.split('?')[0].split('#')[0].split('.').pop() || '').toLowerCase(); };
 
 // guess the map kind from a file name (works with ambientCG, Poly Haven, Substance, Quixel, Unity/Unreal naming)
 export function guessMap(name) {

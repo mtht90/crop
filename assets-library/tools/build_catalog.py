@@ -92,6 +92,10 @@ for kind, lst in (('textures', textures), ('hdris', hdris), ('models', models)):
                     'thumb': a.get('thumbnail_url', ''), 'page': 'https://polyhaven.com/a/' + pid, 'license': 'CC0',
                     'author': ', '.join(a.get('authors', {}).keys()), 'max': (a.get('max_resolution') or [0])[0],
                     'stream': True})
+        hd = os.path.join(LOCAL, 'hdris', 'polyhaven', pid)
+        if kind == 'hdris' and os.path.isdir(hd):
+            lst[-1]['local'] = {'file': rel(glob.glob(os.path.join(hd, '*.hdr'))[0]), 'thumb': rel(os.path.join(hd, 'thumb.jpg'))}
+            lst[-1]['thumb'] = lst[-1]['local']['thumb']
 
 # local OpenGameArt texture packs (simple image textures)
 # (listed in the oga catalog; textures tab shows them via the 2D grid)
@@ -189,7 +193,7 @@ dump('palettes.json', load('palettes.json', []))
 
 summary = {
     'textures_local': sum(1 for t in textures if 'local' in t), 'textures_total': len(textures),
-    'hdris_total': len(hdris), 'models_local': sum(1 for m in models if 'local' in m), 'models_total': len(models),
+    'hdris_total': len(hdris), 'hdris_local': sum(1 for h in hdris if 'local' in h), 'models_local': sum(1 for m in models if 'local' in m), 'models_total': len(models),
     'oga_local': sum(1 for o in oga if 'local' in o), 'oga_total': len(oga),
     'icons_total': sum(v.get('total') or 0 for v in sets.values()), 'icon_sets': len(sets),
     'fonts_total': len(fonts), 'palettes_total': len(load('palettes.json', [])),
@@ -204,6 +208,7 @@ L = ['# クレジット / ライセンス一覧 (収録素材)', '',
      'CC0 はクレジット不要ですが、書いておくと親切です。', '',
      '## PBR テクスチャ — ambientCG (CC0)', '',
      f'{summary["textures_local"]} セット。 https://ambientcg.com (Lennart Demes) — CC0 1.0', '',
+     '## HDRI — Poly Haven (CC0)', '', f'{summary["hdris_local"]} 個 (1K .hdr)。 https://polyhaven.com — CC0 1.0', '',
      '## 3D モデル — Khronos glTF Sample Assets', '']
 for m in models:
     if m['src'] == 'khronos' and m.get('local'):

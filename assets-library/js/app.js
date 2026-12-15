@@ -1,4 +1,5 @@
 import { Viewer3D, guessMap, MAP_KINDS, MAP_LABEL, TEX_EXT, MODEL_EXT } from './viewer3d.js';
+import { ART, url as aurl, urlWithExt, json as ajson, img as aimg } from './assets.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
@@ -117,7 +118,7 @@ async function openTexture(it) {
   const load = async () => { await v.showMaterial(maps, it.name); showMaps(); };
 
   if (it.local) {
-    maps = Object.fromEntries(Object.entries(it.local.maps).map(([k, p]) => [k, enc(p)]));
+    maps = Object.fromEntries(await Promise.all(Object.entries(it.local.maps).map(async ([k, p]) => [k, [await aurl(p), p]])));
     await load();
   } else if (it.src === 'polyhaven') {
     let res = '1k';
@@ -145,7 +146,7 @@ async function openTexture(it) {
     side.append(h('div', { class: 'sub' }, 'この素材はリポジトリ未収録(オンライン一覧)です。zip をダウンロードして下の「自分のテクスチャを試す」に放り込めば 3D で確認できます。'));
   }
   if (it.dl?.length) side.append(sec('ダウンロード (zip)', h('div', { class: 'dl' }, it.dl.filter((d) => /JPG|PNG|^\d+K$/.test(d[0])).slice(0, 10).map((d) => h('a', { href: d[2], target: '_blank', rel: 'noopener' }, `${d[0]} (${fmtSize(d[1])})`)))));
-  if (it.local) side.append(sec('収録ファイル', h('div', { class: 'dl' }, Object.entries(it.local.maps).map(([k, p]) => h('a', { href: enc(p), download: '' }, MAP_LABEL[k])))));
+  if (it.local && !ART) side.append(sec('収録ファイル', h('div', { class: 'dl' }, Object.entries(it.local.maps).map(([k, p]) => h('a', { href: enc(p), download: '' }, MAP_LABEL[k])))));
 
   side.append(sec('マップ (クリックで2D・タイル確認)', mapsBox, flatBtn));
   side.append(sec('形状', seg([['sphere', '球'], ['cube', '立方体'], ['plane', '板'], ['floor', '床'], ['cylinder', '円柱'], ['torus', 'トーラス']], v.params.shape, (s) => v.setParam('shape', s))));
@@ -167,6 +168,8 @@ async function openTexture(it) {
 }
 
 async function randomHDRI() {
+  const loc = (await getJSON('catalog/hdris.json')).filter((x) => x.local);
+  if (ART || !navigator.onLine) { const it = loc[Math.floor(Math.random() * loc.length)]; await view3d().showHDRI(await urlWithExt(it.local.file), it.name, { asEnvOnly: true }); return toast('HDRI: ' + it.name); }
   const list = (await getJSON('catalog/hdris.json')).filter((x) => x.src === 'polyhaven');
   const it = list[Math.floor(Math.random() * Math.min(200, list.length))];
   const f = await phFiles(it.id);
@@ -210,9 +213,15 @@ function textureDrop(onMaps) {
 
 // ---------- HDRI viewer
 async function openHDRI(it) {
-  const side = openViewer(it.src === 'ambientcg');
+  const side = openViewer(it.src === 'ambientcg' && !it.local);
   side.append(...infoHead(it));
-  if (it.src === 'polyhaven') {
+  if (it.local) {
+    const v = view3d();
+    await v.showHDRI(await urlWithExt(it.local.file), it.name);
+    side.append(sec('表示', seg([['env', '背景'], ['blur', 'ぼかし'], ['dark', '球のみ']], 'env', (m) => v.setBackground(m)), ctl('露出', 0.1, 3, 0.05, 1, (x) => v.setExposure(x))));
+    side.append(h('div', { class: 'sub' }, '収録: 1K の .hdr。2K〜24K は配布元ページから。この HDRI はテクスチャ/3Dモデルのプレビューの照明にも使われます。'));
+    if (!ART) side.append(h('a', { href: enc(it.local.file), download: '' }, '.hdr をダウンロード'));
+  } else if (it.src === 'polyhaven') {
     const v = view3d();
     let res = '1k';
     const go = async () => { try { const f = await phFiles(it.id); await v.showHDRI(f.hdri[res].hdr.url, it.name); dl.innerHTML = ''; for (const r of ['1k', '2k', '4k', '8k']) if (f.hdri[r]) dl.append(h('a', { href: f.hdri[r].hdr.url, target: '_blank' }, `${r.toUpperCase()} .hdr (${fmtSize(f.hdri[r].hdr.size)})`)); if (f.tonemapped) dl.append(h('a', { href: f.tonemapped.url, target: '_blank' }, 'JPG(トーンマップ済)')); } catch (e) { v.status('失敗: ' + e.message); } };
@@ -263,7 +272,7 @@ async function openModel(it) {
       if (r.clips.length) animBox.append(h('select', { onchange: (e) => v.playClip(+e.target.value) }, r.clips.map((c, i) => h('option', { value: i }, c)), h('option', { value: -1 }, '(停止)')));
     } catch (e) { console.error(e); v.status('読み込み失敗: ' + (e.message || e)); }
   };
-  if (it.local) { await show(enc(it.local.file), it.local.file); dl.append(h('a', { href: enc(it.local.file), download: '' }, it.local.file.split('/').pop())); }
+  if (it.local) { await show(await urlWithExt(it.local.file), it.local.file); if (!ART) dl.append(h('a', { href: enc(it.local.file), download: '' }, it.local.file.split('/').pop())); }
   else if (it.remote) { await show(it.remote, it.remote); dl.append(h('a', { href: it.remote, target: '_blank' }, 'GLB をダウンロード')); }
   else if (it.src === 'polyhaven') {
     let res = '1k';
@@ -364,7 +373,7 @@ function grid(items, card, onOpen, { contain = false } = {}) {
   return wrap;
 }
 const card = (it, sub) => h('div', { class: 'card' },
-  h('div', { class: 'im' }, it.thumb ? h('img', { src: /^https?:/.test(it.thumb) ? it.thumb : enc(it.thumb), loading: 'lazy', alt: '', onerror: (e) => (e.target.style.visibility = 'hidden') }) : null,
+  h('div', { class: 'im' }, it.thumb ? aimg(it.thumb, { loading: 'lazy', alt: '' }) : null,
     h('div', { class: 'badges' }, it.local ? h('span', { class: 'badge local' }, '収録') : null, it.stream || it.remote ? h('span', { class: 'badge live' }, 'ライブ') : null, it.linkOnly ? h('span', { class: 'badge' }, 'リンク') : null)),
   h('div', { class: 'meta' }, h('div', { class: 't' }, it.name), h('div', { class: 's' }, sub ?? [it.src, it.license].join(' · '))));
 
@@ -398,7 +407,7 @@ R.hdris = async (bar, main) => {
   bar.append(searchBox('検索 (例: sunset, indoor, sky, night, studio…)'),
     select([['all', 'すべて'], ['polyhaven', 'Poly Haven (ライブ表示)'], ['ambientcg', 'ambientCG']], S.src, (v) => { S.src = v; render(); }), sizeSlider());
   const q = S.q.toLowerCase();
-  main.append(grid(all.filter((x) => (S.src === 'all' || x.src === S.src) && match(x, q)), (it) => card(it), openHDRI));
+  main.append(grid(all.filter((x) => (S.src === 'all' || x.src === S.src) && match(x, q)).sort((a, b) => !!b.local - !!a.local), (it) => card(it), openHDRI));
 };
 
 R.models = async (bar, main) => {
@@ -431,7 +440,7 @@ async function packList(bar, main, kinds, title) {
 function packPage(main, it) {
   const back = h('button', { onclick: () => { S.pack = null; writeHash(); render(); } }, '← 一覧へ戻る');
   const L = it.local || {};
-  const aside = h('aside', {}, back, it.thumb ? h('img', { src: /^https?:/.test(it.thumb) ? it.thumb : enc(it.thumb) }) : null, h('h2', {}, it.name),
+  const aside = h('aside', {}, back, it.thumb ? aimg(it.thumb) : null, h('h2', {}, it.name),
     h('div', { class: 'sub' }, `${it.kind} · 作者: ${it.author || '?'}`),
     h('span', { class: 'badge lic' }, 'ライセンス: ' + it.license),
     h('div', { class: 'sub' }, /BY/.test(it.license) ? '※ 使うときは作者名とライセンスのクレジット表記が必要です' + (/SA/.test(it.license) ? '(SA: 改変物も同じライセンスで公開)' : '') : 'CC0: クレジット不要・改変/商用自由'),
@@ -452,7 +461,7 @@ function packPage(main, it) {
     let list = imgs, n = 0;
     const more = h('button', { class: 'more', onclick: () => add() }, 'もっと見る');
     const add = () => {
-      for (const p of list.slice(n, n + 300)) { const src = L.img ? enc(p) : p; g.append(h('div', { class: 'sp bg-' + S.bg, title: p, onclick: () => openImage(src, p, it.license + ' / ' + (it.author || '')) }, h('img', { src, loading: 'lazy' }), h('span', {}, p.split('/').pop()))); }
+      for (const p of list.slice(n, n + 300)) { g.append(h('div', { class: 'sp bg-' + S.bg, title: p, onclick: async () => openImage(await aurl(p), p, it.license + ' / ' + (it.author || '')) }, aimg(p, { loading: 'lazy' }), h('span', {}, p.split('/').pop()))); }
       n += 300; more.hidden = n >= list.length;
     };
     const fill = (q) => { g.innerHTML = ''; n = 0; list = imgs.filter((p) => p.toLowerCase().includes(q)); add(); };
@@ -464,8 +473,9 @@ function packPage(main, it) {
     const list = h('div', { class: 'audio-list' });
     body.append(h('h3', {}, `音 ${auds.length} 個`), list);
     for (const p of auds.slice(0, 400)) {
-      const src = L.audio ? enc(p) : p;
-      list.append(h('div', { class: 'au' }, h('span', {}, p.split('/').pop()), h('audio', { controls: true, preload: 'none', src }), h('a', { href: src, download: '' }, '保存')));
+      const au = h('audio', { controls: true, preload: 'none' });
+      aurl(p).then((u) => (au.src = u)).catch(() => {});
+      list.append(h('div', { class: 'au' }, h('span', {}, p.split('/').pop()), au, ART ? h('span') : h('a', { href: L.audio ? enc(p) : p, download: '' }, '保存')));
     }
   }
   if (mods.length) {
@@ -494,7 +504,7 @@ R.icons = async (bar, main) => {
   if (S.iconSet === '*' && q.length < 2) { main.append(h('div', { class: 'empty' }, '全セット横断検索は 2 文字以上入力してください')); return; }
   const found = [];
   for (const s of targets) {
-    const data = await getJSON(s.file);
+    const data = await (cache[s.file] ??= ajson(s.file));
     const names = [...Object.keys(data.icons), ...Object.keys(data.aliases || {})];
     for (const n of names) if (!q || n.includes(q)) found.push([s, data, n]);
     if (found.length > 6000) break;
@@ -566,7 +576,7 @@ R.fonts = async (bar, main) => {
   for (const f of fonts.filter((f) => S.fontCat === 'all' || f.category === S.fontCat || (S.fontCat === 'jp' && f.category.startsWith('jp')))) {
     const el = h('div', { class: 'font', 'data-css': f.css },
       h('div', { class: 'h' }, h('b', {}, f.family), f.category, ' · ', f.license, ' · ウェイト ', f.weights.join('/'), ' · ',
-        h('a', { href: f.css.replace('font.css', ''), target: '_blank' }, 'ファイル'), ' · ',
+        ART ? '' : h('a', { href: f.css.replace('font.css', ''), target: '_blank' }, 'ファイル'), ART ? '' : ' · ',
         h('a', { href: '#', onclick: (e) => { e.preventDefault(); copy(`font-family: '${f.family}';`); } }, 'CSS をコピー'), ' · ',
         h('a', { href: `https://fonts.google.com/specimen/${encodeURIComponent(f.family)}`, target: '_blank' }, 'Google Fonts ↗')),
       h('div', { class: 'sample', style: { fontFamily: `'${f.family}'` } }, S.fontText));

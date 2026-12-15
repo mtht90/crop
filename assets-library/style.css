@@ -138,3 +138,4 @@ table.src th { color: var(--mute); font-weight: 600; position: sticky; top: 150p
   .pack aside { position: static; }
   .audio-list .au { grid-template-columns: 1fr; }
 }
+.more[hidden] { display: none; }
