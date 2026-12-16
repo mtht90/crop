@@ -1,0 +1,43 @@
+{
+  "name": "vrm-walker",
+  "productName": "VRM Walker",
+  "version": "0.1.0",
+  "description": "デスクトップを歩き回る VRM を vim のキーで動かす",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "bundle": "esbuild src/renderer/app.js --bundle --format=esm --outfile=dist/app.js",
+    "start": "npm run bundle && electron .",
+    "dist": "npm run bundle && electron-builder --win portable --publish never"
+  },
+  "build": {
+    "appId": "local.vrmwalker",
+    "productName": "VRM Walker",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/main.js",
+      "src/preload.js",
+      "src/renderer/index.html",
+      "src/renderer/icon.png",
+      "dist/**"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "src/renderer/icon.png"
+    },
+    "portable": {
+      "artifactName": "VRM-Walker-${version}.exe"
+    }
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}
