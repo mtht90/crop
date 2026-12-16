@@ -8,14 +8,18 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   canvas { position: fixed; inset: 0; display: block; }
   #bubble {
-    position: fixed; display: none; max-width: 240px; padding: 8px 12px;
-    background: #fff; color: #222; border: 2px solid #333; border-radius: 14px;
-    font: 14px/1.5 "Yu Gothic UI", "Meiryo", sans-serif; transform: translate(-50%, -100%);
-    pointer-events: none; white-space: pre-wrap; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    position: fixed; left: -999px; top: -999px; max-width: 220px; padding: 6px 12px;
+    background: rgba(255,255,255,.94); color: #333; border-radius: 12px;
+    font: 13px/1.5 "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: .02em;
+    transform: translate(-50%, calc(-100% + 4px)); opacity: 0;
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none; white-space: pre-wrap;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06);
   }
+  #bubble.show { opacity: 1; transform: translate(-50%, -100%); }
   #bubble::after {
-    content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px;
-    border: 8px solid transparent; border-top-color: #333; border-bottom: 0;
+    content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px;
+    border: 6px solid transparent; border-top-color: rgba(255,255,255,.94); border-bottom: 0;
   }
 </style>
 </head>

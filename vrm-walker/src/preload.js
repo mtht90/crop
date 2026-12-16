@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   chooseModel: () => ipcRenderer.send('choose-model'),
   menu: () => ipcRenderer.send('menu'),
   on: (channel, fn) => {
-    if (!['cursor', 'model', 'no-model', 'settings'].includes(channel)) return;
+    if (!['cursor', 'model', 'no-model', 'settings', 'idle'].includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => fn(data));
   },
 });

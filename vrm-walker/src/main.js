@@ -1,11 +1,12 @@
 // VRM Walker: デスクトップ全体を覆う透明ウィンドウを出し、その上で VRM を歩かせる。
 // キャラの上にマウスがあるときだけクリックを受け取り、それ以外は下のアプリに素通しする。
-const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage, globalShortcut, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
-const defaults = { modelPath: null, scale: 1, walk: true, startHidden: false };
+const defaults = { modelPath: null, scale: 1, walk: true, talk: 'normal', area: 'all' };
+const HIDE_KEY = 'CommandOrControl+Alt+H';
 let config = { ...defaults };
 
 function loadConfig() {
@@ -58,8 +59,13 @@ function createWindow() {
     const b = win.getBounds();
     win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y });
   }, 33);
+  // パソコンが操作されていない秒数(長いとキャラが寝る)
+  const idleTimer = setInterval(() => {
+    if (win && !win.isDestroyed()) win.webContents.send('idle', powerMonitor.getSystemIdleTime());
+  }, 2000);
   win.on('closed', () => {
     clearInterval(timer);
+    clearInterval(idleTimer);
     win = null;
   });
 
@@ -95,13 +101,34 @@ async function chooseModel() {
 }
 
 function sendSettings() {
-  if (win) win.webContents.send('settings', { scale: config.scale, walk: config.walk });
+  if (win) win.webContents.send('settings', { scale: config.scale, walk: config.walk, talk: config.talk, area: config.area });
+}
+
+function radio(label, key, value) {
+  return {
+    label,
+    type: 'radio',
+    checked: config[key] === value,
+    click: () => {
+      config[key] = value;
+      saveConfig();
+      sendSettings();
+    },
+  };
+}
+
+function toggleVisible() {
+  if (!win) return;
+  if (win.isVisible()) win.hide();
+  else win.showInactive();
+  refreshTray();
 }
 
 function buildTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'renderer', 'icon.png'));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
   tray.setToolTip('VRM Walker');
+  tray.on('click', () => tray.popUpContextMenu());
   refreshTray();
 }
 
@@ -129,6 +156,22 @@ function refreshTray() {
       })),
     },
     {
+      label: '行動範囲',
+      submenu: [
+        ['画面全体', 'all'],
+        ['右のほう', 'right'],
+        ['左のほう', 'left'],
+      ].map(([label, v]) => radio(label, 'area', v)),
+    },
+    {
+      label: 'おしゃべり',
+      submenu: [
+        ['ふつう(ときどき話す)', 'normal'],
+        ['ひかえめ(さわったときだけ)', 'quiet'],
+        ['話さない', 'off'],
+      ].map(([label, v]) => radio(label, 'talk', v)),
+    },
+    {
       label: '歩き回る',
       type: 'checkbox',
       checked: config.walk,
@@ -141,12 +184,9 @@ function refreshTray() {
     {
       label: '表示する',
       type: 'checkbox',
+      accelerator: HIDE_KEY,
       checked: !!(win && win.isVisible()),
-      click: (item) => {
-        if (!win) return;
-        if (item.checked) win.showInactive();
-        else win.hide();
-      },
+      click: () => toggleVisible(),
     },
     {
       label: 'ログイン時に起動',
@@ -186,6 +226,9 @@ if (!app.requestSingleInstanceLock()) {
     loadConfig();
     createWindow();
     buildTray();
+    // ゲームや動画のときにさっと隠せるように
+    globalShortcut.register(HIDE_KEY, toggleVisible);
   });
   app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => globalShortcut.unregisterAll());
 }
