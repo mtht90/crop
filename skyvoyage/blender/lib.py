@@ -61,6 +61,7 @@ MATERIALS = {
     'snow': (0.6, 0.0, 0.0),
     'water_bed': (0.3, 0.0, 0.0),
     'plaster': (0.9, 0.0, 0.0),
+    'facade': (0.9, 0.0, 0.0),
     'glow_warm': (0.5, 0.0, 1.0),   # 夜に光る(ブラウザ側で強さを調整)
     'glow_lamp': (0.5, 0.0, 4.0),
     'cable': (0.4, 0.5, 0.0),
@@ -111,6 +112,7 @@ class Builder:
         self.fmat = []
         self.fcol = []
         self.fsmooth = []
+        self.fuv = []  # 面ごとの UV(角ごと、m 単位)。facade の窓割りに使う
         self.mats = []
         self.ao = ao
         self.ao_dist = ao_dist
@@ -120,13 +122,14 @@ class Builder:
             self.mats.append(name)
         return self.mats.index(name)
 
-    def poly(self, pts, mat, col, smooth=False):
+    def poly(self, pts, mat, col, smooth=False, uv=None):
         base = len(self.v)
         self.v.extend(tuple(p) for p in pts)
         self.f.append(tuple(range(base, base + len(pts))))
         self.fmat.append(self._mat(mat))
         self.fcol.append(col)
         self.fsmooth.append(smooth)
+        self.fuv.append(uv)
 
     def mesh(self, verts, faces, mat, col, smooth=False, colfn=None):
         """faces は verts の添字。colfn(face_index, face) で面ごとに色を変えられる"""
@@ -138,6 +141,7 @@ class Builder:
             self.fmat.append(mi)
             self.fcol.append(colfn(i, fc) if colfn else col)
             self.fsmooth.append(smooth)
+            self.fuv.append(None)
 
     # ---- 基本形
     def box(self, M, sx, sy, sz, mat, col, caps=True, jit=0.0, rng=random):
@@ -317,6 +321,16 @@ class Builder:
         mi = self.fmat[:nf]
         me.polygons.foreach_set('material_index', mi)
         me.polygons.foreach_set('use_smooth', self.fsmooth[:nf])
+        if any(u is not None for u in self.fuv):
+            uvl = me.uv_layers.new(name='UVMap')
+            flat = []
+            for u, fc in zip(self.fuv[:nf], self.f[:nf]):
+                if u is None:
+                    flat.extend((0.0, -50.0) * len(fc))
+                else:
+                    for uu in u:
+                        flat.extend(uu)
+            uvl.data.foreach_set('uv', flat)
         ob = bpy.data.objects.new(self.name, me)
         (collection or bpy.context.scene.collection).objects.link(ob)
         ob['ao'] = self.ao
@@ -352,22 +366,28 @@ def terrain(name, x0, y0, x1, y1, nx, ny, hfn, colfn, mat='ground', ao=False, sk
             hs.append(z)
     dx = (x1 - x0) / nx
     dy = (y1 - y0) / ny
+    W = nx + 1
+    # 色は頂点ごと(面の境目で色が段にならない)。傾きは前後左右の差から
+    vcol = []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            a = j * W + i
+            zl = hs[a - 1] if i > 0 else hs[a]
+            zr = hs[a + 1] if i < nx else hs[a]
+            zd = hs[a - W] if j > 0 else hs[a]
+            zu = hs[a + W] if j < ny else hs[a]
+            sx = (zr - zl) / (dx * ((i > 0) + (i < nx)))
+            sy = (zu - zd) / (dy * ((j > 0) + (j < ny)))
+            vx, vy, vz = verts[a]
+            vcol.append(colfn(vx, vy, vz, math.sqrt(sx * sx + sy * sy)))
     faces = []
     cols = []
-    W = nx + 1
     for j in range(ny):
         for i in range(nx):
             a = j * W + i
             q = (a, a + 1, a + W + 1, a + W)
             faces.append(q)
-            z00, z10, z01 = hs[a], hs[a + 1], hs[a + W]
-            sx = (z10 - z00) / dx
-            sy = (z01 - z00) / dy
-            slope = math.sqrt(sx * sx + sy * sy)
-            cx = x0 + (i + 0.5) * dx
-            cy = y0 + (j + 0.5) * dy
-            cz = (hs[a] + hs[a + 1] + hs[a + W] + hs[a + W + 1]) / 4
-            cols.append(colfn(cx, cy, cz, slope))
+            cols.append([vcol[k] for k in q])
     b.mesh(verts, faces, mat, (0.5, 0.5, 0.5), smooth=True, colfn=lambda fi, fc: cols[fi])
     if skirt > 0:
         # 縁を下に伸ばして、遠くから見たときのすき間を隠す
@@ -377,7 +397,8 @@ def terrain(name, x0, y0, x1, y1, nx, ny, hfn, colfn, mat='ground', ao=False, sk
             (i0, j0), (i1, j1) = edge[k], edge[k + 1]
             pa = verts[j0 * W + i0]
             pb = verts[j1 * W + i1]
-            b.poly([pa, (pa[0], pa[1], pa[2] - skirt), (pb[0], pb[1], pb[2] - skirt), pb], mat, cols[0])
+            ca, cb = vcol[j0 * W + i0], vcol[j1 * W + i1]
+            b.poly([pa, (pa[0], pa[1], pa[2] - skirt), (pb[0], pb[1], pb[2] - skirt), pb], mat, [ca, ca, cb, cb])
     return b
 
 
@@ -504,14 +525,156 @@ def blob(b, c, r, mat, col, rng, sz=0.8):
 
 # ---------------------------------------------------------------- 町並み
 
+
+# ---------------------------------------------------------------- 街並みの窓割り
+# 建物の壁は 'facade' にして UV(m 単位:u = 壁にそった長さ、v = 地面からの高さ)を持たせる。
+# 窓・枠・雨戸・バルコニーはブラウザのシェーダーが FACADE の値から描く。
+FACADE_DEFAULT = dict(gf=4.2, fl=3.3, bay=3.3, sill=1.0, ww=1.2, wh=1.9, shut=0, shutCol='#4b5a3e',
+                      balc=0, shop=1, lit=0.4, ribbon=0, pediment=0)
+FACADE = dict(FACADE_DEFAULT)
+
+
+def floors_h(h, top=0.9):
+    """高さを階の数にそろえる(最上階の上に top m の軒・パラペット)"""
+    gf, fl = FACADE['gf'], FACADE['fl']
+    n = max(1, round((h - gf) / fl))
+    return gf + n * fl + top
+
+
+def facade_wall(b, a, c, z0, z1, base, col, mat='facade'):
+    """a→c の壁(z0〜z1)。base = 窓割りの基準の地面の高さ"""
+    bay = FACADE['bay']
+    L = math.hypot(c[0] - a[0], c[1] - a[1])
+    off = (L % bay) / 2
+    b.poly([(a[0], a[1], z0), (c[0], c[1], z0), (c[0], c[1], z1), (a[0], a[1], z1)], mat, col,
+           uv=[(-off, z0 - base), (L - off, z0 - base), (L - off, z1 - base), (-off, z1 - base)])
+
+
+def facade_prism(b, pts, z0, base, top, col, cap='plaster', cap_col=None):
+    """反時計回りの平面形 pts の建物(壁に窓割り)"""
+    n = len(pts)
+    for i in range(n):
+        facade_wall(b, pts[i], pts[(i + 1) % n], z0, top, base, col)
+    if cap:
+        b.poly([(x, y, top) for x, y in pts], cap, cap_col or col)
+
+
+def facade_box(b, x0, y0, z0, x1, y1, z1, col, base=None, cap='plaster', cap_col=None):
+    base = z0 if base is None else base
+    facade_prism(b, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, base, z1, col, cap, cap_col)
+
+
+def roof_clutter(b, pts, z, rng, kind, col, pots=True):
+    """屋上の小物:煙突(パリ・ローマ)、給水タンクと塔屋(カイロ・アグラ・SF)"""
+    cx = sum(p[0] for p in pts) / len(pts)
+    cy = sum(p[1] for p in pts) / len(pts)
+    if kind == 'chimney':
+        for _ in range(rng.randint(1, 3)):
+            t = rng.random()
+            a, c = pts[rng.randrange(len(pts))], pts[rng.randrange(len(pts))]
+            x = a[0] + (c[0] - a[0]) * t * 0.6 + (cx - a[0]) * 0.3
+            y = a[1] + (c[1] - a[1]) * t * 0.6 + (cy - a[1]) * 0.3
+            w, d, hh = 0.7 + rng.random() * 1.6, 0.6 + rng.random() * 0.4, 1.6 + rng.random() * 1.6
+            b.aabox(x - w / 2, y - d / 2, z - 1, x + w / 2, y + d / 2, z + hh, 'plaster', jitter(col, 0.06, rng))
+            # 素焼きの煙突の先
+            for k in range(max(1, int(w / 0.45)) if pots else 0):
+                px = x - w / 2 + 0.25 + k * 0.45
+                b.cyl((px, y, z + hh), (px, y, z + hh + 0.5), 0.12, seg=6, mat='roof', col=hexcol('#a8603e'))
+    elif kind == 'tank':
+        for _ in range(rng.randint(0, 2)):
+            x = cx + (rng.random() - 0.5) * 6
+            y = cy + (rng.random() - 0.5) * 6
+            if rng.random() < 0.5:
+                b.cyl((x, y, z), (x, y, z + 1.4), 0.6, seg=8, mat='paint', col=jitter(hexcol('#2e2e30'), 0.2, rng))
+            else:
+                b.aabox(x - 1.5, y - 1.5, z, x + 1.5, y + 1.5, z + 2.6, 'plaster', jitter(col, 0.05, rng))
+        # 手すり壁
+        n = len(pts)
+        for i in range(n):
+            a, c = pts[i], pts[(i + 1) % n]
+            b.poly([(a[0], a[1], z), (c[0], c[1], z), (c[0], c[1], z + 1.0), (a[0], a[1], z + 1.0)], 'plaster', scale(col, 0.95))
+
+
+def mansard_roof(b, pts, z, col, rng, wall_col, dormer_edges=(0,), pots=True):
+    """パリの屋根:急な下段(屋根窓つき)と、ゆるい上段"""
+    n = len(pts)
+    cx = sum(p[0] for p in pts) / n
+    cy = sum(p[1] for p in pts) / n
+
+    def inset(p, d):
+        vx, vy = cx - p[0], cy - p[1]
+        l = math.hypot(vx, vy) or 1
+        return (p[0] + vx / l * d, p[1] + vy / l * d)
+    # 屋根のふちの石の軒(少し張り出す)
+    ring0 = [inset(p, -0.35) for p in pts]
+    for i in range(n):
+        a, c = ring0[i], ring0[(i + 1) % n]
+        b.poly([(a[0], a[1], z - 0.35), (c[0], c[1], z - 0.35), (c[0], c[1], z + 0.05), (a[0], a[1], z + 0.05)], 'plaster', scale(wall_col, 1.08))
+    b.poly([(p[0], p[1], z + 0.05) for p in ring0], 'plaster', scale(wall_col, 1.05))
+    ring1 = [inset(p, 1.5) for p in pts]
+    h1 = 3.4
+    ring2 = [inset(p, 4.5) for p in pts]
+    h2 = 1.6
+    for i in range(n):
+        a, c = pts[i], pts[(i + 1) % n]
+        a1, c1 = ring1[i], ring1[(i + 1) % n]
+        a2, c2 = ring2[i], ring2[(i + 1) % n]
+        b.poly([(a[0], a[1], z + 0.05), (c[0], c[1], z + 0.05), (c1[0], c1[1], z + h1), (a1[0], a1[1], z + h1)], 'roof', col)
+        b.poly([(a1[0], a1[1], z + h1), (c1[0], c1[1], z + h1), (c2[0], c2[1], z + h1 + h2), (a2[0], a2[1], z + h1 + h2)], 'roof', scale(col, 1.08))
+        # 屋根窓(ドーマー)を一つおきの柱間に
+        L = math.hypot(c[0] - a[0], c[1] - a[1])
+        if L < 5 or i not in dormer_edges:
+            continue
+        ux, uy = (c[0] - a[0]) / L, (c[1] - a[1]) / L
+        nx, ny = uy, -ux  # 外向き(反時計回り)
+        bay = FACADE['bay']
+        off = (L % bay) / 2
+        k = 0
+        t = off + bay / 2
+        while t < L - 1.5:
+            if k % 2 == 0 and t > 1.8:
+                px, py = a[0] + ux * t - nx * 0.3, a[1] + uy * t - ny * 0.3
+                w2, dd = 0.75, 1.3
+                z0, z1 = z + 0.75, z + 2.7
+                fa = (px - ux * w2, py - uy * w2)
+                fc = (px + ux * w2, py + uy * w2)
+                ba = (fa[0] - nx * dd, fa[1] - ny * dd)
+                bc = (fc[0] - nx * dd, fc[1] - ny * dd)
+                # 正面(窓):UV は上の階の窓の位置にあてる
+                v0 = FACADE['gf'] + FACADE['sill'] - 0.3
+                v1 = FACADE['gf'] + FACADE['sill'] + FACADE['wh'] + 0.25
+                b.poly([(fa[0], fa[1], z0), (fc[0], fc[1], z0), (fc[0], fc[1], z1), (fa[0], fa[1], z1)], 'facade', scale(wall_col, 1.05),
+                       uv=[(bay / 2 - w2, v0), (bay / 2 + w2, v0), (bay / 2 + w2, v1), (bay / 2 - w2, v1)])
+                for s0, s1 in ((fa, ba), (fc, bc)):
+                    b.poly([(s0[0], s0[1], z0), (s1[0], s1[1], z0), (s1[0], s1[1], z1), (s0[0], s0[1], z1)], 'roof', col)
+                # 小さな切妻屋根
+                ra = (fa[0] - ux * 0.12 + nx * 0.1, fa[1] - uy * 0.12 + ny * 0.1)
+                rc = (fc[0] + ux * 0.12 + nx * 0.1, fc[1] + uy * 0.12 + ny * 0.1)
+                rm = ((ra[0] + rc[0]) / 2, (ra[1] + rc[1]) / 2)
+                bm = (rm[0] - nx * (dd + 0.1), rm[1] - ny * (dd + 0.1))
+                rab = (ra[0] - nx * (dd + 0.1), ra[1] - ny * (dd + 0.1))
+                rcb = (rc[0] - nx * (dd + 0.1), rc[1] - ny * (dd + 0.1))
+                b.poly([(ra[0], ra[1], z1), (rm[0], rm[1], z1 + 0.7), (bm[0], bm[1], z1 + 0.7), (rab[0], rab[1], z1)], 'roof', scale(col, 0.9))
+                b.poly([(rm[0], rm[1], z1 + 0.7), (rc[0], rc[1], z1), (rcb[0], rcb[1], z1), (bm[0], bm[1], z1 + 0.7)], 'roof', scale(col, 0.9))
+                b.poly([(ra[0], ra[1], z1), (rc[0], rc[1], z1), (rm[0], rm[1], z1 + 0.7)], 'plaster', scale(wall_col, 1.05))
+            k += 1
+            t += bay
+    b.poly([(p[0], p[1], z + h1 + h2) for p in ring2], 'roof', scale(col, 1.1))
+    # 防火壁の煙突
+    roof_clutter(b, ring1, z + h1 + h2, rng, 'chimney', wall_col, pots=pots)
+
+
 def city_block_buildings(b, x0, y0, x1, y1, rng, hmin, hmax, wall_cols, roof_cols,
                          ground=lambda x, y: 0.0, roof='flat', inset=1.0, lot=(12, 24), mansard=False,
-                         window_bands=False):
+                         detail=True):
     """街区を細長い区画に割って建物を並べる"""
     w = x1 - x0
     d = y1 - y0
     if w < 6 or d < 6:
         return
+    # 歩道(縁石の段をつけた石の板)
+    gz0 = ground((x0 + x1) / 2, (y0 + y1) / 2)
+    b.aabox(x0 - 4.5, y0 - 4.5, gz0 - 1.5, x1 + 4.5, y1 + 4.5, gz0 + 0.16, 'plaster', jitter(hexcol('#9c978e'), 0.04, rng))
     # 外周に沿って建物を並べ、中庭を残す(パリやローマの街区らしく)
     depth = min(14 + rng.random() * 6, min(w, d) / 2)
     lots = []
@@ -542,27 +705,38 @@ def city_block_buildings(b, x0, y0, x1, y1, rng, hmin, hmax, wall_cols, roof_col
         pts = [p0, p1, p2, p3]
         # 時計回りかどうかを確認
         area = sum(pts[i][0] * pts[(i + 1) % 4][1] - pts[(i + 1) % 4][0] * pts[i][1] for i in range(4))
+        street = 0  # 通りに面した辺
         if area < 0:
             pts = list(reversed(pts))
-        b.prism(pts, gz - 4, gz + h, 'plaster', wc, caps=(roof == 'flat'))
-        if window_bands:
-            # 階ごとの窓の帯(暗い線)
-            fl = 3.4
-            k = gz + 4.0
-            while k < gz + h - 2:
-                band = [(px + (rng.random() - 0.5) * 0.0, py) for px, py in pts]
-                _band(b, band, k, k + 1.4, 0.12, scale(wc, 0.45))
-                k += fl
-        if roof != 'flat':
-            cx = sum(p[0] for p in pts) / 4
-            cy = sum(p[1] for p in pts) / 4
-            rh = 2.2 + rng.random() * 1.2 if not mansard else 5.5
-            top = [(cx + (px - cx) * (0.55 if mansard else 0.15), cy + (py - cy) * (0.55 if mansard else 0.15)) for px, py in pts]
-            for i in range(4):
-                a, c = pts[i], pts[(i + 1) % 4]
-                ta, tc = top[i], top[(i + 1) % 4]
-                b.poly([(a[0], a[1], gz + h), (c[0], c[1], gz + h), (tc[0], tc[1], gz + h + rh), (ta[0], ta[1], gz + h + rh)], 'roof', rc)
-            b.poly([(p[0], p[1], gz + h + rh) for p in top], 'roof', rc)
+            street = 2
+        h = floors_h(h, top=0.0 if mansard else 0.9)
+        if mansard:
+            facade_prism(b, pts, gz - 4, gz, gz + h, wc, cap=None)
+            mansard_roof(b, pts, gz + h, rc, rng, wc, dormer_edges=(street,) if detail else (), pots=detail)
+            continue
+        facade_prism(b, pts, gz - 4, gz, gz + h, wc, cap=('plaster' if roof == 'flat' else None))
+        if roof == 'flat':
+            roof_clutter(b, pts, gz + h, rng, 'tank', wc)
+            continue
+        cx = sum(p[0] for p in pts) / 4
+        cy = sum(p[1] for p in pts) / 4
+        rh = 2.2 + rng.random() * 1.2
+
+        def out(p, d=0.45):
+            vx, vy = p[0] - cx, p[1] - cy
+            l = math.hypot(vx, vy) or 1
+            return (p[0] + vx / l * d, p[1] + vy / l * d)
+        eave = [out(p) for p in pts]  # 軒を張り出す
+        top = [(cx + (px - cx) * 0.15, cy + (py - cy) * 0.15) for px, py in pts]
+        for i in range(4):
+            a, c = eave[i], eave[(i + 1) % 4]
+            ta, tc = top[i], top[(i + 1) % 4]
+            b.poly([(a[0], a[1], gz + h - 0.15), (c[0], c[1], gz + h - 0.15), (tc[0], tc[1], gz + h + rh), (ta[0], ta[1], gz + h + rh)], 'roof', rc)
+            # 軒の裏
+            b.poly([(pts[i][0], pts[i][1], gz + h - 0.25), (pts[(i + 1) % 4][0], pts[(i + 1) % 4][1], gz + h - 0.25), (c[0], c[1], gz + h - 0.15), (a[0], a[1], gz + h - 0.15)], 'plaster', scale(wc, 0.7))
+        b.poly([(p[0], p[1], gz + h + rh) for p in top], 'roof', rc)
+        if rng.random() < 0.6:
+            roof_clutter(b, top, gz + h + rh * 0.6, rng, 'chimney', wc, pots=detail)
 
 
 def _band(b, pts, z0, z1, off, col):
@@ -639,8 +813,10 @@ def bake_colors(rays=14, seed=7):
         attr = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
         flat = [0.0] * (len(me.loops) * 4)
         for p in me.polygons:
-            c = fcol[p.index]
-            for li in p.loop_indices:
+            c0 = fcol[p.index]
+            per = isinstance(c0[0], (tuple, list))  # 角ごとの色
+            for n_, li in enumerate(p.loop_indices):
+                c = c0[n_] if per else c0
                 a = ao[loops_v[li]]
                 k = li * 4
                 flat[k] = c[0] * a
@@ -660,6 +836,8 @@ def to_three(p):
 
 
 def reset():
+    FACADE.clear()
+    FACADE.update(FACADE_DEFAULT)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _FACE_COLORS.clear()
     TREES.clear()
@@ -672,7 +850,7 @@ def export_glb(path):
         filepath=path, export_format='GLB', export_apply=True,
         export_yup=True, export_cameras=False, export_lights=False,
         export_extras=False, export_vertex_color='ACTIVE',
-        export_normals=True, export_tangents=False, export_texcoords=False,
+        export_normals=True, export_tangents=False, export_texcoords=True,
     )
 
 
@@ -774,3 +952,54 @@ def render_thumb(path, cam_pos, cam_target, sun_dir, size=(640, 360), sun_col='#
     sc.camera = co
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+# ---------------------------------------------------------------- 飛ぶ道の点検
+
+def _catmull_centripetal(P, n=24):
+    """three.js の CatmullRomCurve3('centripetal')と同じ曲線を、区間ごとに n 点ずつ"""
+    out = []
+    m = len(P)
+    for i in range(m - 1):
+        p0 = P[i - 1] if i > 0 else tuple(2 * a - b for a, b in zip(P[0], P[1]))
+        p1, p2 = P[i], P[i + 1]
+        p3 = P[i + 2] if i + 2 < m else tuple(2 * a - b for a, b in zip(P[-1], P[-2]))
+        d0 = max(1e-4, math.dist(p0, p1) ** 0.5)
+        d1 = max(1e-4, math.dist(p1, p2) ** 0.5)
+        d2 = max(1e-4, math.dist(p2, p3) ** 0.5)
+        for k in range(n):
+            t = k / n
+            res = []
+            for j in range(3):
+                x0, x1, x2, x3 = p0[j], p1[j], p2[j], p3[j]
+                t1 = (x1 - x0) / d0 - (x2 - x0) / (d0 + d1) + (x2 - x1) / d1
+                t2 = (x2 - x1) / d1 - (x3 - x1) / (d1 + d2) + (x3 - x2) / d2
+                t1 *= d1
+                t2 *= d1
+                c0, c1 = x1, t1
+                c2 = -3 * x1 + 3 * x2 - 2 * t1 - t2
+                c3 = 2 * x1 - 2 * x2 + t1 + t2
+                res.append(c0 + c1 * t + c2 * t * t + c3 * t * t * t)
+            out.append((i, t, tuple(res)))
+    return out
+
+
+def lift_path(keys, hfn, clear=14.0, name=''):
+    """カメラの道が地面にもぐらないよう、もぐる区間の両端の点を持ち上げる(何回か繰り返す)"""
+    keys = [list(k) for k in keys]
+    for it in range(40):
+        P = [tuple(k[0]) for k in keys]
+        worst = None
+        for (i, t, p) in _catmull_centripetal(P):
+            g = max(hfn(p[0] + ox, p[1] + oy) for ox in (-15, 0, 15) for oy in (-15, 0, 15))
+            lack = g + clear - p[2]
+            if lack > 0 and (worst is None or lack > worst[0]):
+                worst = (lack, i, t)
+        if worst is None:
+            break
+        lack, i, t = worst
+        for j, w in ((i, 1 - t), (i + 1, t)):
+            p = keys[j][0]
+            keys[j][0] = (p[0], p[1], p[2] + lack * (0.6 + w) + 1.0)
+    print(f'[{name}] 飛ぶ道の点検: {it} 回なおした', flush=True)
+    return [tuple(k) for k in keys]

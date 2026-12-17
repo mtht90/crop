@@ -47,9 +47,10 @@ def main():
             meta['id'] = sid
             meta['model'] = f'models/{sid}.glb'
             meta['thumb'] = f'thumbs/{sid}.jpg'
+            meta['facade'] = dict(lib.FACADE)
             meta.pop('thumb_cam', None)
             with open(os.path.join(ROOT, 'public', 'scenes', sid + '.json'), 'w', encoding='utf-8') as f:
-                json.dump(_scene_json(meta), f, ensure_ascii=False, indent=1)
+                json.dump(_scene_json(meta), f, ensure_ascii=False, separators=(',', ':'))
         else:
             lib.bake_colors(rays=meta.get('ao_rays', 14))
         if thumbs or only_thumbs:

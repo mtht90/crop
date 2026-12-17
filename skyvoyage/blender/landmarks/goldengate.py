@@ -238,7 +238,13 @@ def build_land(rng):
                 d = 12 + rng.random() * 10
                 down = math.hypot(gx - 7000, gy + 3200)
                 h = 8 + rng.random() * 8 + (max(0, 1400 - down) / 1400) ** 2 * (60 + rng.random() * 140)
-                city.aabox(x, y, z - 6, x + w, y + d, z + h, 'plaster', jitter(hexcol(rng.choice(walls)), 0.05, rng))
+                h = lib.floors_h(h)
+                wc = jitter(hexcol(rng.choice(walls)), 0.05, rng)
+                if math.hypot(x - 1200, y + 1500) < 2600 or h > 60:
+                    lib.facade_box(city, x, y, z - 6, x + w, y + d, z + h, wc, base=z)
+                else:
+                    # 遠くは窓を描かず、窓の分だけ少し暗い色の箱に
+                    city.aabox(x, y, z - 6, x + w, y + d, z + h, 'plaster', scale(wc, 0.82))
     # トランスアメリカ・ピラミッド
     px, py = 7050, -3350
     z = H(px, py)
@@ -279,6 +285,9 @@ def build_land(rng):
 def build():
     rng = random.Random(1937)
     random.seed(1937)
+    # サンフランシスコ:横長の連窓(ビル)、1 階は店
+    lib.FACADE.update(gf=4.5, fl=3.6, bay=3.0, sill=0.95, ww=1.4, wh=2.2, shut=0, balc=0, shop=1,
+                      lit=0.5, ribbon=1, pediment=0)
     bridge, cab = build_bridge(rng)
     parts = [bridge, cab] + build_land(rng)
     for p in parts:

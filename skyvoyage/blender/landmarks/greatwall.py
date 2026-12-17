@@ -35,14 +35,40 @@ def catmull(pts, n):
 
 
 ROUTE = catmull(CTRL, 60)
-# 尾根の高さ(道に沿ってゆっくり上下)
-def ridge_z(s):
-    return 250 + 110 * math.sin(s / 900) + 60 * math.sin(s / 330 + 1.3) + 22 * math.sin(s / 120)
 
 # 道の長さ
 SEG_S = [0.0]
 for i in range(1, len(ROUTE)):
     SEG_S.append(SEG_S[-1] + math.dist(ROUTE[i - 1], ROUTE[i]))
+
+
+def base_h(x, y):
+    """燕山山脈の山々(尾根が鋭くとがった山)"""
+    return 60 + 380 * ridged(x / 1400, y / 1400, 5, seed=3.0) + 45 * fbm(x / 600, y / 600, 3, seed=1.0)
+
+
+# 尾根の高さ:城壁の通り道にそった山の高さをならしたもの + 少し上(城壁は山の頂を渡っていく)
+_raw = [base_h(x, y) for x, y in ROUTE]
+_RZ = []
+for i in range(len(ROUTE)):
+    w = [_raw[j] for j in range(max(0, i - 9), min(len(ROUTE), i + 10))]
+    _RZ.append(sum(w) / len(w) + 28)
+
+
+def ridge_z(s):
+    i = 0
+    lo, hi = 0, len(SEG_S) - 1
+    while lo < hi - 1:
+        m = (lo + hi) // 2
+        if SEG_S[m] <= s:
+            lo = m
+        else:
+            hi = m
+    i = lo
+    t = (s - SEG_S[i]) / max(1e-6, SEG_S[i + 1] - SEG_S[i]) if i + 1 < len(SEG_S) else 0
+    t = min(1.0, max(0.0, t))
+    return _RZ[i] + (_RZ[min(i + 1, len(_RZ) - 1)] - _RZ[i]) * t + 5 * math.sin(s / 90)
+
 
 # 近い点を探すための格子
 _GRID = {}
@@ -67,15 +93,21 @@ def nearest(x, y):
 
 def H(x, y):
     d, s = nearest(x, y)
-    base = 60 + 260 * ridged(x / 1500, y / 1500, 5, seed=3.0) + 40 * fbm(x / 600, y / 600, 3, seed=1.0)
+    base = base_h(x, y)
     if d > 1e8:
         return base
     rz = ridge_z(s)
     # 尾根:城壁の真下は平ら(幅 6m)、そこから急に落ちる
     w = max(0.0, d - 5)
-    fall = rz - w * 0.55 - 0.0011 * w * w - 18 * (1 - math.exp(-w / 25))
-    # 尾根から枝分かれする支尾根
-    return max(base, fall) + 6 * fbm(x / 60, y / 60, 2, seed=6)
+    fall = rz - w * 0.62 - 0.0012 * w * w - 18 * (1 - math.exp(-w / 25))
+    # まわりの山は城壁より低く削る(城壁が山に埋もれないように)
+    carved = max(min(base, rz - 4 - 0.28 * w), fall)
+    # 離れるほど元の山に戻す(近い点を探す範囲 600m の手前でつなぐ)
+    t = min(1.0, max(0.0, (w - 220) / 300))
+    t = t * t * (3 - 2 * t)
+    z = carved + (base - carved) * t
+    k = min(1.0, w / 30)
+    return z + 6 * fbm(x / 60, y / 60, 2, seed=6) * k - 1.0 * (1 - k)
 
 
 def build_terrain():
@@ -83,24 +115,31 @@ def build_terrain():
     AUT = [hexcol(c) for c in ['#b5522c', '#c97a2e', '#d9a441', '#8a3a24', '#6f7d3a', '#a7472a', '#4f6530', '#c58b3b']]
 
     def col(x, y, z, s):
-        n = 0.5 + 0.5 * fbm(x / 260, y / 260, 3, seed=11)
-        m = 0.5 + 0.5 * fbm(x / 70, y / 70, 2, seed=5)
-        green, orange, red = hexcol('#3b4a22'), hexcol('#8a521f'), hexcol('#6e2a1a')
-        c = lib.mix(green, orange, min(1, n * 1.4))
-        c = lib.mix(c, red, max(0, m - 0.55) * 1.6)
-        if s > 1.3:
-            c = lib.mix(c, hexcol('#7d7468'), min(1, (s - 1.3) * 2))
-        return jitter(c, 0.05)
+        # 紅葉の森を上から見た色:木のかたまりごとに赤・橙・黄・緑のまだら
+        a = 0.5 + 0.5 * fbm(x / 70, y / 70, 2, seed=5)
+        b2 = 0.5 + 0.5 * fbm(x / 260, y / 260, 3, seed=11)
+        pal = [hexcol('#a83c1e'), hexcol('#c8662a'), hexcol('#d9a03a'), hexcol('#6b7a30'), hexcol('#8f2e1c'),
+               hexcol('#b7802e'), hexcol('#4a5d2a'), hexcol('#c4512a')]
+        i = int(a * 7.99)
+        c = lib.mix(pal[i], pal[(i + 3) % 8], b2 * 0.5)
+        # 谷は暗く(木の影)、尾根は明るい
+        c = lib.mix(scale(c, 0.85 + 0.25 * b2), hexcol('#5e4630'), 0.22)
+        if s > 1.4:
+            c = lib.mix(c, hexcol('#7d7468'), min(1, (s - 1.4) * 2))
+        return jitter(c, 0.07)
 
     near = lib.terrain('wall_hills', -3600, -2600, 4000, 3200, 380, 290, H, col, skirt=60)
 
     def hfar(x, y):
-        if -3500 < x < 3900 and -2500 < y < 3100:
-            return H(x, y) - 30
-        return 40 + 900 * ridged(x / 5000, y / 5000, 5, seed=7.0) * min(1, (max(abs(x), abs(y)) - 3000) / 6000 + 0.3)
+        if -3000 < x < 3400 and -2000 < y < 2600:
+            return 0.0  # 近くの地形の下に隠す(粗い三角形が谷から突き出さないように)
+        # 近くの地形と同じ山を、遠くへ行くほど高く(境目で段にならないように)
+        out = max(-3600 - x, x - 4000, -2600 - y, y - 3200, 0.0)
+        z = (H(x, y) if out < 1 else base_h(x, y)) - 25
+        return z + 700 * ridged(x / 5000, y / 5000, 4, seed=7.0) * min(1.0, out / 7000)
 
     def colfar(x, y, z, s):
-        return jitter(lib.mix(hexcol('#6f5a3e'), hexcol('#4f5c38'), 0.5 + 0.5 * fbm(x / 2000, y / 2000, 2)), 0.04)
+        return col(x, y, z, s)
 
     far = lib.terrain('wall_far', -30000, -30000, 30000, 30000, 150, 150, hfar, colfar, skirt=300)
     return near, far
@@ -220,15 +259,15 @@ def build_forest(rng, pts):
     AUT = [hexcol(c) for c in ['#b84a26', '#d28a2c', '#e0b040', '#8f3522', '#6e7a36', '#c9632b', '#486130', '#a8582a']]
     n = 0
     tries = 0
-    while n < 34000 and tries < 200000:
+    while n < 60000 and tries < 300000:
         tries += 1
         x = -3400 + rng.random() * 7200
         y = -2400 + rng.random() * 5400
         d, s = nearest(x, y)
-        if d < 8 or d > 1300:
+        if d < 9 or d > 1400:
             continue
         z = H(x, y)
-        dens = 0.75 + 0.35 * fbm(x / 300, y / 300, 2, seed=2)
+        dens = 0.85 + 0.35 * fbm(x / 300, y / 300, 2, seed=2)
         if rng.random() > dens:
             continue
         if rng.random() < 0.18:
@@ -254,7 +293,10 @@ def build():
         x1, y1, _, _ = pts[k + 1]
         dx, dy = x1 - x0, y1 - y0
         L = math.hypot(dx, dy) or 1
-        return (x0 - dy / L * side, y0 + dx / L * side, z0 + 7 + up)
+        x, y = x0 - dy / L * side, y0 + dx / L * side
+        # 地面より必ず上に(城壁の横は谷へ落ちたり、支尾根で盛り上がったりする)
+        g = max(H(x + ox, y + oy) for ox in (-30, 0, 30) for oy in (-30, 0, 30))
+        return (x, y, max(z0 + 7 + up, g + 16))
 
     S = SEG_S[-1]
     keys = []
@@ -280,7 +322,7 @@ def build():
         'glow': 0.0,
         'focus': [at(S * f, 0, 0) for f in (0.3, 0.5, 0.7)],
         'water': [],
-        'path': [{'p': p, 'l': l, 'v': v} for p, l, v in keys],
+        'path': [{'p': p, 'l': l, 'v': v} for p, l, v in lib.lift_path(keys, H, name='greatwall')],
         'clouds': {'height': 260, 'count': 70, 'spread': 5000, 'center': (0, 0), 'scale': 260, 'mist': True},
         'speed': 1.75,
         'ao_rays': 10,

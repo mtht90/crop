@@ -9,8 +9,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { loadTex, patchDetail, patchTerrain, makeWaterNormals, setAnisotropy, mulberry } from './materials';
-import { buildForest } from './trees';
+import { type FacadeStyle, loadTex, patchDetail, patchTerrain, makeWaterNormals, setAnisotropy, mulberry } from './materials';
+import { buildForest, type Forest } from './trees';
 import { buildClouds, CloudCfg } from './clouds';
 
 export type Key = { p: number[]; l: number[]; v: number };
@@ -33,6 +33,7 @@ export type SceneMeta = {
   clouds?: CloudCfg;
   trees: Record<string, number[]>;
   far?: number;
+  facade?: FacadeStyle;
   music: string;
   model: string;
   thumb: string;
@@ -46,6 +47,7 @@ type T = [string, number, number?]; // [テクスチャ, 1 枚の大きさ m, �
 const BASE: Record<string, T | null> = {
   stone: ['large_sandstone_blocks', 3.2, 0.3],
   plaster: ['beige_wall_001', 3.5, 0.1],
+  facade: ['beige_wall_001', 3.5, 0.1],
   marble: ['marble_01', 3.6, 0.2],
   iron: ['rust_coarse_01', 2.4, 0.12],
   glow_warm: ['rust_coarse_01', 2.4, 0.12],
@@ -91,7 +93,7 @@ const PER_SCENE: Record<string, { mat?: Record<string, T>; ground?: Partial<Grou
     ground: { rock: ['aerial_rocks_02', 30], sand: ['dry_ground_01', 25], near: ['dry_ground_01', 4] },
   },
   eiffel: {
-    mat: { roof: ['roof_slates_02', 3.5, 0.3], plaster: ['large_sandstone_blocks', 2.4, 0.15] },
+    mat: { roof: ['roof_slates_02', 3.5, 0.3], plaster: ['large_sandstone_blocks', 2.4, 0.15], facade: ['beige_wall_001', 3.0, 0.05] },
     ground: { rock: ['asphalt_02', 8] },
   },
 };
@@ -204,7 +206,7 @@ export class Ride {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 2 : quality === 'mid' ? 1.5 : 1));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = quality !== 'low';
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     setAnisotropy(Math.min(16, this.renderer.capabilities.getMaxAnisotropy()));
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.5, 40000);
     this.gltf.setMeshoptDecoder(MeshoptDecoder);
@@ -296,7 +298,12 @@ export class Ride {
         if (t) {
           jobs.push(
             loadTex(t[0]).then((tex) =>
-              patchDetail(mm, { tex, scale: t[1], chroma: t[2] ?? 0.3, normal: name === 'foliage' ? 1.2 : 0.8, glow: name === 'glow_warm' }),
+              patchDetail(mm, {
+                tex, scale: t[1], chroma: t[2] ?? 0.3, normal: name === 'foliage' ? 1.2 : 0.8, glow: name === 'glow_warm',
+                facade: name === 'facade' && meta.facade
+                  ? { ...meta.facade, night: meta.glow > 0 ? 1 : meta.time === 'sunset' ? 0.35 : 0 }
+                  : undefined,
+              }),
             ),
           );
         }
@@ -315,12 +322,14 @@ export class Ride {
       mesh.receiveShadow = this.quality !== 'low';
     });
     // 森
+    this.forest = null;
     if (meta.trees && Object.keys(meta.trees).length) {
-      const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+      const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
       const t = mats.foliage!;
       jobs.push(loadTex(t[0]).then((tex) => patchDetail(fm, { tex, scale: t[1], chroma: 0.1, normal: 1.3 })));
       const dens = this.quality === 'low' ? 0.35 : this.quality === 'mid' ? 0.7 : 1;
-      world.add(buildForest(meta.trees, fm, dens));
+      this.forest = buildForest(meta.trees, fm, dens, this.quality !== 'low');
+      world.add(this.forest);
     }
     await Promise.all(jobs);
     // 空・光・霧
@@ -378,7 +387,7 @@ export class Ride {
     const k = THREE.MathUtils.smoothstep(elev, 0.02, 0.45);
     this.sun.color.setRGB(1, 0.5 + 0.47 * k, 0.28 + 0.62 * k);
     this.sun.intensity = 1.1 + 1.5 * THREE.MathUtils.smoothstep(elev, 0.0, 0.35);
-    this.hemi.intensity = 0.18 + 0.12 * k;
+    this.hemi.intensity = 0.18 + 0.12 * k + (meta.glow > 0 ? 0.25 : 0);
     this.hemi.color.set(meta.fog.color).lerp(new THREE.Color(0x9ab8e8), 0.5);
     this.scene.fog = new THREE.FogExp2(new THREE.Color(meta.fog.color), meta.fog.density);
     // 空を映した環境光(金属やガラスの映り込み)
@@ -394,7 +403,8 @@ export class Ride {
     this.envRT?.dispose();
     this.envRT = this.pmrem.fromScene(envScene, 0.02, 0.1, 100);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.4;
+    // 夕暮れは空の光が弱いので、日の当たらない壁が真っ黒にならないよう環境光を足す
+    this.scene.environmentIntensity = meta.glow > 0 ? 0.85 : meta.time === 'sunset' ? 0.6 : 0.65;
     s2.geometry.dispose();
     s2.material.dispose();
     // 空の明るさ(露出をかける前の値)はとても大きいので、夜景のときだけ光のにじみを使う
@@ -553,6 +563,9 @@ export class Ride {
     return this.flight?.duration ?? 0;
   }
 
+  debugCam: number[] | null = null;
+  forest: Forest | null = null;
+
   update(dt: number) {
     if (!this.flight || !this.meta) return;
     this.time += dt;
@@ -568,7 +581,7 @@ export class Ride {
       let dy = yaw - this.lastYaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
-      const want = THREE.MathUtils.clamp(dy / Math.max(1e-3, dt) * 0.55, -0.32, 0.32);
+      const want = THREE.MathUtils.clamp(dy / Math.max(1e-3, dt) * 0.45, -0.2, 0.2);
       this.roll += (want - this.roll) * Math.min(1, dt * 1.6);
       this.lastYaw = yaw;
     }
@@ -584,6 +597,14 @@ export class Ride {
     this.camera.rotateY(this.headYaw);
     this.camera.rotateX(this.headPitch);
     this.camera.rotateZ(this.roll + Math.sin(T * 0.53) * 0.012);
+    this.forest?.updateLod(this.camera.position);
+    if (this.debugCam) {
+      // 開発用:?cam=x,y,z,lx,ly,lz(Blender の座標)で固定のカメラから見る
+      const c = this.debugCam;
+      this.camera.position.set(c[0], c[2], -c[1]);
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(c[3], c[5], -c[4]);
+    }
     // 空は常にカメラを中心に
     this.sky.position.copy(this.camera.position);
     // 影を作る範囲をカメラの前方に

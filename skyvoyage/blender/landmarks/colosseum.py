@@ -260,11 +260,11 @@ def build_city(rng):
                 continue
             if dd < 1100:
                 lib.city_block_buildings(city, x0, y0, x1, y1, rng, 12, 22, walls, roofs, ground=H, roof='hip',
-                                         lot=(10, 20))
+                                         lot=(10, 20), detail=dd < 600)
             else:
-                h = 14 + rng.random() * 8
+                h = lib.floors_h(14 + rng.random() * 8)
                 z = H(cx, cy)
-                city.aabox(x0, y0, z - 3, x1, y1, z + h, 'plaster', jitter(hexcol(rng.choice(walls)), 0.06, rng))
+                lib.facade_box(city, x0, y0, z - 3, x1, y1, z + h, jitter(hexcol(rng.choice(walls)), 0.06, rng), base=z)
                 city.aabox(x0 + 3, y0 + 3, z + h, x1 - 3, y1 - 3, z + h + 3, 'roof', jitter(hexcol(rng.choice(roofs)), 0.06, rng))
     # コンスタンティヌスの凱旋門
     ax, ay = -40, -160
@@ -320,15 +320,122 @@ def build_city(rng):
     return city, near
 
 
+def build_piazza(rng):
+    """コロッセオ広場:道路・トラバーチンの敷石の帯・ウェヌスとローマの神殿の基壇・メタ・スダンス・街灯・公園"""
+    b = Builder('rome_piazza', ao=True, ao_dist=8)
+    ASPH = hexcol('#4a4847')
+    SAMP = hexcol('#5d5650')    # サンピエトリーニ(黒っぽい石畳)
+    TRV = hexcol('#d8ccb2')
+
+    def strip(p0, p1, w, col, up=0.08, dash=0.0):
+        L = math.dist(p0, p1)
+        ux, uy = (p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L
+        nx, ny = -uy, ux
+        n = max(1, int(L / 15))
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            if dash and i % 2:
+                continue
+            a = (p0[0] + (p1[0] - p0[0]) * t0, p0[1] + (p1[1] - p0[1]) * t0)
+            c = (p0[0] + (p1[0] - p0[0]) * t1, p0[1] + (p1[1] - p0[1]) * t1)
+            za, zc = H(*a) + up, H(*c) + up
+            b.poly([(a[0] - nx * w / 2, a[1] - ny * w / 2, za), (c[0] - nx * w / 2, c[1] - ny * w / 2, zc),
+                    (c[0] + nx * w / 2, c[1] + ny * w / 2, zc), (a[0] + nx * w / 2, a[1] + ny * w / 2, za)], 'plaster', col)
+
+    # 道路(フォーリ・インペリアーリ通り、ラビカーナ通り、サン・グレゴリオ通り)と白線
+    roads = [((-150, 150), (-700, 470), 30), ((180, 160), (900, 120), 18), ((-120, -200), (-330, -700), 22),
+             ((60, -230), (420, -520), 14)]
+    for p0, p1, w in roads:
+        strip(p0, p1, w, jitter(ASPH, 0.03, rng))
+        for k in (-1, 1):
+            off = w / 4 * k
+            L = math.dist(p0, p1)
+            nx, ny = -(p1[1] - p0[1]) / L * off, (p1[0] - p0[0]) / L * off
+            strip((p0[0] + nx, p0[1] + ny), (p1[0] + nx, p1[1] + ny), 0.18, hexcol('#e8e4d8'), up=0.1, dash=True)
+    # コロッセオを囲む広場:外は石畳、壁ぎわに古代のトラバーチンの敷石の帯
+    seg = 96
+    for i in range(seg):
+        a0, a1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+        for (r0, r1, col, up) in ((1.0, 1.17, TRV, 0.06), (1.17, 1.75, SAMP, 0.04)):
+            pts = []
+            for (aa, rr) in ((a0, r0), (a1, r0), (a1, r1), (a0, r1)):
+                x = math.cos(aa) * (A + 2) * rr
+                y = math.sin(aa) * (B + 2) * rr
+                pts.append((x, y, H(x, y) + up))
+            b.poly(pts, 'plaster', jitter(col, 0.04, rng))
+        # 敷石の目地(放射状の筋)
+        if i % 2 == 0:
+            x0, y0 = math.cos(a0) * (A + 2), math.sin(a0) * (B + 2)
+            x1, y1 = math.cos(a0) * (A + 2) * 1.17, math.sin(a0) * (B + 2) * 1.17
+            b.beam((x0, y0, H(x0, y0) + 0.08), (x1, y1, H(x1, y1) + 0.08), 0.12, 0.02, 'plaster', scale(TRV, 0.8))
+    # 古代の境界石(トラバーチンの柱石が壁を囲む)
+    for i in range(80):
+        aa = 2 * math.pi * i / 80
+        x, y = math.cos(aa) * (A + 2) * 1.16, math.sin(aa) * (B + 2) * 1.16
+        z = H(x, y)
+        b.aabox(x - 0.4, y - 0.4, z, x + 0.4, y + 0.4, z + 1.6 if i % 5 else 0.6, 'stone', jitter(TRV, 0.06, rng))
+    # 街灯(広場の外周)
+    for i in range(36):
+        aa = 2 * math.pi * i / 36
+        x, y = math.cos(aa) * (A + 2) * 1.74, math.sin(aa) * (B + 2) * 1.74
+        z = H(x, y)
+        b.cyl((x, y, z), (x, y, z + 7.5), 0.13, 0.08, seg=6, mat='iron', col=hexcol('#2b2b2a'))
+        b.cyl((x, y, z + 7.5), (x, y, z + 8.1), 0.32, 0.22, seg=6, mat='glow_lamp', col=hexcol('#fff1c8'))
+    # ウェヌスとローマの神殿(コロッセオの西、フォロとの間の大きな基壇)
+    tx0, ty0, tx1, ty1 = -262, -40, -146, 66
+    z = H(-200, 10)
+    b.aabox(tx0, ty0, z - 2, tx1, ty1, z + 5.5, 'stone', hexcol('#bfb39a'))
+    b.aabox(tx0 + 4, ty0 + 4, z + 5.5, tx1 - 4, ty1 - 4, z + 5.8, 'plaster', hexcol('#6f7a48'))  # 上は芝生
+    for k in range(6):  # 東側の階段
+        b.aabox(tx1 - 0.1, ty0 + 20, z + k * 0.9 - 2, tx1 + 5.5 - k * 0.9, ty1 - 20, z + (k + 1) * 0.9 - 2, 'stone', hexcol('#cfc4ab'))
+    # 柱の列(灰色の花崗岩の柱の切り株と、復元された数本)
+    for i in range(20):
+        for side in (ty0 + 10, ty1 - 10):
+            x = tx0 + 10 + i * (tx1 - tx0 - 20) / 19
+            h = 1.2 + rng.random() * 1.5 if rng.random() < 0.8 else 9 + rng.random() * 3
+            b.cyl((x, side, z + 5.8), (x, side, z + 5.8 + h), 0.9, 0.85, seg=12, mat='marble', col=jitter(hexcol('#9a958c'), 0.05, rng))
+    # 背中合わせの 2 つの後陣(半円のくぼみをもつレンガの壁)
+    for sgn in (-1, 1):
+        cx_, cy_ = -204 + sgn * 4, 13
+        for i in range(12):
+            a0 = math.pi / 2 + sgn * (-math.pi / 2) + (i / 12) * math.pi * sgn
+            a1 = math.pi / 2 + sgn * (-math.pi / 2) + ((i + 1) / 12) * math.pi * sgn
+            p0 = (cx_ + sgn * math.sin(a0 - math.pi / 2) * 0 + math.cos(a0) * 0 + sgn * 9 * math.sin(i / 12 * math.pi), cy_ - 9 * math.cos(i / 12 * math.pi))
+            p1 = (cx_ + sgn * 9 * math.sin((i + 1) / 12 * math.pi), cy_ - 9 * math.cos((i + 1) / 12 * math.pi))
+            b.beam((p0[0], p0[1], z + 5.8), (p1[0], p1[1], z + 5.8), 2.2, 2.2, 'stone', hexcol('#a0583c'), caps=True)
+            b.beam((p0[0], p0[1], z + 5.8), (p0[0], p0[1], z + 22), 2.0, 2.0, 'stone', jitter(hexcol('#a0583c'), 0.06, rng), caps=True)
+    # メタ・スダンス(古代の噴水の土台、円形)
+    mx, my = -60, -150
+    zz = H(mx, my)
+    b.lathe([(9, 0), (9, 0.5), (8.2, 0.5), (8.2, 0.8)], (mx, my, zz), seg=32, mat='stone', col=hexcol('#b9ad95'))
+    b.cyl((mx, my, zz), (mx, my, zz + 2.2), 2.6, 2.2, seg=16, mat='stone', col=hexcol('#9a6046'))
+    # コッレ・オッピオの公園(北東)の木
+    for i in range(260):
+        x = 150 + rng.random() * 380
+        y = 140 + rng.random() * 300
+        if x < 220 and y < 200:
+            continue
+        kind = 'umbrella' if rng.random() < 0.5 else ('cypress' if rng.random() < 0.3 else 'round')
+        lib.add_tree(kind, x, y, H(x, y), (14 if kind == 'umbrella' else 10) + rng.random() * 6,
+                     jitter(hexcol('#3a5a2c') if kind != 'round' else hexcol('#55703a'), 0.12, rng))
+    return b
+
+
 def build():
     rng = random.Random(80)
     random.seed(80)
+    # ローマ:緑や茶のよろい戸、ところどころの小さなバルコニー
+    lib.FACADE.update(gf=4.4, fl=3.5, bay=3.6, sill=1.0, ww=1.15, wh=2.0, shut=1, shutCol='#55603c', balc=2,
+                      shop=1, lit=0.4, ribbon=0, pediment=1)
     parts = build_colosseum(rng)
     city, near = build_city(rng)
+    piazza = build_piazza(rng)
 
     def col(x, y, z, s):
+        if 140 < x < 540 and 130 < y < 450:
+            return jitter(lib.mix(hexcol('#5d6f37'), hexcol('#7a7a4a'), 0.5 + 0.5 * fbm(x / 40, y / 40, 2)), 0.08)
         if (x / 290) ** 2 + (y / 250) ** 2 < 1:
-            return jitter(hexcol('#9c9384'), 0.05)
+            return jitter(lib.mix(hexcol('#8f877a'), hexcol('#a59c8a'), 0.5 + 0.5 * fbm(x / 30, y / 30, 2)), 0.05)
         if math.hypot((x + 480) / 330, (y + 430) / 270) < 1:
             return jitter(lib.mix(hexcol('#5c6e35'), hexcol('#8a7a52'), 0.5 + 0.5 * fbm(x / 60, y / 60, 2)), 0.08)
         if -900 < x < -150 and -160 < y < 170:
@@ -336,7 +443,7 @@ def build():
         return jitter(hexcol('#6c6660'), 0.06)
 
     ground = lib.terrain('rome_ground', -2800, -2800, 2800, 2800, 260, 260, H, col, skirt=20)
-    for p in parts + [city, near, ground]:
+    for p in parts + [city, near, ground, piazza]:
         p.build()
     keys = [
         ((700, 520, 72), (0, 0, 30), 45),

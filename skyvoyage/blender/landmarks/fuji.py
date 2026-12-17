@@ -32,17 +32,49 @@ def fuji_h(x, y):
         rim = 12 * math.exp(-((t - 0.95) / 0.08) ** 2)
         return base + rim + 15 * noise.noise(Vector((th * 3, r * 0.02, 1)))
     h = A * math.exp(-r / L) - C
-    # 放射状の沢(角度方向の細かい雑音を、半径方向にはゆっくり変える)
-    gully = noise.noise(Vector((math.cos(th) * 18, math.sin(th) * 18, r / 1500)))
-    gully2 = noise.noise(Vector((math.cos(th) * 55, math.sin(th) * 55, r / 600 + 3)))
-    k = min(1.0, (r - CRATER_R) / 600) * min(1.0, max(0.0, (13000 - r) / 6000))
-    h += (gully * 45 + gully2 * 14) * k
-    # 宝永山(南東の中腹のこぶ)
+    # 放射状の沢:雑音が 0 をまたぐ所が細い V 字の谷、その間が広い尾根になる
+    g1, g2, g3 = gullies(r, th)
+    k = min(1.0, (r - CRATER_R) / 500) * min(1.0, max(0.0, (13500 - r) / 6000))
+    h += (g1 - 0.32) * 70 * k + (g2 - 0.32) * 26 * k + (g3 - 0.32) * 8 * k
+    # 宝永山(南東の中腹のこぶ)と宝永火口
     hx, hy = FX + 2600, FY - 2400
     h += 260 * math.exp(-((x - hx) ** 2 + (y - hy) ** 2) / (700 ** 2))
-    # すそ野の起伏
+    h -= 120 * math.exp(-((x - hx + 500) ** 2 + (y - hy + 400) ** 2) / (420 ** 2))
+    # 側火山の小さな丘(北麓に点々と)
+    for (px, py, ph, pr) in CONES:
+        h += ph * math.exp(-((x - px) ** 2 + (y - py) ** 2) / (pr * pr))
+    # すそ野の起伏と、溶岩のごつごつ
     h += fbm(x / 3000, y / 3000, 3, seed=4.0) * 40 * min(1.0, r / 8000)
+    h += fbm(x / 90, y / 90, 2, seed=12.0) * 4 * min(1.0, r / 1500)
     return h
+
+
+def gullies(r, th):
+    """沢の深さ(0 = 谷底、1 = 尾根)を大・中・小の 3 段で"""
+    c, s_ = math.cos(th), math.sin(th)
+    g1 = abs(noise.noise(Vector((c * 16, s_ * 16, r / 1700))))
+    g2 = abs(noise.noise(Vector((c * 48, s_ * 48, r / 700 + 3))))
+    g3 = abs(noise.noise(Vector((c * 140, s_ * 140, r / 260 + 9))))
+    return min(1.0, g1 * 1.6), min(1.0, g2 * 1.6), min(1.0, g3 * 1.6)
+
+
+CONES = [(-3200, 9800, 90, 260), (-4100, 8600, 60, 200), (2900, 10400, 70, 230), (-1500, 10900, 50, 160)]
+
+# 河口湖(水面 -6m)
+LAKE = (-5200, 6200, 2500, 640)
+
+
+def lake_k(x, y):
+    cx, cy, ax, ay = LAKE
+    e = ((x - cx) / ax) ** 4 + ((y - cy) / ay) ** 2
+    # 岸辺の入り組み
+    e *= 1 + 0.25 * fbm(x / 500, y / 500, 2, seed=21)
+    if e >= 1.6:
+        return 0.0
+    if e <= 1.0:
+        return 1.0
+    t = (1.6 - e) / 0.6
+    return t * t * (3 - 2 * t)
 
 
 def hills_h(x, y):
@@ -72,68 +104,98 @@ OFF = PAD - 62.0
 
 
 def H(x, y):
-    return max(fuji_h(x, y), hills_h(x, y))
+    z = max(fuji_h(x, y), hills_h(x, y))
+    k = lake_k(x, y)
+    if k > 0:
+        z = z + (-16 - z) * k
+    return z
 
 
-SNOW = hexcol('#f3f5f9')
-SCREE = hexcol('#6d4b3f')
-SCREE2 = hexcol('#8a5f4a')
-FOREST = hexcol('#2d4128')
-FOREST2 = hexcol('#3c5733')
-FIELD = hexcol('#6e7d4b')
+SNOW = hexcol('#f4f6fa')
+SNOW_SH = hexcol('#dfe3ec')
+SCREE = hexcol('#5a4640')
+SCREE2 = hexcol('#7a5546')
+ROCK = hexcol('#4a3e3a')
+FOREST = hexcol('#25371f')
+FOREST2 = hexcol('#34482a')
+SPRING = hexcol('#6a7244')   # 芽吹き前後の雑木林
+FIELD = hexcol('#7d8650')
+SHORE = hexcol('#8a8170')
 
 
 def col_fn(x, y, z, slope):
     r = math.hypot(x - FX, y - FY)
     th = math.atan2(y - FY, x - FX)
-    streak = noise.noise(Vector((math.cos(th) * 30, math.sin(th) * 30, r / 900)))
-    snowline = 2150 + streak * 380 + 120 * noise.noise(Vector((x / 500, y / 500, 7)))
-    if z > snowline and r < 9000:
-        return jitter(SNOW, 0.03)
-    if z > snowline - 120 and r < 9000:
-        return jitter(lib.mix(SCREE, SNOW, 0.55), 0.06)
-    if r < 9000 and z > 1300 + 200 * streak:
-        return jitter(lib.mix(SCREE, SCREE2, (streak + 1) / 2), 0.08)
-    if r < 11000 and z > 900:
-        return jitter(lib.mix(FOREST, SCREE, (z - 900) / 500), 0.08)
-    if slope > 0.35:
-        return jitter(FOREST, 0.12)
-    if r < 16500:
-        return jitter(FOREST2, 0.12)
-    return jitter(lib.mix(FIELD, FOREST2, 0.5 + 0.5 * fbm(x / 400, y / 400, 2)), 0.1)
+    g1, g2, g3 = gullies(r, th)
+    gv = g1 * 0.6 + g2 * 0.3 + g3 * 0.1   # 0 = 沢の底、1 = 尾根
+    wob = 120 * noise.noise(Vector((x / 500, y / 500, 7)))
+    # 4 月の雪:沢筋は低くまで、尾根は高くまで雪がない
+    snowline = 1250 + 520 * gv ** 1.5 + wob
+    if lake_k(x, y) > 0.05:
+        return jitter(lib.mix(SHORE, hexcol('#5d6b5a'), lake_k(x, y)), 0.05)
+    if r < 11000 and z > snowline:
+        # 急な岩場や火口の縁は雪が飛んで岩がのぞく
+        if (slope > 1.1 and gv > 0.6) or (r < 600 and gv > 0.75):
+            return jitter(ROCK, 0.06)
+        return jitter(lib.mix(SNOW, SNOW_SH, max(0.0, 0.7 - gv)), 0.02)
+    if r < 11000 and z > snowline - 160:
+        t = (z - snowline + 160) / 160
+        base = SCREE if z > 1550 else FOREST
+        return jitter(lib.mix(base, SNOW, t * 0.85), 0.06)
+    if r < 11000 and z > 1600:
+        return jitter(lib.mix(SCREE, SCREE2, gv), 0.08)
+    if r < 11000 and z > 1350:
+        # 森林限界(ダケカンバやカラマツがまばらに)
+        return jitter(lib.mix(FOREST, SCREE, (z - 1350) / 250), 0.1)
+    if z > 650 or slope > 0.35:
+        return jitter(lib.mix(FOREST, FOREST2, 0.5 + 0.5 * fbm(x / 300, y / 300, 2, seed=3)), 0.1)
+    n = 0.5 + 0.5 * fbm(x / 400, y / 400, 2)
+    if z < 300:
+        # 畑のつぎはぎ(田んぼ・畑・草地)
+        cell = (int(math.floor((x + 9000) / 140)) * 7 + int(math.floor((y + 9000) / 95)) * 13) % 5
+        fc = [hexcol('#7b6a4e'), hexcol('#8a8a52'), hexcol('#6b7d43'), hexcol('#9c8a62'), hexcol('#5f7040')][cell]
+        return jitter(lib.mix(fc, FOREST2, max(0.0, fbm(x / 700, y / 700, 2, seed=31) + 0.05) * 1.4), 0.08)
+    if r < 13500:
+        return jitter(lib.mix(FOREST2, SPRING, n), 0.1)
+    return jitter(lib.mix(FIELD, SPRING, n), 0.1)
 
 
 def build_fuji():
     b = Builder('fuji', ao=False)
-    seg = 300
-    rings = []
-    N = 110
-    for k in range(N + 1):
-        rings.append(16500 * (k / N) ** 1.7)
+    seg = 960
+    R_OUT = 12600.0
+    N = 230
+    rings = [R_OUT * (k / N) ** 1.6 for k in range(N + 1)]
     verts = []
-    cols = []
-    for r in rings:
+    vcol = []
+    for k, r in enumerate(rings):
         for i in range(seg):
             th = 2 * math.pi * i / seg
             x, y = FX + math.cos(th) * r, FY + math.sin(th) * r
-            verts.append((x, y, H(x, y) if r > 1 else fuji_h(x, y)))
+            z = H(x, y) if r > 1 else fuji_h(x, y)
+            if r > 12000:
+                z -= 18 * (r - 12000) / 600  # 外の縁は手前の地面の下にもぐる
+            verts.append((x, y, z))
+    # 頂点ごとの傾き(半径方向の差)
+    for k, r in enumerate(rings):
+        for i in range(seg):
+            a = k * seg + i
+            kk = min(N, k + 1)
+            k0 = max(0, k - 1)
+            p1, p0 = verts[kk * seg + i], verts[k0 * seg + i]
+            dr = math.hypot(p1[0] - p0[0], p1[1] - p0[1]) or 1
+            x, y, z = verts[a]
+            vcol.append(col_fn(x, y, z, abs(p1[2] - p0[2]) / dr))
     faces = []
+    cols = []
     for k in range(N):
         for i in range(seg):
             a = k * seg + i
             bb = k * seg + (i + 1) % seg
-            faces.append((a, bb, bb + seg, a + seg))
-    # 面の色(中心の高さと傾きから)
-    fcols = []
-    for (a, bb, c, d) in faces:
-        p = [verts[a], verts[bb], verts[c], verts[d]]
-        cx = sum(q[0] for q in p) / 4
-        cy = sum(q[1] for q in p) / 4
-        cz = sum(q[2] for q in p) / 4
-        dz = abs(verts[d][2] - verts[a][2])
-        dr = math.hypot(verts[d][0] - verts[a][0], verts[d][1] - verts[a][1]) or 1
-        fcols.append(col_fn(cx, cy, cz, dz / dr))
-    b.mesh(verts, faces, 'ground', SNOW, smooth=True, colfn=lambda fi, fc: fcols[fi])
+            q = (a, bb, bb + seg, a + seg)
+            faces.append(q)
+            cols.append([vcol[j] for j in q])
+    b.mesh(verts, faces, 'ground', SNOW, smooth=True, colfn=lambda fi, fc: cols[fi])
     return b
 
 
@@ -141,7 +203,7 @@ def build_far_ground():
     def h(x, y):
         r = math.hypot(x - FX, y - FY)
         z = H(x, y)
-        if r < 16300:
+        if r < 12300:
             z -= 30  # 富士山の下に隠す
         if abs(x) < 2600 and -2600 < y < 2600:
             z -= 25  # 近くの細かい地面の下に隠す
@@ -257,6 +319,34 @@ def build_pagoda(rng):
     return b
 
 
+def house(b, x, y, z, w, d, rot, rng, walls, roofs, h=None):
+    """瓦屋根の家(壁には窓割り)"""
+    floors = 1 if rng.random() < 0.3 else 2
+    h = h or (lib.FACADE['gf'] + (floors - 1) * lib.FACADE['fl'] + 0.4)
+    Rm = Matrix.Rotation(rot, 3, 'Z')
+    wc = jitter(hexcol(rng.choice(walls)), 0.05, rng)
+    rc = jitter(hexcol(rng.choice(roofs)), 0.06, rng)
+    corners = []
+    for px, py in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)):
+        v = Rm @ Vector((px, py, 0))
+        corners.append((x + v.x, y + v.y))
+    lib.facade_prism(b, corners, z - 1.5, z, z + h, wc, cap=None)
+    top = z + h
+
+    def P(px, py, pz):
+        v = Rm @ Vector((px, py, 0))
+        return (x + v.x, y + v.y, top + pz)
+    hw, hd, rh = w / 2 + 0.6, d / 2 + 0.7, 2.4 + rng.random() * 1.2
+    b.poly([P(-hw, -hd, -0.3), P(hw, -hd, -0.3), P(hw, 0, rh), P(-hw, 0, rh)], 'roof', rc)
+    b.poly([P(hw, hd, -0.3), P(-hw, hd, -0.3), P(-hw, 0, rh), P(hw, 0, rh)], 'roof', scale(rc, 0.9))
+    b.poly([P(-hw, 0, rh), P(hw, 0, rh), P(hw, -hd, -0.3), P(-hw, -hd, -0.3)], 'roof', scale(rc, 0.5))
+    b.poly([P(hw, 0, rh), P(-hw, 0, rh), P(-hw, hd, -0.3), P(hw, hd, -0.3)], 'roof', scale(rc, 0.5))
+    b.poly([P(-w / 2, -d / 2, 0), P(-w / 2, 0, rh - 0.2), P(-w / 2, d / 2, 0)], 'plaster', wc)
+    b.poly([P(w / 2, d / 2, 0), P(w / 2, 0, rh - 0.2), P(w / 2, -d / 2, 0)], 'plaster', wc)
+    # 棟瓦
+    b.beam(P(-hw, 0, rh + 0.05), P(hw, 0, rh + 0.05), 0.35, 0.3, 'roof', scale(rc, 0.7))
+
+
 def build_town(rng):
     b = Builder('town', ao=False)
     trees = Builder('sakura', ao=False)
@@ -272,29 +362,40 @@ def build_town(rng):
                 if rng.random() < 0.7:
                     continue
             z = H(x, y)
-            if z > 30:
+            if z > 220 or lake_k(x, y) > 0:
                 continue
             w = 7 + rng.random() * 5
             d = 8 + rng.random() * 5
-            h = 5.5 + rng.random() * 2.5 if rng.random() > 0.025 else 10 + rng.random() * 8
+            h = 0 if rng.random() > 0.025 else 10 + rng.random() * 8
             rot = rng.random() * 0.2
-            M = Matrix.Translation((x, y, z + (h - 1.5) / 2)) @ Matrix.Rotation(rot, 4, 'Z')
-            b.box(M, w, d, h + 1.5, 'plaster', jitter(hexcol(rng.choice(walls)), 0.05, rng), caps=True)
-            # 切妻屋根(軒は壁より少し張り出す)
-            rc = jitter(hexcol(rng.choice(roofs)), 0.06, rng)
-            Rm = Matrix.Rotation(rot, 3, 'Z')
-            top = z + h
-
-            def P(px, py, pz):
-                v = Rm @ Vector((px, py, 0))
-                return (x + v.x, y + v.y, top + pz)
-            hw, hd, rh = w / 2 + 0.6, d / 2 + 0.7, 2.4 + rng.random() * 1.2
-            b.poly([P(-hw, -hd, -0.3), P(hw, -hd, -0.3), P(hw, 0, rh), P(-hw, 0, rh)], 'roof', rc)
-            b.poly([P(hw, hd, -0.3), P(-hw, hd, -0.3), P(-hw, 0, rh), P(hw, 0, rh)], 'roof', scale(rc, 0.9))
-            b.poly([P(-hw, 0, rh), P(hw, 0, rh), P(hw, -hd, -0.3), P(-hw, -hd, -0.3)], 'roof', scale(rc, 0.5))
-            b.poly([P(hw, 0, rh), P(-hw, 0, rh), P(-hw, hd, -0.3), P(hw, hd, -0.3)], 'roof', scale(rc, 0.5))
-            b.poly([P(-w / 2, -d / 2, 0), P(-w / 2, 0, rh - 0.2), P(-w / 2, d / 2, 0)], 'plaster', jitter(hexcol(rng.choice(walls)), 0.05, rng))
-            b.poly([P(w / 2, d / 2, 0), P(w / 2, 0, rh - 0.2), P(w / 2, -d / 2, 0)], 'plaster', jitter(hexcol(rng.choice(walls)), 0.05, rng))
+            if abs(x) < 26 and y < 2650:
+                continue  # 本町通り(下で道ぞいに並べる)
+            house(b, x, y, z, w, d, rot, rng, walls, roofs, h=None if h < 9 else lib.floors_h(h, top=0.4))
+    # 本町通り:富士山へまっすぐ向かう商店街(道の両側に店と家)
+    road = Builder('honcho', ao=False)
+    yy = 300.0
+    while yy < 2650:
+        z0, z1 = H(0, yy) + 0.12, H(0, yy + 20) + 0.12
+        road.poly([(-6, yy, z0), (6, yy, z0), (6, yy + 20, z1), (-6, yy + 20, z1)], 'plaster', jitter(hexcol('#56575b'), 0.03, rng))
+        road.poly([(-0.08, yy, z0 + 0.02), (0.08, yy, z0 + 0.02), (0.08, yy + 12, z1 + 0.02), (-0.08, yy + 12, z1 + 0.02)], 'plaster', hexcol('#d9d2b0'))
+        for sx in (-1, 1):
+            q = [(sx * 6, yy, z0 + 0.15), (sx * 8.5, yy, z0 + 0.15), (sx * 8.5, yy + 20, z1 + 0.15), (sx * 6, yy + 20, z1 + 0.15)]
+            road.poly(q if sx > 0 else q[::-1], 'plaster', hexcol('#8f8a80'))
+        yy += 20
+    yy = 300.0
+    while yy < 2600:
+        for sx in (-1, 1):
+            w = 7 + rng.random() * 4
+            d = 9 + rng.random() * 4
+            x = sx * (9.5 + d / 2)
+            house(b, x, yy + w / 2, H(x, yy + w / 2), d, w, 0.0, rng, walls, roofs,
+                  h=lib.FACADE['gf'] + lib.FACADE['fl'] * rng.choice((1, 1, 2)) + 0.4)
+        yy += w + 0.6 + rng.random() * 2
+    for k in range(int((2600 - 320) / 35)):
+        y0 = 320 + k * 35  # 電柱と腕木
+        z0 = H(-7.2, y0)
+        road.cyl((-7.2, y0, z0), (-7.2, y0, z0 + 10), 0.16, 0.13, seg=6, mat='plaster', col=hexcol('#8a8a86'))
+        road.beam((-8.2, y0, z0 + 9.2), (-6.2, y0, z0 + 9.2), 0.12, 0.12, 'iron', hexcol('#3a3a3a'))
     # 新倉山の桜と杉
     for i in range(1400):
         a = rng.random() * math.tau
@@ -316,12 +417,44 @@ def build_town(rng):
         y = 260 + rng.random() * 2200
         if rng.random() < 0.5:
             lib.tree_sakura(trees, x, y, H(x, y), 7 + rng.random() * 3, rng)
-    return b, trees
+    # 富士山のふもとの森(青木ヶ原の樹海・北麓の林)は、ブラウザでまとめて描く木
+    n = 0
+    while n < 42000:
+        x = -3800 + rng.random() * 7600
+        y = 2700 + rng.random() * 9200
+        z = H(x, y)
+        if lake_k(x, y) > 0 or z > 1550 + 200 * rng.random():
+            continue
+        # 低い所は畑と雑木林がまだら(林のかたまりの所だけ木を置く)
+        if z < 300 and fbm(x / 700, y / 700, 2, seed=31) < -0.05:
+            continue
+        if abs(x) < 30:
+            continue
+        if z > 600 or rng.random() < 0.55:
+            lib.add_tree('conifer', x, y, z, 15 + rng.random() * 9, jitter(hexcol('#2b3f27'), 0.15, rng))
+        else:
+            c = rng.choice([hexcol('#6f7a45'), hexcol('#8a8a55'), hexcol('#a4a27a'), hexcol('#e2b8c4')])
+            lib.add_tree('round', x, y, z, 11 + rng.random() * 6, jitter(c, 0.1, rng))
+        n += 1
+    # 畑の中の農家(ふもとの平らな所)
+    k = 0
+    while k < 900:
+        x = -3500 + rng.random() * 7000
+        y = 2650 + rng.random() * 3600
+        z = H(x, y)
+        if z > 250 or lake_k(x, y) > 0 or abs(x) < 30:
+            continue
+        house(b, x, y, z, 8 + rng.random() * 5, 9 + rng.random() * 4, rng.random() * 0.4, rng, walls, roofs)
+        k += 1
+    return b, trees, road
 
 
 def build():
     rng = random.Random(3776)
     random.seed(3776)
+    # 日本の家:アルミサッシの横長の窓、1 階に店
+    lib.FACADE.update(gf=3.0, fl=2.8, bay=2.2, sill=0.95, ww=1.5, wh=1.15, shut=0, balc=0, shop=1,
+                      lit=0.3, ribbon=0, pediment=0)
     parts = [build_fuji(), build_far_ground(), build_near_ground(), build_pagoda(rng)]
     parts += list(build_town(rng))
     for p in parts:
@@ -357,7 +490,7 @@ def build():
         'glow': 0.0,
         'focus': [(0, 0, PAD + 15), (0, 15000, 2900)],
         'water': [{'center': (-5200, 6200, -6), 'size': [5200, 1400], 'color': '#3a5a6c'}],
-        'path': [{'p': p, 'l': l, 'v': v} for p, l, v in keys],
+        'path': [{'p': p, 'l': l, 'v': v} for p, l, v in lib.lift_path(keys, H, name='fuji')],
         'clouds': {'height': 1300, 'count': 80, 'spread': 16000, 'center': (0, 9000), 'scale': 900},
         'far': 90000,
         'speed': 1.5,

@@ -277,6 +277,7 @@ loadNames().then(() => {
     $<HTMLInputElement>('opt-sound').checked = false;
     begin(go.split(',')).then(() => {
       if (ride && qs.get('t')) ride.time = Number(qs.get('t'));
+      if (ride && qs.get('cam')) ride.debugCam = qs.get('cam')!.split(',').map(Number);
     });
   }
 });

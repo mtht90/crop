@@ -101,33 +101,104 @@ def sphinx(b, cx, cy, rng):
     for (x0, y0, x1, y1) in ((cx - 62, cy - 32, cx - 58, cy + 32), (cx - 62, cy - 32, cx + 45, cy - 28),
                              (cx - 62, cy + 28, cx + 45, cy + 32)):
         b.aabox(x0, y0, z - 1, x1, y1, 0.5, 'stone', S2)
-    # 胴体(層になった岩)
-    for i in range(8):
-        zz = z + i * 1.6
-        sh = 1 - 0.02 * i
-        b.aabox(cx - 48 + i * 0.9, cy - 8.5 * sh, zz, cx + 6 - i * 0.4, cy + 8.5 * sh, zz + 1.6, 'stone',
-                jitter(S if i % 2 else S2, 0.06, rng))
-    # 背中の丸み
-    b.lathe([(8.2, 0), (7.0, 1.2), (4.0, 2.2), (0.0, 2.6)], (cx - 22, cy, z + 12.8), seg=10, mat='stone', col=S,
-            sx=3.2, sy=1.0)
-    # 前足
+    base = z
+
+    def band(zz):
+        """石灰岩の層:柔らかい層はえぐれ、色も少し違う"""
+        k = 0.5 + 0.5 * math.sin((zz - base) * 2 * math.pi / 1.45)
+        return k
+
+    def colz(zz):
+        k = band(zz)
+        c = lib.mix(S2, S, 0.35 + 0.65 * k)
+        if zz - base > 13.5:  # 首から上は硬い層(色が明るい)
+            c = lib.mix(c, hexcol('#cfae7a'), 0.5)
+        return jitter(c, 0.04, rng)
+
+    def loft(secs, axis, seg=28, erode=0.0, cap=True):
+        """断面(超楕円)をつないだ形。axis='x': 断面は YZ 面、'z': 断面は XY 面。
+        secs: (位置, 中心1, 中心2, 半径1, 半径2, 角の丸み e)"""
+        verts = []
+        for (t, c1, c2, h1, h2, e) in secs:
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                ca, sa = math.cos(a), math.sin(a)
+                u = math.copysign(abs(ca) ** (2 / e), ca)
+                v = math.copysign(abs(sa) ** (2 / e), sa)
+                if axis == 'x':
+                    zz = c2 + h2 * v
+                    k = 1 - erode * band(zz) if zz > base + 0.8 else 1
+                    verts.append((cx + t, cy + c1 + h1 * u * k, zz))
+                else:
+                    k = 1 - erode * band(t)
+                    verts.append((cx + c1 + h1 * u * k, cy + c2 + h2 * v * k, t))
+        faces = []
+        n = len(secs)
+        for j in range(n - 1):
+            for i in range(seg):
+                a0 = j * seg + i
+                a1 = j * seg + (i + 1) % seg
+                faces.append((a0, a1, a1 + seg, a0 + seg) if axis == 'x' else (a0, a0 + seg, a1 + seg, a1))
+        if cap:
+            faces.append(tuple(range(seg))[::-1] if axis == 'x' else tuple(range(seg)))
+            last = tuple((n - 1) * seg + i for i in range(seg))
+            faces.append(last if axis == 'x' else last[::-1])
+        cols = [[colz(verts[k][2]) for k in f] for f in faces]
+        b.mesh(verts, faces, 'stone', S, smooth=True, colfn=lambda fi, fc: cols[fi])
+
+    # 胴体:後ろの丸い腰から肩へ(頭は東 +X)
+    body = [(-51.5, 0, 4.0, 2.5, 4.0, 2.5), (-50, 0, 5.5, 5.0, 5.5, 3), (-47, 0, 6.0, 7.2, 6.0, 4),
+            (-42, 0, 6.2, 8.3, 6.2, 4), (-34, 0, 6.3, 8.4, 6.3, 4), (-25, 0, 5.9, 7.8, 5.9, 4),
+            (-15, 0, 5.8, 7.6, 5.8, 4), (-6, 0, 6.2, 8.0, 6.2, 4), (1, 0, 6.6, 8.4, 6.6, 4),
+            (5, 0, 6.4, 7.8, 6.4, 3.5), (7.5, 0, 5.2, 5.2, 5.2, 3), (8.6, 0, 4.0, 2.2, 3.8, 2.5)]
+    loft([(t, c1, z + c2, h1, h2, e) for (t, c1, c2, h1, h2, e) in body], 'x', erode=0.045)
+    # 胸から首(縦に積む)
+    loft([(z + 9, 2.5, 0, 5.4, 7.6, 3), (z + 11.5, 2.6, 0, 5.0, 6.6, 3), (z + 13.2, 2.4, 0, 4.2, 5.2, 3)], 'z', erode=0.03)
+    # 前足:長く前へ伸ばし、先は丸いつま先
     for sy in (-1, 1):
-        b.aabox(cx + 2, cy + sy * 3.5 - 2.2, z, cx + 32, cy + sy * 3.5 + 2.2, z + 3.2, 'stone', jitter(S2, 0.05, rng))
-    # 胸と首
-    b.aabox(cx - 2, cy - 7, z + 1, cx + 6, cy + 7, z + 15, 'stone', S)
-    # 頭と頭巾(ネメス)
-    hx, hz = cx + 3, z + 15
-    b.prism([(-4.8, -6.5), (2.4, -5.2), (2.4, 5.2), (-4.8, 6.5)], 0, 6.5, 'stone', S2,
-            M=Matrix.Translation((hx, cy, hz)))
-    b.prism([(-3.6, -4.0), (3.6, -3.6), (3.6, 3.6), (-3.6, 4.0)], 6.5, 9.5, 'stone', S2,
-            M=Matrix.Translation((hx, cy, hz)))
-    # 顔
-    b.aabox(hx + 2.3, cy - 2.6, hz + 0.6, hx + 4.4, cy + 2.6, hz + 7.0, 'stone', S)
-    b.aabox(hx + 4.4, cy - 0.6, hz + 3.0, hx + 5.2, cy + 0.6, hz + 4.6, 'stone', S2)   # 鼻(欠けている)
-    b.aabox(hx + 4.4, cy - 1.8, hz + 1.6, hx + 4.8, cy + 1.8, hz + 2.2, 'stone', scale(S2, 0.8))  # 口
+        paw = [(3, sy * 4.6, 1.9, 2.4, 1.9, 4), (12, sy * 4.6, 1.8, 2.3, 1.8, 4), (24, sy * 4.6, 1.7, 2.3, 1.7, 4),
+               (29, sy * 4.6, 1.6, 2.4, 1.6, 4), (31, sy * 4.6, 1.4, 2.1, 1.4, 3), (32, sy * 4.6, 1.0, 1.4, 1.0, 2.5)]
+        loft([(t, c1, z + c2, h1, h2, e) for (t, c1, c2, h1, h2, e) in paw], 'x', seg=20, erode=0.03)
+        # 後ろ足(腰の横にたたんだ足)
+        hind = [(-46, sy * 7.9, 2.2, 1.2, 2.2, 3), (-40, sy * 8.4, 2.6, 1.6, 2.6, 4), (-30, sy * 8.4, 2.0, 1.5, 2.0, 4),
+                (-26, sy * 8.3, 1.3, 1.3, 1.3, 3)]
+        loft([(t, c1, z + c2, h1, h2, e) for (t, c1, c2, h1, h2, e) in hind], 'x', seg=16, erode=0.03)
+    # しっぽ(右の腰にまきつく)
+    for i in range(10):
+        t0, t1 = i / 10, (i + 1) / 10
+        a0 = math.pi * 0.9 * t0
+        a1 = math.pi * 0.9 * t1
+        p0 = (cx - 50 + 9 * math.sin(a0), cy + 8.9, z + 0.6 + 2.0 * math.sin(a0 * 0.5))
+        p1 = (cx - 50 + 9 * math.sin(a1), cy + 8.9, z + 0.6 + 2.0 * math.sin(a1 * 0.5))
+        b.beam(p0, p1, 0.7, 0.7, 'stone', S2)
+    # 頭:ネメス(王の頭巾)は肩に垂れて広がり、上はすぼまる
+    hx = 3.2
+    loft([(z + 12.0, hx, 0, 3.6, 6.8, 3), (z + 13.5, hx, 0, 3.8, 6.4, 3), (z + 15.5, hx - 0.2, 0, 4.0, 5.6, 3),
+          (z + 17.6, hx - 0.4, 0, 3.9, 4.8, 2.6), (z + 19.4, hx - 0.6, 0, 3.4, 3.8, 2.4), (z + 20.3, hx - 0.8, 0, 2.6, 2.7, 2.2),
+          (z + 20.7, hx - 0.9, 0, 1.4, 1.5, 2)], 'z', seg=32)
+    # 顔(頭巾から前に出る)
+    fx = hx + 2.9
+    loft([(z + 13.2, fx - 0.4, 0, 1.3, 1.7, 2.5), (z + 14.0, fx, 0, 1.6, 2.4, 2.8), (z + 15.5, fx + 0.1, 0, 1.7, 2.7, 3),
+          (z + 17.4, fx + 0.1, 0, 1.6, 2.8, 3), (z + 18.6, fx - 0.1, 0, 1.4, 2.6, 3), (z + 19.2, fx - 0.4, 0, 1.0, 2.2, 2.5)], 'z', seg=28)
+    fz = z
+    DARK = scale(S2, 0.55)
+    # 鼻は欠けて平ら。口・目・頭巾のふちの帯
+    b.aabox(cx + fx + 1.55, cy - 0.55, fz + 15.2, cx + fx + 2.0, cy + 0.55, fz + 16.6, 'stone', scale(S2, 0.85))
+    b.aabox(cx + fx + 1.62, cy - 1.15, fz + 14.4, cx + fx + 1.78, cy + 1.15, fz + 14.6, 'stone', DARK)
     for sy in (-1, 1):
-        b.aabox(hx + 4.3, cy + sy * 1.4 - 0.6, hz + 4.8, hx + 4.6, cy + sy * 1.4 + 0.6, hz + 5.4, 'stone', scale(S2, 0.6))
-        b.aabox(hx + 1.5, cy + sy * 4.2 - 0.6, hz + 3.5, hx + 2.6, cy + sy * 4.2 + 0.6, hz + 6.5, 'stone', S)  # 耳
+        b.aabox(cx + fx + 1.6, cy + sy * 1.15 - 0.5, fz + 16.9, cx + fx + 1.74, cy + sy * 1.15 + 0.5, fz + 17.3, 'stone', DARK)
+        b.aabox(cx + fx + 1.55, cy + sy * 1.15 - 0.6, fz + 17.5, cx + fx + 1.8, cy + sy * 1.15 + 0.6, fz + 17.75, 'stone', scale(S, 0.9))  # 眉
+        # 耳(頭巾の横)
+        b.aabox(cx + fx - 0.9, cy + sy * 2.95 - 0.35, fz + 15.6, cx + fx + 0.2, cy + sy * 2.95 + 0.35, fz + 17.4, 'stone', S)
+        # 頭巾の前の垂れ(胸の上に下がる)
+        b.beam((cx + hx + 2.0, cy + sy * 4.3, fz + 12.0), (cx + hx + 1.4, cy + sy * 3.4, fz + 17.0), 1.4, 0.5, 'stone', S2)
+    # 頭巾の筋(横じま)
+    for k in range(9):
+        zz = fz + 13.0 + k * 0.82
+        w = 6.6 - k * 0.32
+        b.aabox(cx + hx - 4.1 + k * 0.05, cy - w, zz, cx + hx - 3.8 + k * 0.05, cy + w, zz + 0.25, 'stone', DARK)
+    # 胸の前の石碑(トトメス 4 世の夢の碑)
+    b.aabox(cx + 8.6, cy - 2.2, z, cx + 9.4, cy + 2.2, z + 3.6, 'stone', scale(S2, 1.1))
     # 前の神殿の遺構
     for i in range(5):
         for j in range(3):
@@ -152,6 +223,9 @@ def H(x, y):
 def build():
     rng = random.Random(2560)
     random.seed(2560)
+    # ギザの町:小さな窓と木のよろい戸、屋上の給水タンク
+    lib.FACADE.update(gf=3.4, fl=3.0, bay=3.2, sill=1.0, ww=1.1, wh=1.4, shut=1, shutCol='#6e5a42', balc=2,
+                      shop=1, lit=0.3, ribbon=0, pediment=0)
     pyr = Builder('pyramids', ao=True, ao_dist=8)
     # クフ王
     stepped_pyramid(pyr, 0, 0, 0, 115.2, 146.6, 1.45, rng, top_cut=7.6)
@@ -226,8 +300,11 @@ def build():
             y = gy + rng.random() * 6
             w = 14 + rng.random() * 12
             d = 14 + rng.random() * 14
-            hh = 6 + rng.random() * (20 if gx < 1400 else 34)
-            town.aabox(x, y, -27, x + w, y + d, -25 + hh, 'plaster', jitter(hexcol(rng.choice(walls)), 0.05, rng))
+            hh = lib.floors_h(6 + rng.random() * (20 if gx < 1400 else 34))
+            wc = jitter(hexcol(rng.choice(walls)), 0.05, rng)
+            lib.facade_box(town, x, y, -27, x + w, y + d, -25 + hh, wc, base=-25.0)
+            if gx < 1600:
+                lib.roof_clutter(town, [(x, y), (x + w, y), (x + w, y + d), (x, y + d)], -25 + hh, rng, 'tank', wc)
     for i in range(2500):
         x = 2600 + rng.random() * 3000
         y = -4000 + rng.random() * 8000

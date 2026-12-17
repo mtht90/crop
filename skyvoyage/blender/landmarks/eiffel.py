@@ -274,11 +274,11 @@ def build_city(rng):
             if d < R and not blocked(cx, cy) and not blocked(x0, y0) and not blocked(x1, y1):
                 if d < 1300:
                     lib.city_block_buildings(near, x0, y0, x1, y1, rng, 17, 24, walls, roofs,
-                                             roof='mansard', mansard=True, lot=(14, 26), window_bands=d < 700)
+                                             roof='mansard', mansard=True, lot=(14, 26), detail=d < 800)
                 else:
                     # 遠くは区画をまとめて簡単に
-                    h = 18 + rng.random() * 6
-                    far.aabox(x0, y0, -2, x1, y1, h, 'plaster', jitter(hexcol(rng.choice(walls)), 0.07, rng))
+                    h = lib.floors_h(18 + rng.random() * 6, top=0.0)
+                    lib.facade_box(far, x0, y0, -2, x1, y1, h, jitter(hexcol(rng.choice(walls)), 0.07, rng), base=0.0, cap=None)
                     far.aabox(x0 + 4, y0 + 4, h, x1 - 4, y1 - 4, h + 4, 'roof', jitter(hexcol(rng.choice(roofs)), 0.07, rng))
             i += 1
         j += 1
@@ -408,6 +408,9 @@ def build_ground(rng):
 def build():
     rng = random.Random(1889)
     random.seed(1889)
+    # オスマン様式:背の高いフランス窓、2 階と 5 階に通しのバルコニー、石の庇
+    lib.FACADE.update(gf=4.6, fl=3.2, bay=3.1, sill=0.3, ww=1.3, wh=2.3, shut=0, balc=1, shop=1,
+                      lit=0.55, ribbon=0, pediment=1)
     tower = build_tower(rng)
     near, far = build_city(rng)
     mon = build_landmarks_around(rng)

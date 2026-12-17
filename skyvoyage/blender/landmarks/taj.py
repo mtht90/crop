@@ -315,8 +315,11 @@ def build_ground(rng):
             continue
         w = 8 + rng.random() * 12
         d = 8 + rng.random() * 12
-        hh = 4 + rng.random() * 9
-        town.aabox(x, y, -1, x + w, y + d, hh, 'plaster', jitter(hexcol(rng.choice(walls)), 0.06, rng))
+        hh = lib.floors_h(4 + rng.random() * 9)
+        wc = jitter(hexcol(rng.choice(walls)), 0.06, rng)
+        lib.facade_box(town, x, y, -1, x + w, y + d, hh, wc, base=0.0)
+        if abs(x) < 1200 and y > -1400:
+            lib.roof_clutter(town, [(x, y), (x + w, y), (x + w, y + d), (x, y + d)], hh, rng, 'tank', wc)
         n += 1
     for i in range(5000):
         x = -2500 + rng.random() * 5000
@@ -330,6 +333,9 @@ def build_ground(rng):
 def build():
     rng = random.Random(1653)
     random.seed(1653)
+    # アグラの町:小さな窓、ところどころのバルコニー、屋上の手すり壁とタンク
+    lib.FACADE.update(gf=3.4, fl=3.1, bay=3.0, sill=1.0, ww=1.0, wh=1.4, shut=0, balc=2, shop=1,
+                      lit=0.3, ribbon=0, pediment=0)
     parts = [build_mausoleum(rng), build_site(rng)] + build_ground(rng)
     for p in parts:
         p.build()
