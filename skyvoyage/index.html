@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1424" />
+    <title>そらめぐり — 世界の名所をめぐる空の旅</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="vignette"></div>
+
+    <!-- タイトル -->
+    <section id="title" class="screen show">
+      <div class="slides" id="slides"></div>
+      <div class="title-shade"></div>
+      <div class="title-box">
+        <p class="kicker">WORLD SKY VOYAGE</p>
+        <h1>そらめぐり</h1>
+        <p class="sub">世界の名所を、鳥になってめぐる空の旅</p>
+        <div class="buttons">
+          <button id="btn-tour" class="primary">世界一周に出発する<small>7か所・約9分</small></button>
+          <button id="btn-pick">行き先をえらぶ</button>
+        </div>
+        <div class="opts">
+          <label>画質
+            <select id="opt-quality">
+              <option value="low">かるい</option>
+              <option value="mid" selected>ふつう</option>
+              <option value="high">きれい</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="opt-sound" checked /> 音楽と風の音</label>
+        </div>
+        <p class="howto">マウス(指)で見まわす ・ <kbd>スペース</kbd> か 📷 で写真をとる ・ <kbd>Esc</kbd> でおりる</p>
+      </div>
+      <p class="credit">名所の形は Blender で組み立てて書き出したもの / テクスチャ:Poly Haven(CC0)</p>
+    </section>
+
+    <!-- 行き先えらび -->
+    <section id="select" class="screen">
+      <header><button class="back" data-go="title">← もどる</button><h2>行き先をえらぶ</h2></header>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- 搭乗(読み込み中) -->
+    <section id="board" class="screen">
+      <div class="cloudy"></div>
+      <div class="board-box">
+        <p class="belt">⛑ シートベルトをお締めください</p>
+        <p class="next" id="board-next">つぎの行き先</p>
+        <h2 id="board-name"></h2>
+        <div class="bar"><i id="board-bar"></i></div>
+      </div>
+    </section>
+
+    <!-- 飛んでいる間 -->
+    <section id="hud" class="screen">
+      <div class="caption" id="caption">
+        <p class="place" id="cap-place"></p>
+        <h2 id="cap-name"></h2>
+        <p class="facts" id="cap-facts"></p>
+        <p class="text" id="cap-text"></p>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="hud-btns">
+        <button id="btn-mute" title="音">🔊</button>
+        <button id="btn-exit" title="おりる">✕</button>
+      </div>
+      <button id="btn-photo" title="写真をとる(スペース)">📷</button>
+      <div class="toast" id="toast"></div>
+      <div class="flash" id="flash"></div>
+    </section>
+
+    <!-- 雲の中(場面の切りかわり) -->
+    <div id="fade"></div>
+
+    <!-- アルバム -->
+    <section id="album" class="screen">
+      <header><h2>旅のアルバム</h2><p id="album-sum"></p></header>
+      <div class="photos" id="photos"></div>
+      <div class="buttons center">
+        <button id="btn-again" class="primary">もう一度とぶ</button>
+        <button data-go="title">タイトルへ</button>
+      </div>
+    </section>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

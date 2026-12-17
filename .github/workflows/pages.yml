@@ -5,6 +5,7 @@
 #   /sushi/    … すしさばき(sushi)。https://sushi-sabaki.pages.dev にも出す
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 #   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
+#   /sorameguri/ … そらめぐり(世界の名所をめぐる空の旅。skyvoyage)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
@@ -12,7 +13,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', 'skyvoyage/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -38,6 +39,7 @@ jobs:
             volley/package-lock.json
             photolog-web/package-lock.json
             sushi/package-lock.json
+            skyvoyage/package-lock.json
 
       # Tiny Swords の zip は一度取れたら Actions のキャッシュに入れておき、毎回 itch.io に取りに行かない
       - uses: actions/cache@v4
@@ -79,6 +81,12 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build skyvoyage
+        working-directory: skyvoyage
+        run: |
+          npm ci
+          npm run build
+
       # すしさばきは Cloudflare Pages(ランキングの API と D1 込み)にも出す。トークンは Secrets の CLOUDFLARE_API_TOKEN
       - name: Deploy sushi to Cloudflare Pages
         working-directory: sushi
@@ -103,6 +111,8 @@ jobs:
           cp -r hitokuchi/. site/hitokuchi/
           mkdir -p site/hitokoto
           cp -r hitokoto/. site/hitokoto/
+          mkdir -p site/sorameguri
+          cp -r skyvoyage/dist/. site/sorameguri/
 
       - uses: actions/upload-pages-artifact@v3
         with:
