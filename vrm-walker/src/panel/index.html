@@ -18,6 +18,8 @@
     <button class="icon-btn" id="btn-close" title="とじる"></button>
   </header>
 
+  <button class="update-bar" id="update-bar" hidden><i data-icon="sparkles"></i><span id="update-text"></span><b>更新して再起動</b></button>
+
   <nav class="tabs" id="tabs">
     <span class="tab-ink" id="tab-ink"></span>
     <button data-tab="timer"><i data-icon="timer"></i>タイマー</button>
@@ -98,7 +100,7 @@
         <p>モーション: Bandai Namco Research Motion Dataset (CC BY-NC 4.0) © Bandai Namco Research Inc.</p>
         <p>フォント: Zen Maru Gothic (SIL OFL 1.1)</p>
         <p>アイコン: Lucide (ISC)</p>
-        <p class="ver" id="ver"></p>
+        <p class="ver"><span id="ver"></span> <button class="link" id="btn-check">更新を確認</button></p>
       </details>
     </section>
   </div>

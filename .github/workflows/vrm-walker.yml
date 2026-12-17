@@ -1,11 +1,19 @@
-# VRM Walker の Windows 用 exe を作る。
-# Actions の実行結果ページの「Artifacts」から VRM-Walker をダウンロードできる。
+# VRM Walker の Windows 用インストーラーを作り、GitHub Releases に公開する。
+# インストール済みのアプリは起動中に Releases を見て、新しい版を自動でダウンロード・更新する。
+# 版番号は 0.2.<実行回数> で、push するたびに上がる。
 name: vrm-walker
 
 on:
   push:
     paths: ['vrm-walker/**', '.github/workflows/vrm-walker.yml']
   workflow_dispatch: {}
+
+permissions:
+  contents: write # Releases に公開するため
+
+concurrency:
+  group: vrm-walker-release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,8 +29,13 @@ jobs:
           cache: npm
           cache-dependency-path: vrm-walker/package-lock.json
       - run: npm ci
-      - run: npm run dist
+      - run: npm version 0.2.${{ github.run_number }} --no-git-tag-version
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:
           name: VRM-Walker
-          path: vrm-walker/release/*.exe
+          path: |
+            vrm-walker/release/*.exe
+            vrm-walker/release/latest.yml

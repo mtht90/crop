@@ -8,7 +8,8 @@
   "scripts": {
     "bundle": "esbuild src/renderer/app.js --bundle --format=esm --outfile=dist/app.js",
     "start": "npm run bundle && electron .",
-    "dist": "npm run bundle && electron-builder --win portable --publish never"
+    "dist": "npm run bundle && electron-builder --win nsis --publish never",
+    "release": "npm run bundle && electron-builder --win nsis --publish always"
   },
   "build": {
     "appId": "local.vrmwalker",
@@ -29,15 +30,30 @@
       "dist/**"
     ],
     "win": {
-      "target": "portable",
-      "icon": "src/renderer/icon.png"
+      "icon": "src/renderer/icon.png",
+      "target": [
+        "nsis"
+      ]
     },
-    "portable": {
-      "artifactName": "VRM-Walker-${version}.exe"
-    }
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "artifactName": "VRM-Walker-Setup-${version}.exe",
+      "shortcutName": "VRM Walker"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mtht90",
+        "repo": "crop",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.6.1",
+    "electron-updater": "^6.8.11",
     "three": "^0.187.0"
   },
   "devDependencies": {

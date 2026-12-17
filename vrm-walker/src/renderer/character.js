@@ -274,6 +274,10 @@ export class Character {
       case 'pomo-break-done':
         this.reactWith('respond', pick(['よし、もうひとがんばり！', '休憩おわり〜、いこっか']), 5);
         break;
+      case 'update-ready':
+        this.say(`新しい版が届いたよ！\n次に起動したとき入れかわるね`, 6, true);
+        this.setFace('happy', 0.8, 2);
+        break;
       case 'break-remind':
         this.reactWith('wave', `${ev.minutes >= 60 ? `${ev.minutes / 60} 時間` : `${ev.minutes} 分`}たったよ。ちょっと休憩しない？`, 7);
         break;

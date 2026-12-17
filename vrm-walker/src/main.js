@@ -5,6 +5,7 @@ const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage, gl
 const path = require('path');
 const fs = require('fs');
 const { Focus } = require('./focus');
+const { autoUpdater } = require('electron-updater');
 
 const HIDE_KEY = 'CommandOrControl+Alt+H';
 const SIZES = [
@@ -210,6 +211,37 @@ function fmt(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// ---------- 自動更新 ----------
+// GitHub Releases に新しい版があれば裏でダウンロードし、次に終了したとき(またはメニューから)入れ替える
+let update = { state: 'idle', version: null }; // idle | checking | downloading | ready | latest | error
+function setupUpdater() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  const set = (state, version = update.version) => {
+    update = { state, version };
+    refreshTray();
+    sendPanel();
+  };
+  autoUpdater.on('checking-for-update', () => set('checking'));
+  autoUpdater.on('update-available', (i) => set('downloading', i.version));
+  autoUpdater.on('update-not-available', () => set('latest'));
+  autoUpdater.on('error', () => set('error'));
+  autoUpdater.on('update-downloaded', (i) => {
+    set('ready', i.version);
+    if (win && !win.isDestroyed()) win.webContents.send('event', { kind: 'update-ready', version: i.version });
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => set('error'));
+  setTimeout(check, 10 * 1000);
+  setInterval(check, 60 * 60 * 1000); // 1 時間ごと
+}
+function checkUpdateNow() {
+  if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {});
+}
+function installUpdate() {
+  if (update.state === 'ready') autoUpdater.quitAndInstall(true, true);
+}
+
 // ---------- パネル ----------
 const PANEL_W = 360;
 const PANEL_H = 560;
@@ -220,6 +252,7 @@ function panelState() {
     visible: !!(win && win.isVisible()),
     openAtLogin: app.getLoginItemSettings().openAtLogin,
     hideKey: 'Ctrl+Alt+H',
+    update,
     version: app.getVersion(),
   };
 }
@@ -311,6 +344,7 @@ function timerMenu() {
 }
 function menuTemplate() {
   return [
+    ...(update.state === 'ready' ? [{ label: `新しい版 v${update.version} に更新して再起動`, click: installUpdate }, { type: 'separator' }] : []),
     { label: 'パネルを開く', click: () => openPanel() },
     { label: 'タイマー', submenu: timerMenu() },
     { type: 'separator' },
@@ -413,6 +447,8 @@ ipcMain.on('panel:action', async (_e, a) => {
   if (a === 'hide') panel?.webContents.send('closing');
   else if (a === 'close') panel?.hide();
   else if (a === 'toggle-visible') toggleVisible();
+  else if (a === 'install-update') installUpdate();
+  else if (a === 'check-update') checkUpdateNow();
   else if (a === 'choose-model') {
     if (panel) panel.keepOpen = true;
     await chooseModel();
@@ -432,6 +468,7 @@ if (!app.requestSingleInstanceLock()) {
     setupFocus();
     createWindow();
     buildTray();
+    setupUpdater();
     // ゲームや動画のときにさっと隠せるように
     globalShortcut.register(HIDE_KEY, toggleVisible);
   });

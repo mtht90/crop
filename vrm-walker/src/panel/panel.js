@@ -103,7 +103,11 @@ function render() {
   $('#today').innerHTML = `${icon('flame', 13)}<span>今日 ${st.pomos} ポモドーロ・${st.focusMin} 分集中</span>`;
   $('#btn-visible').innerHTML = icon(state.visible ? 'eye' : 'eye-off', 18);
   $('#btn-visible').classList.toggle('off', !state.visible);
-  $('#ver').textContent = `v${state.version}`;
+  const u = state.update || {};
+  const UPD = { checking: '確認中…', downloading: `v${u.version} をダウンロード中…`, ready: `v${u.version} の準備ができました`, latest: '最新です', error: '確認できませんでした' };
+  $('#ver').textContent = `v${state.version}${UPD[u.state] ? `・${UPD[u.state]}` : ''}`;
+  $('#update-bar').hidden = u.state !== 'ready';
+  $('#update-text').textContent = `新しい版 v${u.version} が届きました`;
 
   // タイマー
   const tt = t?.kind === 'timer' ? t : null;
@@ -215,6 +219,8 @@ $('#m-default').addEventListener('click', () => api.action('default-model'));
 $('#m-choose').addEventListener('click', () => api.action('choose-model'));
 $('#btn-visible').addEventListener('click', () => api.action('toggle-visible'));
 $('#btn-quit').addEventListener('click', () => api.action('quit'));
+$('#update-bar').addEventListener('click', () => api.action('install-update'));
+$('#btn-check').addEventListener('click', () => api.action('check-update'));
 $('#btn-close').addEventListener('click', () => close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') close();

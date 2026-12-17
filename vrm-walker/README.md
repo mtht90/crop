@@ -26,18 +26,26 @@
 - ふだんは 60fps でなめらかに描き、寝ているときだけ 30fps に落とす
 
 ## 使い方
-1. `VRM-Walker-x.x.x.exe` を起動(インストール不要)。キャラが空から降りてくる
+1. [Releases](https://github.com/mtht90/crop/releases/latest) から `VRM-Walker-Setup-x.x.x.exe` をダウンロードして実行
+   (クリック 1 回でインストールされ、そのまま起動する。キャラが空から降りてくる)
 2. タスクトレイのアイコンをクリックするとパネル(タイマー・ポモドーロ・設定)
 3. キャラを右クリック、またはトレイアイコンを右クリックでメニュー
    - パネルを開く / タイマー / 大きさ / キャラ(いつもの子・手元の VRM) / 行動範囲 / おしゃべり / 歩き回る / 表示する / ログイン時に起動 / 終了
 
-## exe の作り方
-GitHub に push すると Actions(`.github/workflows/vrm-walker.yml`)が Windows で exe を作る。
-実行結果ページの Artifacts から `VRM-Walker` をダウンロード。
+## 自動更新
+- `vrm-walker/` を push するたびに、Actions(`.github/workflows/vrm-walker.yml`)が版番号を `0.2.<実行回数>` に上げて
+  Windows 用インストーラーを作り、GitHub Releases に公開する
+- インストールしたアプリは起動の 10 秒後と、その後 1 時間ごとに Releases を確認する。新しい版があれば裏でダウンロードし、
+  キャラが「新しい版が届いたよ！」と知らせる。次に終了したときに入れかわる
+  (パネルのお知らせ、または右クリックのメニューの「更新して再起動」で今すぐ更新もできる)
+- 前の portable 版(`VRM-Walker-0.1.0.exe`)は自動更新できないので、一度だけインストーラー版を入れ直してください
+
+## exe の作り方(手元で)
 
 ```bash
 npm ci
-npm run dist   # release/ に exe ができる
+npm run dist      # release/ にインストーラーができる(公開はしない)
+npm run release   # 公開まで(GH_TOKEN が必要。ふだんは Actions がやる)
 ```
 
 ## しくみ
