@@ -329,7 +329,7 @@ export class Character {
   // ---------- さわられたとき ----------
   onClick() {
     if (this.fallback) {
-      this.stage.api.openGallery();
+      this.stage.api.menu();
       return;
     }
     if (this.state === 'sleep') {
@@ -424,14 +424,16 @@ export class Character {
       const p = pose[k];
       p[0] = p[1] = p[2] = 0;
     }
-    pose.leftUpperArm[2] = -1.22;
-    pose.rightUpperArm[2] = 1.22;
-    pose.leftUpperArm[0] = 0.05;
-    pose.rightUpperArm[0] = 0.05;
-    pose.leftLowerArm[1] = -0.25;
-    pose.rightLowerArm[1] = 0.25;
-    pose.leftHand[2] = -0.1;
-    pose.rightHand[2] = 0.1;
+    pose.leftUpperArm[2] = -1.3;
+    pose.rightUpperArm[2] = 1.3;
+    pose.leftUpperArm[0] = 0.08;
+    pose.rightUpperArm[0] = 0.08;
+    pose.leftLowerArm[1] = -0.3;
+    pose.rightLowerArm[1] = 0.3;
+    pose.leftHand[1] = -0.15;
+    pose.rightHand[1] = 0.15;
+    pose.leftHand[2] = -0.12;
+    pose.rightHand[2] = 0.12;
   }
   setP(name, x, y, z) {
     const p = this.pose[name];
@@ -505,8 +507,8 @@ export class Character {
     const k = amp;
     const lThigh = s * swing;
     const rThigh = -s * swing;
-    const lKnee = Math.max(0, c) ** 1.5 * (0.35 + swing * 1.6) + 0.06;
-    const rKnee = Math.max(0, -c) ** 1.5 * (0.35 + swing * 1.6) + 0.06;
+    const lKnee = Math.max(0, c) ** 1.5 * (0.28 + swing * 1.25) + 0.06;
+    const rKnee = Math.max(0, -c) ** 1.5 * (0.28 + swing * 1.25) + 0.06;
     this.addP('leftUpperLeg', -lThigh * k);
     this.addP('rightUpperLeg', -rThigh * k);
     this.addP('leftLowerLeg', lKnee * k);
@@ -517,11 +519,12 @@ export class Character {
     this.addP('spine', 0.03 * k, -s * 0.06 * k);
     this.addP('chest', 0.02 * k, -s * 0.05 * k);
     this.addP('head', -0.02 * k, s * 0.04 * k);
-    const arm = (0.1 + swing * 0.55) * k;
-    this.addP('leftUpperArm', s * arm, 0, -0.04 * k);
-    this.addP('rightUpperArm', -s * arm, 0, 0.04 * k);
-    this.addP('leftLowerArm', 0, -(0.2 + Math.max(0, -s) * 0.3) * k);
-    this.addP('rightLowerArm', 0, (0.2 + Math.max(0, s) * 0.3) * k);
+    // 腕: 脚と逆に小さく振る。前に来たときだけひじを少し曲げる
+    const arm = (0.06 + swing * 0.38) * k;
+    this.addP('leftUpperArm', s * arm, 0, 0);
+    this.addP('rightUpperArm', -s * arm, 0, 0);
+    this.addP('leftLowerArm', 0, -(0.1 + Math.max(0, -s) * 0.3) * k);
+    this.addP('rightLowerArm', 0, (0.1 + Math.max(0, s) * 0.3) * k);
     return (-Math.abs(s) * 0.022 - 0.004) * k * this.k * clamp(speed / (0.6 * sk), 0.3, 1.4);
   }
 
@@ -746,26 +749,36 @@ export class Character {
       }
       case 'sit':
       case 'sleep': {
+        // 体育座り(ひざを抱えて、少し横を向く)。全身がタスクバーの上に収まる
         const inward = b.x > stage.worldW() / 2 ? -1 : 1;
-        facingGoal = inward * 0.5;
+        facingGoal = inward * 0.85;
         facingRate = 2.5;
-        const k = smooth(clamp(this.stateTime / 0.9, 0, 1));
-        sink = Math.max(0, this.hipsY - 0.12 * K) * k;
-        this.setP('leftUpperLeg', lerp(0, -1.45, k), 0, -0.07);
-        this.setP('rightUpperLeg', lerp(0, -1.4, k), 0, 0.07);
-        const kick = this.state === 'sit' ? Math.sin(t * 1.4 + this.layer) * 0.18 : 0;
-        this.setP('leftLowerLeg', lerp(0, 1.35 + kick, k));
-        this.setP('rightLowerLeg', lerp(0, 1.35 - kick, k));
-        this.setP('leftUpperArm', 0.35 * k, 0, -1.3);
-        this.setP('rightUpperArm', 0.35 * k, 0, 1.3);
-        this.setP('leftLowerArm', 0, -0.35, 0);
-        this.setP('rightLowerArm', 0, 0.35, 0);
-        poseRate = 6;
+        const k = smooth(clamp(this.stateTime / 1.1, 0, 1));
+        sink = Math.max(0, this.hipsY - 0.06 * K) * k;
+        const rock = this.state === 'sit' ? Math.sin(t * 0.8 + this.layer) * 0.04 : 0;
+        this.setP('leftUpperLeg', lerp(0, -1.9, k), 0, -0.05 * k);
+        this.setP('rightUpperLeg', lerp(0, -1.9, k), 0, 0.05 * k);
+        this.setP('leftLowerLeg', lerp(0, 2.15, k));
+        this.setP('rightLowerLeg', lerp(0, 2.15, k));
+        this.setP('leftFoot', lerp(0, -0.1, k));
+        this.setP('rightFoot', lerp(0, -0.1, k));
+        this.addP('hips', rock * k);
+        this.addP('spine', 0.22 * k);
+        this.addP('chest', 0.08 * k);
+        // 腕でひざを抱える
+        this.setP('leftUpperArm', lerp(0.08, -0.5, k), 0, lerp(-1.3, -1.32, k));
+        this.setP('rightUpperArm', lerp(0.08, -0.5, k), 0, lerp(1.3, 1.32, k));
+        this.setP('leftLowerArm', 0, lerp(-0.3, -0.35, k), 0);
+        this.setP('rightLowerArm', 0, lerp(0.3, 0.35, k), 0);
+        this.setP('leftHand', 0, 0, lerp(-0.12, 0.2, k));
+        this.setP('rightHand', 0, 0, lerp(0.12, -0.2, k));
+        poseRate = 5;
         if (this.state === 'sleep') {
-          this.addP('spine', 0.12);
-          this.addP('chest', 0.1 + Math.sin(t * 1.1 + this.layer) * 0.025);
+          // ひざに顔をうずめて眠る
+          this.addP('spine', 0.18 * k);
+          this.addP('chest', 0.1 * k + Math.sin(t * 1.1) * 0.02);
           lookPitch = 0.45;
-          lookYaw = 0.15;
+          lookYaw = 0;
           this.faceGoal.relaxed = 0.5;
           if (this.bubbleTime <= 0 && stage.settings.talk !== 'off' && Math.sin(t * 0.5 + this.layer * 1.7) > 0.995) this.say('Zzz…', 3);
           if (this.sleepReason === 'user-away' && stage.userIdle < 5) {
@@ -774,12 +787,12 @@ export class Character {
             this.setState('idle', 4);
           }
         } else {
-          this.addP('spine', 0.06);
           this.breathe(t);
           this.nextGlance -= dt;
           if (this.nextGlance <= 0) {
             this.nextGlance = rand(2, 5);
-            this.lookGoal = { yaw: rand(-0.4, 0.5) * inward, pitch: rand(-0.2, 0.15) };
+            // 横を向いているので、ときどきこちらを見る
+            this.lookGoal = Math.random() < 0.5 ? { yaw: -inward * 0.7, pitch: 0 } : { yaw: rand(-0.2, 0.3), pitch: rand(-0.25, 0.1) };
           }
           lookYaw = this.lookGoal.yaw;
           lookPitch = this.lookGoal.pitch;
@@ -927,7 +940,7 @@ export class Character {
     }
     if (this.bubble.classList.contains('show') || this.bubbleTime > -0.4) {
       if (this.bubbleTime <= 0) this.bubbleTime -= dt;
-      const top = this.state === 'sit' || this.state === 'sleep' ? this.height - this.hipsY + 0.2 * K : this.height + 0.05;
+      const top = this.state === 'sit' || this.state === 'sleep' ? this.height - this.hipsY + 0.15 * K : this.height + 0.05;
       const sp = stage.toScreen(b.x, b.y + top);
       const half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = `${clamp(sp.x, half + 6, stage.W - half - 6)}px`;

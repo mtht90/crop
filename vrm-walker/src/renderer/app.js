@@ -62,72 +62,37 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ---------- キャラの出し入れ ----------
+// ---------- キャラ(いつも 1 体) ----------
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
-let placeholder = null; // だれもいないときの仮キャラ
+let loadSeq = 0;
 
 function nextLayer() {
-  // 新しく来たキャラほど手前。小さいキャラは前に出す
   return stage.chars.reduce((m, c) => Math.max(m, c.layer), 0) + 1;
 }
 
-function addCharacter({ id, name, size, buffer, entrance }) {
+function setModel({ size, buffer, entrance }) {
+  const seq = ++loadSeq;
   loader.parse(
     buffer,
     '',
     (gltf) => {
       const vrm = gltf.userData.vrm;
-      if (!vrm) return;
-      removePlaceholder();
-      const c = new Character(stage, { id, name, size, vrm });
-      c.layer = nextLayer() + (size === 'mini' ? 20 : 0);
+      if (!vrm || seq !== loadSeq) return;
+      const old = stage.chars.find((c) => !c.removed);
+      const x = old ? old.body.x : stage.worldW() * 0.78;
+      for (const c of stage.chars) c.remove();
+      const c = new Character(stage, { id: 'main', name: '', size, vrm });
+      c.layer = nextLayer();
       stage.chars.push(c);
-      if (entrance) c.dropIn(spawnX());
+      if (entrance) c.dropIn(x);
       else {
-        c.body.x = spawnX();
+        c.body.x = x;
         c.scale = c.scaleGoal;
-        c.setState('idle', rand(1, 4));
       }
     },
-    (err) => console.error('VRM を読めませんでした', name, err),
+    (err) => console.error('VRM を読めませんでした', err),
   );
-}
-
-// 空いている場所を探す
-function spawnX() {
-  const w = stage.worldW();
-  let best = w * 0.7;
-  let bestGap = -1;
-  for (let i = 0; i < 12; i++) {
-    const x = rand(1, w - 1);
-    const gap = stage.chars.reduce((m, c) => Math.min(m, Math.abs(c.body.x - x)), 99);
-    if (gap > bestGap) {
-      bestGap = gap;
-      best = x;
-    }
-  }
-  return best;
-}
-
-function removeCharacter(id) {
-  const c = stage.chars.find((x) => x.id === id);
-  if (c) c.remove();
-}
-
-function showPlaceholder() {
-  if (placeholder || stage.chars.some((c) => c.vrm)) return;
-  placeholder = new Character(stage, { id: '_placeholder', name: '', fallback: true });
-  placeholder.body.x = stage.worldW() - 1.2;
-  placeholder.scale = 1;
-  stage.chars.push(placeholder);
-  placeholder.say('右クリック →「ギャラリーを開く」で\nキャラを出してね', 12, true);
-}
-function removePlaceholder() {
-  if (!placeholder) return;
-  placeholder.dispose();
-  stage.chars = stage.chars.filter((c) => c !== placeholder);
-  placeholder = null;
 }
 
 // ---------- マウス ----------
@@ -190,7 +155,7 @@ window.addEventListener('mousedown', (e) => {
 window.addEventListener('mousemove', (e) => {
   if (!downAt) return;
   const w = stage.toWorld(e.clientX, e.clientY);
-  if (!dragging && downAt.c.vrm && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) {
+  if (!dragging && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) {
     dragging = downAt.c;
     dragging.layer = nextLayer() + 40; // つまんだキャラはいちばん手前に
     dragging.startDrag(stage.toWorld(downAt.x, downAt.y));
@@ -212,7 +177,7 @@ window.addEventListener('mouseup', (e) => {
 });
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  if (over) api.menu(over.vrm ? over.id : null);
+  if (over) api.menu();
 });
 
 // ---------- ひとりごと(だれか 1 体が、数分に 1 回くらい) ----------
@@ -244,7 +209,6 @@ function frame(now = performance.now()) {
   for (const c of stage.chars) c.update(dt, elapsed);
   if (stage.chars.some((c) => c.dead)) {
     stage.chars = stage.chars.filter((c) => !c.dead);
-    if (!stage.chars.length) showPlaceholder();
   }
   maybeChatter();
   renderer.render(scene, camera);
@@ -253,12 +217,10 @@ function frame(now = performance.now()) {
 
 api.on('settings', (s) => {
   Object.assign(stage.settings, s);
+  for (const c of stage.chars) if (!c.removed && s.size) c.setSize(s.size);
   if (!s.walk) for (const c of stage.chars) if (c.state === 'walk') c.setState('idle', 3);
 });
-api.on('add', (d) => addCharacter(d));
-api.on('remove', (id) => removeCharacter(id));
-api.on('size', ({ id, size }) => stage.chars.find((c) => c.id === id)?.setSize(size));
-api.on('empty', () => showPlaceholder());
+api.on('model', (d) => setModel(d));
 api.on('idle', (sec) => {
   stage.userIdle = sec;
 });
