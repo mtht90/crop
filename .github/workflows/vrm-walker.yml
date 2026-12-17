@@ -1,5 +1,6 @@
-# VRM Walker の Windows 用インストーラーを作り、GitHub Releases に公開する。
-# インストール済みのアプリは起動中に Releases を見て、新しい版を自動でダウンロード・更新する。
+# VRM Walker の Windows 用インストーラーを作り、GitHub Releases の「vrm-walker-latest」に上書きで公開する。
+# インストール済みのアプリは起動中にそこの latest.yml を見て、新しい版を自動でダウンロード・更新する。
+# (同じリポジトリのほかのアプリのリリースとまざらないよう、版ごとのタグは作らない)
 # 版番号は 0.2.<実行回数> で、push するたびに上がる。
 name: vrm-walker
 
@@ -30,9 +31,19 @@ jobs:
           cache-dependency-path: vrm-walker/package-lock.json
       - run: npm ci
       - run: npm version 0.2.${{ github.run_number }} --no-git-tag-version
-      - run: npm run release
+      - run: npm run dist
+      - name: Publish to vrm-walker-latest
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          NOTES="VRM Walker v$VER (${GITHUB_SHA::7})。VRM-Walker-Setup.exe をダウンロードして実行してください。インストール後は自動で更新されます。"
+          if ! gh release view vrm-walker-latest >/dev/null 2>&1; then
+            gh release create vrm-walker-latest --title "VRM Walker（最新版）" --notes "$NOTES" --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release upload vrm-walker-latest release/VRM-Walker-Setup.exe release/VRM-Walker-Setup.exe.blockmap release/latest.yml --clobber
+          gh release edit vrm-walker-latest --title "VRM Walker v$VER（最新版）" --notes "$NOTES"
       - uses: actions/upload-artifact@v4
         with:
           name: VRM-Walker

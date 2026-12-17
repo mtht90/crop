@@ -234,9 +234,18 @@ export class Character {
   }
 
   // ---------- ふきだし ----------
-  say(text, sec = 3, important = false) {
+  say(text, sec = 3, important = false, link = null) {
     if (!important && this.stage.settings.talk === 'off') return;
     this.bubble.textContent = text;
+    this.bubbleLink = link;
+    this.bubbleHit = link ? { link, char: this } : null;
+    this.bubble.classList.toggle('link', !!link);
+    if (link) {
+      const more = document.createElement('span');
+      more.className = 'more';
+      more.textContent = 'クリックで記事をひらく';
+      this.bubble.append(more);
+    }
     this.bubble.classList.add('show');
     this.bubbleTime = sec;
   }
@@ -284,6 +293,8 @@ export class Character {
     }
   }
   hush() {
+    this.bubbleLink = null;
+    this.bubbleHit = null;
     this.bubbleTime = 0;
     this.bubble.classList.remove('show');
   }
@@ -1059,8 +1070,13 @@ export class Character {
 
     // ふきだし
     if (this.bubbleTime > 0) {
-      this.bubbleTime -= dt;
-      if (this.bubbleTime <= 0) this.bubble.classList.remove('show');
+      // ふきだしにマウスがのっている間は消さない
+      if (!this.bubble.classList.contains('hover')) this.bubbleTime -= dt;
+      if (this.bubbleTime <= 0) {
+        this.bubble.classList.remove('show');
+        this.bubbleLink = null;
+        this.bubbleHit = null;
+      }
     }
     if (this.bubble.classList.contains('show') || this.bubbleTime > -0.4) {
       if (this.bubbleTime <= 0) this.bubbleTime -= dt;

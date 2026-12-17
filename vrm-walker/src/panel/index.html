@@ -4,55 +4,90 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
 <title>VRM Walker</title>
+<link rel="stylesheet" href="../fonts.css">
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <main class="card" id="card">
   <header class="head">
     <img class="avatar" src="../renderer/icon.png" alt="">
-    <div class="title">
-      <div class="name">VRM Walker</div>
-      <div class="sub" id="today"></div>
-    </div>
+    <div class="brand">VRM Walker</div>
     <button class="icon-btn" id="btn-visible" title="キャラを表示/非表示 (Ctrl+Alt+H)"></button>
-    <button class="icon-btn" id="btn-close" title="とじる"></button>
+    <button class="icon-btn" id="btn-close" title="とじる (Esc)"></button>
   </header>
 
-  <button class="update-bar" id="update-bar" hidden><i data-icon="sparkles"></i><span id="update-text"></span><b>更新して再起動</b></button>
+  <button class="update-bar" id="update-bar" hidden><i data-icon="sparkles"></i><span id="update-text"></span><b>再起動して更新</b></button>
 
   <nav class="tabs" id="tabs">
     <span class="tab-ink" id="tab-ink"></span>
-    <button data-tab="timer"><i data-icon="timer"></i>タイマー</button>
-    <button data-tab="pomo"><i data-icon="brain"></i>ポモドーロ</button>
-    <button data-tab="settings"><i data-icon="settings"></i>設定</button>
+    <button data-tab="home"><i data-icon="house"></i><span>ホーム</span></button>
+    <button data-tab="timer"><i data-icon="timer"></i><span>タイマー</span></button>
+    <button data-tab="pomo"><i data-icon="brain"></i><span>集中</span></button>
+    <button data-tab="settings"><i data-icon="settings"></i><span>設定</span></button>
   </nav>
 
   <div class="pages" id="pages">
+    <!-- ホーム -->
+    <section class="page scroll" data-page="home">
+      <div class="hero">
+        <div class="clock" id="h-clock">--:--</div>
+        <div class="date"><span id="h-date"></span><span class="tag" id="h-holiday" hidden></span></div>
+      </div>
+
+      <div class="weather" id="h-weather">
+        <div class="wx-main">
+          <div class="wx-icon" id="wx-icon"></div>
+          <div class="wx-temp"><span id="wx-temp">--</span><small>°</small></div>
+          <div class="wx-desc">
+            <div id="wx-desc">天気を取得中…</div>
+            <div class="muted" id="wx-place"></div>
+          </div>
+        </div>
+        <div class="wx-meta" id="wx-meta"></div>
+      </div>
+      <div class="off-note" id="h-off" hidden>
+        <span>天気とニュースの話題はオフです</span>
+        <button class="text-btn" id="h-enable">オンにする</button>
+      </div>
+
+      <div class="section-title"><span>ニュース</span><span class="muted" id="n-source"></span></div>
+      <ul class="news" id="h-news"></ul>
+
+      <div class="section-title"><span>今日</span></div>
+      <div class="today">
+        <div><b id="s-pomos">0</b><span>ポモドーロ</span></div>
+        <div><b id="s-focus">0</b><span>集中した分</span></div>
+        <div><b id="s-timers">0</b><span>タイマー</span></div>
+      </div>
+    </section>
+
     <!-- タイマー -->
     <section class="page" data-page="timer">
-      <div class="ring-wrap">
+      <div class="ring-wrap" id="t-wrap">
         <svg class="ring" viewBox="0 0 200 200">
-          <circle class="ring-bg" cx="100" cy="100" r="86"></circle>
-          <circle class="ring-fg" id="t-ring" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+          <circle class="ring-fg" id="t-ring" cx="100" cy="100" r="90"></circle>
         </svg>
         <div class="ring-text">
           <div class="digits" id="t-digits">3:00</div>
           <div class="ring-label" id="t-label">タイマー</div>
         </div>
-        <button class="ring-step minus" id="t-minus" title="1 分へらす"></button>
-        <button class="ring-step plus" id="t-plus" title="1 分ふやす"></button>
       </div>
-      <div class="chips" id="t-presets"></div>
-      <input class="label-input" id="t-name" maxlength="20" placeholder="なんのタイマー？(例: カップ麺)">
+      <div class="stepper">
+        <button class="step" id="t-minus" title="1 分へらす"></button>
+        <div class="chips" id="t-presets"></div>
+        <button class="step" id="t-plus" title="1 分ふやす"></button>
+      </div>
+      <input class="field" id="t-name" maxlength="20" placeholder="名前(例: カップ麺)">
       <div class="actions" id="t-actions"></div>
     </section>
 
-    <!-- ポモドーロ -->
+    <!-- 集中(ポモドーロ) -->
     <section class="page" data-page="pomo">
-      <div class="ring-wrap small">
+      <div class="ring-wrap" id="p-wrap">
         <svg class="ring" viewBox="0 0 200 200">
-          <circle class="ring-bg" cx="100" cy="100" r="86"></circle>
-          <circle class="ring-fg" id="p-ring" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+          <circle class="ring-fg" id="p-ring" cx="100" cy="100" r="90"></circle>
         </svg>
         <div class="ring-text">
           <div class="digits" id="p-digits">25:00</div>
@@ -61,23 +96,17 @@
         </div>
       </div>
       <div class="actions" id="p-actions"></div>
-      <div class="rows">
+      <div class="list compact">
         <div class="row"><span>集中</span><div class="seg" data-key="pomoWork" data-values="15,25,50" data-unit="分"></div></div>
         <div class="row"><span>休憩</span><div class="seg" data-key="pomoBreak" data-values="5,10" data-unit="分"></div></div>
-      </div>
-      <div class="stats">
-        <div><b id="s-pomos">0</b><span>今日のポモドーロ</span></div>
-        <div><b id="s-focus">0</b><span>集中した分</span></div>
-        <div><b id="s-timers">0</b><span>タイマー</span></div>
       </div>
     </section>
 
     <!-- 設定 -->
     <section class="page scroll" data-page="settings">
-      <div class="group">
-        <div class="group-title"><i data-icon="user-round"></i>キャラ</div>
+      <div class="group-title">キャラ</div>
+      <div class="list">
         <div class="row"><span>大きさ</span><div class="seg" data-key="size" data-values="mini,small,normal,big" data-labels="ミニ,小さめ,ふつう,大きめ"></div></div>
-        <div class="row"><span>おしゃべり</span><div class="seg" data-key="talk" data-values="normal,quiet,off" data-labels="ふつう,ひかえめ,なし"></div></div>
         <div class="row"><span>歩き回る</span><button class="switch" data-key="walk"></button></div>
         <div class="row"><span>行動範囲</span><div class="seg" data-key="area" data-values="left,all,right" data-labels="左,全体,右"></div></div>
         <div class="row"><span>モデル</span>
@@ -87,20 +116,30 @@
           </div>
         </div>
       </div>
-      <div class="group">
-        <div class="group-title"><i data-icon="bell"></i>おしらせ</div>
+
+      <div class="group-title">おしゃべり</div>
+      <div class="list">
+        <div class="row"><span>頻度</span><div class="seg" data-key="talk" data-values="normal,quiet,off" data-labels="ふつう,ひかえめ,なし"></div></div>
+        <div class="row"><span>天気・ニュースの話題</span><button class="switch" data-key="worldTalk"></button></div>
+        <div class="row"><span>場所</span><input class="field inline" id="city" maxlength="40" placeholder="自動(おおまかな現在地)"></div>
+      </div>
+
+      <div class="group-title">おしらせ</div>
+      <div class="list">
         <div class="row"><span>休憩のおしらせ</span><div class="seg" data-key="breakEvery" data-values="0,30,60,90" data-labels="なし,30分,60分,90分"></div></div>
         <div class="row"><span>音</span><button class="switch" data-key="sound"></button></div>
         <div class="row"><span>ログイン時に起動</span><button class="switch" data-key="openAtLogin"></button></div>
       </div>
+
       <button class="quit" id="btn-quit"><i data-icon="power"></i>VRM Walker を終了</button>
       <details class="credits">
-        <summary>クレジット</summary>
+        <summary>バージョンとクレジット</summary>
+        <p class="ver"><span id="ver"></span> <button class="text-btn" id="btn-check">更新を確認</button></p>
         <p>キャラ: VRoid AvatarSample_E (pixiv, CC0)</p>
         <p>モーション: Bandai Namco Research Motion Dataset (CC BY-NC 4.0) © Bandai Namco Research Inc.</p>
-        <p>フォント: Zen Maru Gothic (SIL OFL 1.1)</p>
-        <p>アイコン: Lucide (ISC)</p>
-        <p class="ver"><span id="ver"></span> <button class="link" id="btn-check">更新を確認</button></p>
+        <p>天気: Open-Meteo (CC BY 4.0) / 現在地: ipwho.is / 祝日: holidays-jp</p>
+        <p>ニュース: Yahoo!ニュース・NHK の RSS</p>
+        <p>フォント: Inter, Zen Kaku Gothic New (SIL OFL 1.1) / アイコン: Lucide (ISC)</p>
       </details>
     </section>
   </div>

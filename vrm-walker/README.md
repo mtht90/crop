@@ -9,6 +9,13 @@
 - クリックすると「はーい」と手を上げたり、手をふったりする。ドラッグでつまむと振り子のように揺れ、はなすと落ちて着地する
 - マウスが近くで動くとそっちを見る。まばたき・表情・髪や服の揺れ、足元の影
 
+### 現実の話題でおしゃべり
+- 現在地の天気(気温・体感・これから雨が降るか・日の入り・あしたの天気)、最近のニュースの見出し、祝日や季節の行事、
+  時間帯や曜日、ノートパソコンのバッテリー、今日の集中の記録などから、そのときに合ったひとことを話す
+- ニュースのふきだしはクリックすると記事が開く
+- 場所はおおまかな現在地(IP アドレスから)。設定で市区町村名を入れて固定もできる。天気・ニュースの話題はオフにもできる
+- パネルの「ホーム」で、時計・天気・ニュース・今日の記録をまとめて見られる
+
 ### タイマー・ポモドーロ
 - タスクトレイのアイコンをクリック(またはキャラをダブルクリック)で、パネルが開く
 - **タイマー**: 1 分〜1 時間のプリセット、＋/− で 1 分ずつ調整、名前もつけられる(「カップ麺」など)
@@ -26,7 +33,7 @@
 - ふだんは 60fps でなめらかに描き、寝ているときだけ 30fps に落とす
 
 ## 使い方
-1. [Releases](https://github.com/mtht90/crop/releases/latest) から `VRM-Walker-Setup-x.x.x.exe` をダウンロードして実行
+1. [Releases の「VRM Walker（最新版）」](https://github.com/mtht90/crop/releases/tag/vrm-walker-latest) から `VRM-Walker-Setup.exe` をダウンロードして実行
    (クリック 1 回でインストールされ、そのまま起動する。キャラが空から降りてくる)
 2. タスクトレイのアイコンをクリックするとパネル(タイマー・ポモドーロ・設定)
 3. キャラを右クリック、またはトレイアイコンを右クリックでメニュー
@@ -35,6 +42,7 @@
 ## 自動更新
 - `vrm-walker/` を push するたびに、Actions(`.github/workflows/vrm-walker.yml`)が版番号を `0.2.<実行回数>` に上げて
   Windows 用インストーラーを作り、GitHub Releases に公開する
+- 公開先は版ごとのタグではなく、固定のリリース `vrm-walker-latest` に毎回上書きする(同じリポジトリのほかのアプリのリリースとまざらないように)
 - インストールしたアプリは起動の 10 秒後と、その後 1 時間ごとに Releases を確認する。新しい版があれば裏でダウンロードし、
   キャラが「新しい版が届いたよ！」と知らせる。次に終了したときに入れかわる
   (パネルのお知らせ、または右クリックのメニューの「更新して再起動」で今すぐ更新もできる)
@@ -53,7 +61,8 @@ npm run release   # 公開まで(GH_TOKEN が必要。ふだんは Actions が�
 - 立ち方・座り方などはボーンを直接回して作っている(`src/renderer/character.js`)。VRM 0.x と 1.0 の両方に対応
 - モーションキャプチャは `scripts/build-motions.mjs` で BVH から VRM の正規化ボーン用のクォータニオンに変換して
   `src/renderer/motions.json` に入れている。BVH の基本姿勢は T ポーズではないので、関節の位置から骨ごとの補正を求めている
-- フォントは `scripts/build-font.py` で使う文字だけに絞って同梱(約 80KB)
+- 日本語フォントは `scripts/build-font.py` で使う文字だけに絞って同梱(1 ウェイト約 75KB)
+- 天気・ニュースはメインプロセス(`src/world.js`)が取ってきて、ひとりごとは `src/renderer/talk.js` が組み立てる
 - タイマーはメインプロセス(`src/focus.js`)で数え、パネル(`src/panel/`)とキャラに「いつ終わるか」を送る
 
 ## クレジット
@@ -63,5 +72,7 @@ npm run release   # 公開まで(GH_TOKEN が必要。ふだんは Actions が�
 - モーション: [Bandai Namco Research Motion Dataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)
   © Bandai Namco Research Inc. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
   (walk / byebye / respond / bow をキャラ用に変換して使用)。**非営利でのみ利用可**なので、このアプリを売ったりはできない
-- フォント: [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic)(SIL Open Font License 1.1、`assets/fonts/OFL-ZenMaruGothic.txt`)
+- 天気: [Open-Meteo](https://open-meteo.com/)(CC BY 4.0)/ 現在地: [ipwho.is](https://ipwho.is/) / 祝日: [holidays-jp](https://holidays-jp.github.io/)
+- ニュース: Yahoo!ニュース・トピックス、NHK の RSS(見出しとリンクだけを表示)
+- フォント: [Inter](https://rsms.me/inter/)・[Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic)(SIL Open Font License 1.1、`assets/fonts/OFL-*.txt`)
 - アイコン: [Lucide](https://lucide.dev)(ISC License、`src/panel/LICENSE-lucide.txt`)

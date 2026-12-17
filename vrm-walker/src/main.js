@@ -1,10 +1,11 @@
 // VRM Walker: デスクトップ全体を覆う透明ウィンドウを出し、その上で 1 体のキャラを歩かせる。
 // キャラの上にマウスがあるときだけクリックを受け取り、それ以外は下のアプリに素通しする。
 // キャラは同梱の VRM(VRoid の CC0 サンプル)。手元の VRM に変えることもできる。
-const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage, globalShortcut, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage, globalShortcut, powerMonitor, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { Focus } = require('./focus');
+const { World } = require('./world');
 const { autoUpdater } = require('electron-updater');
 
 const HIDE_KEY = 'CommandOrControl+Alt+H';
@@ -29,9 +30,11 @@ const defaults = {
   pomoWork: 25,
   pomoBreak: 5,
   lastTimer: 3,
+  worldTalk: true, // 天気やニュースの話をする(ネットにつなぐ)
+  city: '', // 空なら IP アドレスからおおまかに決める
   stats: { day: '', pomos: 0, focusMin: 0, timers: 0 },
 };
-const SETTABLE = ['size', 'walk', 'talk', 'area', 'sound', 'breakEvery', 'pomoWork', 'pomoBreak'];
+const SETTABLE = ['size', 'walk', 'talk', 'area', 'sound', 'breakEvery', 'pomoWork', 'pomoBreak', 'worldTalk', 'city'];
 let config = { ...defaults };
 function loadConfig() {
   try {
@@ -62,6 +65,25 @@ let win = null;
 let panel = null;
 let tray = null;
 let focus = null;
+let world = null;
+
+// ---------- 天気・ニュース ----------
+function setupWorld() {
+  world = new World();
+  world.configure({ enabled: config.worldTalk, city: config.city });
+  world.on('change', (w) => {
+    if (win && !win.isDestroyed()) win.webContents.send('world', w);
+    sendPanel();
+  });
+  world.on('error', () => {});
+  world.start(); // 無効のときは何も取りに行かない
+}
+// ニュースのリンクだけ開ける
+function openLink(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+  if (!world?.news.some((n) => n.link === url)) return;
+  shell.openExternal(url);
+}
 let ignoring = true;
 
 function createWindow() {
@@ -102,7 +124,7 @@ function createWindow() {
   const idleTimer = setInterval(() => {
     const idle = powerMonitor.getSystemIdleTime();
     focus?.pollIdle(idle);
-    if (win && !win.isDestroyed()) win.webContents.send('idle', idle);
+    if (win && !win.isDestroyed()) win.webContents.send('idle', { idle, workMin: Math.floor((focus?.active || 0) / 60000), stats: today() });
   }, 2000);
   win.on('closed', () => {
     clearInterval(timer);
@@ -151,7 +173,7 @@ function useDefaultModel() {
   refreshTray();
 }
 function sendSettings() {
-  if (win) win.webContents.send('settings', { walk: config.walk, talk: config.talk, area: config.area, size: config.size, sound: config.sound });
+  if (win) win.webContents.send('settings', { walk: config.walk, talk: config.talk, area: config.area, size: config.size, sound: config.sound, worldTalk: config.worldTalk });
   sendPanel();
 }
 
@@ -218,6 +240,8 @@ function setupUpdater() {
   if (!app.isPackaged) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  // ファイル名を毎回同じにしているので、差分ダウンロードはしない
+  autoUpdater.disableDifferentialDownload = true;
   const set = (state, version = update.version) => {
     update = { state, version };
     refreshTray();
@@ -244,7 +268,7 @@ function installUpdate() {
 
 // ---------- パネル ----------
 const PANEL_W = 360;
-const PANEL_H = 560;
+const PANEL_H = 580;
 function panelState() {
   return {
     config: { ...config, stats: today() },
@@ -253,6 +277,7 @@ function panelState() {
     openAtLogin: app.getLoginItemSettings().openAtLogin,
     hideKey: 'Ctrl+Alt+H',
     update,
+    world: world?.snapshot() || { enabled: false },
     version: app.getVersion(),
   };
 }
@@ -422,10 +447,12 @@ ipcMain.on('hit', (_e, over) => {
 });
 ipcMain.on('ready', () => {
   sendSettings();
+  if (world) win.webContents.send('world', world.snapshot());
   sendModel(true);
 });
 ipcMain.on('menu', () => Menu.buildFromTemplate(menuTemplate()).popup({ window: win }));
 ipcMain.on('panel', (_e, tab) => openPanel(tab));
+ipcMain.on('open', (_e, url) => openLink(url));
 
 // パネルから
 ipcMain.handle('panel:state', () => panelState());
@@ -439,7 +466,9 @@ ipcMain.on('panel:set', (_e, { key, value }) => {
   if (!SETTABLE.includes(key)) return;
   config[key] = value;
   saveConfig();
+  if (key === 'city') config.city = String(value || '').slice(0, 40).trim();
   focus.setOptions({ pomoWork: config.pomoWork, pomoBreak: config.pomoBreak, breakEvery: config.breakEvery });
+  world.configure({ enabled: config.worldTalk, city: config.city });
   sendSettings();
   refreshTray();
 });
@@ -448,6 +477,8 @@ ipcMain.on('panel:action', async (_e, a) => {
   else if (a === 'close') panel?.hide();
   else if (a === 'toggle-visible') toggleVisible();
   else if (a === 'install-update') installUpdate();
+  else if (a?.type === 'open') openLink(a.url);
+  else if (a === 'refresh-world') world.refreshAll();
   else if (a === 'check-update') checkUpdateNow();
   else if (a === 'choose-model') {
     if (panel) panel.keepOpen = true;
@@ -466,6 +497,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     loadConfig();
     setupFocus();
+    setupWorld();
     createWindow();
     buildTray();
     setupUpdater();

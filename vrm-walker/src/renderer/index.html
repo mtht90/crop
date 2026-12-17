@@ -4,42 +4,43 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; font-src 'self'">
 <title>VRM Walker</title>
+<link rel="stylesheet" href="../fonts.css">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   canvas { position: fixed; inset: 0; display: block; }
-  @font-face { font-family: 'Zen Maru'; src: url('../../assets/fonts/ZenMaruGothic-Medium.woff2') format('woff2'); font-weight: 500; }
-  @font-face { font-family: 'Zen Maru'; src: url('../../assets/fonts/ZenMaruGothic-Bold.woff2') format('woff2'); font-weight: 700; }
-  .bubble, .badge { font-family: 'Zen Maru', 'Yu Gothic UI', 'Meiryo', sans-serif; }
+  .bubble, .badge { font-family: 'Inter', 'ZK', 'Yu Gothic UI', 'Meiryo', sans-serif; font-feature-settings: 'palt' 1; -webkit-font-smoothing: antialiased; }
   .bubble {
-    position: fixed; left: -999px; top: -999px; max-width: 230px; padding: 7px 14px 8px;
-    background: linear-gradient(180deg, #ffffff, #fff8f3); color: #4a3f3a; border-radius: 16px;
-    font-size: 13.5px; font-weight: 500; line-height: 1.5; letter-spacing: .02em;
-    transform: translate(-50%, calc(-100% + 6px)) scale(.92); transform-origin: 50% 100%; opacity: 0;
-    transition: opacity .3s ease, transform .38s cubic-bezier(.2, .9, .3, 1.35);
+    position: fixed; left: -999px; top: -999px; max-width: 260px; padding: 8px 13px 9px;
+    background: #fff; color: #1c1c1e; border-radius: 12px;
+    font-size: 13px; font-weight: 500; line-height: 1.55; letter-spacing: .01em;
+    transform: translate(-50%, calc(-100% + 6px)) scale(.94); transform-origin: 50% 100%; opacity: 0;
+    transition: opacity .25s ease, transform .32s cubic-bezier(.2, .8, .2, 1.15), box-shadow .2s;
     pointer-events: none; white-space: pre-wrap; text-align: center;
-    box-shadow: 0 6px 18px rgba(120, 72, 50, .22), 0 0 0 1.5px #ffd9cf;
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .12);
   }
   .bubble.show { opacity: 1; transform: translate(-50%, -100%) scale(1); }
   .bubble::after {
-    content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px;
-    background: #fff8f3; transform: rotate(45deg); border-radius: 0 0 3px 0;
-    box-shadow: 1.5px 1.5px 0 #ffd9cf;
+    content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+    background: #fff; transform: rotate(45deg); border-radius: 0 0 2px 0;
+    box-shadow: .5px .5px 0 rgba(0, 0, 0, .1);
   }
+  .bubble .more { display: block; margin-top: 4px; font-size: 10.5px; font-weight: 400; color: #df6a57; }
+  .bubble.link.hover { box-shadow: 0 10px 28px -6px rgba(0, 0, 0, .32), 0 0 0 1.5px #df6a57; }
   .badge {
-    position: fixed; left: -999px; top: -999px; display: flex; align-items: center; gap: 5px;
-    padding: 3px 10px 3px 5px; border-radius: 999px; background: rgba(255, 255, 255, .95); color: #4a3f3a;
-    font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .03em;
-    box-shadow: 0 3px 10px rgba(120, 72, 50, .2), 0 0 0 1px rgba(255, 143, 126, .35);
+    position: fixed; left: -999px; top: -999px; display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px 4px 6px; border-radius: 999px; background: rgba(28, 28, 30, .88); color: #fff;
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, .35);
     transform: translate(-50%, calc(-100% + 4px)); opacity: 0; transition: opacity .3s, transform .3s;
     pointer-events: none;
   }
   .badge.show { opacity: 1; transform: translate(-50%, -100%); }
-  .badge svg { width: 18px; height: 18px; transform: rotate(-90deg); }
-  .badge circle { fill: none; stroke-width: 3; }
-  .badge .bg { stroke: #f4e8de; }
-  .badge .fg { stroke: #ff8f7e; stroke-linecap: round; transition: stroke .3s; }
-  .badge.break .fg { stroke: #52c4a4; }
-  .badge.paused span { opacity: .45; }
+  .badge svg { width: 16px; height: 16px; transform: rotate(-90deg); }
+  .badge circle { fill: none; stroke-width: 2.5; }
+  .badge .bg { stroke: rgba(255, 255, 255, .2); }
+  .badge .fg { stroke: #f08371; stroke-linecap: round; transition: stroke .3s; }
+  .badge.break .fg { stroke: #4cc29d; }
+  .badge.paused span { opacity: .5; }
 </style>
 </head>
 <body>

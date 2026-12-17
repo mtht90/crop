@@ -8,8 +8,7 @@
   "scripts": {
     "bundle": "esbuild src/renderer/app.js --bundle --format=esm --outfile=dist/app.js",
     "start": "npm run bundle && electron .",
-    "dist": "npm run bundle && electron-builder --win nsis --publish never",
-    "release": "npm run bundle && electron-builder --win nsis --publish always"
+    "dist": "npm run bundle && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "local.vrmwalker",
@@ -20,6 +19,8 @@
     "files": [
       "src/main.js",
       "src/focus.js",
+      "src/fonts.css",
+      "src/world.js",
       "src/preload.js",
       "src/panel-preload.js",
       "src/renderer/index.html",
@@ -39,15 +40,13 @@
       "oneClick": true,
       "perMachine": false,
       "runAfterFinish": true,
-      "artifactName": "VRM-Walker-Setup-${version}.exe",
+      "artifactName": "VRM-Walker-Setup.exe",
       "shortcutName": "VRM Walker"
     },
     "publish": [
       {
-        "provider": "github",
-        "owner": "mtht90",
-        "repo": "crop",
-        "releaseType": "release"
+        "provider": "generic",
+        "url": "https://github.com/mtht90/crop/releases/download/vrm-walker-latest"
       }
     ]
   },

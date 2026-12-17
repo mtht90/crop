@@ -5,8 +5,9 @@ contextBridge.exposeInMainWorld('api', {
   hit: (over) => ipcRenderer.send('hit', over),
   menu: () => ipcRenderer.send('menu'),
   panel: (tab) => ipcRenderer.send('panel', tab),
+  open: (url) => ipcRenderer.send('open', url),
   on: (channel, fn) => {
-    if (!['cursor', 'settings', 'idle', 'model', 'timer', 'event'].includes(channel)) return;
+    if (!['cursor', 'settings', 'idle', 'model', 'timer', 'event', 'world'].includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => fn(data));
   },
 });

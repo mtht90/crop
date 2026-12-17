@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { Character, clamp, ease, rand } from './character.js';
 import { chime } from './chime.js';
+import { nextLine } from './talk.js';
 
 const api = window.api;
 const PX_PER_M = 130; // 1 メートルあたりのピクセル数
@@ -106,7 +107,8 @@ function setOver(c) {
   const was = !!over;
   over = c;
   if (was !== !!c) api.hit(!!c);
-  document.body.style.cursor = c ? 'grab' : 'default';
+  document.body.style.cursor = c ? (c.link ? 'pointer' : 'grab') : 'default';
+  for (const ch of stage.chars) ch.bubble.classList.toggle('hover', !!c?.link && c.char === ch);
 }
 
 // カーソルの真下に描かれているキャラ(描いた直後にピクセルを読む)
@@ -114,6 +116,12 @@ const px = new Uint8Array(4 * 25);
 function pickUnderCursor() {
   const cur = stage.cursor;
   if (cur.x < 0 || cur.y < 0 || cur.x >= stage.W || cur.y >= stage.H) return null;
+  // リンクつきのふきだし(ニュース)はクリックで開ける
+  for (const c of stage.chars) {
+    if (!c.bubbleLink || !c.bubble.classList.contains('show')) continue;
+    const r = c.bubble.getBoundingClientRect();
+    if (cur.x >= r.left && cur.x <= r.right && cur.y >= r.top && cur.y <= r.bottom) return c.bubbleHit;
+  }
   const cands = stage.chars.filter((c) => {
     if (c.removed || c.dead) return false;
     const r = c.roughRect();
@@ -156,7 +164,7 @@ window.addEventListener('mousedown', (e) => {
 window.addEventListener('mousemove', (e) => {
   if (!downAt) return;
   const w = stage.toWorld(e.clientX, e.clientY);
-  if (!dragging && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) {
+  if (!dragging && !downAt.c.link && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) {
     dragging = downAt.c;
     dragging.layer = nextLayer() + 40; // つまんだキャラはいちばん手前に
     dragging.startDrag(stage.toWorld(downAt.x, downAt.y));
@@ -170,6 +178,9 @@ window.addEventListener('mouseup', (e) => {
     dragging.endDrag();
     dragging = null;
     setOver(null);
+  } else if (downAt?.c.link) {
+    api.open(downAt.c.link);
+    downAt.c.char.hush();
   } else if (downAt) {
     downAt.c.onClick();
     lastChat = elapsed;
@@ -178,11 +189,11 @@ window.addEventListener('mouseup', (e) => {
 });
 // ダブルクリックでパネル(タイマー)を開く
 window.addEventListener('dblclick', () => {
-  if (over) api.panel('timer');
+  if (over && !over.link) api.panel('timer');
 });
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  if (over) api.menu();
+  if (over && !over.link) api.menu();
 });
 
 // ---------- ひとりごと(だれか 1 体が、数分に 1 回くらい) ----------
@@ -193,7 +204,13 @@ function maybeChatter() {
   lastChat = elapsed;
   chatGap = rand(240, 540) / Math.sqrt(Math.max(1, stage.chars.length) * 0.7);
   const cands = stage.chars.filter((c) => c.vrm && !c.busy && c.state !== 'sleep');
-  if (cands.length) cands[Math.floor(Math.random() * cands.length)].chatter();
+  if (!cands.length) return;
+  const line = nextLine(stage.settings.worldTalk === false ? null : stage.world, {
+    battery: battery && { level: battery.level, charging: battery.charging },
+    stats: stage.stats,
+    workMin: stage.workMin || 0,
+  });
+  cands[Math.floor(Math.random() * cands.length)].say(line.text, line.link ? 7 : 4, false, line.link);
 }
 
 // ---------- ループ ----------
@@ -286,9 +303,17 @@ api.on('event', (ev) => {
   const c = stage.chars.find((ch) => !ch.removed);
   if (c) c.react(ev);
 });
-api.on('idle', (sec) => {
-  stage.userIdle = sec;
+api.on('idle', ({ idle, workMin, stats }) => {
+  stage.userIdle = idle;
+  stage.workMin = workMin;
+  stage.stats = stats;
 });
+api.on('world', (w) => {
+  stage.world = w;
+});
+// バッテリー(ノートパソコンのとき)
+let battery = null;
+navigator.getBattery?.().then((b) => (battery = b)).catch(() => {});
 
 frame();
 api.ready();

@@ -3,11 +3,12 @@ import { icon } from './icons.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const api = window.panel;
-const CIRC = 2 * Math.PI * 86;
+const CIRC = 2 * Math.PI * 90;
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const PRESETS = [1, 3, 5, 10, 15, 25, 30, 60];
 
 let state = null;
-let tab = 'timer';
+let tab = 'home';
 let sel = 3; // タイマーで選んでいる分
 let clockSkew = 0; // メインプロセスとの時計のずれ
 
@@ -19,12 +20,12 @@ function paintIcons(root = document) {
     el.dataset.painted = '1';
   }
 }
-$('#btn-close').innerHTML = icon('x', 18);
+$('#btn-close').innerHTML = icon('x', 16);
 $('#t-minus').innerHTML = icon('minus', 16);
 $('#t-plus').innerHTML = icon('plus', 16);
 
 // ---------- タブ ----------
-const TABS = ['timer', 'pomo', 'settings'];
+const TABS = ['home', 'timer', 'pomo', 'settings'];
 function showTab(name) {
   tab = name;
   const idx = TABS.indexOf(name);
@@ -57,6 +58,9 @@ function setRing(el, frac) {
 function frame() {
   requestAnimationFrame(frame);
   if (!state) return;
+  const now = new Date();
+  $('#h-clock').textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+  $('#h-date').textContent = `${now.getMonth() + 1}月${now.getDate()}日(${WD[now.getDay()]})`;
   const t = state.timer;
   // タイマー
   const tt = t?.kind === 'timer' ? t : null;
@@ -97,11 +101,62 @@ function button(cls, iconName, text, onClick, title = '') {
   return b;
 }
 
+function renderHome() {
+  const w = state.world || {};
+  $('#h-off').hidden = !!w.enabled;
+  $('#h-weather').hidden = !w.enabled;
+  $('#h-holiday').hidden = !w.holiday;
+  $('#h-holiday').textContent = w.holiday || '';
+  const wx = w.weather;
+  if (wx) {
+    const night = !wx.isDay;
+    const ic = night && (wx.icon === 'sun' || wx.icon === 'cloud-sun') ? (wx.icon === 'sun' ? 'moon' : 'cloud-moon') : wx.icon;
+    $('#wx-icon').innerHTML = icon(ic, 22);
+    $('#wx-icon').className = `wx-icon ${wx.rainNow ? 'rain' : night ? 'night' : ''}`;
+    $('#wx-temp').textContent = wx.temp;
+    $('#wx-desc').textContent = wx.desc;
+    $('#wx-place').innerHTML = `${icon('map-pin', 11)}<span>${esc(w.place?.name || '')}</span>`;
+    const chips = [];
+    if (wx.rainSoon) chips.push(`<span class="alert">${icon('umbrella', 12)}${wx.rainSoon.hour}時ごろから雨 ${wx.rainSoon.prob}%</span>`);
+    chips.push(`<span>${icon('thermometer', 12)}${wx.min}° / ${wx.max}°</span>`);
+    chips.push(`<span>体感 ${wx.feels}°</span>`);
+    chips.push(`<span>${icon('droplets', 12)}${wx.humidity}%</span>`);
+    chips.push(`<span>${icon('sunset', 12)}${wx.sunset}</span>`);
+    if (wx.tomorrow) chips.push(`<span>あした ${esc(wx.tomorrow.desc)} ${wx.tomorrow.min}°/${wx.tomorrow.max}°</span>`);
+    $('#wx-meta').innerHTML = chips.join('');
+  } else if (w.enabled) {
+    $('#wx-icon').innerHTML = icon('cloud', 22);
+    $('#wx-temp').textContent = '--';
+    $('#wx-desc').textContent = '天気を取得中…';
+    $('#wx-place').textContent = '';
+    $('#wx-meta').innerHTML = '';
+  }
+  const news = w.news || [];
+  $('#n-source').textContent = news[0]?.source || '';
+  const ul = $('#h-news');
+  ul.replaceChildren();
+  if (!w.enabled || !news.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = w.enabled ? '取得中…' : 'オフ';
+    ul.append(li);
+  }
+  for (const n of news.slice(0, 5)) {
+    const li = document.createElement('li');
+    li.innerHTML = `<span></span>${icon('arrow-up-right', 14)}`;
+    li.firstChild.textContent = n.title;
+    li.title = n.title;
+    li.addEventListener('click', () => api.action({ type: 'open', url: n.link }));
+    ul.append(li);
+  }
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 function render() {
   const { config, timer: t } = state;
   const st = config.stats;
-  $('#today').innerHTML = `${icon('flame', 13)}<span>今日 ${st.pomos} ポモドーロ・${st.focusMin} 分集中</span>`;
-  $('#btn-visible').innerHTML = icon(state.visible ? 'eye' : 'eye-off', 18);
+  renderHome();
+  $('#btn-visible').innerHTML = icon(state.visible ? 'eye' : 'eye-off', 16);
   $('#btn-visible').classList.toggle('off', !state.visible);
   const u = state.update || {};
   const UPD = { checking: '確認中…', downloading: `v${u.version} をダウンロード中…`, ready: `v${u.version} の準備ができました`, latest: '最新です', error: '確認できませんでした' };
@@ -138,7 +193,7 @@ function render() {
   const pa = $('#p-actions');
   pa.replaceChildren();
   if (!pt) {
-    pa.append(button('primary', 'brain', 'ポモドーロをはじめる', () => api.timer({ type: 'pomo' })));
+    pa.append(button('primary', 'play', 'ポモドーロをはじめる', () => api.timer({ type: 'pomo' })));
   } else {
     pa.append(
       pt.paused
@@ -161,6 +216,7 @@ function render() {
   $('#m-default').classList.toggle('on', !config.modelPath);
   $('#m-choose').classList.toggle('on', !!config.modelPath);
   if (config.modelPath) $('#m-choose').title = config.modelPath;
+  if (document.activeElement !== $('#city')) $('#city').value = config.city || '';
   paintIcons();
 }
 
@@ -221,6 +277,12 @@ $('#btn-visible').addEventListener('click', () => api.action('toggle-visible'));
 $('#btn-quit').addEventListener('click', () => api.action('quit'));
 $('#update-bar').addEventListener('click', () => api.action('install-update'));
 $('#btn-check').addEventListener('click', () => api.action('check-update'));
+$('#h-enable').addEventListener('click', () => api.set('worldTalk', true));
+const saveCity = () => api.set('city', $('#city').value.trim());
+$('#city').addEventListener('change', saveCity);
+$('#city').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') e.target.blur();
+});
 $('#btn-close').addEventListener('click', () => close());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') close();
@@ -247,7 +309,7 @@ api.on('tab', showTab);
 api.on('closing', close);
 
 paintIcons();
-showTab('timer');
+showTab('home');
 api.state().then((s) => {
   apply(s);
   open();
