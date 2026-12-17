@@ -8,7 +8,8 @@
   "scripts": {
     "bundle": "esbuild src/renderer/app.js --bundle --format=esm --outfile=dist/app.js",
     "start": "npm run bundle && electron .",
-    "dist": "npm run bundle && electron-builder --win portable --publish never"
+    "dist": "npm run bundle && electron-builder --win portable --publish never",
+    "catalog": "node scripts/build-catalog.mjs"
   },
   "build": {
     "appId": "local.vrmwalker",
@@ -19,8 +20,11 @@
     "files": [
       "src/main.js",
       "src/preload.js",
+      "src/gallery-preload.js",
+      "src/catalog.json",
       "src/renderer/index.html",
       "src/renderer/icon.png",
+      "src/gallery/**",
       "dist/**"
     ],
     "win": {

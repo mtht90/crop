@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:">
+<title>VRM Walker ギャラリー</title>
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../renderer/icon.png" alt=""><div><h1>ギャラリー</h1><p id="count">読み込み中…</p></div></div>
+  <input id="q" type="search" placeholder="名前でさがす（例: cat, robot, elf）">
+  <label class="size">出すサイズ
+    <select id="size">
+      <option value="mini">ミニ</option>
+      <option value="small" selected>小さめ</option>
+      <option value="normal">ふつう</option>
+      <option value="big">大きめ</option>
+    </select>
+  </label>
+  <button id="draft" class="primary">ドラフト</button>
+  <button id="file" class="ghost">手元の VRM…</button>
+</header>
+<nav id="chips"></nav>
+<main>
+  <section id="list">
+    <div id="grid"></div>
+    <button id="more" class="ghost wide">もっと見る</button>
+  </section>
+  <aside>
+    <div class="aside-head"><h2>いるキャラ <span id="rcount"></span></h2><button id="clear" class="link">全部しまう</button></div>
+    <ul id="roster"></ul>
+    <p class="empty" id="rempty">まだだれもいません。<br>左から選んで「出す」を押すか、<br>「ドラフト」で引いてみてください。</p>
+  </aside>
+</main>
+<footer>モデル: <a href="https://opensourceavatars.com" target="_blank">Open Source Avatars</a>。CC0 は自由に使えます。CC-BY のモデルは作者（<span id="credits"></span>）の表示が必要です。</footer>
+
+<div id="draftbox" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>ドラフト</h2>
+      <p>いま表示中の中から 3 体を引きました。気に入った子を出してください。</p>
+    </div>
+    <div id="picks"></div>
+    <div class="sheet-foot">
+      <button id="redraw" class="ghost">引き直す</button>
+      <button id="takeall" class="primary">3 体とも出す</button>
+      <button id="close" class="link">とじる</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="gallery.js"></script>
+</body>
+</html>

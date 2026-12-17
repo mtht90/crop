@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   canvas { position: fixed; inset: 0; display: block; }
-  #bubble {
+  .bubble {
     position: fixed; left: -999px; top: -999px; max-width: 220px; padding: 6px 12px;
     background: rgba(255,255,255,.94); color: #333; border-radius: 12px;
     font: 13px/1.5 "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: .02em;
@@ -16,15 +16,14 @@
     pointer-events: none; white-space: pre-wrap;
     box-shadow: 0 2px 10px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06);
   }
-  #bubble.show { opacity: 1; transform: translate(-50%, -100%); }
-  #bubble::after {
+  .bubble.show { opacity: 1; transform: translate(-50%, -100%); }
+  .bubble::after {
     content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px;
     border: 6px solid transparent; border-top-color: rgba(255,255,255,.94); border-bottom: 0;
   }
 </style>
 </head>
 <body>
-<div id="bubble"></div>
 <script type="module" src="../../dist/app.js"></script>
 </body>
 </html>
