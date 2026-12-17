@@ -27,6 +27,8 @@ const BONE_NAMES = [
 ];
 // モーションキャプチャをどれだけ強く使うか(首と頭はカーソルを見る動きと半分ずつ)
 const MOCAP_MIX = { neck: 0.5, head: 0.5, upperChest: 0 };
+// ひざを抱える腕(上腕 x, 上腕 y, 上腕 z, ひじ, 手首)
+const HUG = [0, -1.05, 0.85, 1.25, 0.2];
 const _q = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _zAxis = new THREE.Vector3(0, 0, 1);
@@ -105,6 +107,7 @@ export class Character {
     this.bones = {};
     this.pose = {};
     this.current = {};
+    this.velocity = {};
     for (const k of BONE_NAMES) this.pose[k] = [0, 0, 0];
 
     this.body = { x: 2, y: 0, vx: 0, vy: 0, speed: 0, dir: 1, facing: 0, tilt: 0, tiltV: 0 };
@@ -174,6 +177,17 @@ export class Character {
       hipsY: hips.y * this.norm,
       legLen: (foot ? hips.y - foot.y : hips.y * 0.9) * this.norm,
     };
+    // 脚の長さ(座る・立つときに、足を床につけたまま脚を曲げる計算に使う)
+    const ul = p('leftUpperLeg');
+    const ll = p('leftLowerLeg');
+    if (ul && ll && foot) {
+      Object.assign(this.base, {
+        thigh: ul.distanceTo(ll) * this.norm,
+        shin: ll.distanceTo(foot) * this.norm,
+        hipJointY: ul.y * this.norm,
+        ankleY: Math.max(0.02, foot.y * this.norm),
+      });
+    }
     if (v.lookAt) v.lookAt.target = this.lookTarget;
     v.springBoneManager?.reset();
   }
@@ -181,7 +195,7 @@ export class Character {
   setFallback() {
     this.fallback = makeFallbackMesh();
     this.inner.add(this.fallback);
-    this.base = { height: 0.95, hipsY: 0.5, legLen: 0.4 };
+    this.base = { height: 0.95, hipsY: 0.5, legLen: 0.4, thigh: 0.2, shin: 0.2, hipJointY: 0.45, ankleY: 0.03 };
   }
 
   get k() {
@@ -252,7 +266,7 @@ export class Character {
   // ---------- タイマーなど ----------
   // 頭のてっぺんの高さ(足元から)
   headTop() {
-    return this.state === 'sit' || this.state === 'sleep' ? this.height - this.hipsY + 0.15 * this.k : this.height + 0.05;
+    return this.height + 0.05 - (this.legSinkV || 0) * 0.9;
   }
   // 座っていたら立って、動けるようになってから反応する
   reactWith(motion, line, sec = 5) {
@@ -283,8 +297,12 @@ export class Character {
       case 'pomo-break-done':
         this.reactWith('respond', pick(['よし、もうひとがんばり！', '休憩おわり〜、いこっか']), 5);
         break;
+      case 'updating':
+        this.say(`新しい版にするね！\nちょっと待ってて`, 3, true);
+        this.setFace('happy', 0.8, 2);
+        break;
       case 'update-ready':
-        this.say(`新しい版が届いたよ！\n次に起動したとき入れかわるね`, 6, true);
+        this.say(`新しい版が届いたよ！\n再起動すると入れかわるね`, 6, true);
         this.setFace('happy', 0.8, 2);
         break;
       case 'break-remind':
@@ -345,6 +363,12 @@ export class Character {
     m.hy = hy * this.legLen;
   }
   setState(s, dur) {
+    // 座っていたら、まず立ち上がってから次のことをする
+    if ((this.state === 'sit' || this.state === 'sleep') && !['sit', 'sleep', 'drag', 'fall', 'land', 'standup'].includes(s) && this.vrm) {
+      this.next = { s, dur, partner: this.partner, walkGoal: this.walkGoal, walkSpeed: this.walkSpeed, afterWalk: this.afterWalk };
+      s = 'standup';
+      dur = 1.45;
+    }
     if (this.mo.shot && s !== this.state) this.stopShot();
     this.state = s;
     this.stateTime = 0;
@@ -355,7 +379,7 @@ export class Character {
     if (s !== 'greet' && s !== 'walk') this.partner = null;
   }
   get busy() {
-    return ['drag', 'fall', 'land', 'greet', 'wave'].includes(this.state) || this.removed;
+    return ['drag', 'fall', 'land', 'greet', 'wave', 'standup'].includes(this.state) || this.removed;
   }
 
   areaRange() {
@@ -549,14 +573,23 @@ export class Character {
     p[1] += y;
     p[2] += z;
   }
+  // 目標の角度へ、ばねのように加速・減速しながら近づく(臨界減衰。dt が大きくても安定)
   applyPose(dt, rate) {
     const flip = this.vrm0 ? -1 : 1;
+    const w = rate * 1.5;
+    const e = Math.exp(-w * dt);
     for (const name of BONE_NAMES) {
       const node = this.bones[name];
       if (!node) continue;
       const goal = this.pose[name];
       const c = (this.current[name] ||= [goal[0], goal[1], goal[2]]);
-      for (let i = 0; i < 3; i++) c[i] = ease(c[i], goal[i], rate, dt);
+      const v = (this.velocity[name] ||= [0, 0, 0]);
+      for (let i = 0; i < 3; i++) {
+        const x0 = c[i] - goal[i];
+        const tmp = (v[i] + w * x0) * dt;
+        c[i] = goal[i] + (x0 + tmp) * e;
+        v[i] = (v[i] - w * tmp) * e;
+      }
       node.rotation.set(c[0] * flip, c[1], c[2] * flip);
       this.blendMocap(name, node, flip);
     }
@@ -577,6 +610,95 @@ export class Character {
       _q2.setFromAxisAngle(_zAxis, sgn * 0.14 * m.walkW * flip);
       node.quaternion.multiply(_q2);
     }
+  }
+  // 足を床につけたまま腰を h(股関節の高さ)まで下げ、足を f だけ前に置くときの脚の角度
+  legIK(h, f) {
+    const b = this.base;
+    const s = this.scale;
+    const Lt = b.thigh * s;
+    const Ls = b.shin * s;
+    const v = h - b.ankleY * s;
+    const D = clamp(Math.hypot(f, v), 0.01 * s, (Lt + Ls) * 0.9995);
+    const knee = Math.PI - Math.acos(clamp((Lt * Lt + Ls * Ls - D * D) / (2 * Lt * Ls), -1, 1));
+    const thigh = Math.atan2(f, v) + Math.acos(clamp((Lt * Lt + D * D - Ls * Ls) / (2 * Lt * D), -1, 1));
+    return { thigh, knee };
+  }
+  setLegs(h, f, splay = 0.05) {
+    const { thigh, knee } = this.legIK(h, f);
+    // 太もも x- で前、ひざ x+ で曲がる。足首は床と平行に保つ
+    this.setP('leftUpperLeg', -thigh, 0, -splay);
+    this.setP('rightUpperLeg', -thigh, 0, splay);
+    this.setP('leftLowerLeg', knee, 0, 0);
+    this.setP('rightLowerLeg', knee, 0, 0);
+    this.setP('leftFoot', thigh - knee, 0, 0);
+    this.setP('rightFoot', thigh - knee, 0, 0);
+  }
+  // いま実際に描いている脚の角度から、腰をどれだけ下げると足が床につくか
+  legSink() {
+    const b = this.base;
+    const c = this.current.leftUpperLeg;
+    const d = this.current.rightUpperLeg;
+    const kl = this.current.leftLowerLeg;
+    const kr = this.current.rightLowerLeg;
+    if (!c || !kl || !b.thigh) return 0;
+    const s = this.scale;
+    const height = (a, k) => b.ankleY * s + b.thigh * s * Math.cos(a) + b.shin * s * Math.cos(a - k);
+    // 低いほうの脚ではなく、高いほう(体重がのっている脚)で決める
+    const h = Math.max(height(-c[0], kl[0]), height(-d[0], kr[0]));
+    return clamp(b.hipJointY * s - Math.max(h, b.hipJointY * s * 0.1), 0, b.hipJointY * s);
+  }
+  // 座る・立つの流れ。キーフレームの間をなめらか(Catmull-Rom)につなぐ
+  sitPose(t, keys) {
+    const n = keys.length;
+    let i = 0;
+    while (i < n - 2 && t > keys[i + 1].t) i++;
+    const k0 = keys[Math.max(0, i - 1)];
+    const k1 = keys[i];
+    const k2 = keys[i + 1];
+    const k3 = keys[Math.min(n - 1, i + 2)];
+    const u = clamp((t - k1.t) / (k2.t - k1.t), 0, 1);
+    const out = {};
+    for (const key of Object.keys(k1)) {
+      if (key === 't') continue;
+      const p0 = k0[key];
+      const p1 = k1[key];
+      const p2 = k2[key];
+      const p3 = k3[key];
+      const m1 = (p2 - p0) * 0.5;
+      const m2 = (p3 - p1) * 0.5;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      out[key] = (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2;
+    }
+    return out;
+  }
+  sitKeys(up) {
+    const H = this.base.hipJointY * this.scale;
+    const L = (this.base.thigh + this.base.shin) * this.scale;
+    // h 股関節の高さ / f 足を前に置く距離 / lean 前かがみ / reach 腕を前に出す / hug ひざを抱える
+    const stand = { h: H, f: 0.02 * L, lean: 0, reach: 0, hug: 0 };
+    const squat = { h: H * 0.58, f: 0.14 * L, lean: 0.5, reach: 1, hug: 0 };
+    const low = { h: H * 0.26, f: 0.34 * L, lean: 0.42, reach: 0.6, hug: 0.3 };
+    const seat = { h: H * 0.11, f: 0.32 * L, lean: 0.24, reach: 0, hug: 1 };
+    const push = { h: H * 0.13, f: 0.4 * L, lean: 0.62, reach: 0.8, hug: 0.2 };
+    if (!up) return [{ t: 0, ...stand }, { t: 0.5, ...squat }, { t: 1.0, ...low }, { t: 1.55, ...seat }];
+    return [{ t: 0, ...seat }, { t: 0.45, ...push }, { t: 0.95, ...squat }, { t: 1.45, ...stand }];
+  }
+  applySit(p, extraLean = 0) {
+    this.setLegs(p.h, p.f, 0.06 * p.hug + 0.02);
+    this.setP('hips', 0, 0, 0);
+    this.addP('spine', (p.lean + extraLean) * 0.65);
+    this.addP('chest', (p.lean + extraLean) * 0.35);
+    // 腕: ふつう → 前に出してバランス → ひざを抱える
+    const r = clamp(p.reach, 0, 1);
+    const g = clamp(p.hug, 0, 1);
+    const H = HUG;
+    this.setP('leftUpperArm', lerp(lerp(0.08, -0.7, r), H[0], g), lerp(0, H[1], g), lerp(lerp(-1.3, -1.0, r), -H[2], g));
+    this.setP('rightUpperArm', lerp(lerp(0.08, -0.7, r), H[0], g), lerp(0, -H[1], g), lerp(lerp(1.3, 1.0, r), H[2], g));
+    this.setP('leftLowerArm', 0, lerp(lerp(-0.3, -0.2, r), -H[3], g), 0);
+    this.setP('rightLowerArm', 0, lerp(lerp(0.3, 0.2, r), H[3], g), 0);
+    this.setP('leftHand', 0, 0, lerp(-0.12, H[4], g));
+    this.setP('rightHand', 0, 0, lerp(0.12, -H[4], g));
   }
   breathe(t, amount = 1) {
     const b = Math.sin(t * 1.7 + this.layer) * 0.018 * amount;
@@ -886,26 +1008,11 @@ export class Character {
         const inward = b.x > stage.worldW() / 2 ? -1 : 1;
         facingGoal = inward * 0.85;
         facingRate = 2.5;
-        const k = smooth(clamp(this.stateTime / 1.1, 0, 1));
-        sink = Math.max(0, this.hipsY - 0.06 * K) * k;
-        const rock = this.state === 'sit' ? Math.sin(t * 0.8 + this.layer) * 0.04 : 0;
-        this.setP('leftUpperLeg', lerp(0, -1.9, k), 0, -0.05 * k);
-        this.setP('rightUpperLeg', lerp(0, -1.9, k), 0, 0.05 * k);
-        this.setP('leftLowerLeg', lerp(0, 2.15, k));
-        this.setP('rightLowerLeg', lerp(0, 2.15, k));
-        this.setP('leftFoot', lerp(0, -0.1, k));
-        this.setP('rightFoot', lerp(0, -0.1, k));
-        this.addP('hips', rock * k);
-        this.addP('spine', 0.22 * k);
-        this.addP('chest', 0.08 * k);
-        // 腕でひざを抱える
-        this.setP('leftUpperArm', lerp(0.08, -0.5, k), 0, lerp(-1.3, -1.32, k));
-        this.setP('rightUpperArm', lerp(0.08, -0.5, k), 0, lerp(1.3, 1.32, k));
-        this.setP('leftLowerArm', 0, lerp(-0.3, -0.35, k), 0);
-        this.setP('rightLowerArm', 0, lerp(0.3, 0.35, k), 0);
-        this.setP('leftHand', 0, 0, lerp(-0.12, 0.2, k));
-        this.setP('rightHand', 0, 0, lerp(0.12, -0.2, k));
-        poseRate = 5;
+        // 足を床につけたまま、しゃがんで → お尻をついて → ひざを抱える
+        const k = smooth(clamp(this.stateTime / 1.55, 0, 1));
+        const rock = this.state === 'sit' ? Math.sin(t * 0.8 + this.layer) * 0.03 * k : 0;
+        this.applySit(this.sitPose(this.stateTime, this.sitKeys(false)), rock);
+        poseRate = 7;
         if (this.state === 'sleep') {
           // ひざに顔をうずめて眠る
           this.addP('spine', 0.18 * k);
@@ -938,6 +1045,27 @@ export class Character {
             if (stage.userIdle > 120 && Math.random() < 0.5) this.setState('sleep', 9999);
             else this.setState('idle', rand(2, 4));
           }
+        }
+        break;
+      }
+      case 'standup': {
+        // 前に体重をかけて、しゃがんだ姿勢を通って立つ
+        facingRate = 2;
+        facingGoal = b.facing;
+        this.applySit(this.sitPose(this.stateTime, this.sitKeys(true)));
+        this.breathe(t, 0.5);
+        poseRate = 7;
+        if (this.stateTime > this.stateDur) {
+          const n = this.next || { s: 'idle', dur: 3 };
+          this.next = null;
+          this.state = 'idle'; // 立ったので、もう割り込まない
+          if (n.s === 'walk') {
+            this.walkTo(n.walkGoal, n.walkSpeed / clamp(Math.sqrt(this.k), 0.55, 1.15), n.afterWalk);
+          } else {
+            this.setState(n.s, n.dur);
+            if (n.partner) this.partner = n.partner;
+          }
+          if (this.pending) this.pending.at = 0.15;
         }
         break;
       }
@@ -1049,6 +1177,11 @@ export class Character {
     }
     const gy = stage.ground();
     this.updateMocap(dt);
+    // 座る・立つ・しゃがむときは、いま描いている脚の形から腰の高さを決める(足が浮いたり沈んだりしない)
+    if (this.vrm && ['sit', 'sleep', 'standup', 'idle', 'wave', 'greet', 'look', 'stretch'].includes(this.state)) {
+      this.legSinkV = ease(this.legSinkV || 0, this.legSink(), 30, dt);
+      sink += this.legSinkV;
+    } else this.legSinkV = 0;
     this.actor.position.set(b.x, b.y + gy + bob + this.mo.hy - sink, this.layer);
     this.actor.rotation.set(0, b.facing, b.tilt, 'ZYX');
 

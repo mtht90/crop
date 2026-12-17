@@ -9,6 +9,11 @@ const { World } = require('./world');
 const { autoUpdater } = require('electron-updater');
 
 const HIDE_KEY = 'CommandOrControl+Alt+H';
+
+// 透明ウィンドウがほかのウィンドウに隠れたと Windows が判断すると、描画が止まってキャラが消えることがある
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
 const SIZES = [
   ['ミニ', 'mini'],
   ['小さめ', 'small'],
@@ -109,7 +114,7 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  win.setAlwaysOnTop(true, 'floating');
+  win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
@@ -126,14 +131,51 @@ function createWindow() {
     focus?.pollIdle(idle);
     if (win && !win.isDestroyed()) win.webContents.send('idle', { idle, workMin: Math.floor((focus?.active || 0) / 60000), stats: today() });
   }, 2000);
+  // ---------- 見えなくならないように ----------
+  // 描画側から 2 秒ごとに「生きてる」が届く。届かなくなったら読み込み直す
+  lastAlive = Date.now();
+  const guard = setInterval(() => {
+    if (!win || win.isDestroyed() || !win.isVisible()) return;
+    // タスクバーなどの下にもぐらないよう、最前面をかけ直す
+    win.setAlwaysOnTop(true, 'screen-saver');
+    if (Date.now() - lastAlive > 10000) reloadMascot('no heartbeat');
+    // 画面の大きさが変わっていたら合わせる
+    const area = screen.getPrimaryDisplay().workArea;
+    const b = win.getBounds();
+    if (b.x !== area.x || b.y !== area.y || b.width !== area.width || b.height !== area.height) win.setBounds(area);
+  }, 3000);
+  win.webContents.on('render-process-gone', () => reloadMascot('crashed'));
+  win.on('unresponsive', () => reloadMascot('unresponsive'));
   win.on('closed', () => {
     clearInterval(timer);
     clearInterval(idleTimer);
+    clearInterval(guard);
     win = null;
   });
   screen.on('display-metrics-changed', () => {
     if (win) win.setBounds(screen.getPrimaryDisplay().workArea);
   });
+}
+let lastAlive = Date.now();
+let lastReload = 0;
+function showMascot() {
+  lastAlive = Date.now(); // 隠している間は描画が止まっていることがあるので、数えなおす
+  win.showInactive();
+}
+function reloadMascot(why) {
+  if (!win || win.isDestroyed() || Date.now() - lastReload < 15000) return;
+  lastReload = Date.now();
+  lastAlive = Date.now();
+  console.log('reload mascot:', why);
+  win.webContents.reload();
+}
+// スリープから戻ったとき(GPU がリセットされて描けなくなることがある)
+function onResume() {
+  setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    win.setBounds(screen.getPrimaryDisplay().workArea);
+    win.webContents.send('resume');
+  }, 1500);
 }
 
 // ---------- キャラ ----------
@@ -195,7 +237,7 @@ function setupFocus() {
     saveConfig();
     if (win && !win.isDestroyed()) {
       // 隠していても、終わったら出てきて知らせる
-      if (!win.isVisible() && ev.kind !== 'break-remind') win.showInactive();
+      if (!win.isVisible() && ev.kind !== 'break-remind') showMascot();
       win.webContents.send('event', { ...ev, sound: config.sound });
     }
     sendPanel();
@@ -253,17 +295,29 @@ function setupUpdater() {
   autoUpdater.on('error', () => set('error'));
   autoUpdater.on('update-downloaded', (i) => {
     set('ready', i.version);
-    if (win && !win.isDestroyed()) win.webContents.send('event', { kind: 'update-ready', version: i.version });
+    // 起動してすぐ(= 再起動したとき)に届いていたら、そのまま入れかえて立ち上げ直す
+    if (Date.now() - startedAt < 2 * 60 * 1000) installUpdate('startup');
+    else if (win && !win.isDestroyed()) win.webContents.send('event', { kind: 'update-ready', version: i.version });
   });
   const check = () => autoUpdater.checkForUpdates().catch(() => set('error'));
-  setTimeout(check, 10 * 1000);
+  setTimeout(check, 1500);
+  // 使っていないとき(10 分操作なし・タイマーなし)に届いていたら、こっそり更新して立ち上げ直す
+  setInterval(() => {
+    if (update.state === 'ready' && powerMonitor.getSystemIdleTime() > 600 && !focus?.snapshot()) installUpdate('idle');
+  }, 60 * 1000);
   setInterval(check, 60 * 60 * 1000); // 1 時間ごと
 }
 function checkUpdateNow() {
   if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {});
 }
-function installUpdate() {
-  if (update.state === 'ready') autoUpdater.quitAndInstall(true, true);
+const startedAt = Date.now();
+let installing = false;
+function installUpdate(why = 'user') {
+  if (update.state !== 'ready' || installing) return;
+  installing = true;
+  if (win && !win.isDestroyed() && why !== 'idle') win.webContents.send('event', { kind: 'updating', version: update.version });
+  // ふきだしを見せてから。サイレントで入れかえて、終わったら自動で起動する
+  setTimeout(() => autoUpdater.quitAndInstall(true, true), why === 'idle' ? 0 : 1500);
 }
 
 // ---------- パネル ----------
@@ -309,6 +363,7 @@ function openPanel(tab) {
         nodeIntegration: false,
       },
     });
+    panel.setAlwaysOnTop(true, 'screen-saver'); // キャラの下にならないように
     panel.loadFile(path.join(__dirname, 'panel', 'index.html'));
     panel.on('blur', () => {
       if (!panel.webContents.isDevToolsOpened() && !panel.keepOpen) panel.webContents.send('closing');
@@ -321,6 +376,7 @@ function openPanel(tab) {
   } else {
     placePanel();
     panel.show();
+    panel.moveTop();
     panel.focus();
   }
   if (tab) panel.webContents.once('did-finish-load', () => panel?.webContents.send('tab', tab));
@@ -347,7 +403,7 @@ function radio(label, key, value) {
 function toggleVisible() {
   if (!win) return;
   if (win.isVisible()) win.hide();
-  else win.showInactive();
+  else showMascot();
   refreshTray();
   sendPanel();
 }
@@ -369,7 +425,7 @@ function timerMenu() {
 }
 function menuTemplate() {
   return [
-    ...(update.state === 'ready' ? [{ label: `新しい版 v${update.version} に更新して再起動`, click: installUpdate }, { type: 'separator' }] : []),
+    ...(update.state === 'ready' ? [{ label: `新しい版 v${update.version} に更新して再起動`, click: () => installUpdate('user') }, { type: 'separator' }] : []),
     { label: 'パネルを開く', click: () => openPanel() },
     { label: 'タイマー', submenu: timerMenu() },
     { type: 'separator' },
@@ -445,6 +501,8 @@ ipcMain.on('hit', (_e, over) => {
     win.setIgnoreMouseEvents(ignore);
   }
 });
+ipcMain.on('alive', () => (lastAlive = Date.now()));
+ipcMain.on('gl-lost', () => reloadMascot('webgl context lost'));
 ipcMain.on('ready', () => {
   sendSettings();
   if (world) win.webContents.send('world', world.snapshot());
@@ -476,7 +534,7 @@ ipcMain.on('panel:action', async (_e, a) => {
   if (a === 'hide') panel?.webContents.send('closing');
   else if (a === 'close') panel?.hide();
   else if (a === 'toggle-visible') toggleVisible();
-  else if (a === 'install-update') installUpdate();
+  else if (a === 'install-update') installUpdate('user');
   else if (a?.type === 'open') openLink(a.url);
   else if (a === 'refresh-world') world.refreshAll();
   else if (a === 'check-update') checkUpdateNow();
@@ -501,6 +559,8 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     buildTray();
     setupUpdater();
+    powerMonitor.on('resume', onResume);
+    powerMonitor.on('unlock-screen', onResume);
     // ゲームや動画のときにさっと隠せるように
     globalShortcut.register(HIDE_KEY, toggleVisible);
   });

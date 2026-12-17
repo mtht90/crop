@@ -17,6 +17,11 @@ renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 const gl = renderer.getContext();
+// GPU のリセット(スリープ復帰・ドライバ更新など)で描けなくなったら、読み込み直してもらう
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  api.glLost?.();
+});
 
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100);
@@ -233,7 +238,18 @@ function frame(now = performance.now()) {
   const dt = Math.min(acc, 0.05);
   acc = 0;
   elapsed += dt;
-  for (const c of stage.chars) c.update(dt, elapsed);
+  for (const c of stage.chars) {
+    c.update(dt, elapsed);
+    // 万一おかしな位置・大きさになったら、画面に戻す
+    const b = c.body;
+    if (!c.removed && (!Number.isFinite(b.x) || !Number.isFinite(b.y) || b.x < -2 || b.x > stage.worldW() + 2 || b.y > stage.worldH() + 3 || b.y < -1)) {
+      b.x = clamp(Number.isFinite(b.x) ? b.x : stage.worldW() / 2, 0.5, stage.worldW() - 0.5);
+      b.y = 0;
+      b.vx = b.vy = b.tilt = b.tiltV = 0;
+      c.setState('idle', 3);
+    }
+  }
+  frames++;
   if (stage.chars.some((c) => c.dead)) {
     stage.chars = stage.chars.filter((c) => !c.dead);
   }
@@ -314,6 +330,18 @@ api.on('world', (w) => {
 // バッテリー(ノートパソコンのとき)
 let battery = null;
 navigator.getBattery?.().then((b) => (battery = b)).catch(() => {});
+
+// メイン側に 2 秒ごとに「描けている」を知らせる(止まっていたら読み込み直してもらう)
+let frames = 0;
+let lastFrames = -1;
+setInterval(() => {
+  if (frames !== lastFrames) api.alive?.();
+  lastFrames = frames;
+}, 2000);
+api.on('resume', () => {
+  resize();
+  if (gl.isContextLost()) api.glLost?.();
+});
 
 frame();
 api.ready();
