@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>爆走デリバリー娘 素材プレビュー</title>
+<style>
+@font-face { font-family: 'Rounded'; src: url('public/fonts/mplus-rounded-800.woff2') format('woff2'); font-weight: 800; }
+body { margin: 0; background: #2b2b33; font-family: 'Rounded', sans-serif; color: #fff; }
+h2 { margin: 24px 24px 8px; font-size: 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 24px; align-items: flex-end; }
+.cell { background: #fff8ec; border-radius: 10px; padding: 10px; text-align: center; color: #333; font-size: 12px; }
+.cell img { display: block; margin: 0 auto 4px; max-height: 220px; }
+/* ゲーム用の文字: 丸ゴシック、白、太い黒フチ */
+.pop { font-weight: 800; color: #fff; -webkit-text-stroke: 12px #1a1a1a; paint-order: stroke fill; letter-spacing: 2px; }
+.scene { position: relative; width: 1280px; height: 640px; margin: 0 24px 40px; overflow: hidden; border-radius: 12px; }
+.scene img { position: absolute; }
+</style>
+</head>
+<body>
+<h2>モックアップ画面</h2>
+<div class="scene">
+  <img src="public/assets/bg/street.svg" style="left:0;top:0">
+  <img src="public/assets/bg/ground.svg" style="left:0;top:480px">
+  <img src="public/assets/fx/speedlines.svg" style="left:0;top:-40px;opacity:.55">
+  <img src="public/assets/chara/girl_run1.svg" style="left:250px;top:300px;transform:scale(1.15)">
+  <img src="public/assets/fx/star.svg" style="left:400px;top:330px">
+  <img src="public/assets/obstacle/dog.svg" style="left:520px;top:384px">
+  <img src="public/assets/obstacle/wire.svg" style="left:760px;top:0px">
+  <img src="public/assets/fx/lightning.svg" style="left:756px;top:220px;transform:scale(.8)">
+  <img src="public/assets/fx/spark.svg" style="left:740px;top:440px;transform:scale(.8)">
+  <img src="public/assets/obstacle/bike_man.svg" style="left:960px;top:264px">
+  <img src="public/assets/fx/bubble_warn.svg" style="left:1150px;top:180px">
+  <img src="public/assets/fx/smoke.svg" style="left:60px;top:40px;transform:scale(.7)">
+  <img src="public/assets/fx/confetti.svg" style="left:300px;top:20px">
+  <div class="pop" style="position:absolute;left:24px;top:18px;font-size:44px">SCORE 015389</div>
+  <div class="pop" style="position:absolute;right:30px;top:18px;font-size:44px;color:#ff8a1f">4速!!</div>
+  <img src="public/assets/fx/bubble_burst.svg" style="left:430px;top:150px;transform:scale(.7)">
+  <div class="pop" style="position:absolute;left:520px;top:228px;font-size:56px;color:#e8322b;-webkit-text-stroke:10px #1a1a1a">ギリッ!</div>
+</div>
+
+<h2>主人公(走り1・走り2・ジャンプ・スライディング・激突)</h2>
+<div class="row" id="chara"></div>
+<h2>障害物</h2>
+<div class="row" id="obstacle"></div>
+<h2>エフェクト</h2>
+<div class="row" id="fx"></div>
+<h2>文字</h2>
+<div class="row" style="gap:40px;padding:10px 40px 60px">
+  <span class="pop" style="font-size:64px">おとどけ完了!!</span>
+  <span class="pop" style="font-size:64px;color:#ffe135">ちゅどーん!</span>
+  <span class="pop" style="font-size:64px;color:#ff8a1f">遅刻 128回</span>
+</div>
+<script>
+const list = {
+  chara: ['girl_run1', 'girl_run2', 'girl_jump', 'girl_slide', 'girl_crash'],
+  obstacle: ['dog', 'bike_man', 'sign', 'beam', 'beam_shadow', 'wire', 'manhole', 'water_spout'],
+  fx: ['smoke', 'smoke_small', 'lightning', 'spark', 'starburst', 'star', 'confetti', 'bubble_burst', 'bubble_warn'],
+};
+for (const [dir, names] of Object.entries(list)) {
+  const row = document.getElementById(dir);
+  for (const n of names) row.insertAdjacentHTML('beforeend',
+    `<div class="cell"><img src="public/assets/${dir}/${n}.svg">${n}</div>`);
+}
+</script>
+</body>
+</html>
