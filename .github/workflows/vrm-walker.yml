@@ -42,8 +42,12 @@ jobs:
           if ! gh release view vrm-walker-latest >/dev/null 2>&1; then
             gh release create vrm-walker-latest --title "VRM Walker（最新版）" --notes "$NOTES" --latest=false --target "$GITHUB_SHA"
           fi
-          gh release upload vrm-walker-latest release/VRM-Walker-Setup.exe release/VRM-Walker-Setup.exe.blockmap release/latest.yml --clobber
-          gh release edit vrm-walker-latest --title "VRM Walker v$VER（最新版）" --notes "$NOTES"
+          # GitHub が一時的にエラーを返すことがあるので、何回かやり直す
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "retry $i: $*"; sleep $((i * 10)); done; return 1; }
+          # exe を先に、latest.yml を最後に上げる(途中で失敗しても、アプリが半端な版を取りにいかない)
+          retry gh release upload vrm-walker-latest release/VRM-Walker-Setup.exe release/VRM-Walker-Setup.exe.blockmap --clobber
+          retry gh release upload vrm-walker-latest release/latest.yml --clobber
+          retry gh release edit vrm-walker-latest --title "VRM Walker v$VER（最新版）" --notes "$NOTES" || echo "title update skipped"
       - uses: actions/upload-artifact@v4
         with:
           name: VRM-Walker
