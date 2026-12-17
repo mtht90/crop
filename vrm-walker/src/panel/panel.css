@@ -61,7 +61,7 @@ i[data-icon] { display: inline-flex; }
 
 .head { display: flex; align-items: center; gap: 8px; padding: 12px 10px 6px 16px; -webkit-app-region: drag; }
 .head button { -webkit-app-region: no-drag; }
-.avatar { width: 22px; height: 22px; border-radius: 50%; }
+.avatar { width: 22px; height: 22px; border-radius: 5px; }
 .brand { flex: 1; font-size: 13px; font-weight: 600; letter-spacing: -0.005em; }
 .icon-btn {
   width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted);
