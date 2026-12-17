@@ -4,6 +4,7 @@
 const { app, BrowserWindow, Tray, Menu, dialog, ipcMain, screen, nativeImage, globalShortcut, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { Focus } = require('./focus');
 
 const HIDE_KEY = 'CommandOrControl+Alt+H';
 const SIZES = [
@@ -16,7 +17,20 @@ const DEFAULT_MODEL = path.join(__dirname, '..', 'assets', 'default.vrm');
 
 // ---------- 設定 ----------
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
-const defaults = { modelPath: null, size: 'small', walk: true, talk: 'normal', area: 'all' };
+const defaults = {
+  modelPath: null,
+  size: 'small',
+  walk: true,
+  talk: 'normal',
+  area: 'all',
+  sound: true,
+  breakEvery: 60, // 分。0 でおしらせしない
+  pomoWork: 25,
+  pomoBreak: 5,
+  lastTimer: 3,
+  stats: { day: '', pomos: 0, focusMin: 0, timers: 0 },
+};
+const SETTABLE = ['size', 'walk', 'talk', 'area', 'sound', 'breakEvery', 'pomoWork', 'pomoBreak'];
 let config = { ...defaults };
 function loadConfig() {
   try {
@@ -29,6 +43,14 @@ function loadConfig() {
   delete config.scale;
   delete config.opened;
   if (!SIZES.some(([, v]) => v === config.size)) config.size = 'small';
+  config.stats = { ...defaults.stats, ...config.stats };
+}
+// 今日の記録(日付が変わったらリセット)
+function today() {
+  const d = new Date();
+  const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (config.stats.day !== day) config.stats = { ...defaults.stats, day };
+  return config.stats;
 }
 function saveConfig() {
   fs.mkdirSync(path.dirname(configPath()), { recursive: true });
@@ -36,7 +58,9 @@ function saveConfig() {
 }
 
 let win = null;
+let panel = null;
 let tray = null;
+let focus = null;
 let ignoring = true;
 
 function createWindow() {
@@ -75,7 +99,9 @@ function createWindow() {
   }, 33);
   // パソコンが操作されていない秒数(長いとキャラが寝る)
   const idleTimer = setInterval(() => {
-    if (win && !win.isDestroyed()) win.webContents.send('idle', powerMonitor.getSystemIdleTime());
+    const idle = powerMonitor.getSystemIdleTime();
+    focus?.pollIdle(idle);
+    if (win && !win.isDestroyed()) win.webContents.send('idle', idle);
   }, 2000);
   win.on('closed', () => {
     clearInterval(timer);
@@ -124,7 +150,127 @@ function useDefaultModel() {
   refreshTray();
 }
 function sendSettings() {
-  if (win) win.webContents.send('settings', { walk: config.walk, talk: config.talk, area: config.area, size: config.size });
+  if (win) win.webContents.send('settings', { walk: config.walk, talk: config.talk, area: config.area, size: config.size, sound: config.sound });
+  sendPanel();
+}
+
+// ---------- タイマー ----------
+function setupFocus() {
+  focus = new Focus({ pomoWork: config.pomoWork, pomoBreak: config.pomoBreak, breakEvery: config.breakEvery });
+  focus.on('change', (t, why) => {
+    if (win && !win.isDestroyed()) win.webContents.send('timer', { t, why });
+    sendPanel();
+    refreshTray();
+  });
+  focus.on('event', (ev) => {
+    const st = today();
+    if (ev.kind === 'pomo-work-done') {
+      st.pomos += 1;
+      st.focusMin += ev.minutes;
+    }
+    if (ev.kind === 'timer-done') st.timers += 1;
+    saveConfig();
+    if (win && !win.isDestroyed()) {
+      // 隠していても、終わったら出てきて知らせる
+      if (!win.isVisible() && ev.kind !== 'break-remind') win.showInactive();
+      win.webContents.send('event', { ...ev, sound: config.sound });
+    }
+    sendPanel();
+  });
+}
+function timerCommand(c) {
+  switch (c.type) {
+    case 'start':
+      config.lastTimer = c.minutes;
+      saveConfig();
+      focus.start(c.minutes, c.label || '');
+      break;
+    case 'pomo':
+      focus.startPomo();
+      break;
+    case 'pause':
+      focus.pause();
+      break;
+    case 'resume':
+      focus.resume();
+      break;
+    case 'stop':
+      focus.stop();
+      break;
+    case 'skip':
+      focus.skip();
+      break;
+    case 'add':
+      focus.addMinutes(c.minutes);
+      break;
+  }
+}
+function fmt(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// ---------- パネル ----------
+const PANEL_W = 360;
+const PANEL_H = 560;
+function panelState() {
+  return {
+    config: { ...config, stats: today() },
+    timer: focus.snapshot(),
+    visible: !!(win && win.isVisible()),
+    openAtLogin: app.getLoginItemSettings().openAtLogin,
+    hideKey: 'Ctrl+Alt+H',
+    version: app.getVersion(),
+  };
+}
+function sendPanel() {
+  if (panel && !panel.isDestroyed()) panel.webContents.send('state', panelState());
+}
+function placePanel() {
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  panel.setPosition(area.x + area.width - PANEL_W - 14, area.y + area.height - PANEL_H - 14);
+}
+function openPanel(tab) {
+  if (!panel || panel.isDestroyed()) {
+    panel = new BrowserWindow({
+      width: PANEL_W,
+      height: PANEL_H,
+      show: false,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      maximizable: false,
+      minimizable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      hasShadow: false,
+      backgroundColor: '#00000000',
+      webPreferences: {
+        preload: path.join(__dirname, 'panel-preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    panel.loadFile(path.join(__dirname, 'panel', 'index.html'));
+    panel.on('blur', () => {
+      if (!panel.webContents.isDevToolsOpened() && !panel.keepOpen) panel.webContents.send('closing');
+    });
+    panel.on('closed', () => (panel = null));
+    panel.once('ready-to-show', () => {
+      placePanel();
+      panel.show();
+    });
+  } else {
+    placePanel();
+    panel.show();
+    panel.focus();
+  }
+  if (tab) panel.webContents.once('did-finish-load', () => panel?.webContents.send('tab', tab));
+  if (tab && !panel.webContents.isLoading()) panel.webContents.send('tab', tab);
+}
+function togglePanel() {
+  if (panel && !panel.isDestroyed() && panel.isVisible()) panel.webContents.send('closing');
+  else openPanel();
 }
 
 // ---------- メニュー ----------
@@ -145,9 +291,29 @@ function toggleVisible() {
   if (win.isVisible()) win.hide();
   else win.showInactive();
   refreshTray();
+  sendPanel();
+}
+function timerMenu() {
+  const t = focus?.snapshot();
+  if (t) {
+    const left = t.paused ? t.remain : t.endAt - Date.now();
+    return [
+      { label: `${t.kind === 'pomo' ? `ポモドーロ ${t.round} 回目・${t.label}` : t.label || 'タイマー'}  のこり ${fmt(left)}`, enabled: false },
+      t.paused ? { label: '再開', click: () => timerCommand({ type: 'resume' }) } : { label: '一時停止', click: () => timerCommand({ type: 'pause' }) },
+      { label: '止める', click: () => timerCommand({ type: 'stop' }) },
+    ];
+  }
+  return [
+    ...[1, 3, 5, 10, 30].map((m) => ({ label: `${m} 分`, click: () => timerCommand({ type: 'start', minutes: m }) })),
+    { type: 'separator' },
+    { label: `ポモドーロ(${config.pomoWork} 分集中 + ${config.pomoBreak} 分休憩)`, click: () => timerCommand({ type: 'pomo' }) },
+  ];
 }
 function menuTemplate() {
   return [
+    { label: 'パネルを開く', click: () => openPanel() },
+    { label: 'タイマー', submenu: timerMenu() },
+    { type: 'separator' },
     { label: '大きさ', submenu: SIZES.map(([label, v]) => radio(label, 'size', v)) },
     {
       label: 'キャラ',
@@ -204,7 +370,7 @@ function buildTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'renderer', 'icon.png'));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
   tray.setToolTip('VRM Walker');
-  tray.on('click', () => tray.popUpContextMenu());
+  tray.on('click', () => togglePanel());
   refreshTray();
 }
 function refreshTray() {
@@ -225,12 +391,45 @@ ipcMain.on('ready', () => {
   sendModel(true);
 });
 ipcMain.on('menu', () => Menu.buildFromTemplate(menuTemplate()).popup({ window: win }));
+ipcMain.on('panel', (_e, tab) => openPanel(tab));
+
+// パネルから
+ipcMain.handle('panel:state', () => panelState());
+ipcMain.on('panel:timer', (_e, c) => timerCommand(c));
+ipcMain.on('panel:set', (_e, { key, value }) => {
+  if (key === 'openAtLogin') {
+    app.setLoginItemSettings({ openAtLogin: !!value });
+    sendPanel();
+    return;
+  }
+  if (!SETTABLE.includes(key)) return;
+  config[key] = value;
+  saveConfig();
+  focus.setOptions({ pomoWork: config.pomoWork, pomoBreak: config.pomoBreak, breakEvery: config.breakEvery });
+  sendSettings();
+  refreshTray();
+});
+ipcMain.on('panel:action', async (_e, a) => {
+  if (a === 'hide') panel?.webContents.send('closing');
+  else if (a === 'close') panel?.hide();
+  else if (a === 'toggle-visible') toggleVisible();
+  else if (a === 'choose-model') {
+    if (panel) panel.keepOpen = true;
+    await chooseModel();
+    if (panel) panel.keepOpen = false;
+    sendPanel();
+  } else if (a === 'default-model') {
+    useDefaultModel();
+    sendPanel();
+  } else if (a === 'quit') app.quit();
+});
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.whenReady().then(() => {
     loadConfig();
+    setupFocus();
     createWindow();
     buildTray();
     // ゲームや動画のときにさっと隠せるように

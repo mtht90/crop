@@ -1,0 +1,249 @@
+import { icon } from './icons.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const api = window.panel;
+const CIRC = 2 * Math.PI * 86;
+const PRESETS = [1, 3, 5, 10, 15, 25, 30, 60];
+
+let state = null;
+let tab = 'timer';
+let sel = 3; // タイマーで選んでいる分
+let clockSkew = 0; // メインプロセスとの時計のずれ
+
+// ---------- アイコン ----------
+function paintIcons(root = document) {
+  for (const el of root.querySelectorAll('[data-icon]')) {
+    if (el.dataset.painted) continue;
+    el.innerHTML = icon(el.dataset.icon, +el.dataset.size || 16);
+    el.dataset.painted = '1';
+  }
+}
+$('#btn-close').innerHTML = icon('x', 18);
+$('#t-minus').innerHTML = icon('minus', 16);
+$('#t-plus').innerHTML = icon('plus', 16);
+
+// ---------- タブ ----------
+const TABS = ['timer', 'pomo', 'settings'];
+function showTab(name) {
+  tab = name;
+  const idx = TABS.indexOf(name);
+  $('#tab-ink').style.transform = `translateX(${idx * 100}%)`;
+  for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
+  for (const p of $$('.page')) {
+    const i = TABS.indexOf(p.dataset.page);
+    p.classList.toggle('on', i === idx);
+    p.classList.toggle('left', i < idx);
+  }
+}
+for (const b of $$('#tabs button')) b.addEventListener('click', () => showTab(b.dataset.tab));
+
+// ---------- 時間の表示 ----------
+const fmt = (ms) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+function left(t) {
+  return t.paused ? t.remain : t.endAt - (Date.now() + clockSkew);
+}
+function setRing(el, frac) {
+  el.style.strokeDasharray = `${CIRC}`;
+  el.style.strokeDashoffset = `${CIRC * (1 - Math.max(0, Math.min(1, frac)))}`;
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  if (!state) return;
+  const t = state.timer;
+  // タイマー
+  const tt = t?.kind === 'timer' ? t : null;
+  const tw = $('#t-ring').closest('.ring-wrap');
+  tw.classList.toggle('running', !!tt && !tt.paused);
+  tw.classList.toggle('paused', !!tt?.paused);
+  if (tt) {
+    const l = left(tt);
+    $('#t-digits').textContent = fmt(l);
+    setRing($('#t-ring'), l / tt.total);
+  } else {
+    $('#t-digits').textContent = fmt(sel * 60000);
+    setRing($('#t-ring'), 1);
+  }
+  // ポモドーロ
+  const pt = t?.kind === 'pomo' ? t : null;
+  const pw = $('#p-ring').closest('.ring-wrap');
+  pw.classList.toggle('running', !!pt && !pt.paused);
+  pw.classList.toggle('paused', !!pt?.paused);
+  pw.classList.toggle('break', pt?.phase === 'break');
+  if (pt) {
+    const l = left(pt);
+    $('#p-digits').textContent = fmt(l);
+    setRing($('#p-ring'), l / pt.total);
+  } else {
+    $('#p-digits').textContent = fmt(state.config.pomoWork * 60000);
+    setRing($('#p-ring'), 1);
+  }
+}
+
+// ---------- 描きなおし ----------
+function button(cls, iconName, text, onClick, title = '') {
+  const b = document.createElement('button');
+  b.className = `btn ${cls}`;
+  b.innerHTML = `${icon(iconName, 18)}${text ? `<span>${text}</span>` : ''}`;
+  if (title) b.title = title;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function render() {
+  const { config, timer: t } = state;
+  const st = config.stats;
+  $('#today').innerHTML = `${icon('flame', 13)}<span>今日 ${st.pomos} ポモドーロ・${st.focusMin} 分集中</span>`;
+  $('#btn-visible').innerHTML = icon(state.visible ? 'eye' : 'eye-off', 18);
+  $('#btn-visible').classList.toggle('off', !state.visible);
+  $('#ver').textContent = `v${state.version}`;
+
+  // タイマー
+  const tt = t?.kind === 'timer' ? t : null;
+  $('#t-label').textContent = tt ? tt.label || 'タイマー' : $('#t-name').value || 'タイマー';
+  for (const c of $$('#t-presets .chip')) c.classList.toggle('on', !tt && +c.dataset.min === sel);
+  $('#t-minus').title = tt ? '1 分へらす' : '';
+  const ta = $('#t-actions');
+  ta.replaceChildren();
+  if (!tt) {
+    ta.append(button('primary', 'play', 'スタート', () => api.timer({ type: 'start', minutes: sel, label: $('#t-name').value.trim() })));
+  } else {
+    ta.append(
+      tt.paused
+        ? button('primary', 'play', '再開', () => api.timer({ type: 'resume' }))
+        : button('primary', 'pause', '一時停止', () => api.timer({ type: 'pause' })),
+      button('round', 'rotate-ccw', '', () => api.timer({ type: 'stop' }), 'やめる'),
+    );
+  }
+  $('#t-name').disabled = !!tt;
+
+  // ポモドーロ
+  const pt = t?.kind === 'pomo' ? t : null;
+  $('#p-label').textContent = pt ? `${pt.round} 回目・${pt.label}` : `${config.pomoWork} 分集中 + ${config.pomoBreak} 分休憩`;
+  const round = pt ? ((pt.round - 1) % 4) + 1 : 0;
+  $('#p-dots').innerHTML = [1, 2, 3, 4]
+    .map((i) => `<span class="${i < round || (i === round && pt.phase === 'break') ? 'done' : i === round ? 'now' : ''}"></span>`)
+    .join('');
+  const pa = $('#p-actions');
+  pa.replaceChildren();
+  if (!pt) {
+    pa.append(button('primary', 'brain', 'ポモドーロをはじめる', () => api.timer({ type: 'pomo' })));
+  } else {
+    pa.append(
+      pt.paused
+        ? button(`primary ${pt.phase === 'break' ? 'mint' : ''}`, 'play', '再開', () => api.timer({ type: 'resume' }))
+        : button(`primary ${pt.phase === 'break' ? 'mint' : ''}`, 'pause', '一時停止', () => api.timer({ type: 'pause' })),
+      button('round', pt.phase === 'work' ? 'coffee' : 'skip-forward', '', () => api.timer({ type: 'skip' }), pt.phase === 'work' ? 'すぐ休憩する' : '休憩をおわる'),
+      button('round', 'square', '', () => api.timer({ type: 'stop' }), 'やめる'),
+    );
+  }
+  $('#s-pomos').textContent = st.pomos;
+  $('#s-focus').textContent = st.focusMin;
+  $('#s-timers').textContent = st.timers;
+
+  // 設定
+  const values = { ...config, openAtLogin: state.openAtLogin };
+  for (const seg of $$('.seg')) {
+    for (const b of seg.children) b.classList.toggle('on', String(values[seg.dataset.key]) === b.dataset.value);
+  }
+  for (const sw of $$('.switch')) sw.classList.toggle('on', !!values[sw.dataset.key]);
+  $('#m-default').classList.toggle('on', !config.modelPath);
+  $('#m-choose').classList.toggle('on', !!config.modelPath);
+  if (config.modelPath) $('#m-choose').title = config.modelPath;
+  paintIcons();
+}
+
+// ---------- 部品を作る ----------
+for (const m of PRESETS) {
+  const c = document.createElement('button');
+  c.className = 'chip';
+  c.dataset.min = m;
+  c.innerHTML = m >= 60 ? `${m / 60}<small>時間</small>` : `${m}<small>分</small>`;
+  c.addEventListener('click', () => {
+    sel = m;
+    if (state) render();
+  });
+  $('#t-presets').append(c);
+}
+function step(d) {
+  const t = state?.timer;
+  if (t?.kind === 'timer') api.timer({ type: 'add', minutes: d });
+  else {
+    sel = Math.max(1, Math.min(180, sel + d));
+    render();
+  }
+}
+// 押しっぱなしで続けて変わる
+for (const [id, d] of [['#t-minus', -1], ['#t-plus', 1]]) {
+  let rep = null;
+  const stop = () => clearTimeout(rep);
+  $(id).addEventListener('pointerdown', () => {
+    step(d);
+    const go = (ms) => (rep = setTimeout(() => (step(d), go(Math.max(60, ms * 0.8))), ms));
+    go(420);
+  });
+  $(id).addEventListener('pointerup', stop);
+  $(id).addEventListener('pointerleave', stop);
+}
+$('#t-name').addEventListener('input', () => state && render());
+$('#t-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !state?.timer) api.timer({ type: 'start', minutes: sel, label: e.target.value.trim() });
+});
+
+for (const seg of $$('.seg')) {
+  const vals = seg.dataset.values.split(',');
+  const labels = seg.dataset.labels ? seg.dataset.labels.split(',') : vals.map((v) => `${v}${seg.dataset.unit || ''}`);
+  vals.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.dataset.value = v;
+    b.textContent = labels[i];
+    b.addEventListener('click', () => api.set(seg.dataset.key, /^\d+$/.test(v) ? +v : v));
+    seg.append(b);
+  });
+}
+for (const sw of $$('.switch')) {
+  sw.addEventListener('click', () => api.set(sw.dataset.key, !sw.classList.contains('on')));
+}
+$('#m-default').addEventListener('click', () => api.action('default-model'));
+$('#m-choose').addEventListener('click', () => api.action('choose-model'));
+$('#btn-visible').addEventListener('click', () => api.action('toggle-visible'));
+$('#btn-quit').addEventListener('click', () => api.action('quit'));
+$('#btn-close').addEventListener('click', () => close());
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') close();
+});
+
+// ---------- 開く・閉じる ----------
+function close() {
+  $('#card').classList.remove('open');
+  setTimeout(() => api.action('close'), 200);
+}
+function open() {
+  requestAnimationFrame(() => $('#card').classList.add('open'));
+}
+window.addEventListener('focus', open);
+
+function apply(s) {
+  if (s.timer) clockSkew = s.timer.now - Date.now();
+  if (!state) sel = s.config.lastTimer || 3;
+  state = s;
+  render();
+}
+api.on('state', apply);
+api.on('tab', showTab);
+api.on('closing', close);
+
+paintIcons();
+showTab('timer');
+api.state().then((s) => {
+  apply(s);
+  open();
+});
+requestAnimationFrame(frame);

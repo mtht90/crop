@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+<title>VRM Walker</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<main class="card" id="card">
+  <header class="head">
+    <img class="avatar" src="../renderer/icon.png" alt="">
+    <div class="title">
+      <div class="name">VRM Walker</div>
+      <div class="sub" id="today"></div>
+    </div>
+    <button class="icon-btn" id="btn-visible" title="キャラを表示/非表示 (Ctrl+Alt+H)"></button>
+    <button class="icon-btn" id="btn-close" title="とじる"></button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <span class="tab-ink" id="tab-ink"></span>
+    <button data-tab="timer"><i data-icon="timer"></i>タイマー</button>
+    <button data-tab="pomo"><i data-icon="brain"></i>ポモドーロ</button>
+    <button data-tab="settings"><i data-icon="settings"></i>設定</button>
+  </nav>
+
+  <div class="pages" id="pages">
+    <!-- タイマー -->
+    <section class="page" data-page="timer">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-fg" id="t-ring" cx="100" cy="100" r="86"></circle>
+        </svg>
+        <div class="ring-text">
+          <div class="digits" id="t-digits">3:00</div>
+          <div class="ring-label" id="t-label">タイマー</div>
+        </div>
+        <button class="ring-step minus" id="t-minus" title="1 分へらす"></button>
+        <button class="ring-step plus" id="t-plus" title="1 分ふやす"></button>
+      </div>
+      <div class="chips" id="t-presets"></div>
+      <input class="label-input" id="t-name" maxlength="20" placeholder="なんのタイマー？(例: カップ麺)">
+      <div class="actions" id="t-actions"></div>
+    </section>
+
+    <!-- ポモドーロ -->
+    <section class="page" data-page="pomo">
+      <div class="ring-wrap small">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="86"></circle>
+          <circle class="ring-fg" id="p-ring" cx="100" cy="100" r="86"></circle>
+        </svg>
+        <div class="ring-text">
+          <div class="digits" id="p-digits">25:00</div>
+          <div class="ring-label" id="p-label">集中</div>
+          <div class="dots" id="p-dots"></div>
+        </div>
+      </div>
+      <div class="actions" id="p-actions"></div>
+      <div class="rows">
+        <div class="row"><span>集中</span><div class="seg" data-key="pomoWork" data-values="15,25,50" data-unit="分"></div></div>
+        <div class="row"><span>休憩</span><div class="seg" data-key="pomoBreak" data-values="5,10" data-unit="分"></div></div>
+      </div>
+      <div class="stats">
+        <div><b id="s-pomos">0</b><span>今日のポモドーロ</span></div>
+        <div><b id="s-focus">0</b><span>集中した分</span></div>
+        <div><b id="s-timers">0</b><span>タイマー</span></div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section class="page scroll" data-page="settings">
+      <div class="group">
+        <div class="group-title"><i data-icon="user-round"></i>キャラ</div>
+        <div class="row"><span>大きさ</span><div class="seg" data-key="size" data-values="mini,small,normal,big" data-labels="ミニ,小さめ,ふつう,大きめ"></div></div>
+        <div class="row"><span>おしゃべり</span><div class="seg" data-key="talk" data-values="normal,quiet,off" data-labels="ふつう,ひかえめ,なし"></div></div>
+        <div class="row"><span>歩き回る</span><button class="switch" data-key="walk"></button></div>
+        <div class="row"><span>行動範囲</span><div class="seg" data-key="area" data-values="left,all,right" data-labels="左,全体,右"></div></div>
+        <div class="row"><span>モデル</span>
+          <div class="btns">
+            <button class="pill" id="m-default">いつもの子</button>
+            <button class="pill" id="m-choose"><i data-icon="folder-open"></i>VRM…</button>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-title"><i data-icon="bell"></i>おしらせ</div>
+        <div class="row"><span>休憩のおしらせ</span><div class="seg" data-key="breakEvery" data-values="0,30,60,90" data-labels="なし,30分,60分,90分"></div></div>
+        <div class="row"><span>音</span><button class="switch" data-key="sound"></button></div>
+        <div class="row"><span>ログイン時に起動</span><button class="switch" data-key="openAtLogin"></button></div>
+      </div>
+      <button class="quit" id="btn-quit"><i data-icon="power"></i>VRM Walker を終了</button>
+      <details class="credits">
+        <summary>クレジット</summary>
+        <p>キャラ: VRoid AvatarSample_E (pixiv, CC0)</p>
+        <p>モーション: Bandai Namco Research Motion Dataset (CC BY-NC 4.0) © Bandai Namco Research Inc.</p>
+        <p>フォント: Zen Maru Gothic (SIL OFL 1.1)</p>
+        <p>アイコン: Lucide (ISC)</p>
+        <p class="ver" id="ver"></p>
+      </details>
+    </section>
+  </div>
+</main>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

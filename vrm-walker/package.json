@@ -18,10 +18,14 @@
     },
     "files": [
       "src/main.js",
+      "src/focus.js",
       "src/preload.js",
+      "src/panel-preload.js",
       "src/renderer/index.html",
       "src/renderer/icon.png",
+      "src/panel/**",
       "assets/default.vrm",
+      "assets/fonts/*.woff2",
       "dist/**"
     ],
     "win": {

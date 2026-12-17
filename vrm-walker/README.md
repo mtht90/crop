@@ -5,20 +5,31 @@
 ## できること
 - タスクバーの上を、のんびり自由に歩く。ほとんどの時間は近くをぶらぶらして、ときどき遠出する
 - 立ち止まって、きょろきょろする・のびをする・体育座りで休む・画面の端からのぞく
-- クリックすると手をふる。ドラッグでつまむと振り子のように揺れ、はなすと落ちて着地する
+- 歩き・手をふる・おじぎなどは、本物の人の動き(モーションキャプチャ)をキャラの骨に移したもの。歩く速さに合わせて再生するので足がすべらない
+- クリックすると「はーい」と手を上げたり、手をふったりする。ドラッグでつまむと振り子のように揺れ、はなすと落ちて着地する
 - マウスが近くで動くとそっちを見る。まばたき・表情・髪や服の揺れ、足元の影
+
+### タイマー・ポモドーロ
+- タスクトレイのアイコンをクリック(またはキャラをダブルクリック)で、パネルが開く
+- **タイマー**: 1 分〜1 時間のプリセット、＋/− で 1 分ずつ調整、名前もつけられる(「カップ麺」など)
+- **ポモドーロ**: 集中 25 分 → 休憩 5 分 をくり返す(4 回ごとに 15 分休憩)。今日の回数と集中した分を記録
+- 動いている間はキャラの頭の上に、のこり時間のバッジが出る
+- 時間になると、チャイムが鳴ってキャラが片足を上げてよろこび、ふきだしで知らせる(隠していても出てくる)
+- **休憩のおしらせ**: 休まずに 60 分(30/90 分も選べる)操作し続けると「ちょっと休憩しない？」
+- 右クリックのメニューの「タイマー」からもすぐ始められる
 
 ### 邪魔にならないように
 - キャラが描かれているピクセルの上だけクリックを受け取る。すぐ横のクリックは下のアプリに届く
 - しばらくパソコンを操作しないと、ひざに顔をうずめて寝る。戻ってくると起きる
 - ひとりごとは数分に 1 回くらい。メニューで「ひかえめ」「話さない」にもできる
 - `Ctrl + Alt + H` でさっと隠す/出す
-- 止まっているときは 30fps に落として負担を減らす
+- ふだんは 60fps でなめらかに描き、寝ているときだけ 30fps に落とす
 
 ## 使い方
 1. `VRM-Walker-x.x.x.exe` を起動(インストール不要)。キャラが空から降りてくる
-2. キャラを右クリック、またはタスクトレイのアイコンでメニュー
-   - 大きさ(ミニ〜大きめ) / キャラ(いつもの子・手元の VRM) / 行動範囲 / おしゃべり / 歩き回る / 表示する / ログイン時に起動 / 終了
+2. タスクトレイのアイコンをクリックするとパネル(タイマー・ポモドーロ・設定)
+3. キャラを右クリック、またはトレイアイコンを右クリックでメニュー
+   - パネルを開く / タイマー / 大きさ / キャラ(いつもの子・手元の VRM) / 行動範囲 / おしゃべり / 歩き回る / 表示する / ログイン時に起動 / 終了
 
 ## exe の作り方
 GitHub に push すると Actions(`.github/workflows/vrm-walker.yml`)が Windows で exe を作る。
@@ -31,9 +42,18 @@ npm run dist   # release/ に exe ができる
 
 ## しくみ
 - Electron で画面全体を覆う透明・最前面のウィンドウを出し、three.js + @pixiv/three-vrm で描く
-- 動きはボーンを直接回して作っている(`src/renderer/character.js`)。VRM 0.x と 1.0 の両方に対応
+- 立ち方・座り方などはボーンを直接回して作っている(`src/renderer/character.js`)。VRM 0.x と 1.0 の両方に対応
+- モーションキャプチャは `scripts/build-motions.mjs` で BVH から VRM の正規化ボーン用のクォータニオンに変換して
+  `src/renderer/motions.json` に入れている。BVH の基本姿勢は T ポーズではないので、関節の位置から骨ごとの補正を求めている
+- フォントは `scripts/build-font.py` で使う文字だけに絞って同梱(約 80KB)
+- タイマーはメインプロセス(`src/focus.js`)で数え、パネル(`src/panel/`)とキャラに「いつ終わるか」を送る
 
 ## クレジット
 - いつもの子: VRoid Project「AvatarSample_E」(CC0)。VRoid Studio の初期版で CC0 として公開されたサンプルモデル
   (入手元: [OpenGameArt](https://opengameart.org/content/vroid-studio-cc0-models)、
   利用条件: [VRoid ヘルプ](https://vroid.pixiv.help/hc/en-us/articles/4402614652569))
+- モーション: [Bandai Namco Research Motion Dataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset)
+  © Bandai Namco Research Inc. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+  (walk / byebye / respond / bow をキャラ用に変換して使用)。**非営利でのみ利用可**なので、このアプリを売ったりはできない
+- フォント: [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic)(SIL Open Font License 1.1、`assets/fonts/OFL-ZenMaruGothic.txt`)
+- アイコン: [Lucide](https://lucide.dev)(ISC License、`src/panel/LICENSE-lucide.txt`)

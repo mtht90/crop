@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
 import { Character, clamp, ease, rand } from './character.js';
+import { chime } from './chime.js';
 
 const api = window.api;
 const PX_PER_M = 130; // 1 メートルあたりのピクセル数
@@ -175,6 +176,10 @@ window.addEventListener('mouseup', (e) => {
   }
   downAt = null;
 });
+// ダブルクリックでパネル(タイマー)を開く
+window.addEventListener('dblclick', () => {
+  if (over) api.panel('timer');
+});
 window.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (over) api.menu();
@@ -192,17 +197,22 @@ function maybeChatter() {
 }
 
 // ---------- ループ ----------
-// 動きが少ないときは 30fps に落として、パソコンの負担を減らす
+// ふだんは約 60fps。リフレッシュレートが高い画面では、間引き方を一定にしてカクつかせない。
+// 寝ているときだけ 30fps に落とす
 let elapsed = 0;
 let last = performance.now();
 let acc = 0;
+let tick = 0;
+let vsync = 1 / 60;
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   const raw = Math.min((now - last) / 1000, 0.1);
   last = now;
+  if (raw > 0.002 && raw < 0.05) vsync += (raw - vsync) * 0.05;
   acc += raw;
-  const fast = dragging || stage.chars.some((c) => c.fast);
-  if (acc < (fast ? 1 / 60 : 1 / 30) * 0.9) return;
+  const calm = !dragging && stage.chars.length && stage.chars.every((c) => c.state === 'sleep' && !c.fast);
+  const every = Math.max(1, Math.round((calm ? 1 / 30 : 1 / 60) / vsync));
+  if (++tick % every !== 0) return;
   const dt = Math.min(acc, 0.05);
   acc = 0;
   elapsed += dt;
@@ -211,6 +221,7 @@ function frame(now = performance.now()) {
     stage.chars = stage.chars.filter((c) => !c.dead);
   }
   maybeChatter();
+  updateBadge();
   renderer.render(scene, camera);
   if (!dragging) setOver(pickUnderCursor());
 }
@@ -221,6 +232,60 @@ api.on('settings', (s) => {
   if (!s.walk) for (const c of stage.chars) if (c.state === 'walk') c.setState('idle', 3);
 });
 api.on('model', (d) => setModel(d));
+
+// ---------- タイマー ----------
+// 頭の上に、のこり時間の小さなバッジを出す
+const badge = document.createElement('div');
+badge.className = 'badge';
+badge.innerHTML = '<svg viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="7.5"/><circle class="fg" cx="10" cy="10" r="7.5"/></svg><span></span>';
+document.body.append(badge);
+const badgeText = badge.querySelector('span');
+const badgeRing = badge.querySelector('.fg');
+const RING = 2 * Math.PI * 7.5;
+badgeRing.style.strokeDasharray = `${RING}`;
+let timer = null;
+let skew = 0;
+stage.badgeH = 0;
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+function updateBadge() {
+  const c = stage.chars.find((ch) => !ch.removed);
+  if (!timer || !c) {
+    badge.classList.remove('show');
+    stage.badgeH = 0;
+    return;
+  }
+  const left = timer.paused ? timer.remain : timer.endAt - (Date.now() + skew);
+  badgeText.textContent = fmtLeft(left);
+  badgeRing.style.strokeDashoffset = `${RING * (1 - clamp(left / timer.total, 0, 1))}`;
+  badge.classList.add('show');
+  badge.classList.toggle('paused', !!timer.paused);
+  badge.classList.toggle('break', timer.kind === 'pomo' && timer.phase === 'break');
+  const sp = stage.toScreen(c.body.x, c.body.y + c.headTop());
+  const half = badge.offsetWidth / 2;
+  badge.style.left = `${clamp(sp.x, half + 6, stage.W - half - 6)}px`;
+  badge.style.top = `${Math.max(badge.offsetHeight + 6, sp.y)}px`;
+  stage.badgeH = badge.offsetHeight + 9;
+}
+api.on('timer', ({ t, why }) => {
+  timer = t;
+  if (t) skew = t.now - Date.now();
+  const c = stage.chars.find((ch) => !ch.removed);
+  if (why === 'start' && c) {
+    c.onTimerStart(t);
+    if (stage.settings.sound) chime('start', 0.12);
+  }
+});
+api.on('event', (ev) => {
+  if (ev.sound) chime(ev.kind === 'pomo-work-done' || ev.kind === 'timer-done' ? 'done' : 'rest');
+  const c = stage.chars.find((ch) => !ch.removed);
+  if (c) c.react(ev);
+});
 api.on('idle', (sec) => {
   stage.userIdle = sec;
 });

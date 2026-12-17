@@ -2,6 +2,7 @@
 // 座標は「メートル」。画面左下が (0, 0)、地面(タスクバーの上)が y = 0。
 import * as THREE from 'three';
 import { VRMUtils } from '@pixiv/three-vrm';
+import { MOTIONS, duration, sampleBone, sampleValue } from './motion.js';
 
 // ---------- 小道具 ----------
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,7 +23,13 @@ const BONE_NAMES = [
   'leftShoulder', 'rightShoulder',
   'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand',
   'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot',
+  'leftToes', 'rightToes',
 ];
+// モーションキャプチャをどれだけ強く使うか(首と頭はカーソルを見る動きと半分ずつ)
+const MOCAP_MIX = { neck: 0.5, head: 0.5, upperChest: 0 };
+const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _zAxis = new THREE.Vector3(0, 0, 1);
 
 const LINES = {
   chatter: ['ふんふーん♪', 'いい天気かな', 'お散歩中〜', '水分とってる？', 'ちょっと休憩しない？', '肩こってない？'],
@@ -123,6 +130,8 @@ export class Character {
     this.blinkPhase = -1;
     this.grab = { lx: 0, ly: 0 };
     this.dragPt = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, px: 0, py: 0 };
+    // モーションキャプチャ: 歩き(ループ)と、手をふる・おじぎ(1 回)
+    this.mo = { walk: MOTIONS.walk, walkT: Math.random() * 3, walkW: 0, walkGoal: 0, shot: null, shotT: 0, shotW: 0, shotRate: 1, hy: 0 };
 
     // 大きさ(なめらかに変わる)
     this.scale = 0.001;
@@ -231,6 +240,45 @@ export class Character {
     this.bubble.classList.add('show');
     this.bubbleTime = sec;
   }
+  // ---------- タイマーなど ----------
+  // 頭のてっぺんの高さ(足元から)
+  headTop() {
+    return this.state === 'sit' || this.state === 'sleep' ? this.height - this.hipsY + 0.15 * this.k : this.height + 0.05;
+  }
+  // 座っていたら立って、動けるようになってから反応する
+  reactWith(motion, line, sec = 5) {
+    this.setFace('happy', 1, 2.5);
+    if (line) this.say(line, sec, true);
+    if (['drag', 'fall', 'land'].includes(this.state)) return;
+    if (this.state === 'sit' || this.state === 'sleep' || this.state === 'peek') {
+      this.setState('idle', 4);
+      this.performSoon(motion, 1.1);
+    } else {
+      this.body.speed = 0;
+      this.perform(motion);
+    }
+  }
+  onTimerStart(t) {
+    const line = t.kind === 'pomo' ? 'よし、集中しよ！' : t.label ? `${t.label}ね、まかせて` : pick(['はかっておくね', 'まかせて！', 'よーい、スタート']);
+    this.say(line, 3, true);
+    this.setFace('happy', 0.8, 1.5);
+  }
+  react(ev) {
+    switch (ev.kind) {
+      case 'timer-done':
+        this.reactWith('cheer', ev.label ? `${ev.label}、時間だよ！` : pick(['時間だよ！', 'じかんだよ〜！', 'ぴぴぴっ、時間だよ']), 6);
+        break;
+      case 'pomo-work-done':
+        this.reactWith('cheer', pick(['おつかれさま！ちょっと休憩しよ', 'がんばったね！休憩しよっか']), 6);
+        break;
+      case 'pomo-break-done':
+        this.reactWith('respond', pick(['よし、もうひとがんばり！', '休憩おわり〜、いこっか']), 5);
+        break;
+      case 'break-remind':
+        this.reactWith('wave', `${ev.minutes >= 60 ? `${ev.minutes / 60} 時間` : `${ev.minutes} 分`}たったよ。ちょっと休憩しない？`, 7);
+        break;
+    }
+  }
   hush() {
     this.bubbleTime = 0;
     this.bubble.classList.remove('show');
@@ -243,7 +291,46 @@ export class Character {
   // ---------- 状態 ----------
   // idle 立つ / walk 歩く / look きょろきょろ / stretch のび / sit 腰かける / sleep 寝る
   // peek 端からのぞく / wave 手をふる / greet ほかのキャラとあいさつ / drag つままれる / fall 落ちる / land 着地
+  // 1 回だけのモーション(手をふる など)。長さ(秒)を返す
+  playShot(name, rate = 1) {
+    const clip = MOTIONS[name];
+    if (!clip || !this.vrm) return 0;
+    Object.assign(this.mo, { shot: clip, shotT: 0, shotRate: rate });
+    return duration(clip) / rate;
+  }
+  // モーションつきの反応(手をふる・おじぎ など)
+  perform(name, rate = 1) {
+    this.pending = null;
+    this.setState('wave', 2.2);
+    const d = this.playShot(name, rate);
+    if (d) this.stateDur = d;
+  }
+  // 少し待ってから反応する(座っていたら立ち上がってから)
+  performSoon(name, at = 1.2) {
+    this.pending = { name, at };
+  }
+  stopShot() {
+    this.mo.shotEnd = true;
+  }
+  updateMocap(dt) {
+    const m = this.mo;
+    m.walkW = ease(m.walkW, m.walkGoal, 5, dt);
+    m.walkGoal = 0;
+    if (m.shot) {
+      m.shotT += dt * m.shotRate;
+      const left = duration(m.shot) - m.shotT;
+      const goal = left > 0.45 && !m.shotEnd ? 1 : 0;
+      m.shotW = ease(m.shotW, goal, goal ? 6 : 7, dt);
+      if (goal === 0 && m.shotW < 0.01) Object.assign(m, { shot: null, shotW: 0, shotEnd: false });
+    }
+    // 腰の上下(脚の長さに合わせる)
+    let hy = 0;
+    if (m.walkW > 0.001) hy += sampleValue(m.walk, 'hy', m.walkT) * m.walkW;
+    if (m.shot) hy += sampleValue(m.shot, 'hy', m.shotT) * m.shotW;
+    m.hy = hy * this.legLen;
+  }
   setState(s, dur) {
+    if (this.mo.shot && s !== this.state) this.stopShot();
     this.state = s;
     this.stateTime = 0;
     this.stateDur = dur ?? 3;
@@ -344,7 +431,7 @@ export class Character {
       this.setFace('happy', 0.8, 1.5);
       return;
     }
-    this.setState('wave', 2.2);
+    this.perform(pick(['respond', 'wave']));
     this.say(pick(LINES.click), 2.5);
   }
 
@@ -456,6 +543,24 @@ export class Character {
       const c = (this.current[name] ||= [goal[0], goal[1], goal[2]]);
       for (let i = 0; i < 3; i++) c[i] = ease(c[i], goal[i], rate, dt);
       node.rotation.set(c[0] * flip, c[1], c[2] * flip);
+      this.blendMocap(name, node, flip);
+    }
+  }
+  blendMocap(name, node, flip) {
+    const m = this.mo;
+    const mix = MOCAP_MIX[name] ?? 1;
+    if (!mix) return;
+    for (const [clip, t, w] of [[m.walk, m.walkT, m.walkW], [m.shot, m.shotT, m.shotW]]) {
+      if (!clip || w < 0.001 || !sampleBone(clip, name, t, _q)) continue;
+      // VRM 0.x は x と z が逆
+      if (flip < 0) _q.set(-_q.x, _q.y, -_q.z, _q.w);
+      node.quaternion.slerp(_q, w * mix);
+    }
+    // 元の人より体が細いので、歩くときは腕を少し体に寄せる(左 z- / 右 z+ で下ろす)
+    if (m.walkW > 0.001 && (name === 'leftUpperArm' || name === 'rightUpperArm')) {
+      const sgn = name === 'leftUpperArm' ? -1 : 1;
+      _q2.setFromAxisAngle(_zAxis, sgn * 0.14 * m.walkW * flip);
+      node.quaternion.multiply(_q2);
     }
   }
   breathe(t, amount = 1) {
@@ -556,6 +661,8 @@ export class Character {
       if (this.state !== 'sleep') this.setState('sleep', 9999);
       this.sleepReason = 'user-away';
     }
+    if (this.pending && this.state === 'idle' && this.stateTime >= this.pending.at) this.perform(this.pending.name);
+    else if (this.pending && !['idle', 'walk'].includes(this.state)) this.pending = null;
     const ca = this.cursorAngles();
 
     switch (this.state) {
@@ -619,6 +726,15 @@ export class Character {
         this.gaitAmp = ease(this.gaitAmp, turning ? 0.35 : amp, 6, dt);
         bob = this.walkCycle(dt, Math.max(b.speed, turning ? 0.25 * Math.sqrt(K) : 0), this.gaitAmp);
         poseRate = 22;
+        {
+          // 歩幅が合うように再生の速さを決める(足がすべらない)
+          const m = this.mo;
+          const natural = (m.walk.dist * this.legLen) / duration(m.walk);
+          const rate = clamp(b.speed / natural, 0.55, 1.6);
+          m.walkT += dt * rate;
+          m.walkGoal = turning ? 0.25 : clamp(b.speed / (0.3 * natural), 0, 1);
+          bob *= 1 - m.walkW;
+        }
         this.breathe(t, 0.5);
         this.nextGlance -= dt;
         if (this.nextGlance <= 0) {
@@ -706,11 +822,13 @@ export class Character {
         const p = this.stateTime / this.stateDur;
         const k = smooth(clamp(p / 0.15, 0, 1)) * (1 - smooth(clamp((p - 0.8) / 0.2, 0, 1)));
         this.faceGoal.happy = 0.9;
-        this.setP('rightUpperArm', lerp(0.05, -0.1, k), lerp(0, -0.15, k), lerp(1.22, -0.15, k));
-        this.setP('rightLowerArm', 0, lerp(0.25, 0.1, k), lerp(0, -1.45 + Math.sin(this.stateTime * 10) * 0.4, k));
-        this.addP('head', 0, 0, Math.sin(this.stateTime * 3) * 0.08 * k);
-        this.addP('spine', 0, 0, 0.04 * k);
-        bob = Math.max(0, Math.sin(this.stateTime * 7)) * 0.02 * k * K;
+        if (!this.mo.shot) {
+          this.setP('rightUpperArm', lerp(0.05, -0.1, k), lerp(0, -0.15, k), lerp(1.22, -0.15, k));
+          this.setP('rightLowerArm', 0, lerp(0.25, 0.1, k), lerp(0, -1.45 + Math.sin(this.stateTime * 10) * 0.4, k));
+          this.addP('head', 0, 0, Math.sin(this.stateTime * 3) * 0.08 * k);
+          this.addP('spine', 0, 0, 0.04 * k);
+          bob = Math.max(0, Math.sin(this.stateTime * 7)) * 0.02 * k * K;
+        }
         this.breathe(t);
         if (ca) {
           lookYaw = ca.yaw * 0.6;
@@ -785,6 +903,7 @@ export class Character {
             this.setFace('happy', 0.8, 2);
             if (stage.claimGreeting()) this.say('あ、おかえり', 3);
             this.setState('idle', 4);
+            this.performSoon('bow', 1.3);
           }
         } else {
           this.breathe(t);
@@ -914,7 +1033,8 @@ export class Character {
       b.y = this.dragPt.y - (this.grab.lx * s + this.grab.ly * c);
     }
     const gy = stage.ground();
-    this.actor.position.set(b.x, b.y + gy + bob - sink, this.layer);
+    this.updateMocap(dt);
+    this.actor.position.set(b.x, b.y + gy + bob + this.mo.hy - sink, this.layer);
     this.actor.rotation.set(0, b.facing, b.tilt, 'ZYX');
 
     const lift = clamp(b.y / 1.5, 0, 1);
@@ -940,8 +1060,8 @@ export class Character {
     }
     if (this.bubble.classList.contains('show') || this.bubbleTime > -0.4) {
       if (this.bubbleTime <= 0) this.bubbleTime -= dt;
-      const top = this.state === 'sit' || this.state === 'sleep' ? this.height - this.hipsY + 0.15 * K : this.height + 0.05;
-      const sp = stage.toScreen(b.x, b.y + top);
+      const sp = stage.toScreen(b.x, b.y + this.headTop());
+      sp.y -= stage.badgeH || 0; // タイマーのバッジの上に出す
       const half = this.bubble.offsetWidth / 2;
       this.bubble.style.left = `${clamp(sp.x, half + 6, stage.W - half - 6)}px`;
       this.bubble.style.top = `${Math.max(this.bubble.offsetHeight + 6, sp.y)}px`;
