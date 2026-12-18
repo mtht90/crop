@@ -11,6 +11,23 @@ export const PROP_FILES = [
   'tree_a', 'deadtree_a', 'deadtree_b', 'bush', 'grass', 'flowers_a', 'flowers_b',
 ] as const;
 export type PropName = (typeof PROP_FILES)[number];
+/** 手元にある背景素材だけを読む(無いファイルを読みに行くと、配信先によっては応答が返らず止まる) */
+const PROP_AVAILABLE: PropName[] = [
+  'wall_arch', 'wall_ruin', 'torch', 'barrel', 'flag', 'tree_a', 'deadtree_a', 'deadtree_b', 'bush', 'grass', 'flowers_a', 'flowers_b',
+];
+/** 読み込み中のファイル(止まったときに画面へ出す) */
+export const pending = new Set<string>();
+/** いつまでも返らない読み込みを打ち切る */
+function timeout<T>(p: Promise<T>, ms: number, name: string): Promise<T> {
+  pending.add(name);
+  return new Promise<T>((res, rej) => {
+    const t = setTimeout(() => rej(new Error(`時間切れ: ${name}`)), ms);
+    p.then(
+      (v) => { clearTimeout(t); pending.delete(name); res(v); },
+      (e) => { clearTimeout(t); pending.delete(name); rej(e); },
+    );
+  });
+}
 
 export const TEX_FILES = {
   paving: 'tex/paving_color.webp', pavingN: 'tex/paving_normal.webp', pavingR: 'tex/paving_rough.webp',
@@ -44,25 +61,25 @@ export async function loadAssets(onProgress: (p: number) => void): Promise<Asset
 
   const chars = {} as Assets['chars'];
   for (const [k, f] of Object.entries(CHAR_FILES)) {
-    track(gltf.loadAsync(`${BASE}models/${f}.glb`).then((g) => (chars[k as keyof typeof CHAR_FILES] = g)));
+    track(timeout(gltf.loadAsync(`${BASE}models/${f}.glb`), 90000, `${f}`).then((g) => (chars[k as keyof typeof CHAR_FILES] = g)));
   }
   const anims = new Map<string, THREE.AnimationClip>();
-  track(gltf.loadAsync(`${BASE}models/anims.glb`).then((g) => g.animations.forEach((a) => anims.set(a.name, a))));
+  track(timeout(gltf.loadAsync(`${BASE}models/anims.glb`), 90000, 'anims').then((g) => g.animations.forEach((a) => anims.set(a.name, a))));
 
   // 背景: 無いファイルは飛ばす(手に入った素材だけで組む)
   const props: Assets['props'] = {};
-  for (const p of PROP_FILES) {
-    track(gltf.loadAsync(`${BASE}props/${p}.glb`).then((g) => (props[p] = g.scene)).catch(() => undefined));
+  for (const p of PROP_AVAILABLE) {
+    track(timeout(gltf.loadAsync(`${BASE}props/${p}.glb`), 30000, p).then((g) => (props[p] = g.scene)).catch(() => undefined));
   }
 
   const tex = {} as Assets['tex'];
   for (const [k, f] of Object.entries(TEX_FILES)) {
-    track(texLoader.loadAsync(BASE + f).then((t) => (tex[k as TexName] = t)));
+    track(timeout(texLoader.loadAsync(BASE + f), 60000, f).then((t) => (tex[k as TexName] = t)));
   }
 
   const sounds: Assets['sounds'] = {};
   for (const s of SOUND_FILES) {
-    track(fetch(`${BASE}audio/${s}.mp3`).then((r) => r.arrayBuffer()).then((b) => (sounds[s] = b)).catch(() => undefined));
+    track(timeout(fetch(`${BASE}audio/${s}.mp3`).then((r) => r.arrayBuffer()), 30000, `${s}.mp3`).then((b) => (sounds[s] = b)).catch(() => undefined));
   }
 
   // jobs は上の track で増えきっているので、ここで全部を待つ

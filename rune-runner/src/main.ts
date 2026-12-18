@@ -4,7 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { loadAssets } from './assets';
+import { loadAssets, pending } from './assets';
 import { Game } from './game';
 import { Sound } from './audio';
 import { UI } from './ui';
@@ -26,6 +26,8 @@ const ui = new UI(store('rr_mute') === '1');
 
 async function boot() {
   const assets = await loadAssets((p) => ui.loading(p));
+  stage = 'ゲームの準備';
+  status('準備中…');
   const sound = new Sound(assets);
   const game = new Game(assets, renderer, sound, ui);
   ui.onMute = (m) => sound.setMuted(m);
@@ -125,7 +127,9 @@ async function boot() {
   resize();
 
   // 先にシェーダーを作っておく
+  stage = '描画の準備';
   renderer.compile(game.scene, game.camera);
+  stage = '開始';
 
   ui.ready(game.best);
   let last = performance.now();
@@ -158,7 +162,22 @@ async function boot() {
   (window as unknown as { game: Game }).game = game;
 }
 
-boot().catch((e) => {
+// 起動の途中で止まったら、どこで止まったかを読み込み画面に出す
+let stage = '素材の読み込み';
+const status = (t: string) => {
+  const el = document.querySelector('#loading p');
+  if (el) el.textContent = t;
+};
+const fail = (e: unknown) => {
   console.error(e);
-  document.querySelector('#loading p')!.textContent = '読み込みに失敗しました: ' + (e?.message ?? e);
-});
+  const m = e instanceof Error ? e.message : String(e);
+  status(`起動に失敗しました(${stage}): ${m}`);
+};
+window.addEventListener('error', (e) => fail(e.error ?? e.message));
+window.addEventListener('unhandledrejection', (e) => fail(e.reason));
+setTimeout(() => {
+  if (document.querySelector('#loading')?.classList.contains('hide')) return;
+  const p = [...pending].slice(0, 3).join(', ');
+  status(`止まっています(${stage})${p ? ': ' + p : ''}`);
+}, 40000);
+boot().catch(fail);
