@@ -23,7 +23,7 @@ function timeout<T>(p: Promise<T>, ms: number, name: string): Promise<T> {
     const t = setTimeout(() => rej(new Error(`時間切れ: ${name}`)), ms);
     p.then(
       (v) => { clearTimeout(t); pending.delete(name); res(v); },
-      (e) => { clearTimeout(t); pending.delete(name); rej(e); },
+      (e) => { clearTimeout(t); pending.delete(name); rej(new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`)); },
     );
   });
 }

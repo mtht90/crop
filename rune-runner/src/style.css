@@ -111,7 +111,7 @@ body.muted #mute .off { display: inline; }
 #loading h1 { font-family: Georgia, serif; font-size: 40px; color: var(--gold); letter-spacing: 4px; margin: 0 0 20px; }
 #loadbar { width: 60vw; max-width: 280px; height: 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.5); overflow: hidden; border: 1px solid rgba(255, 210, 130, 0.5); }
 #loadbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e0862e, #ffd27a); transition: width 0.2s; }
-#loading p { color: #e8cfc0; font-size: 13px; }
+#loading p { color: #e8cfc0; font-size: 13px; max-width: 86vw; text-align: center; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 @media (hover: none) { .howto .pc { display: none; } }
 
 #look { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 340px; margin: 0 auto 18px; padding: 6px; border-radius: 24px; background: rgba(20, 8, 14, 0.55); border: 1.5px solid rgba(255, 210, 130, 0.6); }

@@ -168,15 +168,17 @@ const status = (t: string) => {
   const el = document.querySelector('#loading p');
   if (el) el.textContent = t;
 };
+let failed = false;
 const fail = (e: unknown) => {
   console.error(e);
+  failed = true;
   const m = e instanceof Error ? e.message : String(e);
   status(`起動に失敗しました(${stage}): ${m}`);
 };
 window.addEventListener('error', (e) => fail(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => fail(e.reason));
 setTimeout(() => {
-  if (document.querySelector('#loading')?.classList.contains('hide')) return;
+  if (failed || document.querySelector('#loading')?.classList.contains('hide')) return;
   const p = [...pending].slice(0, 3).join(', ');
   status(`止まっています(${stage})${p ? ': ' + p : ''}`);
 }, 40000);
