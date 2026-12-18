@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Assets, PropName } from './assets';
 import { tuneEnvMaterial } from './materials';
 import type { Particles } from './fx';
+import { POP, toToon, toonRamp } from './look';
 
 export const ROAD_HALF = 5.2;
 const NEAR_Z = 14; // ここより手前に来たら奥へ戻す
@@ -43,9 +44,15 @@ class PropType {
       const geo = dequantize(m.geometry.clone());
       geo.applyMatrix4(m.matrixWorld);
       geo.translate(0, lift, 0);
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      mats.forEach(tuneEnvMaterial);
-      const im = new THREE.InstancedMesh(geo, m.material, def.cap);
+      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => {
+        tuneEnvMaterial(x);
+        if (!POP) return x;
+        const t = toToon(x) as THREE.MeshToonMaterial;
+        // ポップ: 彩度を上げて明るく
+        t.color.offsetHSL(0, 0.12, 0.04);
+        return t;
+      });
+      const im = new THREE.InstancedMesh(geo, mats.length === 1 ? mats[0] : mats, def.cap);
       im.castShadow = def.shadow;
       im.receiveShadow = true;
       im.count = 0;
@@ -117,13 +124,13 @@ export class World {
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromEquirectangular(sky).texture;
     scene.environmentRotation.set(0, -2.2, 0);
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = POP ? 0.25 : 0.55;
     pm.dispose();
-    scene.fog = new THREE.Fog(0xb8664a, 40, 140);
+    scene.fog = POP ? new THREE.Fog(0xf0a888, 55, 150) : new THREE.Fog(0xb8664a, 40, 140);
 
-    const hemi = new THREE.HemisphereLight(0xffc9a0, 0x3a2430, 0.85);
+    const hemi = POP ? new THREE.HemisphereLight(0xffe2c8, 0x6a4a8a, 1.5) : new THREE.HemisphereLight(0xffc9a0, 0x3a2430, 0.85);
     scene.add(hemi);
-    this.sun = new THREE.DirectionalLight(0xffb27a, 3.4);
+    this.sun = new THREE.DirectionalLight(POP ? 0xffc49a : 0xffb27a, POP ? 2.6 : 3.4);
     this.sun.position.copy(SUN_DIR).multiplyScalar(16);
     this.sun.target.position.set(0, 0, -6);
     this.sun.castShadow = true;
@@ -151,10 +158,12 @@ export class World {
     setRep(a.tex.paving, (ROAD_HALF * 2) / TILE, L / TILE, true);
     setRep(a.tex.pavingN, (ROAD_HALF * 2) / TILE, L / TILE, false);
     setRep(a.tex.pavingR, (ROAD_HALF * 2) / TILE, L / TILE, false);
-    const roadMat = new THREE.MeshStandardMaterial({
-      map: a.tex.paving, normalMap: a.tex.pavingN, roughnessMap: a.tex.pavingR,
-      normalScale: new THREE.Vector2(1.2, 1.2), color: 0xc9a690, roughness: 1, metalness: 0,
-    });
+    const roadMat = POP
+      ? new THREE.MeshToonMaterial({ map: a.tex.paving, normalMap: a.tex.pavingN, normalScale: new THREE.Vector2(0.6, 0.6), color: 0xffdcc0, gradientMap: toonRamp() })
+      : new THREE.MeshStandardMaterial({
+          map: a.tex.paving, normalMap: a.tex.pavingN, roughnessMap: a.tex.pavingR,
+          normalScale: new THREE.Vector2(1.2, 1.2), color: 0xc9a690, roughness: 1, metalness: 0,
+        });
     this.road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 2, L), roadMat);
     this.road.rotation.x = -Math.PI / 2;
     this.road.position.set(0, 0, (NEAR_Z + FAR_Z) / 2 - 20);
@@ -164,9 +173,9 @@ export class World {
     const GW = 70, GT = 3.2;
     setRep(a.tex.grass, GW / GT, L / GT, true);
     setRep(a.tex.grassN, GW / GT, L / GT, false);
-    const grassMat = new THREE.MeshStandardMaterial({
-      map: a.tex.grass, normalMap: a.tex.grassN, color: 0x9c9466, roughness: 1,
-    });
+    const grassMat = POP
+      ? new THREE.MeshToonMaterial({ map: a.tex.grass, color: 0xb8f070, gradientMap: toonRamp() })
+      : new THREE.MeshStandardMaterial({ map: a.tex.grass, normalMap: a.tex.grassN, color: 0x9c9466, roughness: 1 });
     for (const side of [-1, 1]) {
       const g = new THREE.Mesh(new THREE.PlaneGeometry(GW, L), grassMat);
       g.rotation.x = -Math.PI / 2;
@@ -179,7 +188,9 @@ export class World {
     const curbTexC = a.tex.paving.clone(), curbTexN = a.tex.pavingN.clone();
     curbTexC.repeat.set(0.25, L / 1.3); curbTexN.repeat.set(0.25, L / 1.3);
     curbTexC.needsUpdate = curbTexN.needsUpdate = true;
-    const curbMat = new THREE.MeshStandardMaterial({ map: curbTexC, normalMap: curbTexN, color: 0xa88a78, roughness: 1 });
+    const curbMat = POP
+      ? new THREE.MeshToonMaterial({ map: curbTexC, color: 0xfff0e0, gradientMap: toonRamp() })
+      : new THREE.MeshStandardMaterial({ map: curbTexC, normalMap: curbTexN, color: 0xa88a78, roughness: 1 });
     for (const side of [-1, 1]) {
       const c = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, L), curbMat);
       c.position.set(side * (ROAD_HALF + 0.12), 0.06, this.road.position.z);
@@ -253,12 +264,12 @@ export class World {
   readonly skyDome: THREE.Mesh;
   private makeSky(tex: THREE.Texture) {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uSky: { value: tex }, uSun: { value: SUN_DIR }, uRot: { value: -2.2 } },
+      uniforms: { uSky: { value: tex }, uSun: { value: SUN_DIR }, uRot: { value: -2.2 }, uPop: { value: POP ? 1 : 0 } },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uSky; uniform vec3 uSun; uniform float uRot; varying vec3 vDir;
+        uniform sampler2D uSky; uniform vec3 uSun; uniform float uRot; uniform float uPop; varying vec3 vDir;
         #define PI 3.14159265
         void main(){
           vec3 d = normalize(vDir);
@@ -269,13 +280,18 @@ export class World {
           col = pow(col, vec3(2.2));
           float h = clamp(d.y, 0.0, 1.0);
           // 上は紫がかった群青、地平は燃えるような橙
-          vec3 top = vec3(0.16, 0.11, 0.30);
-          vec3 mid = vec3(0.62, 0.27, 0.27);
-          vec3 hor = vec3(0.95, 0.50, 0.30);
+          vec3 top = mix(vec3(0.16, 0.11, 0.30), vec3(0.22, 0.34, 0.95), uPop);
+          vec3 mid = mix(vec3(0.62, 0.27, 0.27), vec3(0.95, 0.45, 0.62), uPop);
+          vec3 hor = mix(vec3(0.95, 0.50, 0.30), vec3(1.10, 0.72, 0.38), uPop);
           vec3 grad = mix(hor, mid, smoothstep(0.0, 0.10, h));
           grad = mix(grad, top, smoothstep(0.08, 0.55, h));
           float lum = dot(col, vec3(0.3, 0.59, 0.11));
           col = grad * (0.45 + lum * 0.8);
+          if (uPop > 0.5) {
+            // ポップ: 雲をくっきり2段に
+            float cl = smoothstep(0.56, 0.74, lum);
+            col = mix(grad * 0.95, grad * 1.25 + vec3(0.08), cl);
+          }
           float sd = max(dot(d, normalize(uSun)), 0.0);
           col += vec3(0.9, 0.42, 0.16) * pow(sd, 10.0) * 0.8 + vec3(5.0, 3.0, 1.5) * pow(sd, 1400.0);
           col += vec3(0.5, 0.2, 0.08) * pow(1.0 - h, 8.0) * 0.3;
@@ -306,11 +322,11 @@ export class World {
     this.dist += dz;
     const roadTex = this.road.material as THREE.MeshStandardMaterial;
     const off = this.dist / 2.6;
-    for (const t of [roadTex.map!, roadTex.normalMap!, roadTex.roughnessMap!]) t.offset.y = off;
+    for (const t of [roadTex.map, roadTex.normalMap, roadTex.roughnessMap]) if (t) t.offset.y = off;
     const gm = this.grassMeshes[0].material as THREE.MeshStandardMaterial;
-    gm.map!.offset.y = gm.normalMap!.offset.y = this.dist / 3.2;
+    for (const t of [gm.map, gm.normalMap]) if (t) t.offset.y = this.dist / 3.2;
     const cm = this.curbs[0].material as THREE.MeshStandardMaterial;
-    cm.map!.offset.y = cm.normalMap!.offset.y = this.dist / 1.3;
+    for (const t of [cm.map, cm.normalMap]) if (t) t.offset.y = this.dist / 1.3;
 
     for (const t of this.types.values()) t.count = 0;
     const m4 = _m4, q = _q, p = _p, s = _s;

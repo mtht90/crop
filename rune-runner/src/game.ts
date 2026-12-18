@@ -11,6 +11,7 @@ import { Particles } from './fx';
 import { World } from './world';
 import { Sound } from './audio';
 import { UI } from './ui';
+import { store } from './look';
 
 type State = 'title' | 'play' | 'levelup' | 'dying' | 'over';
 
@@ -125,7 +126,7 @@ export class Game {
   private dragStartX = 0;
   private dragStartTarget = 0;
   private dyingT = 0;
-  best = Number(localStorage.getItem('rr_best') || 0);
+  best = Number(store('rr_best') || 0);
 
   constructor(
     a: Assets,
@@ -273,7 +274,7 @@ export class Game {
   private bindInput() {
     const el = document.body;
     el.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).closest('button, .card')) return;
+      if ((e.target as HTMLElement).closest('button, .card, #look')) return;
       this.dragId = e.pointerId;
       this.dragStartX = e.clientX;
       this.dragStartTarget = this.targetX;
@@ -346,7 +347,7 @@ export class Game {
     const isBest = dist > this.best;
     if (isBest) {
       this.best = dist;
-      localStorage.setItem('rr_best', String(dist));
+      store('rr_best', String(dist));
     }
     this.ui.showOver({ dist, lv: this.lv, kills: this.kills, best: this.best, isBest, time: this.time });
   }

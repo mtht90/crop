@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#2a1418" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Rune Runner</title>
+    <meta name="claude:search" content="スマホ縦画面向けの3Dアクションシューター。夕暮れの遺跡の道を走り続け、正面から来る魔物を魔法銃で自動射撃し、左右ドラッグで避ける。クリスタルでレベルアップして強化カードを選び、約75秒ごとにボスが出る。見た目はリアルとポップ(トゥーン)を切り替えられるエンドレスランナー兼サバイバー系ゲーム。" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
@@ -37,6 +38,9 @@
         <h1><span>RUNE</span><span>RUNNER</span></h1>
       </div>
       <div class="bottom">
+        <div id="look" role="group" aria-label="見た目">
+          <button data-look="real">リアル</button><button data-look="pop">ポップ</button>
+        </div>
         <div class="tap">タップしてスタート</div>
         <div id="best"></div>
         <div class="howto">

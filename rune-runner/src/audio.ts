@@ -1,5 +1,6 @@
 // 音: BGM とジングル・UI音は素材、射撃などの効果音は Web Audio で合成
 import type { Assets, SoundName } from './assets';
+import { store } from './look';
 
 export class Sound {
   ctx: AudioContext | null = null;
@@ -10,7 +11,7 @@ export class Sound {
   private bgm: AudioBufferSourceNode | null = null;
   private noise!: AudioBuffer;
   private comp!: DynamicsCompressorNode;
-  muted = localStorage.getItem('rr_mute') === '1';
+  muted = store('rr_mute') === '1';
   private lastShot = 0;
   private lastHit = 0;
 
@@ -53,7 +54,7 @@ export class Sound {
 
   setMuted(m: boolean) {
     this.muted = m;
-    localStorage.setItem('rr_mute', m ? '1' : '0');
+    store('rr_mute', m ? '1' : '0');
     if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05);
   }
 

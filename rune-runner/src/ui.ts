@@ -1,6 +1,7 @@
 // 画面の文字や枠(HTML)
 import * as THREE from 'three';
 import type { UpgradeDef, UpgradeId } from './config';
+import type { Look } from './look';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 
@@ -22,7 +23,7 @@ export class UI {
     document.body.classList.toggle('muted', muted);
     for (const id of ['#title', '#over']) {
       $(id).addEventListener('click', (e) => {
-        if ((e.target as HTMLElement).closest('#mute')) return;
+        if ((e.target as HTMLElement).closest('#mute, #look')) return;
         if (id === '#over' && !(e.target as HTMLElement).closest('#retry')) return;
         this.onStart();
       });
@@ -33,6 +34,16 @@ export class UI {
       this.dmgLayer.appendChild(d);
       this.dmgPool.push(d);
     }
+  }
+
+  setLook(cur: Look, change: (l: Look) => void) {
+    document.querySelectorAll<HTMLButtonElement>('#look button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.look === cur);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (b.dataset.look !== cur) change(b.dataset.look as Look);
+      });
+    });
   }
 
   loading(p: number) {
