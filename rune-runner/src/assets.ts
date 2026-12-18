@@ -47,6 +47,44 @@ export interface Assets {
   sounds: Partial<Record<SoundName, ArrayBuffer>>;
 }
 
+/**
+ * アーティファクト用の .gltf.json は、データを base64 で埋め込んである。
+ * data: URL の読み込みを禁じる置き場所があるので、ローダーに読ませず自前で GLB に組み直す
+ */
+async function loadModel(gltf: GLTFLoader, url: string) {
+  if (!url.endsWith('.json')) return gltf.loadAsync(url);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  let bin = new Uint8Array(0);
+  const b0 = json.buffers?.[0];
+  if (b0?.uri?.startsWith('data:')) {
+    const raw = atob(b0.uri.slice(b0.uri.indexOf(',') + 1));
+    bin = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+    delete b0.uri;
+  }
+  const enc = new TextEncoder().encode(JSON.stringify(json));
+  const jl = (enc.length + 3) & ~3;
+  const bl = (bin.length + 3) & ~3;
+  const total = 12 + 8 + jl + (bin.length ? 8 + bl : 0);
+  const out = new Uint8Array(total);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, total, true);
+  dv.setUint32(12, jl, true);
+  dv.setUint32(16, 0x4e4f534a, true);
+  out.set(enc, 20);
+  out.fill(0x20, 20 + enc.length, 20 + jl);
+  if (bin.length) {
+    dv.setUint32(20 + jl, bl, true);
+    dv.setUint32(24 + jl, 0x004e4942, true);
+    out.set(bin, 28 + jl);
+  }
+  return gltf.parseAsync(out.buffer, url.slice(0, url.lastIndexOf('/') + 1));
+}
+
 export async function loadAssets(onProgress: (p: number) => void): Promise<Assets> {
   const gltf = new GLTFLoader();
   // アーティファクト用のビルドは圧縮を解いてあるので、WebAssembly の解凍器を読まない(使えない場所がある)
@@ -65,15 +103,15 @@ export async function loadAssets(onProgress: (p: number) => void): Promise<Asset
 
   const chars = {} as Assets['chars'];
   for (const [k, f] of Object.entries(CHAR_FILES)) {
-    track(timeout(gltf.loadAsync(`${BASE}models/${f}.glb`), 90000, `${f}`).then((g) => (chars[k as keyof typeof CHAR_FILES] = g)));
+    track(timeout(loadModel(gltf, `${BASE}models/${f}.glb`), 90000, `${f}`).then((g) => (chars[k as keyof typeof CHAR_FILES] = g)));
   }
   const anims = new Map<string, THREE.AnimationClip>();
-  track(timeout(gltf.loadAsync(`${BASE}models/anims.glb`), 90000, 'anims').then((g) => g.animations.forEach((a) => anims.set(a.name, a))));
+  track(timeout(loadModel(gltf, `${BASE}models/anims.glb`), 90000, 'anims').then((g) => g.animations.forEach((a) => anims.set(a.name, a))));
 
   // 背景: 無いファイルは飛ばす(手に入った素材だけで組む)
   const props: Assets['props'] = {};
   for (const p of PROP_AVAILABLE) {
-    track(timeout(gltf.loadAsync(`${BASE}props/${p}.glb`), 30000, p).then((g) => (props[p] = g.scene)).catch(() => undefined));
+    track(timeout(loadModel(gltf, `${BASE}props/${p}.glb`), 30000, p).then((g) => (props[p] = g.scene)).catch(() => undefined));
   }
 
   const tex = {} as Assets['tex'];

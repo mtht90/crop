@@ -172,7 +172,7 @@ let failed = false;
 const fail = (e: unknown) => {
   console.error(e);
   failed = true;
-  const m = e instanceof Error ? e.message : String(e);
+  const m = (e instanceof Error ? e.message : String(e)).slice(0, 240);
   status(`起動に失敗しました(${stage}): ${m}`);
 };
 window.addEventListener('error', (e) => fail(e.error ?? e.message));
