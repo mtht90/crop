@@ -39,6 +39,11 @@ interface Enemy {
   flash: number;
   active: boolean;
   wobble: number;
+  /** 精鋭(大きく硬く、多く落とす) */
+  elite?: boolean;
+  burn?: number;
+  burnTick?: number;
+  burnDmg?: number;
   // ボス用
   attackT?: number;
   punchFired?: boolean;
@@ -51,6 +56,7 @@ interface Bullet {
   pierce: number;
   hits: Enemy[];
   life: number;
+  bounce: number;
 }
 interface Fireball {
   p: THREE.Vector3;
@@ -120,7 +126,15 @@ export class Game {
   private comboT = 0;
   kills = 0;
   // 強化
-  private up: Record<UpgradeId, number> = { rate: 0, dmg: 0, spread: 0, pierce: 0, blast: 0, magnet: 0, maxhp: 0, heal: 0 };
+  private up: Record<UpgradeId, number> = {
+    rate: 0, dmg: 0, spread: 0, pierce: 0, blast: 0, magnet: 0, maxhp: 0, heal: 0, ricochet: 0, reload: 0, mag: 0, fire: 0, chain: 0,
+  };
+  // リボルバー: 撃ち切ったらリロード
+  private ammo = 6;
+  private reloadT = 0;
+  // 必殺技「ルーン解放」: 倒すとたまる
+  private ult = 0;
+  private aimAt: THREE.Vector3 | null = null;
   // 演出
   private shake = 0;
   private slowmo = 1;
@@ -214,6 +228,7 @@ export class Game {
 
     this.bindInput();
     this.ui.onCard = (u) => this.applyUpgrade(u);
+    this.ui.onUlt = () => this.useUlt();
   }
   private skinTex: Assets['tex'];
 
@@ -342,7 +357,10 @@ export class Game {
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
-    window.addEventListener('keydown', (e) => this.keys.add(e.key.toLowerCase()));
+    window.addEventListener('keydown', (e) => {
+      this.keys.add(e.key.toLowerCase());
+      if (e.key === ' ') this.useUlt();
+    });
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());
   }
@@ -366,6 +384,10 @@ export class Game {
     this.heroX = this.targetX = 0;
     this.invuln = 0;
     for (const k of Object.keys(this.up) as UpgradeId[]) this.up[k] = 0;
+    this.ammo = this.magSize;
+    this.reloadT = 0;
+    this.ult = 0;
+    this.ui.setUlt(0);
     this.world.reset();
     const d = this.heroActs.death;
     d.stop();
@@ -473,7 +495,15 @@ export class Game {
     e.inst.mixer.stopAllAction();
     e.run.reset().play();
     e.run.time = Math.random() * e.run.getClip().duration;
-    e.inst.root.scale.setScalar(e.spec.height / this.templates[e.spec.model].height);
+    // 精鋭: ときどき金色に光る大きな個体が混じる
+    e.elite = kind !== 'boss' && this.time > 25 && Math.random() < Math.min(0.1, 0.04 + this.time / 3000);
+    e.burn = 0;
+    if (e.elite) e.hp = e.maxHp = e.maxHp * 4;
+    e.inst.root.scale.setScalar((e.spec.height / this.templates[e.spec.model].height) * (e.elite ? 1.3 : 1));
+    for (const u of e.inst.uniforms) {
+      (u as typeof u & { rim0?: THREE.Color }).rim0 ??= u.uRim.value.clone();
+      u.uRim.value.copy(e.elite ? new THREE.Color(1.6, 1.15, 0.3) : (u as typeof u & { rim0: THREE.Color }).rim0);
+    }
     setDissolve(e.inst.uniforms, 0);
     setFlash(e.inst.uniforms, 0);
     e.inst.holder.position.set(x, 0, z);
@@ -534,6 +564,7 @@ export class Game {
     e.hp -= d;
     e.flash = 1;
     this.ui.damageNumber(at, d, crit, this.camera);
+    this.ui.hitMarker(e.hp <= 0);
     this.sound.hit(crit);
     this.fx.burst(crit ? 7 : 4, { tile: 'spark', pos: at, life: 0.28, size: crit ? 0.5 : 0.35, size1: 0.05, color: crit ? 0xffd46a : 0x9ff0ff, drag: 4, scroll: true }, 6, 1);
     this.fx.emit({ tile: 'flare', pos: at, life: 0.12, size: crit ? 1.6 : 1.0, size1: 0.3, color: crit ? 0xffc860 : 0x7fe6ff, scroll: true });
@@ -552,8 +583,15 @@ export class Game {
     const c = new THREE.Vector3(e.x, h * 0.5, e.z);
     // 結晶を落とす
     const isBoss = e.kind === 'boss';
-    const n = isBoss ? 14 : e.spec.xp >= 8 ? 4 : e.spec.xp >= 4 ? 2 : 1;
-    const big = e.spec.xp >= 4;
+    let n = isBoss ? 14 : e.spec.xp >= 8 ? 4 : e.spec.xp >= 4 ? 2 : 1;
+    if (e.elite) n *= 3;
+    const big = e.spec.xp >= 4 || !!e.elite;
+    this.ult = Math.min(1, this.ult + (isBoss ? 0.5 : e.elite ? 0.12 : 0.018));
+    this.ui.setUlt(this.ult);
+    if (e.elite) {
+      this.explosionFx(c, 1.6);
+      this.sound.explode(false);
+    }
     for (let i = 0; i < n; i++) {
       const p = c.clone().add(new THREE.Vector3((Math.random() - 0.5) * (isBoss ? 5 : 1), 0, (Math.random() - 0.5) * (isBoss ? 4 : 1)));
       this.crystals.push({ p, vy: 3 + Math.random() * 3, xp: isBoss ? Math.ceil(e.spec.xp / n) * 2 : Math.ceil(e.spec.xp / n), t: Math.random() * 6, pulled: false, big: big || isBoss });
@@ -628,10 +666,16 @@ export class Game {
   }
 
   private get fireInterval() {
-    return 0.24 / Math.pow(1.25, this.up.rate);
+    return 0.2 / Math.pow(1.25, this.up.rate);
+  }
+  private get magSize() {
+    return 6 + this.up.mag * 3;
+  }
+  private get reloadTime() {
+    return 1.0 * Math.pow(0.7, this.up.reload);
   }
   private get bulletDmg() {
-    return 3 + this.up.dmg * 2;
+    return 4 + this.up.dmg * 2;
   }
   private get magnetR() {
     return Math.min(16, 3.0 + this.up.magnet * 1.5);
@@ -732,16 +776,31 @@ export class Game {
     const tgt = this.findTarget();
     const yawTarget = tgt ? Math.atan2(tgt.p.x - this.heroX, -tgt.p.z) : 0;
     this.aimYaw = THREE.MathUtils.damp(this.aimYaw, THREE.MathUtils.clamp(yawTarget, -0.9, 0.9), 12, dt);
+    this.aimAt = tgt ? tgt.p : null;
+    if (this.reloadT > 0) {
+      this.reloadT -= dt;
+      if (this.reloadT <= 0) {
+        this.ammo = this.magSize;
+        this.sound.reloadDone();
+      }
+      this.ui.setAmmo(this.ammo, this.magSize, 1 - Math.max(0, this.reloadT) / this.reloadTime);
+      return;
+    }
     if (!tgt || this.fireT > 0) return;
     this.fireT = this.fireInterval;
     this.vmKick = 1;
+    if (--this.ammo <= 0) {
+      this.reloadT = this.reloadTime;
+      this.sound.reloadStart();
+    }
+    this.ui.setAmmo(this.ammo, this.magSize, 1);
     const dir = tgt.p.clone().sub(this.muzzle).normalize();
     const n = 1 + this.up.spread;
     const step = 0.11;
     for (let i = 0; i < n; i++) {
       const a = (i - (n - 1) / 2) * step;
       const v = dir.clone().applyAxisAngle(_up, a).multiplyScalar(BULLET_SPEED);
-      this.bullets.push({ p: this.muzzle.clone(), v, dmg: this.bulletDmg, pierce: this.up.pierce, hits: [], life: 1.4 });
+      this.bullets.push({ p: this.muzzle.clone(), v, dmg: this.bulletDmg, pierce: this.up.pierce, hits: [], life: 1.4, bounce: this.up.ricochet });
     }
     this.shotFlash = 1;
     this.sound.shoot();
@@ -770,6 +829,22 @@ export class Game {
           const at = b.p.clone();
           this.damage(e, b.dmg, at);
           if (this.up.blast > 0) this.blast(at, e);
+          if (this.up.fire > 0 && e.alive) {
+            e.burn = 2.2;
+            e.burnDmg = Math.max(1, Math.round(b.dmg * (0.2 + this.up.fire * 0.12)));
+          }
+          if (this.up.chain > 0) this.chainBolt(e, at, b.dmg);
+          // 跳弾: 次の敵へ向きを変える(貫通より先に使う)
+          if (b.bounce > 0) {
+            const nx = this.nearestEnemy(at, b.hits, 12);
+            if (nx) {
+              b.bounce--;
+              b.v.set(nx.x - at.x, nx.spec.height * 0.55 - at.y, nx.z - at.z).normalize().multiplyScalar(BULLET_SPEED);
+              b.life = Math.max(b.life, 0.6);
+              this.fx.emit({ tile: 'flare', pos: at, life: 0.15, size: 0.9, size1: 0.2, color: 0xfff0a0, scroll: true });
+              break;
+            }
+          }
           if (b.pierce-- <= 0) {
             dead = true;
             break;
@@ -806,10 +881,80 @@ export class Game {
     }
   }
 
+  private nearestEnemy(at: THREE.Vector3, skip: Enemy[], maxD: number) {
+    let best: Enemy | null = null;
+    let bd = maxD;
+    for (const e of this.enemies) {
+      if (!e.alive || skip.includes(e) || e.z > -0.5) continue;
+      const d = Math.hypot(e.x - at.x, e.z - at.z);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  /** 雷の弾: 近くの敵へ雷が走る */
+  private chainBolt(from: Enemy, at: THREE.Vector3, dmg: number) {
+    const hit: Enemy[] = [from];
+    let p = at.clone();
+    const d = Math.max(1, Math.round(dmg * 0.5));
+    for (let i = 0; i < this.up.chain; i++) {
+      const nx = this.nearestEnemy(p, hit, 5);
+      if (!nx) break;
+      hit.push(nx);
+      const q = new THREE.Vector3(nx.x, nx.spec.height * 0.55, nx.z);
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 7;
+        const m = p.clone().lerp(q, t).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, 0));
+        this.fx.emit({ tile: 'spark', pos: m, life: 0.14, size: 0.5, size1: 0.1, color: 0xb8e8ff, scroll: true });
+      }
+      this.damage(nx, d, q, false);
+      p = q;
+    }
+  }
+
+  /** 燃えている敵に少しずつダメージ */
+  private updateBurn(e: Enemy, dt: number) {
+    if (!e.alive || !e.burn || e.burn <= 0) return;
+    e.burn -= dt;
+    e.burnTick = (e.burnTick ?? 0) - dt;
+    if (Math.random() < 0.5) {
+      this.fx.emit({ tile: 'flame', pos: new THREE.Vector3(e.x + (Math.random() - 0.5) * 0.6, e.spec.height * (0.3 + Math.random() * 0.6), e.z), vel: new THREE.Vector3(0, 1.6, 0), life: 0.35, size: 0.5, size1: 0.1, color: 0xff6a20, scroll: true });
+    }
+    if (e.burnTick <= 0) {
+      e.burnTick = 0.4;
+      this.damage(e, e.burnDmg ?? 1, new THREE.Vector3(e.x, e.spec.height * 0.8, e.z), false);
+    }
+  }
+
+  /** 必殺技「ルーン解放」: 前方の敵をまとめて吹き飛ばす */
+  useUlt() {
+    if (this.state !== 'play' || this.ult < 1) return;
+    this.ult = 0;
+    this.ui.setUlt(0);
+    this.shake = 1;
+    this.sound.explode(true);
+    this.ui.ultFlash();
+    const big = this.bulletDmg * 12;
+    for (const e of [...this.enemies]) {
+      if (!e.alive || e.z < -40) continue;
+      this.damage(e, big, new THREE.Vector3(e.x, e.spec.height * 0.6, e.z), false);
+    }
+    if (this.boss && this.boss.alive) this.damage(this.boss, Math.round(this.boss.maxHp * 0.12), new THREE.Vector3(this.boss.x, 3, this.boss.z), false);
+    for (let i = 0; i < 7; i++) {
+      const p = new THREE.Vector3((Math.random() - 0.5) * 8, 1 + Math.random() * 2, -6 - i * 4);
+      setTimeout(() => this.explosionFx(p, 2.2), i * 60);
+    }
+    this.fx.emit({ tile: 'symbol', pos: new THREE.Vector3(this.heroX, 0.1, -3), life: 1, size: 2, size1: 14, color: 0x8ae8ff, alpha: 1 });
+  }
+
   private updateEnemies(dt: number) {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       this.stepEnemy(e, dt);
+      if (this.state === 'play') this.updateBurn(e, dt);
     }
   }
 
@@ -868,6 +1013,7 @@ export class Game {
   }
 
   private updateBoss(dt: number) {
+    if (this.boss && this.state === 'play') this.updateBurn(this.boss, dt);
     const b = this.boss;
     if (!b) return;
     const arms = (b as Enemy & { arms?: THREE.AnimationAction }).arms!;
@@ -1118,6 +1264,19 @@ export class Game {
     const camYaw = Math.atan2(pl.x - pp.x, -(pl.z - pp.z));
     this.vm.rotation.set(0.06 + kick * 0.12, -(this.aimYaw - camYaw) * 0.8 + 0.1, -lean * 2 + 0.05);
     this.vm.position.y -= (1 - k) * 0.5;
+    // リロード: 銃を下げて傾け、シリンダーを回す
+    if (this.reloadT > 0) {
+      const f = 1 - this.reloadT / this.reloadTime;
+      const w = Math.sin(Math.min(1, f) * Math.PI);
+      this.vm.position.y -= w * 0.06;
+      this.vm.rotation.x += w * 0.5;
+      this.vm.rotation.z += w * 0.9;
+    }
+    // 照準: 狙っている敵の上に出す
+    if (this.aimAt && this.state === 'play' && k > 0.8) {
+      const s = _v.copy(this.aimAt).project(this.camera);
+      this.ui.setCrosshair((s.x * 0.5 + 0.5) * window.innerWidth, (-s.y * 0.5 + 0.5) * window.innerHeight, true, this.reloadT > 0);
+    } else this.ui.setCrosshair(0, 0, false, false);
   }
 
   updateHud() {

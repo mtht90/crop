@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#2a1418" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Rune Runner</title>
-    <meta name="claude:search" content="スマホ縦画面向けの3Dアクションシューター。夕暮れの遺跡の道を走り続け、正面から来る魔物を魔法銃で自動射撃し、左右ドラッグで避ける。クリスタルでレベルアップして強化カードを選び、約75秒ごとにボスが出る。見た目はリアルとポップ(トゥーン)を切り替えられるエンドレスランナー兼サバイバー系ゲーム。" />
+    <meta name="claude:search" content="スマホ縦画面向けの3Dアクションシューター。夕暮れの遺跡の道を走り続け、正面から来る魔物を一人称視点の魔法銃で自動射撃し、左右ドラッグで避ける。クリスタルでレベルアップして強化カードを選び、約75秒ごとにボスが出る。一人称視点で、リボルバー型の魔法銃のリロード、跳弾や炎・雷の弾、必殺技のルーン解放がある、エンドレスランナー兼サバイバー系ゲーム。" />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
@@ -28,6 +28,10 @@
         <div class="bar"><i id="bossfill"></i></div>
       </div>
       <div id="warn" class="hide"><span>⚠ BOSS ⚠</span><b></b></div>
+      <div id="xhair" class="hide"><i></i><b></b></div>
+      <div id="ammo"><span id="pips"></span><i id="rl"></i></div>
+      <button id="ult" aria-label="ルーン解放"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" /><circle id="ultring" cx="20" cy="20" r="17" /></svg><span>解放</span></button>
+      <div id="ultflash"></div>
     </div>
 
     <button id="mute" aria-label="ミュート"><span class="on">♪</span><span class="off">✕</span></button>

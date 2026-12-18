@@ -41,7 +41,9 @@ export function xpNeed(lv: number) {
   return Math.round(4 + lv * 3 + Math.pow(lv, 1.6));
 }
 
-export type UpgradeId = 'rate' | 'dmg' | 'spread' | 'pierce' | 'blast' | 'magnet' | 'maxhp' | 'heal';
+export type UpgradeId =
+  | 'rate' | 'dmg' | 'spread' | 'pierce' | 'blast' | 'magnet' | 'maxhp' | 'heal'
+  | 'ricochet' | 'reload' | 'mag' | 'fire' | 'chain';
 export interface UpgradeDef {
   id: UpgradeId;
   name: string;
@@ -58,4 +60,9 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'magnet', name: '磁力', desc: 'クリスタルの回収範囲が広がる', icon: '◎' },
   { id: 'maxhp', name: '生命の紋章', desc: '最大HP +25、全回復', icon: '♥' },
   { id: 'heal', name: '癒しの泉', desc: 'HPを50%回復', icon: '✚' },
+  { id: 'ricochet', name: '跳弾', desc: '当たった弾が近くの敵へ跳ねる(最大3回)', icon: '↯', max: 3 },
+  { id: 'reload', name: '早撃ち装填', desc: 'リロード時間 -30%', icon: '⟳', max: 3 },
+  { id: 'mag', name: '大型シリンダー', desc: '装弾数 +3', icon: '◉', max: 4 },
+  { id: 'fire', name: '炎の弾', desc: '当たった敵を燃やし続ける', icon: '✺', max: 3 },
+  { id: 'chain', name: '雷の弾', desc: '命中時に雷が近くの敵へ走る', icon: 'ϟ', max: 3 },
 ];

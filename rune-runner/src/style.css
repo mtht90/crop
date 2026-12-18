@@ -118,3 +118,40 @@ body.muted #mute .off { display: inline; }
 #look button { font: inherit; font-size: 14px; font-weight: 800; color: #ffe8cc; min-width: 72px; min-height: 40px; padding: 0 12px; border: none; border-radius: 20px; background: transparent; cursor: pointer; }
 #look button.on { color: #3a1408; background: linear-gradient(180deg, #fff0c0, #ffc65a 55%, #e0862e); box-shadow: 0 2px 8px rgba(255, 150, 50, 0.5); }
 #look button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* 照準と命中の印 */
+#xhair { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; z-index: 6; transition: opacity 0.15s; }
+#xhair.hide { opacity: 0; }
+#xhair i { position: absolute; inset: 8px; border: 2px solid rgba(160, 240, 255, 0.85); border-radius: 50%; box-shadow: 0 0 6px rgba(60, 200, 255, 0.6); }
+#xhair.reload i { border-color: rgba(255, 255, 255, 0.3); border-style: dashed; }
+#xhair b { position: absolute; inset: 0; opacity: 0; background:
+  linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%) center / 100% 100%,
+  linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%) center / 100% 100%;
+  -webkit-mask: radial-gradient(circle, transparent 40%, #000 41%); mask: radial-gradient(circle, transparent 40%, #000 41%); }
+#xhair b.go { animation: hm 0.16s ease-out; }
+#xhair b.kill { filter: drop-shadow(0 0 3px #ff3a2a) sepia(1) saturate(8) hue-rotate(-30deg); }
+@keyframes hm { from { opacity: 1; transform: scale(1.25); } to { opacity: 0; transform: scale(0.9); } }
+
+/* 残弾 */
+#ammo { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+#pips { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 3px; max-width: 120px; }
+#pips i { width: 7px; height: 16px; border-radius: 4px 4px 2px 2px; background: linear-gradient(#fff2c0, #e0a040); box-shadow: 0 0 4px rgba(255, 190, 80, 0.7); }
+#pips i.e { background: rgba(255, 255, 255, 0.18); box-shadow: none; }
+#rl { display: block; width: 0; height: 4px; border-radius: 2px; background: #9ff0ff; }
+
+/* 必殺技 */
+#ult { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; border: none; border-radius: 50%; padding: 0; background: rgba(20, 8, 30, 0.55); color: #cfc0e8; font: inherit; font-size: 13px; font-weight: 900; pointer-events: auto; cursor: pointer; }
+#ult svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+#ult circle { fill: none; stroke: rgba(255, 255, 255, 0.15); stroke-width: 3; }
+#ult #ultring { stroke: #8ae8ff; stroke-dasharray: 106.8; stroke-dashoffset: 106.8; stroke-linecap: round; }
+#ult span { position: relative; }
+#ult.ready { color: #fff; background: radial-gradient(circle, rgba(120, 220, 255, 0.55), rgba(40, 20, 90, 0.7)); box-shadow: 0 0 18px rgba(120, 220, 255, 0.8); animation: ultp 1s infinite alternate; }
+@keyframes ultp { to { box-shadow: 0 0 28px rgba(160, 240, 255, 1); } }
+#ultflash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 60%, rgba(200, 250, 255, 0.85), rgba(80, 160, 255, 0.2) 60%, transparent); }
+#ultflash.go { animation: ultf 0.6s ease-out; }
+@keyframes ultf { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #ult.ready { animation: none; } }
+
+.c-ricochet .ic, .c-chain .ic { background: radial-gradient(circle at 50% 35%, #fffbe0, #ffd84a 60%, #6a4a10); box-shadow: 0 0 14px rgba(255, 220, 80, 0.5); }
+.c-fire .ic { background: radial-gradient(circle at 50% 35%, #ffe6c0, #ff6a2a 60%, #6a1a08); box-shadow: 0 0 14px rgba(255, 110, 40, 0.5); }
+.c-reload .ic, .c-mag .ic { background: radial-gradient(circle at 50% 35%, #f0f0f0, #9aa4b8 60%, #2a3040); box-shadow: 0 0 14px rgba(180, 200, 230, 0.4); }

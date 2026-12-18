@@ -211,6 +211,34 @@ export class Sound {
     });
   }
 
+  /** 金属の「カチッ」(リロード用) */
+  private clack(t: number, freq: number, vol: number) {
+    const ctx = this.ctx!;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = freq;
+    f.Q.value = 6;
+    const g = ctx.createGain();
+    this.env(g, t, 0.001, 0.06, vol);
+    n.connect(f).connect(g).connect(this.sfx);
+    n.start(t);
+    n.stop(t + 0.08);
+  }
+  reloadStart() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.clack(t, 2600, 0.35);
+    this.clack(t + 0.09, 1800, 0.25);
+  }
+  reloadDone() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.clack(t, 3200, 0.3);
+    this.clack(t + 0.05, 4200, 0.35);
+  }
+
   hurt() {
     const ctx = this.ctx;
     if (!ctx) return;

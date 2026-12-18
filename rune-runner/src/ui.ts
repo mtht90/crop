@@ -21,6 +21,10 @@ export class UI {
       this.onMute(m);
     });
     document.body.classList.toggle('muted', muted);
+    $('#ult').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onUlt();
+    });
     for (const id of ['#title', '#over']) {
       $(id).addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('#mute, #look')) return;
@@ -144,6 +148,45 @@ export class UI {
     $('#newbest').classList.toggle('hide', !r.isBest);
     $('#over').classList.remove('hide');
     $('#hud').classList.add('hide');
+  }
+
+  private xh = $('#xhair');
+  private xhB = $('#xhair b');
+  setCrosshair(x: number, y: number, on: boolean, reload: boolean) {
+    this.xh.classList.toggle('hide', !on);
+    this.xh.classList.toggle('reload', reload);
+    if (on) this.xh.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+  private hmT = 0;
+  hitMarker(kill: boolean) {
+    const now = performance.now();
+    if (!kill && now - this.hmT < 60) return;
+    this.hmT = now;
+    const b = this.xhB;
+    b.classList.remove('go');
+    void b.offsetWidth;
+    b.classList.toggle('kill', kill);
+    b.classList.add('go');
+  }
+  private ammoKey = '';
+  setAmmo(n: number, max: number, reload: number) {
+    const key = `${n}/${max}`;
+    if (key !== this.ammoKey) {
+      this.ammoKey = key;
+      $('#pips').innerHTML = Array.from({ length: max }, (_, i) => `<i${i < n ? '' : ' class="e"'}></i>`).join('');
+    }
+    $('#rl').style.width = reload < 1 ? `${Math.round(reload * 60)}px` : '0';
+  }
+  onUlt: () => void = () => {};
+  setUlt(f: number) {
+    $('#ultring').style.strokeDashoffset = String(106.8 * (1 - f));
+    $('#ult').classList.toggle('ready', f >= 1);
+  }
+  ultFlash() {
+    const f = $('#ultflash');
+    f.classList.remove('go');
+    void f.offsetWidth;
+    f.classList.add('go');
   }
 
   hurtFlash() {
