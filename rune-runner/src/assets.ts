@@ -11,7 +11,7 @@ export const PROP_FILES = [
   // 村(village.glb の中にまとめてある)
   'house_a', 'house_b', 'house_c', 'crate', 'wagon', 'fence',
   // その場で作るもの(読み込まない)
-  'cave', 'crystal',
+  'cave', 'crystal', 'pylon',
 ] as const;
 const VILLAGE: PropName[] = ['house_a', 'house_b', 'house_c', 'crate', 'wagon', 'fence'];
 export type PropName = (typeof PROP_FILES)[number];

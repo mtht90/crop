@@ -15,11 +15,11 @@ export function applyBend(sh: THREE.WebGLProgramParametersWithUniforms) {
   sh.vertexShader = 'uniform vec2 uBend;\n' + sh.vertexShader.replace('#include <project_vertex>', CODE);
 }
 
-/** すべての材質に曲げを入れる(影を描くための材質は除く: 影はまっすぐの位置で計算する) */
+/** すべての材質に曲げを入れる(影を描くための材質は除く: 影はまっすぐの位置で計算する。材質の userData.noBend でも外せる) */
 export function installBend() {
   const proto = THREE.Material.prototype as THREE.Material & { isMeshDepthMaterial?: boolean; isMeshDistanceMaterial?: boolean };
   proto.onBeforeCompile = function (this: typeof proto, sh: THREE.WebGLProgramParametersWithUniforms) {
-    if (this.isMeshDepthMaterial || this.isMeshDistanceMaterial) return;
+    if (this.isMeshDepthMaterial || this.isMeshDistanceMaterial || this.userData.noBend) return;
     applyBend(sh);
   };
 }

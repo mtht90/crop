@@ -1,31 +1,14 @@
-// 世界: 空、光、霧、流れる地面、道沿いの遺跡と木々(インスタンス描画)
+// 世界: 空、光、霧、起伏のある野原、散らばる遺跡・村・洞窟(インスタンス描画)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Assets, PropName } from './assets';
 import { tuneEnvMaterial } from './materials';
 import type { Particles } from './fx';
-import { POP, STYLE, toToon, toonRamp } from './look';
+import { POP, STYLE, toToon } from './look';
 import { BEND } from './bend';
+import { biomeAt, caveW, heightAt, makeTerrain, type Biome } from './terrain';
 
-/** 場所: 遺跡 → 村 → 洞窟 を繰り返す */
-export type Biome = 'ruins' | 'village' | 'cave';
-const CYCLE: [Biome, number][] = [['ruins', 300], ['village', 300], ['cave', 260]];
-const CYCLE_LEN = CYCLE.reduce((a, c) => a + c[1], 0);
-export function biomeAt(d: number): Biome {
-  let r = ((d % CYCLE_LEN) + CYCLE_LEN) % CYCLE_LEN;
-  for (const [b, len] of CYCLE) {
-    if (r < len) return b;
-    r -= len;
-  }
-  return 'ruins';
-}
-/** 洞窟の中ほど 1、外 0(出入り口の前後 20m で切り替わる) */
-function caveWeight(d: number) {
-  const r = ((d % CYCLE_LEN) + CYCLE_LEN) % CYCLE_LEN;
-  const a = CYCLE[0][1] + CYCLE[1][1], b = CYCLE_LEN;
-  const ss = THREE.MathUtils.smoothstep;
-  return Math.min(ss(r, a - 6, a + 14), 1 - ss(r, b - 14, b + 6));
-}
+export { biomeAt, type Biome } from './terrain';
 
 export const ROAD_HALF = 5.2;
 const NEAR_Z = 14; // ここより手前に来たら奥へ戻す
@@ -48,7 +31,8 @@ interface Lane {
   jitterRot?: number;
   scale?: [number, number];
   biomes?: Biome[]; // ここに無い場所では置かない
-  items: { def: PropName; x: number; z: number; ry: number; s: number; side: number }[];
+  items: { def: PropName; x: number; y: number; z: number; ry: number; s: number; side: number }[];
+  flat?: boolean; // 地形の高さに乗せない(洞窟)
 }
 
 class PropType {
@@ -140,14 +124,15 @@ const DEFS: PropDef[] = [
   // 洞窟(その場で作る)
   { name: 'cave', height: 0, shadow: false, cap: 40 },
   { name: 'crystal', height: 0, shadow: false, cap: 40 },
+  { name: 'pylon', height: 0, shadow: true, cap: 8 },
 ];
 
 export class World {
   readonly group = new THREE.Group();
   readonly sun: THREE.DirectionalLight;
-  private road: THREE.Mesh;
-  private grassMeshes: THREE.Mesh[] = [];
-  private curbs: THREE.Mesh[] = [];
+  private terrain: ReturnType<typeof makeTerrain>;
+  private sea: THREE.Mesh;
+  private isles: THREE.Group;
   private types = new Map<PropName, PropType>();
   private lanes: Lane[] = [];
   private torchSpots: THREE.Vector3[] = [];
@@ -157,7 +142,7 @@ export class World {
   private scene: THREE.Scene;
   private hemi: THREE.HemisphereLight;
   private fill: THREE.DirectionalLight;
-  private base = { fog: new THREE.Color(), near: 0, far: 0, hemi: 0, sun: 0, fill: 0, env: 0, grass: new THREE.Color(), road: new THREE.Color() };
+  private base = { fog: new THREE.Color(), near: 0, far: 0, hemi: 0, sun: 0, fill: 0, env: 0, };
 
   constructor(scene: THREE.Scene, a: Assets, renderer: THREE.WebGLRenderer) {
     this.scene = scene;
@@ -196,65 +181,31 @@ export class World {
     scene.add(fill);
     this.fill = fill;
 
-    // 地面
-    const setRep = (t: THREE.Texture, rx: number, ry: number, srgb: boolean) => {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(rx, ry);
+    // 地面: 起伏のある野原(崖・丘・海への切り立った縁)
+    const rockMat = findMat(a, 'MI_RockTrim');
+    const prep = (t: THREE.Texture, srgb: boolean) => {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
     };
-    const L = NEAR_Z - FAR_Z + 40;
-    // 曲げは頂点ごとにかかるので、長い面は細かく分けておく
-    const TILE = 2.6;
-    setRep(a.tex.paving, (ROAD_HALF * 2) / TILE, L / TILE, true);
-    setRep(a.tex.pavingN, (ROAD_HALF * 2) / TILE, L / TILE, false);
-    setRep(a.tex.pavingR, (ROAD_HALF * 2) / TILE, L / TILE, false);
-    const roadMat = POP
-      ? new THREE.MeshToonMaterial(STYLE.groundTex
-          ? { map: a.tex.paving, normalMap: a.tex.pavingN, normalScale: new THREE.Vector2(0.6, 0.6), color: STYLE.road, gradientMap: toonRamp() }
-          : { color: STYLE.road, gradientMap: toonRamp() })
-      : new THREE.MeshStandardMaterial({
-          map: a.tex.paving, normalMap: a.tex.pavingN, roughnessMap: a.tex.pavingR,
-          normalScale: new THREE.Vector2(1.2, 1.2), color: 0xc9a690, roughness: 1, metalness: 0,
-        });
-    this.road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 2, L, 4, 90), roadMat);
-    this.road.rotation.x = -Math.PI / 2;
-    this.road.position.set(0, 0, (NEAR_Z + FAR_Z) / 2 - 20);
-    this.road.receiveShadow = true;
-    this.group.add(this.road);
-
-    const GW = 70, GT = 3.2;
-    setRep(a.tex.grass, GW / GT, L / GT, true);
-    setRep(a.tex.grassN, GW / GT, L / GT, false);
-    const grassMat = POP
-      ? new THREE.MeshToonMaterial({ map: STYLE.groundTex ? a.tex.grass : null, color: STYLE.grass, gradientMap: toonRamp() })
-      : new THREE.MeshStandardMaterial({ map: a.tex.grass, normalMap: a.tex.grassN, color: 0x9c9466, roughness: 1 });
-    for (const side of [-1, 1]) {
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(GW, L, 12, 90), grassMat);
-      g.rotation.x = -Math.PI / 2;
-      g.position.set(side * (ROAD_HALF + GW / 2), -0.02, this.road.position.z);
-      g.receiveShadow = true;
-      this.group.add(g);
-      this.grassMeshes.push(g);
-    }
-    // 道のふち石
-    const curbTexC = a.tex.paving.clone(), curbTexN = a.tex.pavingN.clone();
-    curbTexC.repeat.set(0.25, L / 1.3); curbTexN.repeat.set(0.25, L / 1.3);
-    curbTexC.needsUpdate = curbTexN.needsUpdate = true;
-    const curbMat = POP
-      ? new THREE.MeshToonMaterial({
-          map: STYLE.groundTex ? curbTexC : null, color: STYLE.curb, gradientMap: toonRamp(),
-          emissive: STYLE.curbGlow ?? 0x000000, emissiveIntensity: STYLE.curbGlow ? 1.6 : 0,
-        })
-      : new THREE.MeshStandardMaterial({ map: curbTexC, normalMap: curbTexN, color: 0xa88a78, roughness: 1 });
-    for (const side of [-1, 1]) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, L, 1, 1, 90), curbMat);
-      c.position.set(side * (ROAD_HALF + 0.12), 0.06, this.road.position.z);
-      c.receiveShadow = true;
-      c.castShadow = false;
-      this.group.add(c);
-      this.curbs.push(c);
-    }
+    this.terrain = makeTerrain({
+      grass: prep(a.tex.grass, true), grassN: prep(a.tex.grassN, false),
+      pave: prep(a.tex.paving, true), paveN: prep(a.tex.pavingN, false),
+      rock: prep(rockMat?.map?.clone() ?? a.tex.paving.clone(), true), rockN: prep(rockMat?.normalMap?.clone() ?? a.tex.pavingN.clone(), false),
+    });
+    this.group.add(this.terrain.mesh);
+    // 崖の下の海
+    this.sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x1d3c52, roughness: 0.18, metalness: 0.3, envMapIntensity: 1.2 }),
+    );
+    this.sea.position.set(0, -15, -120);
+    (this.sea.material as THREE.Material).userData.noBend = true;
+    this.group.add(this.sea);
+    // 遠くに浮かぶ島々
+    this.isles = makeIsles();
+    scene.add(this.isles);
 
     // 背景物
     for (const d of DEFS) {
@@ -265,35 +216,38 @@ export class World {
     const ruins = has('column');
     const pick = (...n: PropName[]) => n.filter(has);
     if (ruins) {
-      this.lane({ defs: ['column'], xMin: 6.4, xMax: 6.4, both: true, gap: [7, 7], jitterRot: 0.3 });
-      this.lane({ defs: pick('wall_over', 'wall_broken'), xMin: 9.5, xMax: 10.5, both: true, gap: [9, 16], faceRoad: true });
-      if (has('arch')) this.lane({ defs: ['arch'], xMin: 0, xMax: 0, both: false, gap: [55, 75], faceRoad: false });
-      this.lane({ defs: pick('statue'), xMin: 7.6, xMax: 8.4, both: false, gap: [40, 70], faceRoad: true });
-    } else {
-      this.lane({ defs: pick('wall_arch', 'wall_ruin'), xMin: 7.2, xMax: 8.2, both: true, gap: [5, 11], faceRoad: true });
+      this.lane({ defs: pick('wall_over', 'wall_broken', 'column'), xMin: 6.5, xMax: 13, both: false, gap: [6, 13], faceRoad: true, jitterRot: 0.9, biomes: ['ruins'] });
     }
-    this.lane({ defs: pick('barrel'), xMin: 5.9, xMax: 6.6, both: false, gap: [12, 26], jitterRot: 3, biomes: ['ruins', 'village'] });
-    this.lane({ defs: pick('flag'), xMin: 6.0, xMax: 6.0, both: true, gap: [14, 14], faceRoad: true, biomes: ['ruins'] });
-    // 村: 道の両側に家が並ぶ
-    this.lane({ defs: pick('house_a', 'house_b', 'house_c'), xMin: 8.6, xMax: 9.6, both: true, gap: [7.2, 9.5], faceRoad: true, biomes: ['village'] });
-    this.lane({ defs: pick('crate', 'crate', 'wagon'), xMin: 6.3, xMax: 7.4, both: false, gap: [6, 15], jitterRot: 0.8, biomes: ['village'] });
-    this.lane({ defs: pick('fence'), xMin: 6.0, xMax: 6.0, both: true, gap: [2.1, 2.1], faceRoad: true, biomes: ['village'] });
-    this.lane({ defs: pick('tree_a', 'deadtree_a', 'deadtree_b', 'tree_a'), xMin: 12.5, xMax: 22, both: true, gap: [4, 9], jitterRot: 6.3, scale: [0.8, 1.25], biomes: ['ruins'] });
-    this.lane({ defs: pick('bush', 'flowers_a', 'flowers_b'), xMin: 5.8, xMax: 9, both: true, gap: [1.6, 4], jitterRot: 6.3, scale: [0.8, 1.3], biomes: ['ruins'] });
-    this.lane({ defs: pick('grass', 'grass', 'flowers_a'), xMin: 5.6, xMax: 14, both: true, gap: [0.6, 1.6], jitterRot: 6.3, scale: [0.7, 1.4], biomes: ['ruins', 'village'] });
-    // 遠くの木立
-    this.lane({ defs: pick('tree_a', 'deadtree_b'), xMin: 24, xMax: 40, both: true, gap: [5, 10], jitterRot: 6.3, scale: [1.1, 1.6], biomes: ['ruins', 'village'] });
+    // 遺跡: 崩れた壁が野原のあちこちに残る(向きも位置もばらばら)
+    this.lane({ defs: pick('wall_arch', 'wall_ruin', 'wall_ruin'), xMin: 6.4, xMax: 13, both: false, gap: [4, 11], faceRoad: true, jitterRot: 1.1, biomes: ['ruins'] });
+    this.lane({ defs: pick('wall_ruin', 'wall_arch'), xMin: 15, xMax: 30, both: true, gap: [9, 20], jitterRot: 6.3, scale: [0.9, 1.4], biomes: ['ruins'] });
+    // 門の跡: 道をまたぐように左右に立つ
+    this.lane({ defs: pick('wall_arch'), xMin: 7.2, xMax: 7.2, both: true, gap: [70, 110], jitterRot: 0.15, biomes: ['ruins'] });
+    // 魔導の柱(光るルーンの輪が浮かぶ)
+    this.types.set('pylon', new PropType(makePylon(), DEFS.find((d) => d.name === 'pylon')!, this.group));
+    this.lane({ defs: ['pylon'], xMin: 6.2, xMax: 9, both: false, gap: [28, 55], jitterRot: 6.3, biomes: ['ruins', 'village'] });
+    this.lane({ defs: pick('barrel'), xMin: 5.9, xMax: 8, both: false, gap: [12, 26], jitterRot: 3, biomes: ['ruins', 'village'] });
+    this.lane({ defs: pick('flag'), xMin: 6.2, xMax: 9, both: false, gap: [18, 34], faceRoad: true, jitterRot: 0.5, biomes: ['ruins', 'village'] });
+    // 村: 家は2列、引っ込んだり斜めだったり
+    this.lane({ defs: pick('house_a', 'house_b', 'house_c'), xMin: 10.5, xMax: 14, both: true, gap: [6.5, 12], faceRoad: true, jitterRot: 0.55, biomes: ['village'] });
+    this.lane({ defs: pick('house_a', 'house_b', 'house_c'), xMin: 19, xMax: 27, both: true, gap: [8, 16], faceRoad: true, jitterRot: 0.9, biomes: ['village'] });
+    this.lane({ defs: pick('crate', 'crate', 'wagon', 'barrel'), xMin: 6.3, xMax: 9.5, both: false, gap: [5, 12], jitterRot: 1.5, biomes: ['village'] });
+    this.lane({ defs: pick('fence'), xMin: 8.5, xMax: 9.5, both: false, gap: [2.1, 2.1], faceRoad: true, jitterRot: 0.2, biomes: ['village'] });
+    // 自然: 丘の上の木立、草むら
+    this.lane({ defs: pick('tree_a', 'deadtree_a', 'deadtree_b', 'tree_a'), xMin: 9, xMax: 26, both: true, gap: [3, 8], jitterRot: 6.3, scale: [0.8, 1.3], biomes: ['ruins', 'village'] });
+    this.lane({ defs: pick('bush', 'flowers_a', 'flowers_b'), xMin: 5.6, xMax: 16, both: true, gap: [1.2, 3.5], jitterRot: 6.3, scale: [0.8, 1.4], biomes: ['ruins', 'village'] });
+    this.lane({ defs: pick('grass', 'grass', 'flowers_a'), xMin: 5.4, xMax: 18, both: true, gap: [0.5, 1.3], jitterRot: 6.3, scale: [0.7, 1.5], biomes: ['ruins', 'village'] });
+    this.lane({ defs: pick('tree_a', 'deadtree_b'), xMin: 26, xMax: 45, both: true, gap: [4, 9], jitterRot: 6.3, scale: [1.1, 1.7], biomes: ['ruins', 'village'] });
     // 洞窟: 岩のトンネルと光る結晶
     this.types.set('cave', new PropType(makeCave(a), DEFS.find((d) => d.name === 'cave')!, this.group));
     this.types.set('crystal', new PropType(makeCrystal(), DEFS.find((d) => d.name === 'crystal')!, this.group));
-    this.lane({ defs: ['cave'], xMin: 0, xMax: 0, both: false, gap: [CAVE_LEN, CAVE_LEN], biomes: ['cave'] });
+    this.lane({ defs: ['cave'], xMin: 0, xMax: 0, both: false, gap: [CAVE_LEN, CAVE_LEN], biomes: ['cave'], flat: true });
     this.lane({ defs: ['crystal'], xMin: 6.0, xMax: 7.6, both: false, gap: [2.5, 7], jitterRot: 6.3, scale: [0.6, 1.4], biomes: ['cave'] });
 
-    const gmat = this.grassMeshes[0].material as THREE.MeshStandardMaterial;
     const fog = scene.fog as THREE.Fog;
     this.base = {
       fog: fog.color.clone(), near: fog.near, far: fog.far, hemi: hemi.intensity, sun: this.sun.intensity, fill: fill.intensity,
-      env: scene.environmentIntensity, grass: gmat.color.clone(), road: (this.road.material as THREE.MeshStandardMaterial).color.clone(),
+      env: scene.environmentIntensity,
     };
 
     // たいまつの灯り(近い2本にだけ点光源を付ける)
@@ -326,7 +280,11 @@ export class World {
       ry += (Math.random() - 0.5) * (lane.jitterRot ?? 0);
       if (def === 'cave') ry = 0; // 向きをそろえる(裏返すと継ぎ目に隙間ができる)
       const s = lane.scale ? lane.scale[0] + Math.random() * (lane.scale[1] - lane.scale[0]) : 1;
-      lane.items.push({ def, x, z: z + (lane.both ? (Math.random() - 0.5) * 0.6 : 0), ry, s, side });
+      const zz = z + (lane.both ? (Math.random() - 0.5) * 0.6 : 0);
+      // 崖より外(海へ落ちる側)には置かない
+      const y = lane.flat ? 0 : heightAt(x, this.dist - zz);
+      if (y < -1.2) continue;
+      lane.items.push({ def, x, y, z: zz, ry, s, side });
     }
   }
 
@@ -404,13 +362,8 @@ export class World {
   update(dt: number, speed: number, fx: Particles, time: number) {
     const dz = speed * dt;
     this.dist += dz;
-    const roadTex = this.road.material as THREE.MeshStandardMaterial;
-    const off = this.dist / 2.6;
-    for (const t of [roadTex.map, roadTex.normalMap, roadTex.roughnessMap]) if (t) t.offset.y = off;
-    const gm = this.grassMeshes[0].material as THREE.MeshStandardMaterial;
-    for (const t of [gm.map, gm.normalMap]) if (t) t.offset.y = this.dist / 3.2;
-    const cm = this.curbs[0].material as THREE.MeshStandardMaterial;
-    for (const t of [cm.map, cm.normalMap]) if (t) t.offset.y = this.dist / 1.3;
+    this.terrain.uDist.value = this.dist;
+    this.updateAir(dt, fx, time);
 
     for (const t of this.types.values()) t.count = 0;
     const m4 = _m4, q = _q, p = _p, s = _s;
@@ -438,21 +391,21 @@ export class World {
         const t = this.types.get(it.def);
         if (!t || t.count >= t.meshes[0].instanceMatrix.count) continue;
         const sc = t.baseScale * it.s;
-        p.set(it.x, 0, it.z);
+        p.set(it.x, it.y, it.z);
         q.setFromAxisAngle(_up, it.ry);
         s.set(sc, sc, sc);
         m4.compose(p, q, s);
         for (const im of t.meshes) im.setMatrixAt(t.count, m4);
         t.count++;
         if ((it.def === 'column' || it.def === 'wall_arch' || it.def === 'wall_ruin') && it.z > -70 && it.z < 10) {
-          torchCand.push(new THREE.Vector3(it.x - Math.sign(it.x) * 0.55, 2.7, it.z));
+          torchCand.push(new THREE.Vector3(it.x - Math.sign(it.x) * 0.55, it.y + 2.7, it.z));
         }
         if (it.def === 'cave' && it.z > -70 && it.z < 10 && Math.round(this.dist + it.z) % 2 === 0) {
           const sd = Math.round(it.z) % 4 === 0 ? 1 : -1;
           torchCand.push(new THREE.Vector3(sd * 7.1, 2.4, it.z));
         }
         if (it.def === 'crystal' && it.z > -40 && it.z < 6 && emitC) {
-          fx.emit({ tile: 'light', pos: _p.set(it.x + (Math.random() - 0.5), 0.6 + Math.random() * 1.4 * it.s, it.z), vel: _v.set(0, 0.5, 0), life: 0.9, size: 0.25, size1: 0, color: 0x8a7aff, add: 1, scroll: true });
+          fx.emit({ tile: 'light', pos: _p.set(it.x + (Math.random() - 0.5), it.y + 0.6 + Math.random() * 1.4 * it.s, it.z), vel: _v.set(0, 0.5, 0), life: 0.9, size: 0.25, size1: 0, color: 0x8a7aff, add: 1, scroll: true });
         }
       }
     }
@@ -494,16 +447,35 @@ export class World {
     void ti;
   }
 
+  /** 空気: 舞う光の粒、浮島のゆっくりした動き */
+  private airT = 0;
+  private updateAir(dt: number, fx: Particles, time: number) {
+    this.isles.position.y = Math.sin(time * 0.05) * 3;
+    this.isles.rotation.y = Math.sin(time * 0.01) * 0.05;
+    this.airT += dt;
+    const cave = caveW(this.dist);
+    while (this.airT > 0.07) {
+      this.airT -= 0.07;
+      const z = -4 - Math.random() * 40;
+      fx.emit({
+        tile: 'light', pos: _p.set((Math.random() - 0.5) * 26, 0.4 + Math.random() * 5, z),
+        vel: _v.set((Math.random() - 0.5) * 0.4, 0.15 + Math.random() * 0.3, (Math.random() - 0.5) * 0.4),
+        life: 2.5 + Math.random() * 2, size: 0.1 + Math.random() * 0.12, size1: 0.02,
+        color: cave > 0.5 ? 0x9a8cff : 0xffd49a, alpha: 0.8, add: 1, scroll: true,
+      });
+    }
+  }
+
   /** 道の曲がりと起伏、洞窟の暗さ */
   private updateBiome(dt: number) {
     const d = this.dist;
     // ゆっくり左右に曲がり、ときどき上り下りする(数本の波を重ねる)
-    const cx = Math.sin(d / 61) * 0.0019 + Math.sin(d / 23 + 1.3) * 0.0008;
+    const cx = Math.sin(d / 61) * 0.0011 + Math.sin(d / 23 + 1.3) * 0.0004;
     const cy = Math.sin(d / 47 + 0.7) * 0.0007 + Math.sin(d / 19) * 0.00025 - 0.0002;
     BEND.value.x = THREE.MathUtils.damp(BEND.value.x, cx, 3, dt);
     BEND.value.y = THREE.MathUtils.damp(BEND.value.y, cy, 3, dt);
     // 洞窟の中は暗く、霧を近くに(入口に向かうと少しずつ)
-    const w = caveWeight(d + 18);
+    const w = caveW(d + 18);
     const b = this.base, fog = this.scene.fog as THREE.Fog;
     fog.color.copy(b.fog).lerp(CAVE_FOG, w);
     fog.near = THREE.MathUtils.lerp(b.near, 6, w);
@@ -513,8 +485,8 @@ export class World {
     this.sun.intensity = b.sun * (1 - w * 0.9);
     this.fill.intensity = b.fill * (1 - w * 0.4);
     this.scene.environmentIntensity = b.env * (1 - w * 0.7);
-    (this.grassMeshes[0].material as THREE.MeshStandardMaterial).color.copy(b.grass).lerp(CAVE_GROUND, w);
-    (this.road.material as THREE.MeshStandardMaterial).color.copy(b.road).multiplyScalar(1 - w * 0.15);
+    this.terrain.uTint.value.setRGB(1, 1, 1).lerp(CAVE_GROUND, w);
+    this.sea.visible = w < 0.99;
     this.skyDome.visible = w < 0.99;
   }
 }
@@ -522,7 +494,7 @@ export class World {
 const CAVE_LEN = 8;
 const CAVE_FOG = new THREE.Color(0x1c1530);
 const CAVE_SKY = new THREE.Color(0x9a8cff);
-const CAVE_GROUND = new THREE.Color(0x2c2630);
+const CAVE_GROUND = new THREE.Color(0x7a7088);
 
 /** 岩のトンネル 1 区切り(長さ CAVE_LEN)。前後の端がつながるよう、でこぼこは z 方向に周期的にする */
 function makeCave(a: Assets) {
@@ -552,11 +524,7 @@ function makeCave(a: Assets) {
   g.setIndex(idx);
   g.computeVertexNormals();
   // 岩肌: 村の部品の石の材質があれば使い、無ければ石畳を暗くして使う
-  let rock: THREE.MeshStandardMaterial | undefined;
-  a.props.house_a?.traverse((o) => {
-    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (m && m.name === 'MI_RockTrim') rock = m;
-  });
+  const rock = findMat(a, 'MI_RockTrim');
   const mat = new THREE.MeshStandardMaterial({
     map: rock?.map ?? a.tex.paving, normalMap: rock?.normalMap ?? a.tex.pavingN,
     color: 0xa8949a, roughness: 1, metalness: 0, side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.5, 1.5),
@@ -588,3 +556,74 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _v = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
+
+/** 読み込んだ部品から材質を名前で探す */
+function findMat(a: Assets, name: string) {
+  let found: THREE.MeshStandardMaterial | undefined;
+  for (const k of ['house_a', 'house_b', 'house_c'] as const)
+    a.props[k]?.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!found && m && !Array.isArray(m) && m.name === name) found = m;
+    });
+  return found;
+}
+
+/** 魔導の柱: 黒い石の柱に、光るルーンの輪が浮かぶ */
+function makePylon() {
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x3a3440, roughness: 0.7, metalness: 0.2, flatShading: true });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x40e0ff, emissive: 0x30d8ff, emissiveIntensity: 3, roughness: 0.3 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 0.6, 6), stone);
+  base.position.y = 0.3;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 5.2, 4), stone);
+  shaft.position.y = 3.2;
+  shaft.rotation.y = Math.PI / 4;
+  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), glow);
+  tip.scale.set(0.8, 1.6, 0.8);
+  tip.position.y = 7.0;
+  g.add(base, shaft, tip);
+  for (const [y, r] of [[2.4, 0.95], [4.0, 0.8], [5.5, 0.65]]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 6, 28), glow);
+    ring.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.3;
+    ring.position.y = y;
+    g.add(ring);
+  }
+  // 柱の溝に光る線
+  for (let i = 0; i < 4; i++) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.6, 0.06), glow);
+    const a = (i / 4) * Math.PI * 2;
+    line.position.set(Math.cos(a) * 0.42, 3.0, Math.sin(a) * 0.42);
+    g.add(line);
+  }
+  return g;
+}
+
+/** 遠くの空に浮かぶ島(空の一部として扱い、曲げも霧もかけない) */
+function makeIsles() {
+  const grp = new THREE.Group();
+  const haze = new THREE.Color(0xd89a8a);
+  const rock = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6a4a52).lerp(haze, 0.45), fog: false });
+  const top = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6a7a4a).lerp(haze, 0.4), fog: false });
+  rock.userData.noBend = top.userData.noBend = true;
+  const spots: [number, number, number, number][] = [
+    [-150, 55, -270, 34], [-60, 85, -300, 18], [40, 40, -320, 26], [130, 70, -260, 40], [210, 30, -220, 22], [-230, 25, -200, 28],
+  ];
+  for (const [x, y, z, r] of spots) {
+    const cone = new THREE.ConeGeometry(r, r * 1.6, 9, 4);
+    const pos = cone.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const k = 1 + (Math.sin(i * 12.9898) * 0.5) * 0.22;
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
+    }
+    cone.rotateX(Math.PI);
+    const c = new THREE.Mesh(cone, rock);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 0.98, r * 0.18, 9), top);
+    cap.position.y = r * 0.8 + r * 0.09;
+    const isle = new THREE.Group();
+    isle.add(c, cap);
+    isle.position.set(x, y, z);
+    isle.traverse((o) => { o.renderOrder = -5; });
+    grp.add(isle);
+  }
+  return grp;
+}
