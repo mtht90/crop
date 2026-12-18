@@ -1,5 +1,6 @@
 // パーティクル: Kenney Particle Pack のアトラスを使った、1回の描画で全部出すビルボード
 import * as THREE from 'three';
+import { BEND, BEND_GLSL } from './bend';
 
 export const TILE = { muzzle: 0, spark: 1, magic: 2, flare: 3, smoke: 4, circle: 5, star: 6, flame: 7, symbol: 8, light: 9 } as const;
 export type TileName = keyof typeof TILE;
@@ -64,14 +65,16 @@ export class Particles {
     geo.instanceCount = 0;
     this.geo = geo;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: atlas } },
+      uniforms: { uMap: { value: atlas }, uBend: BEND },
       vertexShader: /* glsl */ `
+        uniform vec2 uBend;
         attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc;
         varying vec2 vUv; varying vec4 vCol; varying float vAdd;
         void main(){
           float c = cos(iMisc.y), s = sin(iMisc.y);
           vec2 p = mat2(c, s, -s, c) * position.xy * iMisc.x;
           vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+          ${BEND_GLSL}
           mv.xy += p;
           gl_Position = projectionMatrix * mv;
           float t = iMisc.z;

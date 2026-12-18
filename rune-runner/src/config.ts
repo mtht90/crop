@@ -47,22 +47,45 @@ export type UpgradeId =
 export interface UpgradeDef {
   id: UpgradeId;
   name: string;
-  desc: string;
-  icon: string;
+  /** n 段階ぶんの効果の説明(レアなカードほど n が大きい) */
+  desc: (n: number) => string;
+  /** カードの種類の行 */
+  type: string;
+  /** 属性(カードの色) */
+  el: 'gun' | 'arcane' | 'fire' | 'storm' | 'life';
+  flavor: string;
   max?: number;
 }
+
+/** カードのレア度: 上がるほど一度に何段階も強くなる */
+export const RARITIES = [
+  { key: 'c', name: 'コモン', weight: 62, steps: 1 },
+  { key: 'r', name: 'レア', weight: 27, steps: 2 },
+  { key: 'e', name: 'エピック', weight: 9, steps: 3 },
+  { key: 'l', name: 'レジェンド', weight: 2, steps: 4 },
+] as const;
+export type Rarity = 0 | 1 | 2 | 3;
+export function rollRarity(lv: number): Rarity {
+  // レベルが上がるほど、少しだけ良いカードが出やすい
+  const w = RARITIES.map((r, i) => r.weight * (i === 0 ? 1 : 1 + Math.min(lv, 30) * 0.03));
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++) if ((x -= w[i]) <= 0) return i as Rarity;
+  return 0;
+}
+
+const pct = (v: number) => Math.round(v * 100);
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'rate', name: '連射', desc: '連射速度 +25%', icon: '⚡' },
-  { id: 'dmg', name: 'ルーン強化', desc: 'ダメージ +2', icon: '✦' },
-  { id: 'spread', name: '拡散', desc: '弾が1発増える(最大6)', icon: '✳', max: 5 },
-  { id: 'pierce', name: '貫通', desc: '敵を1体多く貫く(最大4)', icon: '➶', max: 4 },
-  { id: 'blast', name: '爆裂', desc: '命中時に周りも巻きこむ', icon: '✸' },
-  { id: 'magnet', name: '磁力', desc: 'クリスタルの回収範囲が広がる', icon: '◎' },
-  { id: 'maxhp', name: '生命の紋章', desc: '最大HP +25、全回復', icon: '♥' },
-  { id: 'heal', name: '癒しの泉', desc: 'HPを50%回復', icon: '✚' },
-  { id: 'ricochet', name: '跳弾', desc: '当たった弾が近くの敵へ跳ねる(最大3回)', icon: '↯', max: 3 },
-  { id: 'reload', name: '早撃ち装填', desc: 'リロード時間 -30%', icon: '⟳', max: 3 },
-  { id: 'mag', name: '大型シリンダー', desc: '装弾数 +3', icon: '◉', max: 4 },
-  { id: 'fire', name: '炎の弾', desc: '当たった敵を燃やし続ける', icon: '✺', max: 3 },
-  { id: 'chain', name: '雷の弾', desc: '命中時に雷が近くの敵へ走る', icon: 'ϟ', max: 3 },
+  { id: 'rate', name: '連射', type: '銃の改造', el: 'gun', desc: (n) => `連射速度 +${pct(1.25 ** n - 1)}%`, flavor: '引き金はもっと軽くできる。' },
+  { id: 'dmg', name: 'ルーン強化', type: 'ルーン', el: 'arcane', desc: (n) => `弾のダメージ +${2 * n}`, flavor: '刻むほどに、弾は重くなる。' },
+  { id: 'spread', name: '拡散', type: '銃の改造', el: 'gun', desc: (n) => `弾が ${n} 発増える`, flavor: '狙いは要らない。数で押せ。', max: 5 },
+  { id: 'pierce', name: '貫通', type: '魔弾', el: 'arcane', desc: (n) => `敵を ${n} 体多く貫く`, flavor: '一列に並んだなら、一発で足りる。', max: 4 },
+  { id: 'blast', name: '爆裂', type: '魔弾', el: 'fire', desc: (n) => `命中時の爆発の範囲と威力 +${n}`, flavor: '静かな狩りは趣味じゃない。' },
+  { id: 'magnet', name: '知恵のルーン', type: 'ルーン', el: 'arcane', desc: (n) => `経験値 +${25 * n}%`, flavor: '倒した数だけ、賢くなる。' },
+  { id: 'maxhp', name: '生命の紋章', type: '祝福', el: 'life', desc: (n) => `最大HP +${25 * n}、全回復`, flavor: '倒れない者が、最後に勝つ。' },
+  { id: 'heal', name: '癒しの泉', type: '祝福', el: 'life', desc: (n) => `HP を ${Math.min(100, 30 + 20 * n)}% 回復`, flavor: '一口で、また走れる。' },
+  { id: 'ricochet', name: '跳弾', type: '魔弾', el: 'storm', desc: (n) => `当たった弾が近くの敵へ ${n} 回跳ねる`, flavor: '外れた弾など、一発もない。', max: 3 },
+  { id: 'reload', name: '早撃ち装填', type: '銃の改造', el: 'gun', desc: (n) => `リロード時間 -${pct(1 - 0.7 ** n)}%`, flavor: '指が覚えるまで、何千回でも。', max: 3 },
+  { id: 'mag', name: '大型シリンダー', type: '銃の改造', el: 'gun', desc: (n) => `装弾数 +${3 * n}`, flavor: '六発では足りない夜がある。', max: 4 },
+  { id: 'fire', name: '炎の弾', type: '魔弾', el: 'fire', desc: (n) => `当たった敵が燃え続ける(火力 +${n})`, flavor: '撃ってから、燃えるまでが長い。', max: 3 },
+  { id: 'chain', name: '雷の弾', type: '魔弾', el: 'storm', desc: (n) => `命中時、雷が近くの敵 ${n} 体へ走る`, flavor: '一体に撃てば、群れが痺れる。', max: 3 },
 ];

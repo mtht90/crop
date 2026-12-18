@@ -1,16 +1,17 @@
 // ゲーム本体: 主人公、敵、ボス、弾、クリスタル、強化
 import * as THREE from 'three';
+import { projectBent } from './bend';
 import type { Assets } from './assets';
 import { CharTemplate, CLIP_SPEED, setDissolve, setFlash } from './characters';
 import type { CharUniforms } from './materials';
 import {
   BOSS_INTERVAL, BOSS_NAME, BOSS_STOP_Z, CRIT_CHANCE, ENEMIES, SPAWN_Z, X_LIMIT, UPGRADES,
-  hpScale, runSpeed, xpNeed, type EnemyKind, type EnemySpec, type UpgradeDef, type UpgradeId,
+  hpScale, runSpeed, xpNeed, rollRarity, RARITIES, type EnemyKind, type EnemySpec, type UpgradeId,
 } from './config';
 import { Particles } from './fx';
 import { World } from './world';
 import { Sound } from './audio';
-import { UI } from './ui';
+import { UI, type Offer } from './ui';
 import { store } from './look';
 
 type State = 'title' | 'play' | 'levelup' | 'dying' | 'over';
@@ -208,26 +209,22 @@ export class Game {
     this.bulletMesh = new THREE.InstancedMesh(bgeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 2.4, 3.2) }), 400);
     const fgeo = new THREE.IcosahedronGeometry(0.42, 2);
     this.fireMesh = new THREE.InstancedMesh(fgeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 1.6, 0.4) }), 60);
-    const cgeo = new THREE.OctahedronGeometry(0.2, 0).scale(1, 1.6, 1);
-    const cmat = new THREE.MeshStandardMaterial({ color: 0x8a5cff, emissive: new THREE.Color(0.32, 0.16, 0.85), roughness: 0.15, metalness: 0.3, flatShading: true });
-    this.crystalMesh = new THREE.InstancedMesh(cgeo, cmat, 500);
-    const bmat = cmat.clone();
-    bmat.color.set(0x5ad8ff);
-    bmat.emissive.setRGB(0.15, 0.65, 0.95);
-    this.bigCrystalMesh = new THREE.InstancedMesh(cgeo.clone().scale(1.7, 1.7, 1.7), bmat, 120);
+    // 経験値: 邪魔にならない小さな光の粒
+    const cgeo = new THREE.SphereGeometry(0.07, 8, 6);
+    this.crystalMesh = new THREE.InstancedMesh(cgeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.9, 2.6) }), 500);
+    this.bigCrystalMesh = new THREE.InstancedMesh(cgeo.clone().scale(1.6, 1.6, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 2.2, 2.8) }), 120);
     for (const m of [this.bulletMesh, this.fireMesh, this.crystalMesh, this.bigCrystalMesh]) {
       m.frustumCulled = false;
       m.count = 0;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(m);
     }
-    this.crystalMesh.castShadow = this.bigCrystalMesh.castShadow = true;
 
     // 敵を先に少し作っておく(初回の引っかかりを減らす)
     for (const k of ['puglin', 'puglin', 'puglin', 'imp', 'orc'] as EnemyKind[]) this.release(this.make(k));
 
     this.bindInput();
-    this.ui.onCard = (u) => this.applyUpgrade(u);
+    this.ui.onCard = (u, n) => this.applyUpgrade(u, n);
     this.ui.onUlt = () => this.useUlt();
   }
   private skinTex: Assets['tex'];
@@ -594,7 +591,7 @@ export class Game {
     }
     for (let i = 0; i < n; i++) {
       const p = c.clone().add(new THREE.Vector3((Math.random() - 0.5) * (isBoss ? 5 : 1), 0, (Math.random() - 0.5) * (isBoss ? 4 : 1)));
-      this.crystals.push({ p, vy: 3 + Math.random() * 3, xp: isBoss ? Math.ceil(e.spec.xp / n) * 2 : Math.ceil(e.spec.xp / n), t: Math.random() * 6, pulled: false, big: big || isBoss });
+      this.crystals.push({ p, vy: 1.5 + Math.random() * 2, xp: isBoss ? Math.ceil(e.spec.xp / n) * 2 : Math.ceil(e.spec.xp / n), t: -Math.random() * 0.3, pulled: false, big: big || isBoss });
     }
     this.fx.burst(isBoss ? 40 : 10, { tile: 'magic', pos: c, life: 0.6, size: 0.5, size1: 0.1, color: 0xb88aff, drag: 3, scroll: true }, isBoss ? 10 : 5, 2);
     this.fx.emit({ tile: 'circle', pos: c, life: 0.35, size: 0.4, size1: h * 1.6, color: 0xffb070, alpha: 0.7, scroll: true });
@@ -640,21 +637,29 @@ export class Game {
   private levelUp() {
     this.state = 'levelup';
     const opts = UPGRADES.filter((u) => !(u.max && this.up[u.id] >= u.max)).filter((u) => !(u.id === 'heal' && this.hp >= this.maxHp));
-    const choice: UpgradeDef[] = [];
-    while (choice.length < 3 && opts.length) choice.push(opts.splice(Math.floor(Math.random() * opts.length), 1)[0]);
+    const choice: Offer[] = [];
+    while (choice.length < 3 && opts.length) {
+      const def = opts.splice(Math.floor(Math.random() * opts.length), 1)[0];
+      let rarity = rollRarity(this.lv);
+      // 上限のある強化は、残りの段階より強いレア度にしない
+      const room = def.max ? def.max - this.up[def.id] : 9;
+      while (rarity > 0 && RARITIES[rarity].steps > room) rarity--;
+      choice.push({ def, rarity, steps: Math.min(RARITIES[rarity].steps, room) });
+    }
     this.sound.play('levelup', 0.9);
     this.sound.duckMusic(true);
     this.ui.showCards(choice, this.lv, (id) => this.up[id]);
     this.fx.burst(24, { tile: 'star', pos: new THREE.Vector3(this.heroX, 1, 0), life: 0.8, size: 0.4, size1: 0.05, color: 0xffe08a, drag: 2 }, 5, 2);
   }
 
-  private applyUpgrade(id: UpgradeId) {
-    this.up[id]++;
+  private applyUpgrade(id: UpgradeId, n = 1) {
+    this.up[id] += n;
     if (id === 'maxhp') {
-      this.maxHp += 25;
+      this.maxHp += 25 * n;
       this.hp = this.maxHp;
     }
-    if (id === 'heal') this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.5);
+    if (id === 'heal') this.hp = Math.min(this.maxHp, this.hp + this.maxHp * Math.min(1, 0.3 + 0.2 * n));
+    if (id === 'mag') this.ammo = this.magSize;
     this.sound.play('confirm', 0.8);
     this.sound.duckMusic(false);
     this.ui.hideCards();
@@ -676,9 +681,6 @@ export class Game {
   }
   private get bulletDmg() {
     return 4 + this.up.dmg * 2;
-  }
-  private get magnetR() {
-    return Math.min(16, 3.0 + this.up.magnet * 1.5);
   }
 
   // ---------- 毎フレーム ----------
@@ -1105,43 +1107,39 @@ export class Game {
 
   private updateCrystals(dt: number) {
     let n = 0, nb = 0;
-    // 一人称では足元へ吸い込む(画面の下に消える)
-    const hp = this.camBlend > 0.8 ? _v2.set(this.heroX, 0.45, 0.6) : _v2.set(this.heroX, 0.9, 0);
+    // 少し浮かんでから、ふわっと画面の下(自分)へ吸い込まれる
+    const hp = this.camBlend > 0.8 ? _v2.set(this.heroX, 0.6, 0.6) : _v2.set(this.heroX, 0.9, 0);
     for (let i = this.crystals.length - 1; i >= 0; i--) {
       const c = this.crystals[i];
       c.t += dt;
-      const d = Math.hypot(c.p.x - this.heroX, c.p.z);
-      if (this.state === 'play' && (c.pulled || d < this.magnetR)) {
-        c.pulled = true;
-        const dir = _v.copy(hp).sub(c.p);
-        const len = dir.length();
-        const sp = 10 + c.t * 8;
-        c.p.addScaledVector(dir.normalize(), Math.min(len, sp * dt));
-        if (len < 0.5) {
-          this.collect(c);
-          this.crystals.splice(i, 1);
-          continue;
-        }
-      } else {
-        c.vy -= 14 * dt;
+      if (!c.pulled) {
+        c.vy = THREE.MathUtils.damp(c.vy, 0, 3, dt);
         c.p.y += c.vy * dt;
-        if (c.p.y < 0.45) {
-          c.p.y = 0.45;
-          c.vy = Math.abs(c.vy) * 0.3;
-        }
-        c.p.z += this.speed * dt;
-        if (c.p.z > -14) c.p.x = THREE.MathUtils.damp(c.p.x, this.heroX, 0.9, dt);
+        c.p.z += this.speed * dt * 0.6;
+        if (c.t > 0.45 + (c.xp % 3) * 0.05 && this.state === 'play') c.pulled = true;
         if (c.p.z > 6) {
           this.crystals.splice(i, 1);
           continue;
         }
+      } else {
+        const dir = _v.copy(hp).sub(c.p);
+        const len = dir.length();
+        const sp = 6 + (c.t - 0.45) * 30;
+        // 少し弧を描いて飛ぶ
+        c.p.addScaledVector(dir.normalize(), Math.min(len, sp * dt));
+        c.p.y += Math.sin(c.t * 9) * 0.01;
+        if (len < 0.6) {
+          this.collect(c);
+          this.crystals.splice(i, 1);
+          continue;
+        }
       }
-      const y = c.p.y + Math.sin(c.t * 4) * 0.08;
-      _q.setFromAxisAngle(_up, c.t * 2.5);
-      _m4.compose(_v.set(c.p.x, y, c.p.z), _q, _one);
+      const y = c.p.y + Math.sin(c.t * 5) * 0.05;
+      const s = 0.8 + Math.sin(c.t * 12) * 0.2;
+      _m4.compose(_v.set(c.p.x, y, c.p.z), _q.identity(), _c1.set(s, s, s));
       if (c.big) this.bigCrystalMesh.setMatrixAt(nb++, _m4);
       else this.crystalMesh.setMatrixAt(n++, _m4);
-      if (Math.random() < 0.08) this.fx.emit({ tile: 'star', pos: _v.set(c.p.x, y, c.p.z), life: 0.4, size: 0.35, size1: 0.05, color: c.big ? 0x7ae0ff : 0xc49aff, scroll: !c.pulled });
+      if (Math.random() < 0.25) this.fx.emit({ tile: 'light', pos: _v.set(c.p.x, y, c.p.z), life: 0.25, size: c.big ? 0.45 : 0.3, size1: 0.05, color: c.big ? 0x5ae0ff : 0xb07aff, alpha: 0.6, scroll: !c.pulled });
     }
     this.crystalMesh.count = Math.min(n, 500);
     this.bigCrystalMesh.count = Math.min(nb, 120);
@@ -1149,11 +1147,11 @@ export class Game {
   }
 
   private collect(c: Crystal) {
-    this.xp += c.xp;
+    this.xp += c.xp * (1 + this.up.magnet * 0.25);
     this.combo++;
     this.comboT = 0.6;
     this.sound.pickup(this.combo);
-    this.fx.emit({ tile: 'flare', pos: c.p, life: 0.15, size: 0.8, size1: 0.2, color: c.big ? 0x7ae0ff : 0xc49aff });
+
     while (this.xp >= xpNeed(this.lv)) {
       this.xp -= xpNeed(this.lv);
       this.lv++;
@@ -1274,7 +1272,7 @@ export class Game {
     }
     // 照準: 狙っている敵の上に出す
     if (this.aimAt && this.state === 'play' && k > 0.8) {
-      const s = _v.copy(this.aimAt).project(this.camera);
+      const s = projectBent(_v.copy(this.aimAt), this.camera);
       this.ui.setCrosshair((s.x * 0.5 + 0.5) * window.innerWidth, (-s.y * 0.5 + 0.5) * window.innerHeight, true, this.reloadT > 0);
     } else this.ui.setCrosshair(0, 0, false, false);
   }

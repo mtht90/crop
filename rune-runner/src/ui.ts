@@ -1,12 +1,20 @@
 // 画面の文字や枠(HTML)
 import * as THREE from 'three';
-import type { UpgradeDef, UpgradeId } from './config';
+import { projectBent } from './bend';
+import { RARITIES, type Rarity, type UpgradeDef, type UpgradeId } from './config';
+import { ICONS, ICON_VIEWBOX } from './icons';
+
+export interface Offer {
+  def: UpgradeDef;
+  rarity: Rarity;
+  steps: number;
+}
 import type { Style } from './look';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 
 export class UI {
-  onCard: (id: UpgradeId) => void = () => {};
+  onCard: (id: UpgradeId, steps: number) => void = () => {};
   onStart: () => void = () => {};
   onMute: (m: boolean) => void = () => {};
   private dmgPool: HTMLDivElement[] = [];
@@ -112,26 +120,39 @@ export class UI {
     $('#bossfill').style.width = `${Math.max(0, f) * 100}%`;
   }
 
-  showCards(list: UpgradeDef[], lv: number, level: (id: UpgradeId) => number) {
+  showCards(list: Offer[], lv: number, level: (id: UpgradeId) => number) {
     const box = $('#cards');
     box.innerHTML = '';
     $('#lvnum').textContent = String(lv);
-    list.forEach((u, i) => {
+    list.forEach((o, i) => {
+      const u = o.def;
+      const r = RARITIES[o.rarity];
       const c = document.createElement('button');
-      c.className = `card c-${u.id}`;
-      c.style.animationDelay = `${0.08 + i * 0.09}s`;
+      c.className = `card el-${u.el} r-${r.key}`;
+      c.style.animationDelay = `${0.1 + i * 0.12}s`;
       const lvNow = level(u.id);
-      const pips = u.max ? `<span class="pips">${'◆'.repeat(lvNow)}${'◇'.repeat(u.max - lvNow)}</span>` : '';
-      c.innerHTML = `<span class="ic">${u.icon}</span><span class="nm">${u.name}</span><span class="ds">${u.desc}</span>${pips}`;
+      const pips = u.max ? `<span class="pips">${'◆'.repeat(lvNow)}<em>${'◆'.repeat(o.steps)}</em>${'◇'.repeat(Math.max(0, u.max - lvNow - o.steps))}</span>` : '';
+      const gems = '★'.repeat(o.rarity + 1);
+      c.innerHTML = `
+        <span class="frame">
+          <span class="head"><span class="nm">${u.name}</span><span class="gem" title="${r.name}">${gems}</span></span>
+          <span class="art"><svg viewBox="${ICON_VIEWBOX}" aria-hidden="true">${ICONS[u.id]}</svg>${o.rarity >= 2 ? '<span class="holo"></span>' : ''}</span>
+          <span class="type"><span>${u.type}</span><span class="rn">${r.name}</span></span>
+          <span class="text"><span class="ds">${u.desc(o.steps)}</span><span class="fl">${u.flavor}</span>${pips}</span>
+        </span>`;
+      c.setAttribute('aria-label', `${r.name} ${u.name}: ${u.desc(o.steps)}`);
       let armed = false;
-      setTimeout(() => (armed = true), 450); // 連打で選んでしまわないように
+      setTimeout(() => (armed = true), 650); // 連打で選んでしまわないように
       c.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!armed) return;
-        this.onCard(u.id);
+        c.classList.add('chosen');
+        box.classList.add('done');
+        setTimeout(() => this.onCard(u.id, o.steps), 260);
       });
       box.appendChild(c);
     });
+    box.classList.remove('done');
     $('#levelup').classList.remove('hide');
   }
   hideCards() {
@@ -200,7 +221,7 @@ export class UI {
     const d = this.dmgPool.shift();
     if (!d) return;
     this.dmgPool.push(d);
-    const s = _v.copy(p).project(cam);
+    const s = projectBent(_v.copy(p), cam);
     if (s.z > 1) return;
     const x = (s.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 24;
     const y = (-s.y * 0.5 + 0.5) * window.innerHeight;

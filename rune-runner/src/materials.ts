@@ -1,6 +1,7 @@
 // キャラ用マテリアルの手直し: 夕日のリムライト、被弾フラッシュ、色味
 import * as THREE from 'three';
 import { POP, STYLE, toToon } from './look';
+import { applyBend } from './bend';
 
 export interface CharUniforms {
   uFlash: { value: number };
@@ -24,6 +25,7 @@ export function makeCharMaterial(src: THREE.MeshStandardMaterial, rim: THREE.Col
   };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
+    applyBend(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',

@@ -8,7 +8,12 @@ export const CHAR_FILES = { hero: 'hero', puglin: 'puglin', imp: 'imp', orc: 'or
 export const PROP_FILES = [
   'wall_arch', 'wall_ruin', 'torch', 'barrel', 'flag', 'arch', 'column', 'wall_over', 'wall_broken', 'statue',
   'tree_a', 'deadtree_a', 'deadtree_b', 'bush', 'grass', 'flowers_a', 'flowers_b',
+  // 村(village.glb の中にまとめてある)
+  'house_a', 'house_b', 'house_c', 'crate', 'wagon', 'fence',
+  // その場で作るもの(読み込まない)
+  'cave', 'crystal',
 ] as const;
+const VILLAGE: PropName[] = ['house_a', 'house_b', 'house_c', 'crate', 'wagon', 'fence'];
 export type PropName = (typeof PROP_FILES)[number];
 /** 手元にある背景素材だけを読む(無いファイルを読みに行くと、配信先によっては応答が返らず止まる) */
 const PROP_AVAILABLE: PropName[] = [
@@ -113,6 +118,13 @@ export async function loadAssets(onProgress: (p: number) => void): Promise<Asset
   for (const p of PROP_AVAILABLE) {
     track(timeout(loadModel(gltf, `${BASE}props/${p}.glb`), 30000, p).then((g) => (props[p] = g.scene)).catch(() => undefined));
   }
+
+  track(timeout(loadModel(gltf, `${BASE}props/village.glb`), 30000, 'village').then((g) => {
+    for (const n of VILLAGE) {
+      const o = g.scene.getObjectByName(n);
+      if (o) { o.position.set(0, 0, 0); props[n] = o; }
+    }
+  }).catch(() => undefined));
 
   const tex = {} as Assets['tex'];
   for (const [k, f] of Object.entries(TEX_FILES)) {
