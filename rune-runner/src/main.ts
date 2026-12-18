@@ -8,7 +8,7 @@ import { loadAssets } from './assets';
 import { Game } from './game';
 import { Sound } from './audio';
 import { UI } from './ui';
-import { STYLE, STYLES, LOOK, saveLook, store } from './look';
+import { STYLE, store } from './look';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -29,10 +29,6 @@ async function boot() {
   const sound = new Sound(assets);
   const game = new Game(assets, renderer, sound, ui);
   ui.onMute = (m) => sound.setMuted(m);
-  ui.setLook(STYLES, LOOK, (l) => {
-    saveLook(l);
-    location.reload();
-  });
   ui.onStart = async () => {
     await sound.unlock();
     sound.play('click', 0.7);

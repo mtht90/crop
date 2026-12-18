@@ -79,6 +79,10 @@ export class Game {
   private hero: Inst;
   private heroActs: Record<string, THREE.AnimationAction> = {};
   private gun = new THREE.Group();
+  /** 一人称の銃(カメラに付ける) */
+  private vm = new THREE.Group();
+  private vmMuzzle = new THREE.Object3D();
+  private vmKick = 0;
   private muzzle = new THREE.Vector3();
   private pools = new Map<string, Enemy[]>();
   private enemies: Enemy[] = [];
@@ -268,6 +272,54 @@ export class Game {
     add(new THREE.TorusGeometry(0.05, 0.01, 6, 16), glow, 0, 0.05, 0.32);
     add(new THREE.BoxGeometry(0.02, 0.03, 0.16), glow, 0, 0.09, 0.04);
     this.scene.add(this.gun);
+
+    // 一人称: 同じ銃を手前に大きく。革の手袋と袖も付ける
+    const g = this.gun.clone();
+    g.position.set(0, 0, 0);
+    // 目の前だとブルームで白く飛ぶので、光る部分は弱めにする
+    const dim = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.9, 1.15) });
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.castShadow = false;
+      if (m.isMesh && (m.material as THREE.Material).type === 'MeshBasicMaterial') m.material = dim;
+    });
+    g.rotation.y = Math.PI; // 銃口を -z(前)へ
+    const leather = new THREE.MeshStandardMaterial({ color: 0x4a2c1c, roughness: 0.7, metalness: 0.05 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0x2f4a32, roughness: 0.85 });
+    const glove = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.09, 0.11), leather);
+    glove.position.set(0.005, -0.07, 0.07);
+    glove.rotation.x = -0.35;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.08, 10).rotateX(Math.PI / 2 - 0.25), leather);
+    cuff.position.set(0.02, -0.1, 0.16);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.075, 0.42, 10).rotateX(Math.PI / 2 - 0.25), cloth);
+    sleeve.position.set(0.035, -0.15, 0.37);
+    // 手元で見るぶん、銃身に細部を足す
+    const steel = (g.children[0] as THREE.Mesh).material as THREE.Material;
+    const brassM = (g.children[2] as THREE.Mesh).material as THREE.Material;
+    const part = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      g.add(o);
+    };
+    part(new THREE.CylinderGeometry(0.038, 0.038, 0.05, 16).rotateX(Math.PI / 2), brassM, 0, 0.05, 0.42);
+    part(new THREE.BoxGeometry(0.012, 0.03, 0.02), steel, 0, 0.1, 0.4);
+    part(new THREE.BoxGeometry(0.05, 0.02, 0.022), steel, 0, 0.09, -0.07);
+    part(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 12), brassM, 0, 0.03, 0.06);
+    part(new THREE.TorusGeometry(0.03, 0.006, 6, 12, Math.PI).rotateY(Math.PI / 2), steel, 0, -0.035, 0.02);
+    g.scale.setScalar(0.62);
+    glove.scale.setScalar(0.62);
+    cuff.scale.setScalar(0.62);
+    sleeve.scale.setScalar(0.62);
+    for (const o of [glove, cuff, sleeve]) o.position.multiplyScalar(0.62);
+    this.vm.add(g, glove, cuff, sleeve);
+    this.vmMuzzle.position.set(0, 0.031, -0.3);
+    this.vm.add(this.vmMuzzle);
+    this.vm.traverse((o) => {
+      o.frustumCulled = false;
+      o.renderOrder = 5;
+    });
+    this.camera.add(this.vm);
+    this.scene.add(this.camera);
   }
 
   // ---------- 入力 ----------
@@ -320,6 +372,7 @@ export class Game {
     for (const k of ['legsJog', 'legsSprint', 'armsRun', 'aim']) this.heroActs[k].play();
     this.hero.root.scale.setScalar(this.hero.root.scale.x);
     this.gun.visible = true;
+    this.vm.visible = true;
     this.slowmo = 1;
     this.state = 'play';
     this.ui.showHud(true);
@@ -337,6 +390,7 @@ export class Game {
     for (const k of ['legsJog', 'legsSprint', 'armsRun', 'aim']) a[k].stop();
     a.death.reset().play();
     this.gun.visible = false;
+    this.vm.visible = false;
     this.sound.stopMusic(1.2);
     this.sound.play('gameover', 0.9);
   }
@@ -539,7 +593,7 @@ export class Game {
     this.sound.hurt();
     this.ui.hurtFlash();
     setFlash(this.hero.uniforms, 0.9);
-    this.ui.damageNumber(new THREE.Vector3(this.heroX, 2.0, 0), d, false, this.camera, true);
+    this.ui.damageNumber(new THREE.Vector3(this.heroX, 1.35, -1.4), d, false, this.camera, true);
     if (this.hp <= 0) this.gameOver();
     this.updateHud();
   }
@@ -653,7 +707,9 @@ export class Game {
     for (const e of cand) {
       if (!e.alive || e.z > -0.8 || e.z < -46) continue;
       const dx = e.x - this.heroX;
-      const d = Math.hypot(dx, e.z) * (e.kind === 'boss' ? 1.6 : 1);
+      // 一人称では画面の外の敵を後回しにする
+      const off = Math.max(0, Math.abs(Math.atan2(dx, -e.z)) - 0.42);
+      const d = Math.hypot(dx, e.z) * (e.kind === 'boss' ? 1.6 : 1) * (1 + off * 4);
       if (d < bd) {
         bd = d;
         best = e;
@@ -678,6 +734,7 @@ export class Game {
     this.aimYaw = THREE.MathUtils.damp(this.aimYaw, THREE.MathUtils.clamp(yawTarget, -0.9, 0.9), 12, dt);
     if (!tgt || this.fireT > 0) return;
     this.fireT = this.fireInterval;
+    this.vmKick = 1;
     const dir = tgt.p.clone().sub(this.muzzle).normalize();
     const n = 1 + this.up.spread;
     const step = 0.11;
@@ -688,8 +745,9 @@ export class Game {
     }
     this.shotFlash = 1;
     this.sound.shoot();
-    this.fx.emit({ tile: 'muzzle', pos: this.muzzle.clone().addScaledVector(dir, 0.12), life: 0.05, size: 0.45, size1: 0.6, color: 0x6fd8ff, alpha: 0.8, rot: Math.random() * 6 });
-    this.fx.emit({ tile: 'light', pos: this.muzzle, life: 0.07, size: 0.7, color: 0x2f9fe0, alpha: 0.35 });
+    const fs = this.camBlend > 0.8 ? 0.3 : 1;
+    this.fx.emit({ tile: 'muzzle', pos: this.muzzle.clone().addScaledVector(dir, 0.12 * fs), life: 0.05, size: 0.45 * fs, size1: 0.6 * fs, color: 0x6fd8ff, alpha: 0.8, rot: Math.random() * 6 });
+    this.fx.emit({ tile: 'light', pos: this.muzzle, life: 0.07, size: 0.7 * fs, color: 0x2f9fe0, alpha: 0.35 * fs });
   }
 
   private updateBullets(dt: number) {
@@ -901,7 +959,8 @@ export class Game {
 
   private updateCrystals(dt: number) {
     let n = 0, nb = 0;
-    const hp = _v2.set(this.heroX, 0.9, 0);
+    // 一人称では足元へ吸い込む(画面の下に消える)
+    const hp = this.camBlend > 0.8 ? _v2.set(this.heroX, 0.45, 0.6) : _v2.set(this.heroX, 0.9, 0);
     for (let i = this.crystals.length - 1; i >= 0; i--) {
       const c = this.crystals[i];
       c.t += dt;
@@ -998,6 +1057,11 @@ export class Game {
       this.gun.position.addScaledVector(dir, -this.shotFlash * 0.05);
       this.muzzle.copy(this.gun.position).addScaledVector(dir, 0.45);
     }
+    // 一人称に入ったら主人公の体は隠し、弾は手元の銃から出す
+    const fp = this.camBlend > 0.8;
+    h.holder.visible = !fp;
+    this.gun.visible = !fp && this.state !== 'dying' && this.state !== 'over';
+    if (fp && this.vm.visible) this.vmMuzzle.getWorldPosition(this.muzzle);
     this.ring.position.x = this.heroX;
     this.ring.rotation.z += dt * 1.2;
     (this.ring.material as THREE.MeshBasicMaterial).opacity = this.state === 'title' ? 0.4 : 0.75;
@@ -1005,31 +1069,55 @@ export class Game {
 
   private updateCamera(dt: number) {
     const target = this.state === 'title' ? 0 : 1;
-    this.camBlend = THREE.MathUtils.damp(this.camBlend, target, 2.2, dt);
+    this.camBlend = THREE.MathUtils.damp(this.camBlend, target, 2.6, dt);
     const k = this.camBlend * this.camBlend * (3 - 2 * this.camBlend);
     const hx = this.heroX;
     const portrait = this.camera.aspect < 1;
-    // プレイ中: 肩越しの背後視点
-    const pp = _c1.set(hx * 0.7 + 1.1, 3.9, 7.4);
-    const pl = _c2.set(hx * 0.55 + 0.35, 1.1, -11);
+    // プレイ中: 一人称。走りに合わせて頭が上下し、横移動で少し傾く
+    const run = this.state === 'play' ? 1 : 0;
+    const ph = this.world.distance * 1.35;
+    const bob = Math.abs(Math.sin(ph)) * 0.045 * run;
+    const sway = Math.sin(ph) * 0.02 * run;
+    const pp = _c1.set(hx + sway, 1.58 + bob, 0.1);
+    const pl = _c2.set(hx * 0.72, -1.4, -14);
+    if (this.state === 'dying' || this.state === 'over') {
+      // 倒れる: 視点が地面へ落ちて傾く
+      const d = Math.min(1, this.dyingT / 0.9);
+      const e = d * d;
+      pp.y = THREE.MathUtils.lerp(pp.y, 0.35, e);
+      pl.y = THREE.MathUtils.lerp(pl.y, 0.6, e);
+      pl.x += e * 3;
+    }
     // タイトル: 前から主人公を見上げる
     const tp = _c3.set(0.9 + Math.sin(this.realTime * 0.25) * 0.5, 1.15, -4.6);
     const tl = _c4.set(0.05, 1.32, 0);
     const pos = tp.lerp(pp, k);
     const look = tl.lerp(pl, k);
     if (this.shake > 0) {
-      const s = this.shake * this.shake * 0.35;
+      const s = this.shake * this.shake * 0.22;
       pos.x += (Math.random() - 0.5) * s;
       pos.y += (Math.random() - 0.5) * s;
       this.shake = Math.max(0, this.shake - dt * 2.5);
     }
     this.camera.position.copy(pos);
     this.camera.lookAt(look);
-    const fov = portrait ? 66 : 52;
-    if (this.camera.fov !== fov) {
+    const lean = THREE.MathUtils.clamp(this.heroVX * 0.012, -0.06, 0.06);
+    const roll = this.state === 'dying' || this.state === 'over' ? Math.min(1, this.dyingT / 0.9) * 0.5 : -lean;
+    this.camera.rotateZ(roll * k);
+    const fov = THREE.MathUtils.lerp(portrait ? 66 : 52, portrait ? 80 : 64, k);
+    if (Math.abs(this.camera.fov - fov) > 0.01) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
+
+    // 手元の銃: 画面の右下。狙う方向へ少し向き、撃つたびに跳ねる
+    this.vmKick = Math.max(0, this.vmKick - dt * 9);
+    const kick = this.vmKick * this.vmKick;
+    const wide = portrait ? 1 : 1.6;
+    this.vm.position.set(0.115 * wide + sway * 0.5, -0.135 - bob * 0.4 + kick * 0.012, -0.46 + kick * 0.04);
+    const camYaw = Math.atan2(pl.x - pp.x, -(pl.z - pp.z));
+    this.vm.rotation.set(0.06 + kick * 0.12, -(this.aimYaw - camYaw) * 0.8 + 0.1, -lean * 2 + 0.05);
+    this.vm.position.y -= (1 - k) * 0.5;
   }
 
   updateHud() {

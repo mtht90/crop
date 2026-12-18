@@ -123,7 +123,8 @@ export const STYLES: Style[] = [
 function read(): Style {
   let id: string | null = null;
   try {
-    id = new URLSearchParams(location.search).get('look') ?? localStorage.getItem('rr_look');
+    // 見た目はリアルに決定。比較用に ?look= だけ残す
+    id = new URLSearchParams(location.search).get('look');
   } catch {
     /* 読めなければ既定 */
   }
