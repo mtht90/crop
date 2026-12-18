@@ -1,0 +1,71 @@
+// 素材の読み込み(GLB / テクスチャ / 音)
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+const BASE = import.meta.env.BASE_URL + 'assets/';
+
+export const CHAR_FILES = { hero: 'hero', puglin: 'puglin', imp: 'imp', orc: 'orc', orc_armor: 'orc_armor' } as const;
+export const PROP_FILES = [
+  'wall_arch', 'wall_ruin', 'torch', 'barrel', 'flag', 'arch', 'column', 'wall_over', 'wall_broken', 'statue',
+  'tree_a', 'deadtree_a', 'deadtree_b', 'bush', 'grass', 'flowers_a', 'flowers_b',
+] as const;
+export type PropName = (typeof PROP_FILES)[number];
+
+export const TEX_FILES = {
+  paving: 'tex/paving_color.webp', pavingN: 'tex/paving_normal.webp', pavingR: 'tex/paving_rough.webp',
+  grass: 'tex/grass_color.webp', grassN: 'tex/grass_normal.webp', sky: 'tex/sky_morning.webp', fx: 'fx/atlas.webp',
+  puglin_green: 'tex/puglin_green.webp', puglin_red: 'tex/puglin_red.webp', puglin_blue: 'tex/puglin_blue.webp',
+  imp_red: 'tex/imp_red.webp', imp_blue: 'tex/imp_blue.webp', orc_red: 'tex/orc_red.webp', orc_blue: 'tex/orc_blue.webp',
+} as const;
+export type TexName = keyof typeof TEX_FILES;
+
+export const SOUND_FILES = ['bgm', 'levelup', 'boss', 'victory', 'gameover', 'start', 'click', 'confirm', 'cards'] as const;
+export type SoundName = (typeof SOUND_FILES)[number];
+
+export interface Assets {
+  chars: Record<keyof typeof CHAR_FILES, GLTF>;
+  anims: Map<string, THREE.AnimationClip>;
+  props: Partial<Record<PropName, THREE.Object3D>>;
+  tex: Record<TexName, THREE.Texture>;
+  sounds: Partial<Record<SoundName, ArrayBuffer>>;
+}
+
+export async function loadAssets(onProgress: (p: number) => void): Promise<Assets> {
+  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const texLoader = new THREE.TextureLoader();
+  let done = 0;
+  const jobs: Promise<unknown>[] = [];
+  const track = <T>(p: Promise<T>) => {
+    jobs.push(p);
+    p.then(() => onProgress(++done / jobs.length), () => onProgress(++done / jobs.length));
+    return p;
+  };
+
+  const chars = {} as Assets['chars'];
+  for (const [k, f] of Object.entries(CHAR_FILES)) {
+    track(gltf.loadAsync(`${BASE}models/${f}.glb`).then((g) => (chars[k as keyof typeof CHAR_FILES] = g)));
+  }
+  const anims = new Map<string, THREE.AnimationClip>();
+  track(gltf.loadAsync(`${BASE}models/anims.glb`).then((g) => g.animations.forEach((a) => anims.set(a.name, a))));
+
+  // 背景: 無いファイルは飛ばす(手に入った素材だけで組む)
+  const props: Assets['props'] = {};
+  for (const p of PROP_FILES) {
+    track(gltf.loadAsync(`${BASE}props/${p}.glb`).then((g) => (props[p] = g.scene)).catch(() => undefined));
+  }
+
+  const tex = {} as Assets['tex'];
+  for (const [k, f] of Object.entries(TEX_FILES)) {
+    track(texLoader.loadAsync(BASE + f).then((t) => (tex[k as TexName] = t)));
+  }
+
+  const sounds: Assets['sounds'] = {};
+  for (const s of SOUND_FILES) {
+    track(fetch(`${BASE}audio/${s}.mp3`).then((r) => r.arrayBuffer()).then((b) => (sounds[s] = b)).catch(() => undefined));
+  }
+
+  // jobs は上の track で増えきっているので、ここで全部を待つ
+  await Promise.all(jobs);
+  return { chars, anims, props, tex, sounds };
+}
