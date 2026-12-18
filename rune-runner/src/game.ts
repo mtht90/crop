@@ -579,7 +579,7 @@ export class Game {
     return 3 + this.up.dmg * 2;
   }
   private get magnetR() {
-    return 3.0 + this.up.magnet * 1.5;
+    return Math.min(16, 3.0 + this.up.magnet * 1.5);
   }
 
   // ---------- 毎フレーム ----------
@@ -733,8 +733,8 @@ export class Game {
 
   private blastCd = 0;
   private blast(at: THREE.Vector3, hit: Enemy) {
-    const r = 1.4 + this.up.blast * 0.45;
-    const d = Math.max(1, Math.round(this.bulletDmg * (0.35 + this.up.blast * 0.12)));
+    const r = Math.min(4.5, 1.4 + this.up.blast * 0.45);
+    const d = Math.max(1, Math.round(this.bulletDmg * Math.min(1, 0.35 + this.up.blast * 0.12)));
     for (const e of this.enemies) {
       if (e === hit || !e.alive) continue;
       if (Math.hypot(e.x - at.x, e.z - at.z) < r + e.spec.radius) this.damage(e, d, new THREE.Vector3(e.x, e.spec.height * 0.5, e.z), false);

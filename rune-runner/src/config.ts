@@ -54,8 +54,8 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'dmg', name: 'ルーン強化', desc: 'ダメージ +2', icon: '✦' },
   { id: 'spread', name: '拡散', desc: '弾が1発増える(最大6)', icon: '✳', max: 5 },
   { id: 'pierce', name: '貫通', desc: '敵を1体多く貫く(最大4)', icon: '➶', max: 4 },
-  { id: 'blast', name: '爆裂', desc: '命中時に周りも巻きこむ', icon: '✸', max: 4 },
-  { id: 'magnet', name: '磁力', desc: 'クリスタルの回収範囲が広がる', icon: '◎', max: 5 },
+  { id: 'blast', name: '爆裂', desc: '命中時に周りも巻きこむ', icon: '✸' },
+  { id: 'magnet', name: '磁力', desc: 'クリスタルの回収範囲が広がる', icon: '◎' },
   { id: 'maxhp', name: '生命の紋章', desc: '最大HP +25、全回復', icon: '♥' },
   { id: 'heal', name: '癒しの泉', desc: 'HPを50%回復', icon: '✚' },
 ];
