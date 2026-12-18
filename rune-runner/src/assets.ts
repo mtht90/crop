@@ -1,7 +1,6 @@
 // 素材の読み込み(GLB / テクスチャ / 音)
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const BASE = import.meta.env.BASE_URL + 'assets/';
 
@@ -49,7 +48,12 @@ export interface Assets {
 }
 
 export async function loadAssets(onProgress: (p: number) => void): Promise<Assets> {
-  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const gltf = new GLTFLoader();
+  // アーティファクト用のビルドは圧縮を解いてあるので、WebAssembly の解凍器を読まない(使えない場所がある)
+  if (import.meta.env.VITE_NO_MESHOPT !== '1') {
+    const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
+    gltf.setMeshoptDecoder(MeshoptDecoder);
+  }
   const texLoader = new THREE.TextureLoader();
   let done = 0;
   const jobs: Promise<unknown>[] = [];

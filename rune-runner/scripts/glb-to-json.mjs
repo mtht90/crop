@@ -2,6 +2,20 @@
 // .glb を配信できない場所(Claude のアーティファクトなど)に置くとき用:npm run build:json
 import fs from 'node:fs';
 import path from 'node:path';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+
+// アーティファクトでは WebAssembly が使えず meshopt を解けないので、ここで圧縮を解いておく
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+async function unpack(file) {
+  const doc = await io.read(file);
+  const ext = doc.getRoot().listExtensionsUsed().find((e) => e.extensionName === EXTMeshoptCompression.EXTENSION_NAME);
+  if (!ext) return;
+  ext.dispose();
+  fs.writeFileSync(file, await io.writeBinary(doc));
+}
 
 const dist = path.resolve(process.argv[2] ?? 'dist');
 
@@ -39,13 +53,16 @@ function convert(file) {
   fs.rmSync(file);
 }
 
-function walk(d) {
+async function walk(d) {
   for (const f of fs.readdirSync(d)) {
     const full = path.join(d, f);
-    if (fs.statSync(full).isDirectory()) walk(full);
-    else if (f.endsWith('.glb')) convert(full);
+    if (fs.statSync(full).isDirectory()) await walk(full);
+    else if (f.endsWith('.glb')) {
+      await unpack(full);
+      convert(full);
+    }
     else if (f.endsWith('.js')) fs.writeFileSync(full, fs.readFileSync(full, 'utf8').replaceAll('.glb', '.gltf.json'));
   }
 }
-walk(dist);
+await walk(dist);
 console.log('glb → .gltf.json に変換しました');
