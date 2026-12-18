@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Assets, PropName } from './assets';
 import { tuneEnvMaterial } from './materials';
 import type { Particles } from './fx';
-import { POP, toToon, toonRamp } from './look';
+import { POP, STYLE, toToon, toonRamp } from './look';
 
 export const ROAD_HALF = 5.2;
 const NEAR_Z = 14; // ここより手前に来たら奥へ戻す
@@ -48,8 +48,8 @@ class PropType {
         tuneEnvMaterial(x);
         if (!POP) return x;
         const t = toToon(x) as THREE.MeshToonMaterial;
-        // ポップ: 彩度を上げて明るく
-        t.color.offsetHSL(0, 0.12, 0.04);
+        // ポップ: 見た目ごとに色をずらす
+        t.color.offsetHSL(...STYLE.prop);
         return t;
       });
       const im = new THREE.InstancedMesh(geo, mats.length === 1 ? mats[0] : mats, def.cap);
@@ -124,13 +124,13 @@ export class World {
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromEquirectangular(sky).texture;
     scene.environmentRotation.set(0, -2.2, 0);
-    scene.environmentIntensity = POP ? 0.25 : 0.55;
+    scene.environmentIntensity = STYLE.env;
     pm.dispose();
-    scene.fog = POP ? new THREE.Fog(0xf0a888, 55, 150) : new THREE.Fog(0xb8664a, 40, 140);
+    scene.fog = new THREE.Fog(...STYLE.fog);
 
-    const hemi = POP ? new THREE.HemisphereLight(0xffe2c8, 0x6a4a8a, 1.5) : new THREE.HemisphereLight(0xffc9a0, 0x3a2430, 0.85);
+    const hemi = new THREE.HemisphereLight(...STYLE.hemi);
     scene.add(hemi);
-    this.sun = new THREE.DirectionalLight(POP ? 0xffc49a : 0xffb27a, POP ? 2.6 : 3.4);
+    this.sun = new THREE.DirectionalLight(...STYLE.sun);
     this.sun.position.copy(SUN_DIR).multiplyScalar(16);
     this.sun.target.position.set(0, 0, -6);
     this.sun.castShadow = true;
@@ -142,7 +142,7 @@ export class World {
     this.sun.shadow.radius = 3;
     scene.add(this.sun, this.sun.target);
     // 正面から当たる弱い補助光(敵の顔が真っ暗にならないように)
-    const fill = new THREE.DirectionalLight(0xffa77a, 1.15);
+    const fill = new THREE.DirectionalLight(...STYLE.fill);
     fill.position.set(4, 6, 12);
     scene.add(fill);
 
@@ -159,7 +159,9 @@ export class World {
     setRep(a.tex.pavingN, (ROAD_HALF * 2) / TILE, L / TILE, false);
     setRep(a.tex.pavingR, (ROAD_HALF * 2) / TILE, L / TILE, false);
     const roadMat = POP
-      ? new THREE.MeshToonMaterial({ map: a.tex.paving, normalMap: a.tex.pavingN, normalScale: new THREE.Vector2(0.6, 0.6), color: 0xffdcc0, gradientMap: toonRamp() })
+      ? new THREE.MeshToonMaterial(STYLE.groundTex
+          ? { map: a.tex.paving, normalMap: a.tex.pavingN, normalScale: new THREE.Vector2(0.6, 0.6), color: STYLE.road, gradientMap: toonRamp() }
+          : { color: STYLE.road, gradientMap: toonRamp() })
       : new THREE.MeshStandardMaterial({
           map: a.tex.paving, normalMap: a.tex.pavingN, roughnessMap: a.tex.pavingR,
           normalScale: new THREE.Vector2(1.2, 1.2), color: 0xc9a690, roughness: 1, metalness: 0,
@@ -174,7 +176,7 @@ export class World {
     setRep(a.tex.grass, GW / GT, L / GT, true);
     setRep(a.tex.grassN, GW / GT, L / GT, false);
     const grassMat = POP
-      ? new THREE.MeshToonMaterial({ map: a.tex.grass, color: 0xb8f070, gradientMap: toonRamp() })
+      ? new THREE.MeshToonMaterial({ map: STYLE.groundTex ? a.tex.grass : null, color: STYLE.grass, gradientMap: toonRamp() })
       : new THREE.MeshStandardMaterial({ map: a.tex.grass, normalMap: a.tex.grassN, color: 0x9c9466, roughness: 1 });
     for (const side of [-1, 1]) {
       const g = new THREE.Mesh(new THREE.PlaneGeometry(GW, L), grassMat);
@@ -189,7 +191,10 @@ export class World {
     curbTexC.repeat.set(0.25, L / 1.3); curbTexN.repeat.set(0.25, L / 1.3);
     curbTexC.needsUpdate = curbTexN.needsUpdate = true;
     const curbMat = POP
-      ? new THREE.MeshToonMaterial({ map: curbTexC, color: 0xfff0e0, gradientMap: toonRamp() })
+      ? new THREE.MeshToonMaterial({
+          map: STYLE.groundTex ? curbTexC : null, color: STYLE.curb, gradientMap: toonRamp(),
+          emissive: STYLE.curbGlow ?? 0x000000, emissiveIntensity: STYLE.curbGlow ? 1.6 : 0,
+        })
       : new THREE.MeshStandardMaterial({ map: curbTexC, normalMap: curbTexN, color: 0xa88a78, roughness: 1 });
     for (const side of [-1, 1]) {
       const c = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, L), curbMat);
@@ -226,7 +231,7 @@ export class World {
 
     // たいまつの灯り(近い2本にだけ点光源を付ける)
     for (let i = 0; i < 2; i++) {
-      const pl = new THREE.PointLight(0xff8a3a, 0, 9, 1.6);
+      const pl = new THREE.PointLight(STYLE.torch, 0, 9, 1.6);
       this.group.add(pl);
       this.torchLights.push(pl);
     }
@@ -264,12 +269,18 @@ export class World {
   readonly skyDome: THREE.Mesh;
   private makeSky(tex: THREE.Texture) {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uSky: { value: tex }, uSun: { value: SUN_DIR }, uRot: { value: -2.2 }, uPop: { value: POP ? 1 : 0 } },
+      uniforms: {
+        uSky: { value: tex }, uSun: { value: SUN_DIR }, uRot: { value: -2.2 },
+        uTop: { value: new THREE.Vector3(...STYLE.sky.top) }, uMid: { value: new THREE.Vector3(...STYLE.sky.mid) }, uHor: { value: new THREE.Vector3(...STYLE.sky.hor) },
+        uStep: { value: STYLE.sky.step }, uWhite: { value: STYLE.sky.white }, uSunCol: { value: new THREE.Vector3(...STYLE.sky.sun) },
+        uDisc: { value: STYLE.sky.disc }, uStars: { value: STYLE.sky.stars },
+      },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uSky; uniform vec3 uSun; uniform float uRot; uniform float uPop; varying vec3 vDir;
+        uniform sampler2D uSky; uniform vec3 uSun; uniform float uRot; varying vec3 vDir;
+        uniform vec3 uTop, uMid, uHor, uSunCol; uniform float uStep, uWhite, uDisc, uStars;
         #define PI 3.14159265
         void main(){
           vec3 d = normalize(vDir);
@@ -279,22 +290,21 @@ export class World {
           vec3 col = texture2D(uSky, uv).rgb;
           col = pow(col, vec3(2.2));
           float h = clamp(d.y, 0.0, 1.0);
-          // 上は紫がかった群青、地平は燃えるような橙
-          vec3 top = mix(vec3(0.16, 0.11, 0.30), vec3(0.22, 0.34, 0.95), uPop);
-          vec3 mid = mix(vec3(0.62, 0.27, 0.27), vec3(0.95, 0.45, 0.62), uPop);
-          vec3 hor = mix(vec3(0.95, 0.50, 0.30), vec3(1.10, 0.72, 0.38), uPop);
-          vec3 grad = mix(hor, mid, smoothstep(0.0, 0.10, h));
-          grad = mix(grad, top, smoothstep(0.08, 0.55, h));
+          vec3 grad = mix(uHor, uMid, smoothstep(0.0, 0.10, h));
+          grad = mix(grad, uTop, smoothstep(0.08, 0.55, h));
           float lum = dot(col, vec3(0.3, 0.59, 0.11));
-          col = grad * (0.45 + lum * 0.8);
-          if (uPop > 0.5) {
-            // ポップ: 雲をくっきり2段に
-            float cl = smoothstep(0.56, 0.74, lum);
-            col = mix(grad * 0.95, grad * 1.25 + vec3(0.08), cl);
-          }
+          vec3 soft = grad * (0.45 + lum * 0.8);
+          // ポップ: 雲をくっきり2段に(uWhite で白い雲に寄せる)
+          float cl = smoothstep(0.56, 0.74, lum);
+          vec3 stepped = mix(grad * 0.95, mix(grad * 1.25 + vec3(0.08), vec3(1.12, 1.1, 1.08), uWhite), cl);
+          col = mix(soft, stepped, uStep);
+          // 星(夜の見た目だけ)
+          vec2 cell = floor(uv * vec2(1400.0, 700.0));
+          float hs = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+          col += vec3(1.3, 1.2, 1.5) * step(0.9975, hs) * smoothstep(0.06, 0.3, h) * uStars;
           float sd = max(dot(d, normalize(uSun)), 0.0);
-          col += vec3(0.9, 0.42, 0.16) * pow(sd, 10.0) * 0.8 + vec3(5.0, 3.0, 1.5) * pow(sd, 1400.0);
-          col += vec3(0.5, 0.2, 0.08) * pow(1.0 - h, 8.0) * 0.3;
+          col += uSunCol * pow(sd, 10.0) * 0.8 + vec3(5.0, 3.0, 1.5) * pow(sd, 1400.0) * uDisc;
+          col += uSunCol * 0.55 * pow(1.0 - h, 8.0) * 0.3;
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

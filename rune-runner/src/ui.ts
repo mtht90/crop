@@ -1,7 +1,7 @@
 // 画面の文字や枠(HTML)
 import * as THREE from 'three';
 import type { UpgradeDef, UpgradeId } from './config';
-import type { Look } from './look';
+import type { Style } from './look';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 
@@ -36,14 +36,19 @@ export class UI {
     }
   }
 
-  setLook(cur: Look, change: (l: Look) => void) {
-    document.querySelectorAll<HTMLButtonElement>('#look button').forEach((b) => {
-      b.classList.toggle('on', b.dataset.look === cur);
+  setLook(list: Style[], cur: string, change: (id: string) => void) {
+    const box = $('#look');
+    for (const st of list) {
+      const b = document.createElement('button');
+      b.textContent = st.name;
+      b.dataset.look = st.id;
+      b.classList.toggle('on', st.id === cur);
       b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (b.dataset.look !== cur) change(b.dataset.look as Look);
+        if (st.id !== cur) change(st.id);
       });
-    });
+      box.appendChild(b);
+    }
   }
 
   loading(p: number) {

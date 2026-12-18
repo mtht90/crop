@@ -1,6 +1,6 @@
 // キャラ用マテリアルの手直し: 夕日のリムライト、被弾フラッシュ、色味
 import * as THREE from 'three';
-import { POP, toToon } from './look';
+import { POP, STYLE, toToon } from './look';
 
 export interface CharUniforms {
   uFlash: { value: number };
@@ -12,10 +12,13 @@ export interface CharUniforms {
 /** MeshStandardMaterial を複製して、リム光とフラッシュを足せるようにする */
 export function makeCharMaterial(src: THREE.MeshStandardMaterial, rim: THREE.Color, tint = new THREE.Color(1, 1, 1)) {
   const m = (POP ? toToon(src) : src.clone()) as THREE.MeshStandardMaterial;
-  if (POP) m.color.multiplyScalar(1.12);
+  m.color.multiplyScalar(STYLE.char);
+  // 見た目ごとにリム光の色と強さを替える(強さは元の色の明るさを使う)
+  const rimC = STYLE.rim !== undefined ? new THREE.Color(STYLE.rim).multiplyScalar(Math.max(rim.r, rim.g, rim.b)) : rim.clone();
+  rimC.multiplyScalar(STYLE.rimMul);
   const u: CharUniforms = {
     uFlash: { value: 0 },
-    uRim: { value: rim.clone() },
+    uRim: { value: rimC },
     uTint: { value: tint.clone() },
     uDissolve: { value: 0 },
   };
@@ -43,7 +46,7 @@ export function makeCharMaterial(src: THREE.MeshStandardMaterial, rim: THREE.Col
         #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'charmat' + (POP ? 'pop' : '');
+  m.customProgramCacheKey = () => 'charmat' + STYLE.id;
   return { mat: m, u };
 }
 

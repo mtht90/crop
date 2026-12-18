@@ -114,7 +114,7 @@ body.muted #mute .off { display: inline; }
 #loading p { color: #e8cfc0; font-size: 13px; }
 @media (hover: none) { .howto .pc { display: none; } }
 
-#look { display: inline-flex; margin-bottom: 18px; padding: 4px; border-radius: 30px; background: rgba(20, 8, 14, 0.55); border: 1.5px solid rgba(255, 210, 130, 0.6); }
-#look button { font: inherit; font-size: 15px; font-weight: 800; color: #ffe8cc; min-width: 92px; min-height: 40px; padding: 0 16px; border: none; border-radius: 24px; background: transparent; cursor: pointer; }
+#look { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 340px; margin: 0 auto 18px; padding: 6px; border-radius: 24px; background: rgba(20, 8, 14, 0.55); border: 1.5px solid rgba(255, 210, 130, 0.6); }
+#look button { font: inherit; font-size: 14px; font-weight: 800; color: #ffe8cc; min-width: 72px; min-height: 40px; padding: 0 12px; border: none; border-radius: 20px; background: transparent; cursor: pointer; }
 #look button.on { color: #3a1408; background: linear-gradient(180deg, #fff0c0, #ffc65a 55%, #e0862e); box-shadow: 0 2px 8px rgba(255, 150, 50, 0.5); }
 #look button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
