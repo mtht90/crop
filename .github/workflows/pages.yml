@@ -5,6 +5,7 @@
 #   /sushi/    … すしさばき(sushi)。https://sushi-sabaki.pages.dev にも出す
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 #   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
+#   /tokei/     … とけい(現実の時刻と連動する放置インクリメンタル)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
@@ -12,7 +13,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', 'tokei/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -89,6 +90,12 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Secrets に CLOUDFLARE_API_TOKEN がないので Cloudflare には出しません"; exit 0; fi
           npx wrangler pages deploy dist --project-name sushi-sabaki --branch main --commit-hash "$GITHUB_SHA"
 
+      - name: Build tokei
+        working-directory: tokei
+        run: |
+          npm ci
+          npm run build
+
       - name: Merge sites
         run: |
           mkdir -p site
@@ -103,6 +110,8 @@ jobs:
           cp -r hitokuchi/. site/hitokuchi/
           mkdir -p site/hitokoto
           cp -r hitokoto/. site/hitokoto/
+          mkdir -p site/tokei
+          cp -r tokei/dist/. site/tokei/
 
       - uses: actions/upload-pages-artifact@v3
         with:

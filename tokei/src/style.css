@@ -1,0 +1,77 @@
+:root {
+  --bg: #f4f3ef;
+  --ink: #1b1b1b;
+  --dim: #8a8a86;
+  --line: #dcdad3;
+  --red: #e5372e;
+  font-family: 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  font-weight: 300;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
+.mono, .pt span, .time, .rate span, button .c, dialog b { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+#app {
+  display: grid;
+  grid-template-columns: 220px 1fr 320px;
+  grid-template-areas: 'info dial shop';
+  height: 100dvh;
+  gap: 24px;
+  padding: 24px;
+}
+.info { grid-area: info; align-self: center; }
+.dial { grid-area: dial; position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; }
+.shop { grid-area: shop; overflow-y: auto; align-self: center; max-height: 100%; }
+
+.pt small { font-size: 12px; letter-spacing: 2px; }
+.pt span { display: block; font-size: 40px; font-weight: 400; letter-spacing: -1px; }
+.rate { color: var(--dim); font-size: 13px; margin-bottom: 28px; }
+.rate span { color: var(--ink); }
+.date { color: var(--dim); font-size: 14px; }
+.time { font-size: 52px; font-weight: 200; letter-spacing: 1px; }
+.sync { color: var(--dim); font-size: 11px; margin-top: 8px; }
+
+canvas { display: block; touch-action: manipulation; cursor: pointer; }
+.tip {
+  position: absolute; pointer-events: none; white-space: nowrap;
+  background: #fff; border: 1px solid var(--line);
+  padding: 3px 8px; border-radius: 4px; font-size: 12px;
+}
+
+h2 { font-size: 11px; font-weight: 400; color: var(--dim); letter-spacing: 3px; margin: 20px 0 8px; }
+h2:first-child { margin-top: 0; }
+.group { display: grid; gap: 6px; }
+
+button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; text-align: left; font: inherit; font-size: 14px; color: var(--ink);
+  background: #fff; border: 1px solid var(--line); border-radius: 6px;
+  padding: 9px 12px; cursor: pointer;
+}
+button b { font-weight: 400; color: var(--dim); margin-left: 4px; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+button .c { white-space: nowrap; color: var(--red); }
+button.ghost { display: block; margin-top: 32px; text-align: center; color: var(--dim); background: none; border: none; font-size: 12px; }
+
+dialog { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 24px 36px; text-align: center; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.15); }
+dialog b { font-size: 30px; font-weight: 400; color: var(--red); }
+dialog button { justify-content: center; margin-top: 16px; }
+
+@media (max-width: 900px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'info' 'dial' 'shop';
+    grid-template-rows: auto min(92vw, 55dvh) auto;
+    height: auto; min-height: 100dvh; padding: 14px; gap: 12px;
+  }
+  .info { display: grid; grid-template-columns: 1fr auto; align-items: end; }
+  .pt span { font-size: 30px; }
+  .rate { margin-bottom: 0; }
+  .date { grid-column: 2; grid-row: 1; text-align: right; }
+  .time { grid-column: 2; grid-row: 2; font-size: 26px; }
+  .sync { grid-column: 1 / -1; }
+  .shop { overflow: visible; max-height: none; }
+}
