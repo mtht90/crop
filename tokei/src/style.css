@@ -1,9 +1,10 @@
 :root {
-  --bg: #f4f3ef;
-  --ink: #1b1b1b;
-  --dim: #8a8a86;
-  --line: #dcdad3;
-  --red: #e5372e;
+  color-scheme: dark;
+  --bg: #050713;
+  --ink: #e8ecff;
+  --dim: #7f88a8;
+  --line: rgba(180, 200, 255, 0.16);
+  --red: #ffe7a3;
   font-family: 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   font-weight: 300;
 }
@@ -32,10 +33,11 @@ small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
 .time { font-size: 52px; font-weight: 200; letter-spacing: 1px; }
 .sync { color: var(--dim); font-size: 11px; margin-top: 8px; }
 
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 canvas { display: block; touch-action: manipulation; cursor: pointer; }
 .tip {
   position: absolute; pointer-events: none; white-space: nowrap;
-  background: #fff; border: 1px solid var(--line);
+  background: #10142a; border: 1px solid var(--line);
   padding: 3px 8px; border-radius: 4px; font-size: 12px;
 }
 
@@ -46,7 +48,7 @@ h2:first-child { margin-top: 0; }
 button {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   width: 100%; text-align: left; font: inherit; font-size: 14px; color: var(--ink);
-  background: #fff; border: 1px solid var(--line); border-radius: 6px;
+  background: rgba(20, 26, 56, 0.6); border: 1px solid var(--line); border-radius: 6px;
   padding: 9px 12px; cursor: pointer;
 }
 button b { font-weight: 400; color: var(--dim); margin-left: 4px; }
@@ -55,8 +57,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 button .c { white-space: nowrap; color: var(--red); }
 button.ghost { display: block; margin-top: 32px; text-align: center; color: var(--dim); background: none; border: none; font-size: 12px; }
 
-dialog { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 24px 36px; text-align: center; }
-dialog::backdrop { background: rgba(0, 0, 0, 0.15); }
+dialog { background: #10142a; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 24px 36px; text-align: center; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 dialog b { font-size: 30px; font-weight: 400; color: var(--red); }
 dialog button { justify-content: center; margin-top: 16px; }
 

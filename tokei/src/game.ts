@@ -1,11 +1,11 @@
 // ルールと数値。画面は持たない。
 // 時刻はすべて「ローカル時刻の秒」(1970-01-01 00:00 ローカルからの秒数)で扱う。
-// 針の向きは現実の時刻だけで決まるので、閉じていた間に何回赤い点を通ったかも計算で出せる。
+// 針の向きは現実の時刻だけで決まるので、閉じていた間に何回星を通ったかも計算で出せる。
 
 export interface Hand {
   name: string;
   period: number; // 1周の秒数
-  base: number; // 赤い点を1回通ったときのポイント
+  base: number; // 星を1回照らしたときのポイント
   powerCost: number;
 }
 
@@ -16,7 +16,7 @@ export const HANDS: Hand[] = [
   { name: '時針', period: 43200, base: 1000, powerCost: 8000 },
 ];
 
-export const SLOTS = 60; // 赤い点を置ける場所(文字盤の目盛り)
+export const SLOTS = 60; // 星を置ける場所(文字盤の目盛り)
 export const CAP_MAX = 11;
 
 export interface State {

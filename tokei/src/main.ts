@@ -16,15 +16,16 @@ let s: State = load() ?? newState(clock.now());
 
 $('#app').innerHTML = `
   <section class="info">
-    <div class="pt"><small>Point</small><span id="point">0</span></div>
+    <div class="pt"><small>✦ Point</small><span id="point">0</span></div>
     <div class="rate">平均 <span id="rate">0</span> / 分</div>
     <div class="date" id="date"></div>
     <div class="time" id="time"></div>
     <div class="sync" id="sync"></div>
   </section>
+  <canvas id="bg"></canvas>
   <section class="dial"><canvas id="cv"></canvas><div class="tip" id="tip" hidden></div></section>
   <section class="shop">
-    <h2>赤い点</h2>
+    <h2>星</h2>
     <div class="group" id="marks"></div>
     <h2>針</h2>
     <div class="group" id="hands"></div>
@@ -88,7 +89,7 @@ function refresh() {
   const n = markCount(s);
   const full = n >= SLOTS;
   markBtn(
-    `赤い点を置く <b>${n}/${SLOTS}</b><small>秒針が次に通る空き目盛りへ。目盛りを直接タップしても置けます</small>`,
+    `星を置く <b>${n}/${SLOTS}</b><small>秒針が次に通る空き目盛りへ。目盛りを直接タップしても置けます</small>`,
     full ? '最大' : fmt(markCost(s)),
     !full && s.point >= markCost(s),
   );
@@ -132,9 +133,9 @@ function resize() {
 }
 new ResizeObserver(resize).observe(cv.parentElement!);
 
-const INK = '#1b1b1b';
-const RED = '#e5372e';
-const MARK_R = 0.9; // 赤い点を置く半径(R に対する割合)
+const STAR = '#ffe7a3';
+const BEAM = ['#8fe3ff', '#b79cff', '#ffc27a']; // 秒・分・時
+const MARK_R = 0.9; // 星を置く半径(R に対する割合)
 const hitAt = new Map<number, number>();
 const floats: { x: number; y: number; text: string; born: number }[] = [];
 let hover = -1;
@@ -144,16 +145,49 @@ const at = (a: number, r: number) => {
   return { x: W / 2 + Math.sin(th) * r, y: W / 2 - Math.cos(th) * r };
 };
 
-function hand(a: number, len: number, width: number, color: string, tail = 0) {
+/** 4本のとげの星 */
+function sparkle(x: number, y: number, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const th = (i * Math.PI) / 4;
+    const rr = i % 2 === 0 ? r : r * 0.28;
+    ctx.lineTo(x + Math.sin(th) * rr, y - Math.cos(th) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** 針: 中心から伸びる光の線と、うしろに残る淡い光 */
+function beam(a: number, len: number, width: number, color: string, trail: number) {
+  const c = W / 2;
+  const th = a * Math.PI * 2 - Math.PI / 2;
+  if (trail > 0) {
+    const steps = 12;
+    for (let i = 0; i < steps; i++) {
+      ctx.globalAlpha = 0.1 * (1 - i / steps);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.arc(c, c, len, th - (trail * (i + 1)) / steps, th - (trail * i) / steps);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   const p = at(a, len);
-  const q = at(a + 0.5, tail);
-  ctx.strokeStyle = color;
+  const g = ctx.createLinearGradient(c, c, p.x, p.y);
+  g.addColorStop(0, color + '33');
+  g.addColorStop(1, color);
+  ctx.strokeStyle = g;
   ctx.lineWidth = width;
   ctx.lineCap = 'round';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = W * 0.02;
   ctx.beginPath();
-  ctx.moveTo(q.x, q.y);
+  ctx.moveTo(c, c);
   ctx.lineTo(p.x, p.y);
   ctx.stroke();
+  ctx.shadowBlur = 0;
 }
 
 function draw(ms: number) {
@@ -162,29 +196,31 @@ function draw(ms: number) {
   ctx.clearRect(0, 0, W, W);
   const c = W / 2;
 
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(1, W * 0.004);
+  // 窓
+  const sky = ctx.createRadialGradient(c, c, 0, c, c, R);
+  sky.addColorStop(0, '#141a3a');
+  sky.addColorStop(1, '#070917');
+  ctx.fillStyle = sky;
   ctx.beginPath();
   ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(180,200,255,0.35)';
+  ctx.lineWidth = Math.max(1, W * 0.003);
   ctx.stroke();
 
   // 目盛り
   for (let k = 0; k < SLOTS; k++) {
     const big = k % 5 === 0;
     const p = at(k / SLOTS, R * 0.97);
-    const q = at(k / SLOTS, R * (big ? 0.92 : 0.95));
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = big ? W * 0.005 : W * 0.0022;
-    ctx.lineCap = 'butt';
+    ctx.fillStyle = 'rgba(200,215,255,' + (big ? 0.6 : 0.22) + ')';
     ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineTo(q.x, q.y);
-    ctx.stroke();
+    ctx.arc(p.x, p.y, big ? W * 0.004 : W * 0.0022, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // 数字は 12・3・6・9 だけ
-  ctx.fillStyle = INK;
-  ctx.font = `200 ${Math.round(W * 0.075)}px 'Helvetica Neue', 'Hiragino Sans', system-ui, sans-serif`;
+  ctx.fillStyle = 'rgba(200,215,255,0.5)';
+  ctx.font = `200 ${Math.round(W * 0.06)}px 'Helvetica Neue', 'Hiragino Sans', system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   [12, 3, 6, 9].forEach((n, i) => {
@@ -192,44 +228,46 @@ function draw(ms: number) {
     ctx.fillText(String(n), p.x, p.y);
   });
 
-  // 赤い点
+  // 針(時・分・秒)
+  beam(angle(2, t), R * 0.5, W * 0.012, BEAM[2], 0);
+  beam(angle(1, t), R * 0.78, W * 0.008, BEAM[1], 0);
+  beam(angle(0, t), R * 0.93, W * 0.004, BEAM[0], 0.35);
+
+  // 星
   for (let k = 0; k < SLOTS; k++) {
     const p = at(k / SLOTS, R * MARK_R);
     if (s.marks[k]) {
       const hit = hitAt.get(k);
-      const g = hit ? Math.max(0, 1 - (ms - hit) / 700) : 0;
-      ctx.fillStyle = RED;
-      if (g > 0) {
-        ctx.globalAlpha = g * 0.35;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, W * (0.018 + (1 - g) * 0.025), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, W * 0.013 * (1 + g * 0.4), 0, Math.PI * 2);
-      ctx.fill();
+      const g = hit ? Math.max(0, 1 - (ms - hit) / 900) : 0;
+      const tw = 0.85 + 0.15 * Math.sin(ms / 400 + k * 1.7);
+      ctx.fillStyle = STAR;
+      ctx.shadowColor = STAR;
+      ctx.shadowBlur = W * (0.012 + g * 0.04);
+      sparkle(p.x, p.y, W * 0.017 * tw * (1 + g * 0.8));
+      ctx.shadowBlur = 0;
     } else if (k === hover) {
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = STAR;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, W * 0.013, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, W * 0.014, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
   }
 
-  // 針(時・分・秒)
-  hand(angle(2, t), R * 0.52, W * 0.016, INK, R * 0.08);
-  hand(angle(1, t), R * 0.8, W * 0.01, INK, R * 0.1);
-  hand(angle(0, t), R * 0.9, W * 0.004, '#555', R * 0.16);
-  ctx.fillStyle = INK;
+  // 中心
+  ctx.fillStyle = '#e8eeff';
+  ctx.shadowColor = '#e8eeff';
+  ctx.shadowBlur = W * 0.02;
   ctx.beginPath();
-  ctx.arc(c, c, W * 0.014, 0, Math.PI * 2);
+  ctx.arc(c, c, W * 0.011, 0, Math.PI * 2);
   ctx.fill();
+  ctx.shadowBlur = 0;
 
   // +ポイント
-  ctx.font = `${Math.round(W * 0.032)}px ui-monospace, Menlo, monospace`;
-  ctx.fillStyle = RED;
+  ctx.font = `${Math.round(W * 0.03)}px ui-monospace, Menlo, monospace`;
+  ctx.fillStyle = STAR;
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i];
     const k = (ms - f.born) / 1200;
@@ -241,6 +279,38 @@ function draw(ms: number) {
     ctx.fillText(f.text, f.x, f.y - k * W * 0.05);
   }
   ctx.globalAlpha = 1;
+}
+
+// ---------- 背景の星空(飾り。ルールには関係しない) ----------
+
+const bg = $<HTMLCanvasElement>('#bg');
+const bx = bg.getContext('2d')!;
+const dust = Array.from({ length: 220 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: Math.random() * 1.2 + 0.2,
+  p: Math.random() * Math.PI * 2,
+}));
+function resizeBg() {
+  bg.width = Math.floor(innerWidth * dpr());
+  bg.height = Math.floor(innerHeight * dpr());
+}
+addEventListener('resize', resizeBg);
+resizeBg();
+
+function drawBg(ms: number) {
+  bx.setTransform(dpr(), 0, 0, dpr(), 0, 0);
+  const w = innerWidth;
+  const h = innerHeight;
+  bx.clearRect(0, 0, w, h);
+  for (const d of dust) {
+    bx.globalAlpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(ms / 1500 + d.p));
+    bx.fillStyle = '#dfe6ff';
+    bx.beginPath();
+    bx.arc(((d.x + ms / 4e6) % 1) * w, d.y * h, d.r, 0, Math.PI * 2);
+    bx.fill();
+  }
+  bx.globalAlpha = 1;
 }
 
 function slotAt(ev: MouseEvent): number {
@@ -317,6 +387,7 @@ function frame() {
     const r = advance(ms, false);
     welcome(r.gain, r.sec, r.capped);
   } else advance(ms, true);
+  drawBg(ms);
   draw(ms);
   if (ms - lastRefresh > 250) {
     lastRefresh = ms;
