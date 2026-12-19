@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a110a">
+<title>アリの巣ものがたり</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐜</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="hud">
+  <div class="hud-main">
+    <div class="food"><span class="ico">🍞</span><b id="hud-food">0</b><small id="hud-rate">0 / 秒</small></div>
+    <div class="stat"><span class="ico">🐜</span><b id="hud-ants">5</b><small id="hud-cap"></small></div>
+    <div class="stat"><span class="ico">🥚</span><b id="hud-brood">0</b><small>育ち中</small></div>
+    <div class="stat"><span class="ico">🕳️</span><b id="hud-rooms">3</b><small id="hud-dig">部屋</small></div>
+    <div class="stat genes" id="hud-genes-box" hidden><span class="ico">🧬</span><b id="hud-genes">0</b><small>遺伝子</small></div>
+  </div>
+  <div id="hud-frenzy" hidden>🔥 狩りの熱狂! 生産 ×3 <span id="hud-frenzy-t"></span></div>
+  <div id="hud-scale"></div>
+</header>
+
+<aside id="panel">
+  <button id="panel-toggle" title="パネルをたたむ/ひらく">▸</button>
+  <nav id="tabs">
+    <button data-tab="build" class="on">施設<i></i></button>
+    <button data-tab="upg">強化<i></i></button>
+    <button data-tab="res">研究<i></i></button>
+    <button data-tab="evo">進化<i></i></button>
+    <button data-tab="ach">実績<i></i></button>
+    <button data-tab="stats">記録<i></i></button>
+  </nav>
+  <div id="tab-body">
+    <section data-pane="build" class="on">
+      <label class="auto" id="auto-build-row" hidden><input type="checkbox" id="auto-build"> 自律建設(一番得な施設を自動で建てる)</label>
+      <p class="hint" id="build-hint">アリたちは自分で餌を探し、女王は卵を産み、巣を掘ります。食料がたまったら施設を建てましょう。</p>
+      <div id="list-build" class="list"></div>
+    </section>
+    <section data-pane="upg">
+      <label class="auto" id="auto-upg-row" hidden><input type="checkbox" id="auto-upg"> 自律改良(安い強化から自動で買う)</label>
+      <div id="list-upg" class="list"></div>
+      <p class="hint" id="upg-empty">いまは買える強化がありません。施設やアリが増えると並びます。</p>
+      <h4>買った強化 <small id="upg-owned-n"></small></h4>
+      <div id="list-upg-owned" class="chips"></div>
+    </section>
+    <section data-pane="res">
+      <div id="list-res" class="list"></div>
+      <p class="hint" id="res-next"></p>
+      <h4>済んだ研究</h4>
+      <div id="list-res-owned" class="chips"></div>
+    </section>
+    <section data-pane="evo">
+      <div class="prestige-box">
+        <div>転生すると今の巣は新しい女王に引き継がれ、<b>遺伝子</b>が手に入ります。遺伝子1つにつき生産 <b id="gene-pct">+1%</b>(ずっと続きます)。</div>
+        <div class="prestige-now">持っている遺伝子 <b id="evo-genes">0</b> ・ 転生でもらえる <b id="evo-pending">0</b></div>
+        <div class="hint" id="evo-next"></div>
+        <button id="btn-prestige" class="big" disabled>🪽 結婚飛行(転生する)</button>
+      </div>
+      <h4>永久強化(遺伝子で買う)</h4>
+      <div id="list-perk" class="list"></div>
+      <h4>アリの種類 <small>転生のたびに新しい種が増えます</small></h4>
+      <div id="list-species" class="species"></div>
+    </section>
+    <section data-pane="ach">
+      <p class="hint" id="ach-sum"></p>
+      <div id="list-ach" class="ach-grid"></div>
+    </section>
+    <section data-pane="stats">
+      <dl id="stats-list" class="stats"></dl>
+      <h4>表示</h4>
+      <label class="auto">見せるアリの数
+        <select id="quality"><option value="0">少なめ(軽い)</option><option value="1">ふつう</option><option value="2">多め</option></select>
+      </label>
+      <h4>セーブ</h4>
+      <p class="hint">10秒ごとに自動でこのブラウザに保存されます。閉じている間も巣は育ちます(オフライン進行)。</p>
+      <div class="btns">
+        <button id="btn-save">今すぐ保存</button>
+        <button id="btn-export">書き出し</button>
+        <button id="btn-import">読み込み</button>
+        <button id="btn-reset" class="danger">はじめから</button>
+      </div>
+      <h4>素材</h4>
+      <p class="hint credits">アリ: <a href="https://mpandiarajan.itch.io/ants" target="_blank" rel="noopener">Ants sprite sheet</a>(M.pandiarajan)。それ以外の絵(巣・地面・餌・空)はプログラムで描いています。</p>
+    </section>
+  </div>
+</aside>
+
+<div id="toasts"></div>
+<div id="tip" hidden></div>
+
+<div id="modal" hidden>
+  <div class="modal-box">
+    <div id="modal-body"></div>
+    <div class="btns" id="modal-btns"></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 #   /sushi/    … すしさばき(sushi)。https://sushi-sabaki.pages.dev にも出す
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 #   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
+#   /ants/      … アリの巣ものがたり(ant-nest。ビルドなし。アリの絵だけビルドのときに配布元から取る)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
@@ -12,7 +13,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', '.github/workflows/pages.yml']
+    paths: ['idle-village/**', 'volley/**', 'photolog-web/**', 'sushi/**', 'hitokuchi/**', 'hitokoto/**', 'ant-nest/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -44,6 +45,16 @@ jobs:
         with:
           path: idle-village/tiny-swords.zip
           key: tiny-swords-free-pack-v1
+
+      # アリの巣ものがたりのアリの絵(Ants sprite sheet)も、一度取れたらキャッシュに入れておく
+      - uses: actions/cache@v4
+        with:
+          path: ant-nest/ants.zip
+          key: ants-sprite-sheet-v1
+
+      - name: Fetch ant sprites
+        working-directory: ant-nest
+        run: node scripts/fetch-ants.mjs ants.zip
 
       - name: Build idle-village
         working-directory: idle-village
@@ -103,6 +114,8 @@ jobs:
           cp -r hitokuchi/. site/hitokuchi/
           mkdir -p site/hitokoto
           cp -r hitokoto/. site/hitokoto/
+          mkdir -p site/ants
+          cp -r ant-nest/index.html ant-nest/style.css ant-nest/js ant-nest/assets site/ants/
 
       - uses: actions/upload-pages-artifact@v3
         with:
