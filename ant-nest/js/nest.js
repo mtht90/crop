@@ -21,14 +21,68 @@ export function rng(seed) {
   };
 }
 
+// 部屋の床は平ら(c.y + ry*0.6)。床の高さは chamberFloor で
+export const FLOOR_K = 0.6;
+export const TUN_W = 13;   // トンネルの半分の太さ
+// トンネルが部屋につながる点(床より少し上:トンネルの床が部屋の床にそろう)
+function tunnelEnd(c) { return [c.x, c.y + c.ry * FLOOR_K - TUN_W * 0.85]; }
 export function floorPoint(c) {
-  return [c.x, c.y + c.ry * 0.55];
+  return [c.x, c.y + c.ry * FLOOR_K];
+}
+export function chamberFloor(c, x) {
+  const dx = (x - c.x) / c.rx;
+  return Math.min(c.y + c.ry * Math.sqrt(Math.max(0, 1 - dx * dx)) * 0.97, c.y + c.ry * FLOOR_K) - 0.5;
+}
+// でこぼこした部屋の輪郭(床だけ平ら)
+export function chamberOutline(c, i) {
+  const R = rng(i * 7919 + 17);
+  const p = [R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28];
+  const fl = c.y + c.ry * (FLOOR_K + 0.06);
+  const pts = [];
+  const N = 56;
+  for (let k = 0; k < N; k++) {
+    const t = (k / N) * Math.PI * 2;
+    const n = 1 + 0.07 * Math.sin(2 * t + p[0]) + 0.05 * Math.sin(3 * t + p[1]) + 0.03 * Math.sin(5 * t + p[2]) + 0.015 * Math.sin(9 * t + p[3]);
+    let x = c.x + Math.cos(t) * c.rx * n, y = c.y + Math.sin(t) * c.ry * n;
+    if (y > fl) y = fl + (y - fl) * 0.12;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+// トンネルの輪郭(太さが少しずつ変わる)
+export function tunnelOutline(t, i, base = 10) {
+  const L = [], Rr = [];
+  const ph = hashF(i) * 6.28;
+  for (let k = 0; k < t.length; k++) {
+    const a = t[Math.max(0, k - 1)], b = t[Math.min(t.length - 1, k + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const hw = base + 1.6 * Math.sin(k * 0.8 + ph) + 0.8 * Math.sin(k * 2.1 + ph * 2);
+    L.push([t[k][0] - dy * hw, t[k][1] + dx * hw]);
+    Rr.push([t[k][0] + dy * hw, t[k][1] - dx * hw]);
+  }
+  return L.concat(Rr.reverse());
+}
+function hashF(n) { const r = rng(n * 131 + 7); return r(); }
+// アリが歩く線:トンネルの真ん中より少し下(床に足がつくように)
+export function walkLine(t) {
+  const n = t.length;
+  return t.map((p, k) => {
+    const e = Math.min(1, k / 2, (n - 1 - k) / 2);
+    const a = t[Math.max(0, k - 1)], b = t[Math.min(n - 1, k + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+    // 進む向きに垂直で、下側へ
+    let nx = -dy / d, ny = dx / d;
+    if (ny < 0) { nx = -nx; ny = -ny; }
+    const off = 7 * e * Math.min(1, Math.abs(dx / d) * 1.5);
+    return [p[0] + nx * off, p[1] + ny * off];
+  });
 }
 
 // 親の床から子の床へ、ゆるく曲がったトンネル
 export function tunnelPath(parent, child) {
-  const [x0, y0] = parent ? floorPoint(parent) : [0, 0];
-  const [x1, y1] = floorPoint(child);
+  const [x0, y0] = parent ? tunnelEnd(parent) : [0, 0];
+  const [x1, y1] = tunnelEnd(child);
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
   const dx = x1 - x0, dy = y1 - y0;
   const len = Math.hypot(dx, dy) || 1;
@@ -107,7 +161,7 @@ export function placeChamber(chambers, type, seed) {
 // 経路の準備:各部屋の親からのトンネル、入口からの道
 export function buildRoutes(chambers) {
   const tunnels = chambers.map((c) => tunnelPath(c.p >= 0 ? chambers[c.p] : null, c));
-  return { tunnels };
+  return { tunnels, walks: tunnels.map(walkLine) };
 }
 
 // 部屋 a から部屋 b への道(-1 は地表の入口)

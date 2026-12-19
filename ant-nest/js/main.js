@@ -67,6 +67,7 @@ export function layoutPads() {
   app.world.rightPad = !mobile && open ? 340 : 0;
 }
 window.__layoutPads = () => layoutPads();
+window.__app = app;
 
 function handleEvents(ev) {
   for (const e of ev) {

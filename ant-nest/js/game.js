@@ -352,7 +352,7 @@ export function step(s, dt, opts = {}) {
     } else {
       s.eventTimer -= dt * (1 + 0.2 * perk(s, 'frenzy'));
       if (s.eventTimer <= 0) {
-        const kinds = ['バッタ', 'イモムシ', 'セミ', 'カブトムシの幼虫', 'トンボ', 'ミミズ'];
+        const kinds = ['バッタ', 'イモムシ', 'カブトムシの幼虫', 'ミミズ'];
         const side = Math.random() < 0.5 ? -1 : 1;
         s.prey = { t: 0, dur: 16, name: kinds[Math.floor(Math.random() * kinds.length)], side, x: side * (260 + Math.random() * 200) };
         s.eventTimer = 150 + Math.random() * 180;

@@ -25,7 +25,7 @@ python3 -m http.server 8000
 
 ## 素材
 
-[assets/CREDITS.md](assets/CREDITS.md) を参照。背景・草花・食べ物・獲物は Kenney、土のテクスチャは ambientCG(どちらも CC0、商用利用可)。
+[assets/CREDITS.md](assets/CREDITS.md) を参照。空・草花・食べ物・獲物・巣穴はプログラムで描き、土の写真の質感だけ ambientCG(CC0、商用利用可)を使っています。
 アリの絵「Ants sprite sheet」(M.pandiarajan)は配布ページにライセンスの記載がないため、リポジトリには入れずビルドのたびに配布元から取得しています。
 
 ## ファイル
@@ -35,7 +35,10 @@ python3 -m http.server 8000
 | `js/data.js` | 施設・強化・研究・進化・実績・種の数値 |
 | `js/game.js` | 経済と個体数の計算、自動購入、転生、オフライン、セーブ(DOMなし。node でも動く) |
 | `js/nest.js` | 巣の部屋とトンネルの配置 |
-| `js/world.js` | 描画とアリ一匹ずつの動き、貯蔵庫の粒の山 |
+| `js/world.js` | アリ一匹ずつの動き、貯蔵庫の粒の山、描画のまとめ役 |
+| `js/paint.js` | ノイズ・質感・食べ物・獲物の絵 |
+| `js/terrain.js` | 土の地色と、掘った穴(部屋・トンネル)の陰影 |
+| `js/surface.js` | 空・地面・草・アリ塚・植物・木の幹 |
 | `js/ui.js` / `js/main.js` | パネル・お知らせ / 起動・ループ・操作 |
 
 GitHub Pages では `/ants/` に公開されます(`.github/workflows/pages.yml`)。
