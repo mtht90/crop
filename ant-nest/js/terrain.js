@@ -112,7 +112,11 @@ export function buildCavityLayer(chambers, tunnels, bounds, extra) {
   });
   for (const [a, b] of extra) {
     const t = [];
-    for (let i = 0; i <= 20; i++) t.push([a[0] + (b[0] - a[0]) * i / 20, a[1] + (b[1] - a[1]) * i / 20 + Math.sin(i * 0.9) * 6]);
+    const ph = a[0] * 0.013 + b[1] * 0.007;
+    for (let i = 0; i <= 28; i++) {
+      const u = i / 28, env = Math.sin(u * Math.PI);
+      t.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + env * (Math.sin(u * 7 + ph) * 22 + Math.sin(u * 17 + ph * 2) * 6)]);
+    }
     polys.push(tunnelOutline(t, 999 + t.length, TUN_W - 1));
   }
   const layer = () => { const c = canvas(cv.width, cv.height); const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); return [c, x]; };

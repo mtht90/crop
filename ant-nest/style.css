@@ -104,9 +104,13 @@ h4 small { color: #a8927a; font-weight: normal; }
 @media (max-width: 760px) {
   #hud { right: 0; padding: 6px 6px 0; }
   .hud-main { gap: 4px; }
-  .hud-main > div { padding: 2px 7px; }
-  .hud-main .food b { font-size: 19px; }
-  .hud-main b { font-size: 14px; }
+  .hud-main > div { padding: 2px 7px; gap: 4px; border-radius: 8px; }
+  .hud-main .ico { font-size: 12px; }
+  .hud-main .food b { font-size: 17px; }
+  .hud-main b { font-size: 13px; }
+  .hud-main .stat small { display: none; }
+  .hud-main small { font-size: 10px; }
+  #hud-scale { font-size: 10px; }
   #panel { top: auto; left: 0; width: auto; height: 46vh; border-left: 0; border-top: 1px solid rgba(255, 220, 170, 0.15); border-radius: 14px 14px 0 0; }
   #panel.closed { transform: translateY(calc(100% - 42px)); }
   #panel-toggle { left: auto; right: 10px; top: -34px; transform: none; border-radius: 8px 8px 0 0; border: 1px solid rgba(255, 220, 170, 0.15); border-bottom: 0; }

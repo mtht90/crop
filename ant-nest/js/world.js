@@ -15,14 +15,20 @@ const GRAIN = 5.2;              // 貯蔵の粒の大きさ
 // 素材: Ants sprite sheet (M.pandiarajan / itch.io)。assets/ants/<n>.png
 // 行: 0 idle(4) / 1 walk(3) / 2 attack(3) / 3 dead(3) / 4 hurt(3)
 // 暗い穴の中でも体の形が読めるよう、ふちに淡い光をのせた版を作っておく
-function rimLit(img) {
+// 黒いアリは灰色がかって見えるので、締めてつやを出す
+function rimLit(img, n) {
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
   const g = c.getContext('2d');
-  g.shadowColor = 'rgba(255,214,160,0.55)'; g.shadowBlur = 3;
-  g.drawImage(img, 0, 0);
+  const tone = document.createElement('canvas');
+  tone.width = img.width; tone.height = img.height;
+  const tg = tone.getContext('2d');
+  tg.filter = n === 10 || n === 5 ? 'brightness(0.85) contrast(1.3) sepia(0.2)' : 'contrast(1.2) saturate(1.2)';
+  tg.drawImage(img, 0, 0);
+  g.shadowColor = 'rgba(255,214,160,0.6)'; g.shadowBlur = 3;
+  g.drawImage(tone, 0, 0);
   g.shadowColor = 'transparent';
-  g.drawImage(img, 0, 0);
+  g.drawImage(tone, 0, 0);
   return c;
 }
 export function loadSprites() {
@@ -31,7 +37,7 @@ export function loadSprites() {
   for (let n = 1; n <= 10; n++) {
     const img = new Image();
     ps.push(new Promise((res) => {
-      img.onload = () => { sprites[n] = { img: rimLit(img), fw: img.width / 4, fh: img.height / 5 }; res(); };
+      img.onload = () => { sprites[n] = { img: rimLit(img, n), fw: img.width / 4, fh: img.height / 5 }; res(); };
       img.onerror = () => res();
     }));
     img.src = `assets/ants/${n}.png`;

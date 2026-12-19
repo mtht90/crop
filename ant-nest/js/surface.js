@@ -377,11 +377,20 @@ export function aphidPlant(v) {
       const t = 0.18 + i * 0.13, [x, y] = stem(t), side = i % 2 ? 1 : -1;
       drawLeaf(g, x, y, 40 + R() * 25 - i * 3, side > 0 ? -0.5 - R() * 0.3 : Math.PI + 0.5 + R() * 0.3, '#8cc84a', '#3e7a1e');
     }
-    // つぼみ
+    // 先の小さな花の房
     const [tx, ty] = stem(1);
-    const fg = g.createRadialGradient(tx - 3, ty - 4, 1, tx, ty - 2, 10);
-    fg.addColorStop(0, '#ffd0e0'); fg.addColorStop(1, '#c0407a');
-    g.fillStyle = fg; g.beginPath(); g.ellipse(tx, ty - 3, 7, 10, 0, 0, 7); g.fill();
+    for (let i = 0; i < 9; i++) {
+      const a = -Math.PI / 2 + (R() - 0.5) * 2.2, d = 3 + R() * 7;
+      const fx = tx + Math.cos(a) * d, fy = ty - 2 + Math.sin(a) * d;
+      g.strokeStyle = '#5a8a2a'; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(fx, fy); g.stroke();
+      for (let k = 0; k < 5; k++) {
+        const pa = k / 5 * Math.PI * 2 + i;
+        g.fillStyle = k % 2 ? '#f4c6dc' : '#e7a2c4';
+        g.beginPath(); g.ellipse(fx + Math.cos(pa) * 1.6, fy + Math.sin(pa) * 1.6, 1.5, 1, pa, 0, 7); g.fill();
+      }
+      g.fillStyle = '#ffe680'; g.beginPath(); g.arc(fx, fy, 0.8, 0, 7); g.fill();
+    }
     // アブラムシの群れ
     for (let i = 0; i < 26; i++) {
       const t = 0.45 + R() * 0.5, [x, y] = stem(t);
