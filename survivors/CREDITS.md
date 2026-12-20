@@ -14,27 +14,26 @@
 
 ## 候補(確認待ち)
 
-### カード(M0.5 の見本に必要)
+確認を取るときは、必ずプレビュー画像(配布ページの見本画像を並べた一覧)を添える。
+質が低いもの・世界観(ポップ宇宙)に合わないものは、無料や CC0 でも候補に出さない。
 
-| 素材 | 値段 | 中身 | ライセンス | 画風 | おすすめ |
+### 第1回(カード見本に必要なもの)
+
+| 記号 | 用途 | 素材 | 値段 | ライセンス(配布ページより) | 判断 |
 |---|---|---|---|---|---|
-| [Layer Lab — GUI Card Frame](https://layerlab.itch.io/gui-card-frame) | 無料 | カード枠 3種 × 5色(PSD と PNG) | 商用可、素材単体の再配布・再販不可、クレジット不要 | なめらかで整ったカジュアル系 | ◎ 枠の本命 |
-| [Squibbls — Free Card Templates](https://squibbls.itch.io/card-backs) | 無料 | カードの表(枠・絵の枠・文字の欄・宝石・帯)と裏面、色替え用レイヤー、825×1125 | 商用可、再配布・再販不可(改変後も)、クレジット不要 | すっきりした TCG 風 | ○ 裏面・宝石・帯に |
-| [Derrick008 — Fantasy Card Assets](https://derrick008.itch.io/fantasy-card-assets) | $6.99〜 | 高解像度の枠・素材 68点以上 | 商用可、クレジット不要 | ファンタジー(重め) | △ **AI 使用の表記あり**、有料 |
+| A | カード枠・裏面・レア度・ホロ・数字 | [MarcixLab Sci-Fi Card Frame Kit](https://marcixlab.itch.io/sci-fi-card-frame-kit-174-vector-tcg-frames-card-backs-icons)(174点、PNG 750×1050 / 1500×2100) | $2.74 | ゲームでの商用利用可、クレジット不要 | 本命 |
+| B | UI・HUD | [Layer Lab GUI - Neon](https://layerlab.itch.io/gui-neon)(PNG 1,172点・PSD) | $4.99 | 商用可、5人まで、素材単体の再配布・再販不可 | 推奨 |
+| C | 背景(縦長・ループ可) | [Craftpix Space Vertical 2D Backgrounds](https://free-game-assets.itch.io/space-vertical-2d-backgrounds)(4枚、1080×1920) | $0.60 | Craftpix のライセンス(商用可、再配布不可) | 仮。ポップさがやや弱い |
 
-### 背景
+### 見送り
 
-| 素材 | 値段 | 中身 | ライセンス | 画風 | おすすめ |
-|---|---|---|---|---|---|
-| [GamerCrafter — Space backgrounds](https://gamercrafter.itch.io/spacebackgrounds) | 無料 | 宇宙の背景 11枚、720×1080(縦長) | 使用・改変は自由、再販不可 | カートゥーン | ◎ 縦画面・ポップに合う |
-| [Screaming Brain Studios — Seamless Space Backgrounds](https://screamingbrainstudios.itch.io/seamless-space-backgrounds) | 無料 | つなぎ目のない星雲・星空 64枚(512 / 1024px) | CC0 | なめらかな星雲(暗め) | ○ カードの絵の窓・遠景に |
-| [Kenney — Planets](https://kenney.nl/assets/planets) | 無料 | 惑星 50点 | CC0 | (未確認) | ○ 背景の惑星に |
-
-### 船・アイテム・エフェクト・音(後で詳しく探す)
-
-| 素材 | 値段 | 中身 | ライセンス | メモ |
-|---|---|---|---|---|
-| [Kenney — Space Shooter Redux](https://kenney.nl/assets/space-shooter-redux) | 無料 | 宇宙船・弾・UI など 295点 | CC0 | 救助船・不時着した船の候補。救難ビーコンの演出に合う質か要検討 |
-| [Kenney — Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) | 無料 | SF の効果音 70点 | CC0 | 効果音の候補 |
-
-見送り:aamatniekss Sci-fi Space Background Set(ドット絵で画風が合わない・有料)。
+| 素材 | 理由 |
+|---|---|
+| Layer Lab GUI Card Frame(無料) | 枠が単純で TCG らしさが弱い |
+| GamerCrafter Space backgrounds(無料) | ぼやけていて質が低い |
+| Squibbls Free Card Templates / Stylized Sci-Fi UI | ファンタジー寄り・暗い金属調で世界観に合わない |
+| Kodiak Sci-Fi Cards | 写実的で暗く、ポップでない |
+| StationSupply Sci-Fi Holo Interface | 暗い SF の HUD でポップでない |
+| Derrick008 Fantasy Card Assets | AI 使用の表記、ファンタジー寄り |
+| Kenney 各種・Screaming Brain(CC0) | 質・世界観が合わない |
+| aamatniekss Sci-fi Space Background Set | ドット絵で画風が合わない |
