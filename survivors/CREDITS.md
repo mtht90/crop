@@ -7,7 +7,7 @@
 
 | 用途 | 素材 | 値段 | ライセンス(配布ページより) | 了承 |
 |---|---|---|---|---|
-| プレイヤーキャラ | [Jovial Simple 2D Cute Characters](https://jovialgamesofficial.itch.io/simple-2d-cute-characters) | 無料 | ページに記載なし | 作者に確認済み |
+| プレイヤーキャラ | [LAYERLAB 2D Minimal Characters](https://layerlab.itch.io/2d-characters-minimal-characters) | 無料 | ページの記載に従う | ユーザー指定(Jovial から差し替え) |
 | 敵(骸骨) | [Segel2D Cute Monster – Skeleton](https://segel2d.itch.io/cm-skeleton) | 無料 | ページに記載なし | 作者に確認済み |
 | 敵(ゾンビ) | [Segel2D Cute Monster – Zombie](https://segel2d.itch.io/cm-zombie) | 無料 | ページに記載なし | 作者に確認済み |
 | 武器・装備のアイコン | [Ravenmore Fantasy Weapon & Armor Icons](https://ravenmore.itch.io/fantasy-weapon-armor-icons)(無料版 128px) | 無料 | ゲームでの使用・販売可、生ファイルの再配布・再販不可、リンク歓迎 | 了承済み |
