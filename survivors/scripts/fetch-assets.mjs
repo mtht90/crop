@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 export const SOURCES = [
+  { id: 'jovial', page: 'https://jovialgamesofficial.itch.io/simple-2d-cute-characters', file: 'Free_Package' },
+  { id: 'skeleton', page: 'https://segel2d.itch.io/cm-skeleton', file: 'SKELETON' },
+  { id: 'zombie', page: 'https://segel2d.itch.io/cm-zombie', file: 'ZOMBIE' },
   { id: 'ravenmore', page: 'https://ravenmore.itch.io/fantasy-weapon-armor-icons', file: '128px' },
   { id: 'marcix-card', page: 'https://marcixlab.itch.io/sci-fi-card-frame-kit-free-sample', file: 'FREE' },
   { id: 'kawaii-gui', page: 'https://pocogamesco.itch.io/ui-user-interface-kawaii-pack', file: 'FREE' },
