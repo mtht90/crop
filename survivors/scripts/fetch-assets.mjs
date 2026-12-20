@@ -5,8 +5,8 @@ import { execFileSync } from 'node:child_process';
 
 export const SOURCES = [
   { id: 'minimal', page: 'https://layerlab.itch.io/2d-characters-minimal-characters', file: '.' },
-  { id: 'skeleton', page: 'https://segel2d.itch.io/cm-skeleton', file: 'SKELETON' },
-  { id: 'zombie', page: 'https://segel2d.itch.io/cm-zombie', file: 'ZOMBIE' },
+  { id: 'casual-monsters', page: 'https://layerlab.itch.io/free-2d-casual-monsters', file: '.' },
+  { id: 'cute-adventurers', page: 'https://layerlab.itch.io/2d-characters-cute-adventurers', file: '.' },
   { id: 'ravenmore', page: 'https://ravenmore.itch.io/fantasy-weapon-armor-icons', file: '128px' },
   { id: 'marcix-card', page: 'https://marcixlab.itch.io/sci-fi-card-frame-kit-free-sample', file: 'FREE' },
   { id: 'kawaii-gui', page: 'https://pocogamesco.itch.io/ui-user-interface-kawaii-pack', file: 'FREE' },

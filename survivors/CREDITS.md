@@ -8,8 +8,8 @@
 | 用途 | 素材 | 値段 | ライセンス(配布ページより) | 了承 |
 |---|---|---|---|---|
 | プレイヤーキャラ | [LAYERLAB 2D Minimal Characters](https://layerlab.itch.io/2d-characters-minimal-characters) | 無料 | ページの記載に従う | ユーザー指定(Jovial から差し替え) |
-| 敵(骸骨) | [Segel2D Cute Monster – Skeleton](https://segel2d.itch.io/cm-skeleton) | 無料 | ページに記載なし | 作者に確認済み |
-| 敵(ゾンビ) | [Segel2D Cute Monster – Zombie](https://segel2d.itch.io/cm-zombie) | 無料 | ページに記載なし | 作者に確認済み |
+| 敵(モンスター) | [LAYERLAB Free 2D Casual Monsters](https://layerlab.itch.io/free-2d-casual-monsters) | 無料 | 再配布・AI 学習は禁止 | ユーザー指定(Segel2D から差し替え) |
+| 敵(ならず者・ボス) | [LAYERLAB 2D Characters - Cute Adventurers](https://layerlab.itch.io/2d-characters-cute-adventurers) | 無料 | 再配布・AI 学習は禁止 | ユーザー指定 |
 | 武器・装備のアイコン | [Ravenmore Fantasy Weapon & Armor Icons](https://ravenmore.itch.io/fantasy-weapon-armor-icons)(無料版 128px) | 無料 | ゲームでの使用・販売可、生ファイルの再配布・再販不可、リンク歓迎 | 了承済み |
 | カード枠・宝石・UFO など | [MarcixLab Sci-Fi Card Frame Kit 無料サンプル](https://marcixlab.itch.io/sci-fi-card-frame-kit-free-sample)(512px、8点) | 無料 | README:個人・商用のゲームに無制限に使用可、クレジット不要、素材そのものの再販・再配布不可。**AI 使用の表記あり**(カード枠のみ例外として了承) | 了承済み |
 | UI(パネル・ボタン) | [PocoGamesCo Kawaii GUI Pack 無料版](https://pocogamesco.itch.io/ui-user-interface-kawaii-pack) | 無料 | 同梱のライセンス文書なし。ページは「AI 不使用」。公開前にライセンスを作者に確認する | 了承済み |
