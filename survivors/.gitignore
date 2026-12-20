@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# 素材はリポジトリに入れない(CLAUDE.md)。scripts/fetch-assets.mjs と setup-assets.mjs で用意する
+public/assets/
+assets-src/

@@ -1,0 +1,182 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #0c0a22;
+  font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'IPAGothic', sans-serif;
+}
+#app {
+  position: fixed;
+  inset: 0;
+}
+/* 390×844 の舞台。背景は素材が決まるまでの仮(単色のグラデーション) */
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, #3b2a7a 0%, #1a1440 60%, #0c0a22 100%);
+  transform-origin: 50% 50%;
+}
+.stage .card {
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  z-index: 5;
+}
+.stage .card.focused {
+  z-index: 8;
+}
+.stage .card.dimmed {
+  filter: brightness(0.45) saturate(0.6);
+  transition: filter 0.25s;
+}
+.hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+}
+.hud-lv {
+  color: #fff;
+  font-weight: 900;
+  font-size: 20px;
+  text-shadow: 0 2px 0 #5a2aa0;
+  min-width: 56px;
+}
+.hud-slots {
+  display: flex;
+  gap: 3px;
+}
+.hud-slot {
+  position: relative;
+}
+.hud-icon {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  filter: drop-shadow(0 2px 0 #0006);
+}
+.sprite {
+  background-repeat: no-repeat;
+}
+.btn {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 900;
+  font-size: 17px;
+  text-shadow: 0 2px 0 #0005;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.9);
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.btn span {
+  margin-top: -3px;
+}
+.btn.shown {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.btn:active {
+  transform: scale(0.94);
+}
+.btn.off {
+  filter: grayscale(1) brightness(0.8);
+}
+.text-link {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: translateX(-50%);
+  background: none;
+  border: none;
+  color: #ffffffaa;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  z-index: 10;
+}
+.text-link.hidden {
+  display: none;
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  background: #07051acc;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 3;
+}
+.dim.on {
+  opacity: 1;
+}
+.burst {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 7;
+  mix-blend-mode: screen;
+}
+.b-common { background: radial-gradient(circle, #ffffffcc, #ffffff00 65%); }
+.b-rare { background: radial-gradient(circle, #a8e4ffee, #3a8bff66 40%, #3a8bff00 68%); }
+.b-epic { background: radial-gradient(circle, #f2c8ffee, #a24dff77 40%, #a24dff00 68%); }
+.b-legend { background: radial-gradient(circle, #fff8d0, #ffc83d99 35%, #ff8ad844 55%, #ff8ad800 70%); }
+.flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  mix-blend-mode: screen;
+}
+.lvup-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 6px solid #ffe8a3;
+  box-shadow: 0 0 30px #ffd36a, inset 0 0 30px #ffd36a;
+  pointer-events: none;
+  z-index: 9;
+}
+.lvup-text {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  color: #fff;
+  font-size: 46px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 4px 0 #c2357a, 0 0 24px #ff8ad8;
+  pointer-events: none;
+  z-index: 9;
+}
+.gallery {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+}

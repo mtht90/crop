@@ -1,0 +1,356 @@
+/* TCG 風カード。位置は枠の画像(512×717)に合わせた割合で置く */
+.card {
+  --w: 300px;
+  --tint: transparent;
+  --tint-op: 0;
+  --glow: #ffffff55;
+  --accent: #9fb3d1;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: absolute;
+  width: var(--w);
+  height: calc(var(--w) * 717 / 512);
+  perspective: 900px;
+  font-size: calc(var(--w) / 300 * 16px);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.card .flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(calc(var(--ry) + 180deg));
+  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.card.face-up .flip {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+}
+.card.tilting .flip {
+  transition: transform 0.12s ease-out;
+}
+.card .face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 0.5em 0.8em #0009) drop-shadow(0 0 1em var(--glow));
+}
+.card .back {
+  transform: rotateY(180deg);
+}
+
+/* 枠と、枠にだけ色を乗せる層 */
+.card .frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.card .tint {
+  position: absolute;
+  inset: 0;
+  background: var(--tint);
+  opacity: var(--tint-op);
+  mix-blend-mode: color;
+  -webkit-mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat;
+  mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* 絵の窓 */
+.card .art {
+  position: absolute;
+  left: 9.4%;
+  top: 15.9%;
+  width: 81.6%;
+  height: 39.3%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, var(--glow) 0%, transparent 60%), linear-gradient(165deg, #3a2a7e, #14103a);
+}
+.card .art-glow {
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(from 0deg, transparent 0 10%, var(--glow) 12%, transparent 16% 35%, var(--glow) 37%, transparent 41% 60%, var(--glow) 62%, transparent 66% 85%, var(--glow) 87%, transparent 91%);
+  opacity: 0.35;
+  animation: card-rays 14s linear infinite;
+}
+@keyframes card-rays {
+  to { transform: rotate(360deg); }
+}
+.card .art-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  filter: drop-shadow(0 0.25em 0 #0007) drop-shadow(0 0 0.6em var(--glow));
+}
+
+/* 名前の帯・レベルの宝石・種類の帯・効果の欄 */
+.card .name {
+  position: absolute;
+  left: 25%;
+  top: 7.2%;
+  width: 63%;
+  height: 6.1%;
+  display: flex;
+  align-items: center;
+  padding-left: 0.4em;
+  color: #2a1d38;
+  font-weight: 900;
+  font-size: 1.02em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.card.r-legend .name {
+  font-size: 0.84em;
+}
+.card .cost {
+  position: absolute;
+  left: 6.6%;
+  top: 4.9%;
+  width: 15.8%;
+  height: 11.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0.09em 0 #0b3a63, 0 0 0.3em #0b3a63;
+}
+.card .cost span {
+  font-size: 1.35em;
+}
+.card .cost small {
+  font-size: 0.5em;
+  margin-top: 0.15em;
+}
+.card .type {
+  position: absolute;
+  left: 13%;
+  top: 55.3%;
+  width: 60%;
+  height: 5.7%;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.8em;
+  letter-spacing: 0.3em;
+  padding-left: 0.6em;
+}
+.card .text {
+  position: absolute;
+  left: 13%;
+  top: 64.6%;
+  width: 74%;
+  height: 19%;
+  color: #2a2340;
+  font-size: 0.78em;
+  line-height: 1.45;
+}
+.card .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  font-weight: 700;
+}
+.card .value {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.card .from {
+  color: #8c8aa0;
+}
+.card .arrow {
+  color: #8c8aa0;
+  margin: 0 0.2em;
+}
+.card .to {
+  color: #09a36a;
+  font-weight: 900;
+}
+.card .flavor {
+  margin-top: 0.4em;
+  font-size: 0.82em;
+  color: #7c7795;
+  font-style: italic;
+}
+.card .core {
+  position: absolute;
+  left: 43.6%;
+  top: 87.9%;
+  width: 12.8%;
+  filter: hue-rotate(var(--core-hue, 0deg)) saturate(var(--core-sat, 1)) drop-shadow(0 0 0.4em var(--glow));
+}
+.card .foot {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  bottom: 1.2%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.5em;
+  letter-spacing: 0.12em;
+  color: #ffffffb0;
+  font-weight: 700;
+  pointer-events: none;
+}
+.card .ribbon {
+  position: absolute;
+  left: -2.5%;
+  top: 46%;
+  padding: 0.15em 0.7em 0.15em 0.8em;
+  background: linear-gradient(180deg, #ff6fa5, #ff2f7a);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.8em;
+  border-radius: 0 0.4em 0.4em 0;
+  box-shadow: 0 0.15em 0 #9c1046;
+}
+
+/* ホロと光 */
+.card .holo,
+.card .art-holo {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+  background:
+    repeating-linear-gradient(115deg, #ff7ad9 0%, #ffe96a 6%, #6affc4 12%, #6ab8ff 18%, #c88bff 24%, #ff7ad9 30%) calc(var(--mx) * 1.6) calc(var(--my) * 1.6) / 300% 300%;
+}
+.card .art-holo {
+  left: 9.4%;
+  top: 15.9%;
+  width: 81.6%;
+  height: 39.3%;
+}
+.card .holo {
+  inset: 0;
+  -webkit-mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat;
+  mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat;
+}
+.card .glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--mx) var(--my), #ffffffcc 0%, #ffffff33 25%, transparent 55%);
+  -webkit-mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 9.4% 15.9% / 81.6% 39.3% no-repeat;
+  mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 9.4% 15.9% / 81.6% 39.3% no-repeat;
+}
+
+/* レア度ごとの色 */
+.card.r-common {
+  --glow: #ffffff40;
+  --core-hue: 0deg;
+  --core-sat: 0;
+}
+.card.r-rare {
+  --tint: linear-gradient(160deg, #6fd3ff, #2a6dff);
+  --tint-op: 0.75;
+  --glow: #59c8ffaa;
+  --core-hue: 0deg;
+}
+.card.r-epic {
+  --tint: linear-gradient(160deg, #e59bff, #7a2cff);
+  --tint-op: 0.8;
+  --glow: #c77dffbb;
+  --core-hue: 55deg;
+}
+.card.r-epic .art-holo {
+  opacity: 0.55;
+}
+.card.r-legend {
+  --tint: linear-gradient(135deg, #fff1a8, #ffc83d 25%, #ff8ad8 45%, #7affd1 60%, #7ab8ff 75%, #ffc83d);
+  --tint-op: 0.9;
+  --glow: #ffd36acc;
+  --core-hue: 190deg;
+  --core-sat: 1.6;
+}
+.card.r-legend .tint {
+  background-size: 300% 300%;
+  animation: card-legend-tint 5s ease-in-out infinite alternate;
+}
+@keyframes card-legend-tint {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+.card.r-legend .holo {
+  opacity: 0.45;
+}
+.card.r-legend .art-holo {
+  opacity: 0.35;
+}
+.card.r-legend .sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card.r-legend .sparkles::before,
+.card.r-legend .sparkles::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(0.18em 0.18em at 14% 22%, #fff 50%, transparent 52%),
+    radial-gradient(0.12em 0.12em at 82% 30%, #fff 50%, transparent 52%),
+    radial-gradient(0.22em 0.22em at 70% 50%, #fff8 50%, transparent 52%),
+    radial-gradient(0.14em 0.14em at 26% 44%, #fff 50%, transparent 52%),
+    radial-gradient(0.16em 0.16em at 52% 20%, #fff 50%, transparent 52%);
+  animation: card-twinkle 1.8s ease-in-out infinite;
+}
+.card.r-legend .sparkles::after {
+  transform: translate(8%, 12%);
+  animation-delay: 0.9s;
+}
+@keyframes card-twinkle {
+  0%, 100% { opacity: 0; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-4%); }
+}
+
+/* 裏面 */
+.card .back {
+  --tint: linear-gradient(160deg, #ff8ad8, #7a5cff);
+  --tint-op: 0.85;
+}
+.card .back-art {
+  background: radial-gradient(circle at 50% 60%, #ffd2f8 0%, #b06bff55 30%, transparent 60%), linear-gradient(165deg, #4a2a8e, #1a0f45);
+}
+.card .back-ufo {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 70%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0.3em 0 #0006);
+  animation: card-ufo 2.6s ease-in-out infinite;
+}
+@keyframes card-ufo {
+  50% { transform: translate(-50%, -58%) rotate(-4deg); }
+}
+.card .back-title {
+  justify-content: center;
+  padding: 0;
+  letter-spacing: 0.25em;
+  color: #6a2aa8;
+}
+.card .back-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+}
+.card .back-sat {
+  width: 38%;
+}
+.card .back-planet {
+  width: 30%;
+}
