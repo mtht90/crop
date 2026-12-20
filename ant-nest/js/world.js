@@ -730,7 +730,7 @@ export class World {
       if (sp) {
         // 天井に逆さにつかまる
         ctx.save(); ctx.translate(Math.round(x0), Math.round(top)); ctx.scale(i % 2 ? -1 : 1, -1);
-        ctx.drawImage(sp.img, 0, 0, ANT_F, ANT_F, -8, -15, ANT_F, ANT_F);
+        ctx.drawImage(sp.img, 0, 0, sp.fw, sp.fh, -Math.round(sp.fw / (sp.res ?? 1) / 2), -sp.fh / (sp.res ?? 1) + 1, sp.fw / (sp.res ?? 1), sp.fh / (sp.res ?? 1));
         ctx.restore();
       }
       // ふくらんだお腹(あめ玉の絵)
@@ -794,9 +794,10 @@ export class World {
   drawAnt(ctx, n, x, y, scale, rot, flip, act, anim) {
     const sp = this.sprites[n];
     if (!sp) return;
+    const nf = sp.n ?? 2;
     let f;
-    if (act === 'walk') f = Math.floor(anim) % 2;
-    else if (act === 'attack') f = Math.floor(anim * 1.5) % 2;
+    if (act === 'walk') f = Math.floor(anim * nf / 2) % nf;
+    else if (act === 'attack') f = Math.floor(anim * 1.5) % nf;
     else f = Math.floor(anim * 0.4) % 4 === 0 ? 1 : 0;
     const k = Math.max(1, Math.round(scale));
     // 急な坂だけ 90 度回す
@@ -805,7 +806,9 @@ export class World {
     ctx.translate(Math.round(x), Math.round(y));
     if (q) ctx.rotate(q);
     if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(sp.img, 0, f * ANT_F, ANT_F, ANT_F, -8 * k, -15 * k, ANT_F * k, ANT_F * k);
+    if ((sp.res ?? 1) > 1) ctx.imageSmoothingEnabled = true;
+    const r = sp.res ?? 1, w = sp.fw / r * k, h = sp.fh / r * k;
+    ctx.drawImage(sp.img, 0, f * sp.fh, sp.fw, sp.fh, -Math.round(w / 2), -h + k, w, h);
     ctx.restore();
   }
 
