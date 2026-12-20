@@ -1,10 +1,19 @@
 # 素材について
 
+ゲームの絵はすべて外部の素材です(プログラムで描いているのは、巣穴を暗くする色・夜の暗さ・土くずの点だけ)。
+どれも商用利用できます。CC-BY / OGA-BY のものは、下の表示が必要です。
+
 | 場所 | 素材 | 作者 | ライセンス |
 |---|---|---|---|
-| `assets/textures/` | Ground048(soil.jpg)を 512px に縮小。土の質感に重ねて使う | [ambientCG](https://ambientcg.com) | CC0 1.0(商用利用可・表記不要) |
-| `assets/ants/`(リポジトリには入れない) | [Ants sprite sheet](https://mpandiarajan.itch.io/ants) | M.pandiarajan | 配布ページにライセンスの記載なし。ビルド時に配布元から取得する |
+| `assets/pixel/tiles.png`・`bg.png` | [Pixel Platformer](https://kenney.nl/assets/pixel-platformer)(地面・草・木・キノコ・空) | Kenney | CC0 1.0 |
+| `assets/pixel/food.png` | [Pixel Platformer Food Expansion](https://kenney.nl/assets/pixel-platformer-food-expansion)(餌・貯蔵の粒・幼虫) | Kenney | CC0 1.0 |
+| `assets/pixel/farm.png` | [Pixel Platformer Farm Expansion](https://kenney.nl/assets/pixel-platformer-farm-expansion)(アリ塚・草花・作物) | Kenney | CC0 1.0 |
+| `assets/pixel/creatures.png` | [Tiny Creatures](https://opengameart.org/content/tiny-creatures)(獲物・甲虫・ハチなど) | Clint Bellanger | CC0 1.0 |
+| `assets/pixel/worm.png` | [Small Monsters Animation](https://opengameart.org/content/small-monsters-animation) のミミズ | hansolo | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `assets/ants/*.png` | [Ant art](https://opengameart.org/content/ant-art)(10色。1枚に歩くこま4つを切り出したもの) | Dan Norder | [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt) |
 
-`assets/ants/` は `node scripts/fetch-ants.mjs` で取得します。無い場合は、アリをプログラムで描いた形で表示します。
+## 手を加えたところ
 
-そのほかの絵(空・草・植物・食べ物・獲物・巣穴・幼虫など)はすべてプログラムで描いています(`js/paint.js` / `js/surface.js` / `js/terrain.js`)。
+- `assets/ants/`:Dan Norder の1枚絵から、色ごとに横向きのこま4つ(55×42)を切り出して並べた。
+  黒・灰色のアリは、ゲームの中で茶色の絵を暗く/灰色にして作っている(`js/pixel.js` の `SKINS`)。
+- `assets/pixel/creatures.png`:Tiny Creatures の `Tilemap/tilemap_packed.png` をそのまま使用。

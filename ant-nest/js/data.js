@@ -30,18 +30,18 @@ export const BUILDINGS = [
 ];
 
 // ---- 種(スプライトの10種類) ----
-// sprite: assets/ants/<n>.png / soldier: 兵隊アリに使うスプライト
+// sprite / soldier: アリの絵(js/pixel.js の SKINS の番号)
 export const SPECIES = [
-  { sprite: 10, soldier: 5, name: 'クロヤマアリ', color: '#2b2b2b', trait: '食料生産 +10%', bonus: { global: 0.10 } },
-  { sprite: 1, soldier: 4, name: 'アカヒメアリ', color: '#c0141a', trait: '狩猟部隊 +50%', bonus: { b_hunt: 0.5 } },
-  { sprite: 2, soldier: 5, name: 'ハイイロアリ', color: '#777', trait: '掘る速さ +50%', bonus: { dig: 0.5 } },
+  { sprite: 0, soldier: 0, name: 'クロヤマアリ', color: '#2b2b2b', trait: '食料生産 +10%', bonus: { global: 0.10 } },
+  { sprite: 1, soldier: 1, name: 'アカヒメアリ', color: '#c0141a', trait: '狩猟部隊 +50%', bonus: { b_hunt: 0.5 } },
+  { sprite: 2, soldier: 2, name: 'ハイイロアリ', color: '#777', trait: '掘る速さ +50%', bonus: { dig: 0.5 } },
   { sprite: 3, soldier: 3, name: 'オリーブアリ', color: '#6b7a2a', trait: 'キノコ菌園 +50%', bonus: { b_fungus: 0.5 } },
-  { sprite: 6, soldier: 4, name: 'チャイロアリ', color: '#9a7a3a', trait: '採餌 +40%', bonus: { forage: 0.4 } },
-  { sprite: 7, soldier: 5, name: 'ミドリツムギアリ', color: '#1d5a12', trait: 'アブラムシ牧場 +50%', bonus: { b_aphid: 0.5 } },
-  { sprite: 8, soldier: 4, name: 'キイロミツアリ', color: '#d4c21a', trait: '蜜壺アリの間 +50%', bonus: { b_honey: 0.5 } },
-  { sprite: 9, soldier: 4, name: 'ベニシュウカクアリ', color: '#d01020', trait: '産卵 +30%', bonus: { lay: 0.3 } },
-  { sprite: 5, soldier: 5, name: 'クロオオズアリ', color: '#333', trait: '巣の定員 +30%', bonus: { cap: 0.3 } },
-  { sprite: 4, soldier: 4, name: 'アカオオズアリ', color: '#c22', trait: '施設すべて +15%', bonus: { global: 0.15 } },
+  { sprite: 4, soldier: 4, name: 'チャイロアリ', color: '#9a7a3a', trait: '採餌 +40%', bonus: { forage: 0.4 } },
+  { sprite: 5, soldier: 5, name: 'ミドリツムギアリ', color: '#1d5a12', trait: 'アブラムシ牧場 +50%', bonus: { b_aphid: 0.5 } },
+  { sprite: 6, soldier: 6, name: 'キイロミツアリ', color: '#d4c21a', trait: '蜜壺アリの間 +50%', bonus: { b_honey: 0.5 } },
+  { sprite: 7, soldier: 7, name: 'ベニシュウカクアリ', color: '#d01020', trait: '産卵 +30%', bonus: { lay: 0.3 } },
+  { sprite: 8, soldier: 8, name: 'クロオオズアリ', color: '#333', trait: '巣の定員 +30%', bonus: { cap: 0.3 } },
+  { sprite: 9, soldier: 9, name: 'アカオオズアリ', color: '#c22', trait: '施設すべて +15%', bonus: { global: 0.15 } },
 ];
 
 // ---- 強化(一度買うと効果が続く。条件を満たすと並ぶ) ----

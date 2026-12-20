@@ -14,19 +14,18 @@
 ## 遊び方(手元)
 
 ```bash
-node scripts/fetch-ants.mjs
-```
-
-```bash
 python3 -m http.server 8000
 ```
 
-ブラウザで http://localhost:8000/ を開きます。`fetch-ants.mjs` はアリの絵を itch.io から取って `assets/ants/` に置きます(取らなくても、アリを簡単な図形で描いて動きます)。
+ブラウザで http://localhost:8000/ を開きます。
 
 ## 素材
 
-[assets/CREDITS.md](assets/CREDITS.md) を参照。空・草花・食べ物・獲物・巣穴はプログラムで描き、土の写真の質感だけ ambientCG(CC0、商用利用可)を使っています。
-アリの絵「Ants sprite sheet」(M.pandiarajan)は配布ページにライセンスの記載がないため、リポジトリには入れずビルドのたびに配布元から取得しています。
+絵はすべて外部のピクセルアート素材です(商用利用可)。くわしくは [assets/CREDITS.md](assets/CREDITS.md)。
+
+- 地面・空・草木・食べ物:Kenney「Pixel Platformer」とその Food / Farm 拡張(CC0)
+- 獲物・甲虫:Clint Bellanger「Tiny Creatures」(CC0)、ミミズ:hansolo「Small Monsters Animation」(CC-BY 3.0)
+- アリ:Dan Norder「Ant art」(OGA-BY 3.0)
 
 ## ファイル
 
@@ -36,9 +35,7 @@ python3 -m http.server 8000
 | `js/game.js` | 経済と個体数の計算、自動購入、転生、オフライン、セーブ(DOMなし。node でも動く) |
 | `js/nest.js` | 巣の部屋とトンネルの配置 |
 | `js/world.js` | アリ一匹ずつの動き、貯蔵庫の粒の山、描画のまとめ役 |
-| `js/paint.js` | ノイズ・質感・食べ物・獲物の絵 |
-| `js/terrain.js` | 土の地色と、掘った穴(部屋・トンネル)の陰影 |
-| `js/surface.js` | 空・地面・草・アリ塚・植物・木の幹 |
+| `js/pixel.js` | 素材の読み込みと、タイルの並べ方(空・アリ塚・マスで掘る巣穴) |
 | `js/ui.js` / `js/main.js` | パネル・お知らせ / 起動・ループ・操作 |
 
 GitHub Pages では `/ants/` に公開されます(`.github/workflows/pages.yml`)。

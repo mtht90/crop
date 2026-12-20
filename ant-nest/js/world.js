@@ -1,61 +1,22 @@
 // 見た目:巣の横断面、アリ一匹一匹の動き、貯蔵庫の粒の山
 import { BUILDINGS, SPECIES } from './data.js';
 import { buildRoutes, route, floorPoint, nestBounds, rng, CHAMBER_NAME, chamberFloor } from './nest.js';
-import { hash as hashP, foodSprite, drawPrey } from './paint.js';
-import { drawSoilBase, buildCavityLayer } from './terrain.js';
-import { drawSky, surfaceY, drawGround, drawBlades, moundProfile, drawMound, drawCached, aphidPlant, seedGrass, fallenLeaf, drawTrunk } from './surface.js';
+import { T, GRASS_TOP, SOIL_TOP, loadArt, tile, tileAt, tileC, tilePattern, FOOD_ART, GRAIN_ART, SOIL_CLOD, EGG, BROOD_ART, PREY_ART, drawSky, moundHeight, moundTop, drawMound, drawMoundHole, buildCave, caveFloor, ANT_FW, ANT_FH } from './pixel.js';
 import { rates, bcount, grainTarget, STORE_SLOTS } from './game.js';
 
-const ANT_W = 22;               // アリの長さ(ワールド座標)
-const SKY_H = 300;              // 地表より上に見せる高さ
+const ANT_S = 0.42;             // アリの絵の倍率(55×42 ドット → 23×18)
+const ANT_W = ANT_FW * ANT_S;
+// 地表の草木(Kenney のタイル)
+const APHID_PLANTS = [['farm', 57], ['farm', 73], ['farm', 75], ['farm', 59]];
+const SEED_PLANTS = [['farm', 58], ['farm', 74], ['farm', 90], ['farm', 106], ['farm', 107]];
+const LITTER = [['farm', 104], ['farm', 105], ['tiles', 124], ['farm', 89]];
+const SPROUTS = [['tiles', 124], ['tiles', 125], ['farm', 88], ['farm', 72], ['tiles', 128], ['farm', 91], ['tiles', 126]];
 const DAY_LEN = 360;            // 昼夜の1周(秒)
-const GRAIN = 5.2;              // 貯蔵の粒の大きさ
+const GRAIN = 7;                // 貯蔵の粒の大きさ
+const GRAIN_S = GRAIN / 18;     // 粒の絵の倍率
+const SKY_H = 300;              // 地表より上に見せる高さ
 
-// ---- スプライト ----
-// 素材: Ants sprite sheet (M.pandiarajan / itch.io)。assets/ants/<n>.png
-// 行: 0 idle(4) / 1 walk(3) / 2 attack(3) / 3 dead(3) / 4 hurt(3)
-// 暗い穴の中でも体の形が読めるよう、ふちに淡い光をのせた版を作っておく
-// 黒いアリは灰色がかって見えるので、締めてつやを出す
-function rimLit(img, n) {
-  const c = document.createElement('canvas');
-  c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d');
-  const tone = document.createElement('canvas');
-  tone.width = img.width; tone.height = img.height;
-  const tg = tone.getContext('2d');
-  tg.filter = n === 10 || n === 5 ? 'brightness(0.85) contrast(1.3) sepia(0.2)' : 'contrast(1.2) saturate(1.2)';
-  tg.drawImage(img, 0, 0);
-  g.shadowColor = 'rgba(255,214,160,0.6)'; g.shadowBlur = 3;
-  g.drawImage(tone, 0, 0);
-  g.shadowColor = 'transparent';
-  g.drawImage(tone, 0, 0);
-  return c;
-}
-export function loadSprites() {
-  const sprites = {};
-  const ps = [];
-  for (let n = 1; n <= 10; n++) {
-    const img = new Image();
-    ps.push(new Promise((res) => {
-      img.onload = () => { sprites[n] = { img: rimLit(img, n), fw: img.width / 4, fh: img.height / 5 }; res(); };
-      img.onerror = () => res();
-    }));
-    img.src = `assets/ants/${n}.png`;
-  }
-  return Promise.all(ps).then(() => sprites);
-}
-
-// 写真の質感: ambientCG(CC0)。assets/CREDITS.md 参照
-const ENV_FILES = [['soil', 'assets/textures/soil.jpg']];
-export function loadEnv() {
-  const env = {};
-  return Promise.all(ENV_FILES.map(([k, src]) => new Promise((res) => {
-    const im = new Image();
-    im.onload = () => { env[k] = im; res(); };
-    im.onerror = () => res();
-    im.src = src;
-  }))).then(() => env);
-}
+export { loadArt };
 
 const hash = (n) => {
   n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15;
@@ -74,21 +35,13 @@ const FOODS = [
   ['crumb', 7], ['seed', 8], ['honeydew', 6], ['berry', 9], ['leaf', 12], ['fly', 11], ['grape', 13],
   ['apple', 16], ['strawberry', 16], ['cookie', 18], ['beetle', 17], ['cicada', 22], ['cake', 28],
 ];
-const FOOD_COLORS = {
-  seed: ['#b07a40', '#c48d4e', '#9a6634', '#d6a868'],
-  leaf: ['#7d8c3a', '#6b7a32', '#8f9a48'],
-  honey: ['#d99a2b', '#e8b54a', '#c07f18'],
-  meat: ['#8a3a2a', '#a04a34', '#73301f'],
-  fungus: ['#efe8d6', '#ddd3b8', '#f8f4ea'],
-  crumb: ['#e2c48a', '#d4b070', '#ecd3a0'],
-};
 
 export class World {
-  constructor(canvas, sprites, env = {}) {
-    this.env = env;
+  constructor(canvas, art) {
+    this.art = art;
     this.cv = canvas;
     this.ctx = canvas.getContext('2d');
-    this.sprites = sprites;
+    this.sprites = art.ants;
     this.agents = [];
     this.piles = [];      // 貯蔵庫ごとの粒 { ci, cols:[], grains:[] }
     this.falling = [];    // 落ちていく粒
@@ -100,23 +53,7 @@ export class World {
     this.userCamT = 0;
     this.time = 0;
     this.quality = 1;
-    this.soilPattern = null;
     this.toasts = [];
-    this.makeSoilPattern();
-  }
-
-  makeSoilPattern() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const R = rng(7);
-    for (let i = 0; i < 900; i++) {
-      const v = R();
-      g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.05 + R() * 0.12})` : `rgba(255,220,170,${0.03 + R() * 0.07})`;
-      const s = 1 + R() * 2.2;
-      g.fillRect(R() * 128, R() * 128, s, s);
-    }
-    this.soilPattern = this.ctx.createPattern(c, 'repeat');
   }
 
   // ---- 状態の変化を見た目に反映 ----
@@ -170,7 +107,7 @@ export class World {
       else break;
     }
     // 山の形(まるい丘)より上には積まない。だめなら低い列を探す
-    const yAt = (cc) => this.pileFloor(c, pile.x0 + cc * GRAIN + GRAIN / 2) - pile.cols[cc] * GRAIN * 0.78 - GRAIN / 2;
+    const yAt = (cc) => this.pileFloor(c, pile.x0 + cc * GRAIN + GRAIN / 2) - pile.cols[cc] * GRAIN * 0.8 - GRAIN / 2;
     const ok = (cc) => yAt(cc) >= this.domeTop(c, pile, pile.x0 + cc * GRAIN + GRAIN / 2);
     if (!ok(col)) {
       let best = -1;
@@ -195,9 +132,9 @@ export class World {
     let acc = 0;
     for (const [k, v] of w) {
       acc += v;
-      if (r * tot <= acc) { const p = FOOD_COLORS[k]; return p[Math.floor(Math.random() * p.length)]; }
+      if (r * tot <= acc) { const p = GRAIN_ART[k]; return p[Math.floor(Math.random() * p.length)]; }
     }
-    return FOOD_COLORS.seed[0];
+    return GRAIN_ART.seed[0];
   }
   // 粒を落とす先(空きのある最初の貯蔵庫)
   pileWithRoom(s) {
@@ -316,7 +253,7 @@ export class World {
         const t = a.task === 'toQueen' ? this.pickOf('nursery') : 0;
         a.task = a.task === 'toQueen' ? 'toNursery' : 'toQueen';
         this.goTo(a, s, t, [this.chamberWander(s, t)]);
-        a.carry = a.task === 'toNursery' ? '#f6f1e3' : null;
+        a.carry = a.task === 'toNursery' ? EGG : null;
         return;
       }
       case 'dig': {
@@ -328,7 +265,7 @@ export class World {
         if (a.task === 'digging') {
           // 掘った土を地表へ運ぶ
           a.task = 'toSurface';
-          a.carry = '#6b4a2e';
+          a.carry = SOIL_CLOD;
           const up = route(chs, this.routes.walks, a.at, -1);
           const x = (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * this.moundR * 0.8);
           a.path = [[a.x, a.y], ...up, this.hole(), [x, -this.moundH(x)]];
@@ -377,8 +314,8 @@ export class World {
 
   surfaceRange(s) { return 260 + 70 * Math.log2(s.ants + 1); }
   get moundR() { return this._moundR ?? 40; }
-  hole() { return [0, -moundProfile(this.moundR, 0) + 1]; }
-  moundH(x) { return Math.max(moundProfile(this.moundR, x), -surfaceY(x)); }
+  hole() { return [0, -moundTop(this.moundR) + 1]; }
+  moundH(x) { return moundHeight(this.moundR, x); }
 
   pickFood(s) {
     if (!this.foods.length) return null;
@@ -434,7 +371,7 @@ export class World {
         // 地表の餌に着いた
         if (a.task === 'toFood' && a.path) {
           if (a.food) a.food.amount -= 0.04;
-          a.carry = a.role === 'soldier' ? FOOD_COLORS.meat[0] : a.role === 'farm' ? FOOD_COLORS.honey[1] : this.pickFoodColor(s);
+          a.carry = a.role === 'soldier' ? GRAIN_ART.meat[0] : a.role === 'farm' ? GRAIN_ART.honey[0] : this.pickFoodColor(s);
           a.wait = 0.5 + Math.random() * 0.8; a.act = 'attack';
           a.path = null;
           this.nextTask(a, s);
@@ -475,7 +412,7 @@ export class World {
       const c = s.chambers[g.pile.ci];
       if (!c) { this.falling.splice(i, 1); continue; }
       const col = clamp(Math.round((g.x - g.pile.x0) / GRAIN - 0.5), 0, g.pile.n - 1);
-      const top = this.pileFloor(c, g.x) - g.pile.cols[col] * GRAIN * 0.78;
+      const top = this.pileFloor(c, g.x) - g.pile.cols[col] * GRAIN * 0.8;
       if (g.y >= top - 2) {
         this.settle(g.pile, s, g.c);
         this.falling.splice(i, 1);
@@ -492,7 +429,7 @@ export class World {
         const g = p.grains.pop();
         p.cols[g.col] = Math.max(0, p.cols[g.col] - 1);
         p.full = false;
-        this.particles.push({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 20, vy: -30, life: 0.6, c: g.c });
+        this.particles.push({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 20, vy: -30, life: 0.6, c: '#e0b070' });
       }
     } else if (have < want - 40 && this.piles.length) {
       // 留守中に増えた分など:天井からこぼれ落ちる
@@ -510,7 +447,7 @@ export class World {
     if (this.digFlash > 0) this.digFlash -= dt;
     if (s.chambers.length < 170 && Math.random() < dt * 6) {
       const c = s.chambers[s.chambers.length - 1];
-      if (c) this.particles.push({ x: c.x + (Math.random() - 0.5) * c.rx * 1.6, y: c.y + (Math.random() - 0.5) * c.ry, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 20, life: 0.9, c: '#7a5636' });
+      if (c) this.particles.push({ x: c.x + (Math.random() - 0.5) * c.rx * 1.6, y: c.y + (Math.random() - 0.5) * c.ry, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 20, life: 0.9, c: '#9a6a44' });
     }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -541,7 +478,7 @@ export class World {
     this.grasses = place(Math.min(26, Math.ceil(bcount(s, 'seed') / 4)));
     this.litter = place(Math.min(40, Math.ceil(bcount(s, 'litter') / 3)));
     const sap = bcount(s, 'sap');
-    this.trees = sap ? [{ x: -range - 90, h: 1 }, ...(sap >= 25 ? [{ x: range + 110, h: 1.2 }] : []), ...(sap >= 75 ? [{ x: -range * 0.6 - 60, h: 0.8 }] : [])] : [];
+    this.trees = sap ? [{ x: -range - 90, h: 1 }, ...(sap >= 25 ? [{ x: range + 110, h: 1.33 }] : []), ...(sap >= 75 ? [{ x: -range * 0.6 - 60, h: 1 }] : [])] : [];
   }
 
   // ---- カメラ ----
@@ -591,8 +528,6 @@ export class World {
   }
 
   // ---- 描画 ----
-  img(name) { const i = this.env?.[name]; return i && i.complete && i.naturalWidth ? i : null; }
-
   ensureCavity(s) {
     const gal = bcount(s, 'gallery') + bcount(s, 'super') * 3;
     const nExtra = gal > 0 && s.chambers.length > 4 ? Math.min(8, Math.ceil(gal / 15)) : 0;
@@ -603,57 +538,27 @@ export class World {
     for (let i = 0; i < nExtra; i++) {
       const c = s.chambers[Math.floor(hash(i * 11 + 3) * s.chambers.length)];
       const side = i % 2 ? 1 : -1;
-      extra.push([[c.x, c.y + c.ry * 0.5], [side > 0 ? b.maxX + 60 : b.minX - 60, c.y + 30 + hash(i) * 60]]);
+      const ex = side > 0 ? b.maxX + 60 : b.minX - 60, ey = c.y + 30 + hash(i) * 60;
+      const pts = [];
+      for (let k = 0; k <= 12; k++) {
+        const u = k / 12;
+        pts.push([c.x + (ex - c.x) * u, c.y + c.ry * 0.5 + (ey - c.y - c.ry * 0.5) * u + (Math.sin(u * 7 + i) * 30 + Math.sin(u * 17 + i * 2) * 10) * Math.sin(u * Math.PI)]);
+      }
+      extra.push(pts);
     }
-    const bb = { minX: b.minX - 40, maxX: b.maxX + 40, maxY: b.maxY };
-    this.cavity = { ...buildCavityLayer(s.chambers, this.routes.tunnels, bb, extra), key, extra };
+    const bb = { minX: b.minX - 80, maxX: b.maxX + 80, maxY: b.maxY + 40 };
+    this.cavity = { ...buildCave(s.chambers, this.routes.tunnels, bb, extra), key };
     return this.cavity;
   }
 
-  broodSprite(kind) {
-    this._brood ??= {};
-    if (this._brood[kind]) return this._brood[kind];
-    const S = 48, c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-    g.translate(S / 2, S / 2);
-    const sh = (w) => { g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(1, 9, w, 3, 0, 0, 7); g.fill(); };
-    if (kind === 'egg') {
-      sh(6);
-      const eg = g.createRadialGradient(-2, -3, 1, 0, 0, 10);
-      eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.6, '#f4efe0'); eg.addColorStop(1, '#c9c0a8');
-      g.fillStyle = eg; g.beginPath(); g.ellipse(0, 1, 6, 8, 0.3, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(-2, -3, 1.6, 2.4, 0.3, 0, 7); g.fill();
-    } else if (kind === 'larva') {
-      sh(12);
-      for (let i = 6; i >= 0; i--) {
-        const a = Math.PI * (0.1 + i * 0.13), x = Math.cos(a) * 9, y = 2 - Math.sin(a) * 7, r = 4.5 + (i < 2 ? 1.5 : 0);
-        const lg = g.createRadialGradient(x - 1.5, y - 1.5, 0.5, x, y, r);
-        lg.addColorStop(0, '#fffaf0'); lg.addColorStop(1, '#d8c8a0');
-        g.fillStyle = lg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-      }
-      g.fillStyle = '#b08a50'; g.beginPath(); g.arc(9, 0, 1.6, 0, 7); g.fill();
-    } else {
-      sh(12);
-      const pg = g.createLinearGradient(0, -8, 0, 8);
-      pg.addColorStop(0, '#f2dcae'); pg.addColorStop(1, '#a87e48');
-      g.fillStyle = pg; g.beginPath(); g.ellipse(0, 1, 12, 7, 0, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(110,70,30,0.35)'; g.lineWidth = 0.8;
-      for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(i * 3.5, 1, 1.2, 6, 0, 0, 7); g.stroke(); }
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(-3, -3, 6, 2, 0, 0, 7); g.fill();
-    }
-    this._brood[kind] = c;
-    return c;
-  }
-
   draw(s) {
-    const cv = this.cv, ctx = this.ctx;
+    const cv = this.cv, ctx = this.ctx, art = this.art;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = cv.clientWidth, H = cv.clientHeight;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = false;
     const { x: cx, y: cy, z } = this.cam;
     const view = { x0: cx - W / 2 / z, x1: cx + W / 2 / z, y0: cy - H / 2 / z, y1: cy + H / 2 / z };
     this.view = view;
@@ -662,14 +567,28 @@ export class World {
     const day = (Math.sin((this.time / DAY_LEN) * Math.PI * 2) + 1) / 2; // 1 = 昼
     this.daylight = day;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const gy = (0 - cy) * z + H / 2;
-    if (gy > 0) drawSky(ctx, W, gy, day, this.time, cx, z);
+    const gy = (GRASS_TOP + 2 - cy) * z + H / 2;
+    if (gy > 0) drawSky(ctx, art, W, gy, day, cx, z);
+    else { ctx.fillStyle = '#2a1a1e'; ctx.fillRect(0, 0, W, H); }
 
     setW();
-    const maxY = Math.max(500, (this.bounds?.maxY ?? 500) + 150);
-    drawSoilBase(ctx, view, maxY, this.img('soil'));
-    drawGround(ctx, view);
-    this.drawRoots(ctx, s, view);
+    // 地面:草の帯と土のタイルをくり返す
+    this._pat ??= { grass: tilePattern(ctx, art, ['tiles', 2], 0, GRASS_TOP), soil: tilePattern(ctx, art, ['tiles', 4], 0, SOIL_TOP) };
+    const X0 = view.x0 - 20, XW = view.x1 - view.x0 + 40;
+    if (view.y0 < SOIL_TOP) { ctx.fillStyle = this._pat.grass ?? '#3c8a3c'; ctx.fillRect(X0, GRASS_TOP, XW, T); }
+    if (view.y1 > SOIL_TOP) {
+      ctx.fillStyle = this._pat.soil ?? '#c27a4e';
+      const y0 = Math.max(SOIL_TOP, view.y0 - 4);
+      ctx.fillRect(X0, y0, XW, view.y1 + 4 - y0);
+      // 深いほど段々に暗く
+      for (let k = 1; k < 14; k++) {
+        const ya = SOIL_TOP + k * 6 * T, yb = ya + 6 * T;
+        if (yb < view.y0 || ya > view.y1) continue;
+        ctx.fillStyle = `rgba(40,16,30,${Math.min(0.5, k * 0.06)})`;
+        ctx.fillRect(X0, Math.max(ya, view.y0 - 4), XW, Math.min(yb, view.y1 + 4) - Math.max(ya, view.y0 - 4));
+      }
+      if (view.y1 > SOIL_TOP + 14 * 6 * T) { ctx.fillStyle = 'rgba(40,16,30,0.5)'; ctx.fillRect(X0, SOIL_TOP + 14 * 6 * T, XW, view.y1); }
+    }
     const cav = this.ensureCavity(s);
     ctx.drawImage(cav.cv, cav.x0, cav.y0, cav.W, cav.H);
     this.drawRooms(ctx, s, view);
@@ -677,107 +596,94 @@ export class World {
     this.drawBrood(ctx, s, view);
     this.drawQueen(ctx, s);
     // 掘った土くず
-    for (const p of this.particles) { ctx.globalAlpha = clamp(p.life * 1.5, 0, 1); ctx.fillStyle = p.c; ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
+    for (const p of this.particles) { ctx.globalAlpha = clamp(p.life * 1.5, 0, 1); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2); }
     ctx.globalAlpha = 1;
-    // 地下のアリ
-    this.drawAgents(ctx, s, z, view, false);
 
     // 地上
     if (view.y0 < 30) {
-      for (const t of this.trees ?? []) if (t.x > view.x0 - 200 && t.x < view.x1 + 200) drawTrunk(ctx, t.x, view.y0, t.x > 0);
+      for (const t of this.trees ?? []) if (t.x > view.x0 - 200 && t.x < view.x1 + 200) this.drawTree(ctx, t);
+      this.drawSprouts(ctx, view);
       for (const p of this.plants ?? []) {
-        if (p.x < view.x0 - 150 || p.x > view.x1 + 150) continue;
-        drawCached(ctx, aphidPlant(p.v), p.x, surfaceY(p.x) + 2, Math.sin(this.time * 0.9 + p.x) * 0.035, p.s > 0.5, p.h);
+        if (p.x < view.x0 - 60 || p.x > view.x1 + 60) continue;
+        tileAt(ctx, art, APHID_PLANTS[p.v % APHID_PLANTS.length], p.x, 1, p.h > 1 ? 2 : 1.5, p.s > 0.5);
       }
       for (const g of this.grasses ?? []) {
-        if (g.x < view.x0 - 100 || g.x > view.x1 + 100) continue;
-        drawCached(ctx, seedGrass(g.v), g.x, surfaceY(g.x) + 2, Math.sin(this.time * 1.2 + g.x) * 0.05, g.s > 0.5, g.h);
+        if (g.x < view.x0 - 40 || g.x > view.x1 + 40) continue;
+        tileAt(ctx, art, SEED_PLANTS[g.v % SEED_PLANTS.length], g.x, 1, 1, g.s > 0.5);
       }
-      drawMound(ctx, this.moundR);
+      drawMound(ctx, art, this.moundR);
       for (const l of this.litter ?? []) {
-        if (l.x < view.x0 - 60 || l.x > view.x1 + 60) continue;
-        drawCached(ctx, fallenLeaf(l.v), l.x, surfaceY(l.x) + 1, (l.s - 0.5) * 0.1, l.s > 0.5, 0.45 + l.h * 0.4);
+        if (l.x < view.x0 - 30 || l.x > view.x1 + 30) continue;
+        tileAt(ctx, art, LITTER[l.v % LITTER.length], l.x, 1, 1, l.s > 0.5);
       }
-      drawBlades(ctx, view, this.time, this.moundR + 8, z);
       // 餌
       for (const f of this.foods) {
         if (f.x < view.x0 - 80 || f.x > view.x1 + 80) continue;
-        const k = clamp(f.amount, 0.35, 1);
-        const D = f.r * 2.6 * (0.6 + 0.4 * k);
-        ctx.drawImage(foodSprite(f.kind), f.x - D / 2, surfaceY(f.x) + 2 - D * 0.78, D, D);
+        const parts = FOOD_ART[f.kind] ?? FOOD_ART.crumb;
+        const sc = clamp(Math.round(f.r / 12 * (0.6 + 0.4 * clamp(f.amount, 0.35, 1)) * 2) / 2, 1, 2.5);
+        const w = 18 * sc;
+        parts.forEach((ref, i) => tileAt(ctx, art, ref, f.x + (i - (parts.length - 1) / 2) * w, 1, sc));
       }
-      if (s.prey) {
-        const p = s.prey;
-        const kind = { 'バッタ': 'grasshopper', 'イモムシ': 'caterpillar', 'ミミズ': 'worm', 'カブトムシの幼虫': 'grub' }[p.name] ?? 'caterpillar';
-        drawPrey(ctx, kind, p.x, surfaceY(p.x) + 3, 70, this.time, p.side > 0, 1 - p.t / p.dur * 0.7);
-      }
+      if (s.prey) this.drawPrey(ctx, s.prey);
+    }
+    drawMoundHole(ctx, this.moundR);
+    // アリ(地下 → 地上)
+    this.drawAgents(ctx, s, z, view, false);
+    if (view.y0 < 30) {
       this.drawAgents(ctx, s, z, view, true);
       // 夜の地表
-      if (day < 0.6) {
-        ctx.fillStyle = `rgba(10,15,45,${(0.6 - day) * 0.6})`;
-        ctx.fillRect(view.x0 - 10, view.y0 - 10, view.x1 - view.x0 + 20, -view.y0 + 12);
+      if (day < 0.5) {
+        ctx.fillStyle = `rgba(16,20,60,${(0.5 - day) * 1.0})`;
+        ctx.fillRect(view.x0 - 10, view.y0 - 10, view.x1 - view.x0 + 20, -view.y0 + 10 + GRASS_TOP + 2);
       }
     }
-    // 地中の明るさ:深いほど少し暗く
     // 部屋の名前(近づいたとき)
     if (z > 0.8) {
-      ctx.font = `600 ${(11 / z).toFixed(2)}px system-ui, sans-serif`;
+      ctx.font = `700 ${(11 / z).toFixed(2)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       for (const c of s.chambers) {
         if (c.x < view.x0 - 80 || c.x > view.x1 + 80 || c.y < view.y0 - 60 || c.y > view.y1 + 60) continue;
         const y = c.y - c.ry - 6 / z;
-        ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillText(CHAMBER_NAME[c.t] ?? '', c.x + 1 / z, y + 1 / z);
-        ctx.fillStyle = 'rgba(255,236,205,0.7)'; ctx.fillText(CHAMBER_NAME[c.t] ?? '', c.x, y);
+        ctx.fillStyle = 'rgba(30,14,22,0.8)'; ctx.fillText(CHAMBER_NAME[c.t] ?? '', c.x + 1 / z, y + 1 / z);
+        ctx.fillStyle = '#ffe9c8'; ctx.fillText(CHAMBER_NAME[c.t] ?? '', c.x, y);
       }
     }
-    // 周辺減光
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   }
 
-  drawRoots(ctx, s, view) {
-    if (view.y0 > 260) return;
-    ctx.lineCap = 'round';
-    const root = (x, len, sd, w, seed) => {
-      const R = rng(seed);
-      let px = x, py = 2, ang = Math.PI / 2 + (sd - 0.5) * 0.8, ww = w;
-      ctx.beginPath(); ctx.moveTo(px, py);
-      const pts = [[px, py]];
-      for (let i = 0; i < 10; i++) {
-        ang += (R() - 0.5) * 0.6;
-        px += Math.cos(ang) * len / 10; py += Math.sin(ang) * len / 10;
-        pts.push([px, py]);
-      }
-      for (const [col, add] of [['rgba(20,10,4,0.55)', 1.6], ['#a8865c', 0], ['rgba(255,235,200,0.35)', -w * 0.55]]) {
-        ctx.strokeStyle = col;
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineWidth = Math.max(0.4, ww * (1 - i / pts.length) + add);
-          ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
-        }
-      }
-    };
-    for (const p of [...(this.plants ?? []), ...(this.grasses ?? [])]) {
-      if (p.x < view.x0 - 60 || p.x > view.x1 + 60) continue;
-      root(p.x, 60 * p.h, p.s, 2.4, Math.round(p.x * 13));
-      root(p.x + 2, 40 * p.h, 1 - p.s, 1.6, Math.round(p.x * 7) + 1);
+  // 背景の若芽やキノコ(地表のにぎやかし)
+  drawSprouts(ctx, view) {
+    const step = 46;
+    for (let i = Math.floor(view.x0 / step) - 1; i <= Math.ceil(view.x1 / step) + 1; i++) {
+      const h = hash(i * 7 + 99);
+      if (h < 0.3) continue;
+      const x = i * step + Math.floor(hash(i * 13 + 5) * 30) - 15;
+      if (Math.abs(x) < this.moundR + 10) continue;
+      tileAt(ctx, this.art, SPROUTS[Math.floor(hash(i * 3 + 1) * SPROUTS.length)], x, 1, 1, h > 0.7);
     }
-    for (const t of this.trees ?? []) {
-      if (t.x < view.x0 - 400 || t.x > view.x1 + 400) continue;
-      for (let i = 0; i < 6; i++) root(t.x + (i - 2.5) * 30, 200 + i * 30, i / 5, 18 - i * 1.5, i * 31 + 7);
+  }
+  drawTree(ctx, t) {
+    // 木:Kenney のタイル(しげみ・幹・根元)を縦に積む
+    const S = 3 * t.h, w = 18 * S;
+    [77, 97, 117, 117, 137].forEach((id, j, a) => tile(ctx, this.art, ['tiles', id], t.x - w / 2, 2 - (a.length - j) * w, S));
+  }
+  drawPrey(ctx, p) {
+    const art = this.art;
+    const shake = Math.sin(this.time * 30) > 0 ? 1 : 0;
+    const flip = p.side > 0;
+    if (p.name === 'ミミズ' && art.sheets.worm) {
+      const f = [0, 1, 2, 1][Math.floor(this.time * 5) % 4];
+      const S = 2;
+      ctx.save(); ctx.translate(Math.round(p.x + shake), 3);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(art.sheets.worm.im, f * 48, 0, 48, 24, -24 * S, -24 * S, 48 * S, 24 * S);
+      ctx.restore();
+      return;
     }
+    tileAt(ctx, art, PREY_ART[p.name] ?? ['crit', 144], p.x + shake, 2, 4, flip);
   }
 
   drawRooms(ctx, s, view) {
     const chs = s.chambers;
-    // 掘っている最中の部屋をちらっと光らせる
-    if (this.digFlash > 0 && chs.length) {
-      const c = chs[chs.length - 1];
-      const g = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.rx * 1.4);
-      g.addColorStop(0, `rgba(255,220,160,${this.digFlash * 0.12})`); g.addColorStop(1, 'rgba(255,220,160,0)');
-      ctx.fillStyle = g; ctx.fillRect(c.x - c.rx * 1.4, c.y - c.rx * 1.4, c.rx * 2.8, c.rx * 2.8);
-    }
     const nf = Math.max(1, (this.byType.fungus ?? []).length);
     const nh = Math.max(1, (this.byType.honey ?? []).length);
     const nb = Math.max(1, (this.byType.beetle ?? []).length);
@@ -788,131 +694,51 @@ export class World {
       else if (c.t === 'beetle') this.drawBeetles(ctx, c, ci, Math.min(4, Math.ceil(bcount(s, 'beetle') / nb / 4)));
       else if (c.t === 'palace') this.drawPalace(ctx, c, ci, s);
     });
+    // 掘っている最中の部屋:土くずが舞う(update で出す)
+  }
+  floorAt(c, x) {
+    const f = caveFloor(this.cavity, x, this.pileFloor(c, x) - 2);
+    return f ?? this.pileFloor(c, x);
   }
 
   drawPiles(ctx, s, view, z) {
+    const art = this.art;
     for (const p of this.piles) {
       const c = s.chambers[p.ci];
       if (!c || c.x + c.rx < view.x0 || c.x - c.rx > view.x1 || c.y + c.ry < view.y0 || c.y - c.ry > view.y1) continue;
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      for (const g of p.grains) { ctx.beginPath(); ctx.ellipse(g.x + 0.7, g.y + 1, GRAIN * 0.66, GRAIN * 0.5, g.r, 0, 7); ctx.fill(); }
-      for (const g of p.grains) {
-        ctx.fillStyle = g.c;
-        ctx.beginPath(); ctx.ellipse(g.x, g.y, GRAIN * 0.62, GRAIN * 0.48, g.r, 0, 7); ctx.fill();
-      }
-      if (z > 0.45) {
-        ctx.fillStyle = 'rgba(255,255,255,0.32)';
-        for (const g of p.grains) { ctx.beginPath(); ctx.ellipse(g.x - 0.9, g.y - 1, 1.1, 0.7, g.r, 0, 7); ctx.fill(); }
-      }
+      for (const g of p.grains) tileC(ctx, art, g.c, Math.round(g.x), Math.round(g.y), GRAIN_S * 1.25);
     }
-    for (const g of this.falling) { ctx.fillStyle = g.c; ctx.beginPath(); ctx.arc(g.x, g.y, GRAIN * 0.5, 0, 7); ctx.fill(); }
+    for (const g of this.falling) tileC(ctx, art, g.c, g.x, g.y, GRAIN_S * 1.25);
   }
 
-  // キノコ畑:スポンジのような菌の苗床(部屋ごとに絵を作り置き)
+  // キノコ畑:キノコのタイルを床に並べる
   drawFungus(ctx, c, ci, f) {
-    this._fungus ??= new Map();
-    const lv = Math.round(f * 6);
-    const key = ci + ':' + lv + ':' + Math.round(c.rx);
-    let o = this._fungus.get(key);
-    if (!o) {
-      const k = 3, W = c.rx * 2.2, H = c.ry * 2.2;
-      const cv = document.createElement('canvas'); cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k);
-      const g = cv.getContext('2d');
-      g.setTransform(k, 0, 0, k, W / 2 * k, H / 2 * k);
-      const R = rng(ci * 97 + lv);
-      const fl = c.ry * 0.6;          // 床(部屋の中心から)
-      const hMax = c.ry * (0.45 + 0.9 * (lv / 6));
-      const half = c.rx * (0.55 + 0.3 * (lv / 6));
-      const top = (x) => { const u = x / half; return u * u >= 1 ? fl : fl - hMax * (1 - u * u) ** 0.6 * (0.92 + 0.08 * Math.sin(x * 0.4 + ci)); };
-      const path = new Path2D();
-      path.moveTo(-half, fl + 1);
-      for (let x = -half; x <= half; x += 1.5) path.lineTo(x, top(x) + Math.sin(x * 1.3 + ci) * 0.8);
-      path.lineTo(half, fl + 1); path.closePath();
-      g.save();
-      g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 6 * k; g.shadowOffsetY = 1.5 * k;
-      const bg = g.createLinearGradient(0, fl - hMax, 0, fl);
-      bg.addColorStop(0, '#e2d8bf'); bg.addColorStop(0.6, '#b8aa88'); bg.addColorStop(1, '#6f6248');
-      g.fillStyle = bg; g.fill(path);
-      g.restore();
-      g.save(); g.clip(path);
-      // スポンジの穴
-      const n = Math.round(half * hMax * 0.22);
-      for (let i = 0; i < n; i++) {
-        const x = (R() * 2 - 1) * half, y = top(x) + R() * (fl - top(x));
-        const r = 0.8 + R() ** 2 * 2.8;
-        g.fillStyle = `rgba(70,58,40,${0.35 + R() * 0.35})`;
-        g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, 7); g.fill();
-        g.fillStyle = 'rgba(255,250,235,0.45)';
-        g.beginPath(); g.ellipse(x, y + r * 0.55, r * 0.9, r * 0.3, 0, 0, Math.PI); g.fill();
-      }
-      // 運びこまれた葉のかけら
-      for (let i = 0; i < n * 0.25; i++) {
-        const x = (R() * 2 - 1) * half, y = top(x) + R() * (fl - top(x)) * 0.8 + 1;
-        g.fillStyle = ['#7c8a3c', '#9aa24c', '#6a6a2c', '#a88c44'][Math.floor(R() * 4)];
-        g.save(); g.translate(x, y); g.rotate(R() * 3);
-        g.beginPath(); g.moveTo(-2.2, 0); g.lineTo(0, -1.4); g.lineTo(2.4, 0.3); g.lineTo(0.2, 1.3); g.closePath(); g.fill();
-        g.restore();
-      }
-      g.restore();
-      // 菌のこぶ(白い粒のかたまり)と菌糸
-      for (let i = 0; i < 10 + lv * 6; i++) {
-        const x = (R() * 2 - 1) * half * 0.9, y = top(x) + R() * 4;
-        for (let j = 0; j < 5; j++) {
-          const px = x + (R() - 0.5) * 3, py = y + (R() - 0.5) * 2.5, r = 0.6 + R() * 0.7;
-          g.fillStyle = '#fffdf4'; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
-        }
-      }
-      g.strokeStyle = 'rgba(255,255,245,0.35)'; g.lineWidth = 0.35;
-      for (let i = 0; i < 40 + lv * 20; i++) {
-        const x = (R() * 2 - 1) * half, y = top(x);
-        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (R() - 0.5) * 6, y - 3, x + (R() - 0.5) * 8, y - 1 - R() * 3); g.stroke();
-      }
-      o = { cv, W, H };
-      this._fungus.set(key, o);
-      if (this._fungus.size > 200) this._fungus.delete(this._fungus.keys().next().value);
+    const n = Math.round(2 + f * 9);
+    for (let i = 0; i < n; i++) {
+      const u = (hash(ci * 31 + i) - 0.5) * 1.5;
+      const x = c.x + u * c.rx;
+      const big = hash(ci * 7 + i * 3) < 0.25 + f * 0.4;
+      const ref = hash(ci + i * 11) < 0.3 ? ['crit', 13] : hash(ci + i * 5) < 0.6 ? ['tiles', 129] : ['tiles', 128];
+      tileAt(ctx, this.art, ref, Math.round(x), this.floorAt(c, x) + 1, big ? 1 : 0.5, hash(i + ci) < 0.5);
     }
-    ctx.drawImage(o.cv, c.x - o.W / 2, c.y - o.H / 2, o.W, o.H);
   }
-  // 蜜壺アリ:天井にぶら下がり、ふくらんだお腹に蜜をためる
+  // 蜜壺アリ:天井に逆さにつかまり、ふくらんだお腹(あめ玉)に蜜をためる
   drawHoney(ctx, c, ci, f) {
     const span = c.rx * 1.25;
-    const n = clamp(Math.round(2 + f * 7), 2, Math.max(2, Math.floor(span / 9)));
+    const n = clamp(Math.round(2 + f * 6), 2, Math.max(2, Math.floor(span / 16)));
     const step = span / n;
+    const sp = this.sprites[this._species ?? 0];
     for (let i = 0; i < n; i++) {
       const x0 = c.x - span / 2 + step * (i + 0.5);
-      const top = this.pileCeil(c, x0) + 1.5;
-      const r = Math.min(step * 0.48, 4 + f * 5 + hash(ci * 7 + i) * 2.5);
-      const sw = Math.sin(this.time * 0.7 + i * 1.7) * 0.05;
-      ctx.save(); ctx.translate(x0, top); ctx.rotate(sw);
-      // 脚(天井をつかむ)
-      ctx.strokeStyle = '#1a0f08'; ctx.lineWidth = 0.7; ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (const s of [-1, 1]) { ctx.moveTo(0, 4); ctx.lineTo(s * 3.5, 1.5); ctx.lineTo(s * 4.5, 0); ctx.moveTo(0, 5); ctx.lineTo(s * 4, 4); ctx.lineTo(s * 5.5, 1); }
-      ctx.stroke();
-      // 頭と胸
-      ctx.fillStyle = '#21140b';
-      ctx.beginPath(); ctx.ellipse(0, 2.2, 1.9, 2.2, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0, 5.8, 1.5, 2.2, 0, 0, 7); ctx.fill();
-      // お腹(蜜で透ける)
-      const by = 7.5 + r;
-      const g = ctx.createRadialGradient(-r * 0.3, by - r * 0.35, r * 0.1, 0, by, r);
-      g.addColorStop(0, '#fff2b0'); g.addColorStop(0.35, '#f5c04a'); g.addColorStop(0.8, '#c8780e'); g.addColorStop(1, '#7a3e06');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, by, r, 0, 7); ctx.fill();
-      // 下側の透過光
-      const g2 = ctx.createRadialGradient(r * 0.1, by + r * 0.55, 0, r * 0.1, by + r * 0.55, r * 0.6);
-      g2.addColorStop(0, 'rgba(255,230,140,0.55)'); g2.addColorStop(1, 'rgba(255,230,140,0)');
-      ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, by, r, 0, 7); ctx.fill();
-      // 引きのばされた背板(黒い帯)
-      ctx.strokeStyle = 'rgba(40,20,5,0.75)'; ctx.lineWidth = Math.max(0.5, r * 0.12);
-      for (let k = 0; k < 3; k++) {
-        const yy = by - r * 0.75 + k * r * 0.5;
-        const hw = Math.sqrt(Math.max(0, r * r - (yy - by) ** 2)) * 0.55;
-        ctx.beginPath(); ctx.ellipse(0, yy, hw, r * 0.12, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      const top = this.pileCeil(c, x0) + 1;
+      const sc = 0.45 + f * 0.35 + hash(ci * 7 + i) * 0.15;
+      if (sp) {
+        ctx.save(); ctx.translate(Math.round(x0), Math.round(top)); ctx.scale(1, -1);
+        if (i % 2) ctx.scale(-1, 1);
+        ctx.drawImage(sp.img, 1 * ANT_FW, 0, ANT_FW, ANT_FH, -ANT_W / 2, -ANT_FH * ANT_S, ANT_W, ANT_FH * ANT_S);
+        ctx.restore();
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.beginPath(); ctx.ellipse(-r * 0.38, by - r * 0.42, r * 0.2, r * 0.12, -0.7, 0, 7); ctx.fill();
-      ctx.restore();
+      tileC(ctx, this.art, ['food', 9], Math.round(x0 + (i % 2 ? -1 : 1) * ANT_W * 0.3), Math.round(top + 6 + 9 * sc), sc);
     }
   }
   // 共生する甲虫
@@ -920,47 +746,19 @@ export class World {
     for (let i = 0; i < n; i++) {
       const t = this.time * 0.25 + i * 2.1 + ci;
       const x = c.x + Math.sin(t) * c.rx * 0.55;
-      const y = this.pileFloor(c, x);
-      const walk = Math.abs(Math.cos(t)) > 0.15;
-      ctx.save(); ctx.translate(x, y); if (Math.cos(t) > 0) ctx.scale(-1, 1);
-      // 影
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 2, 0, 0, 7); ctx.fill();
-      // 脚
-      ctx.strokeStyle = '#120a06'; ctx.lineWidth = 1; ctx.lineCap = 'round';
-      for (let k = 0; k < 3; k++) {
-        const ph = walk ? Math.sin(this.time * 9 + k * 2.1 + i) * 1.6 : 0;
-        const bx = -5 + k * 5;
-        ctx.beginPath(); ctx.moveTo(bx, -3); ctx.lineTo(bx - 2 + ph, -1); ctx.lineTo(bx - 3 + ph, 0); ctx.stroke();
-      }
-      // 触角
-      ctx.beginPath(); ctx.moveTo(-12, -5); ctx.quadraticCurveTo(-15, -9, -17, -8); ctx.stroke();
-      // 頭・前胸
-      ctx.fillStyle = '#140c08';
-      ctx.beginPath(); ctx.ellipse(-11.5, -4, 2.6, 2.3, 0, 0, 7); ctx.fill();
-      const pg = ctx.createLinearGradient(0, -9, 0, -1);
-      pg.addColorStop(0, '#5a4a36'); pg.addColorStop(0.5, '#2a1e14'); pg.addColorStop(1, '#0e0806');
-      ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(-7.5, -4.5, 3.6, 3.6, 0, 0, 7); ctx.fill();
-      // 上ばね(金属のような光沢)
-      const eg = ctx.createLinearGradient(0, -11, 0, -1);
-      eg.addColorStop(0, '#7a6a3a'); eg.addColorStop(0.35, '#3c3a1c'); eg.addColorStop(1, '#0c0a04');
-      ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(2, -5, 9, 5.4, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.6;
-      ctx.beginPath(); ctx.moveTo(-6.5, -5.2); ctx.lineTo(10.5, -5); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,240,190,0.12)';
-      for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.ellipse(2, -5, 8.5 - k, 5 - k * 1.3, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,250,220,0.45)'; ctx.beginPath(); ctx.ellipse(0, -8.6, 5, 1.1, -0.05, 0, 7); ctx.fill();
-      ctx.restore();
+      const hop = Math.abs(Math.cos(t)) > 0.15 && Math.sin(this.time * 8 + i) > 0 ? 1 : 0;
+      tileAt(ctx, this.art, ['crit', 143], Math.round(x), this.floorAt(c, x) + 1 - hop, 1.25, Math.cos(t) > 0);
     }
   }
   drawPalace(ctx, c, ci, s) {
-    const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.rx);
-    g.addColorStop(0, 'rgba(255,210,100,0.3)'); g.addColorStop(1, 'rgba(255,210,100,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, 7); ctx.fill();
-    const sp = SPECIES[s.species];
+    const art = this.art;
+    for (let i = 0; i < 7; i++) {
+      const x = c.x + (i - 3) * c.rx * 0.22;
+      tileAt(ctx, art, i % 3 === 1 ? ['tiles', 67] : ['tiles', 151], Math.round(x), this.floorAt(c, x) + 2, 0.75);
+    }
     for (let i = 0; i < 3; i++) {
       const x = c.x + (i - 1) * c.rx * 0.55;
-      this.drawAnt(ctx, sp.sprite, x, this.pileFloor(c, x) - 1, 1.9, 0, i % 2 === 0, 'idle', this.time * 3 + i, 1);
+      this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 1.8, 0, i % 2 === 0, 'idle', this.time * 3 + i);
     }
   }
 
@@ -977,11 +775,10 @@ export class World {
         if (!vis) continue;
         const u = (hash(ci * 31 + k) - 0.5) * 1.5;
         const x = c.x + u * c.rx;
-        const y = this.pileFloor(c, x) - 4 - (k >= 12 ? 6 : 0);
         const st = hash(k * 7 + ci);
         const kind = st < 0.4 ? 'egg' : st < 0.75 ? 'larva' : 'pupa';
-        const S = kind === 'egg' ? 22 : 30;
-        ctx.drawImage(this.broodSprite(kind), x - S / 2, y - S / 2, S, S);
+        const sc = kind === 'egg' ? 0.4 : 0.55;
+        tileAt(ctx, this.art, BROOD_ART[kind], Math.round(x), this.floorAt(c, x) + 2 - (k >= 12 ? 6 : 0), sc, k % 2 === 1);
       }
     }
   }
@@ -990,74 +787,49 @@ export class World {
     const q = this.byType.queen?.[0];
     if (q == null) return;
     const c = s.chambers[q];
-    const sp = SPECIES[s.species];
     const x = c.x + Math.sin(this.time * 0.25) * c.rx * 0.25;
-    const y = this.pileFloor(c, x);
     const eggs = Math.min(10, Math.ceil(s.brood / 2));
     const ex = c.x + c.rx * 0.5;
-    for (let i = 0; i < eggs; i++) ctx.drawImage(this.broodSprite('egg'), ex + (i % 5) * 4 - 10, this.pileFloor(c, ex) - 14 - Math.floor(i / 5) * 5, 20, 20);
-    // 女王のまわりの淡い光
-    const g = ctx.createRadialGradient(x, y - 14, 2, x, y - 14, 60);
-    g.addColorStop(0, 'rgba(255,220,150,0.18)'); g.addColorStop(1, 'rgba(255,220,150,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - 60, y - 74, 120, 120);
-    this.drawAnt(ctx, sp.sprite, x, y, 2.4, 0, Math.sin(this.time * 0.25 + 1.57) > 0, 'idle', this.time * 2.5, 1, true);
+    for (let i = 0; i < eggs; i++) tileAt(ctx, this.art, EGG, Math.round(ex + (i % 5) * 5 - 10), this.floorAt(c, ex) + 2 - Math.floor(i / 5) * 5, 0.35);
+    this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 1.7, 0, Math.sin(this.time * 0.25 + 1.57) > 0, 'idle', this.time * 0.8);
   }
 
-  // スプライト1枚(なければ自作の形)
-  drawAnt(ctx, n, x, y, scale, rot, flip, act, anim, alpha, shadow) {
+  // アリ1匹。act: walk / idle / attack
+  drawAnt(ctx, n, x, y, scale, rot, flip, act, anim) {
     const sp = this.sprites[n];
-    const w = ANT_W * scale;
+    if (!sp) return;
+    let f;
+    if (act === 'walk') f = 2 + (Math.floor(anim) % 2);
+    else if (act === 'attack') f = Math.floor(anim * 1.5) % 2 ? 0 : 2;
+    else f = Math.floor(anim * 0.5) % 5 === 0 ? 2 : 1;
+    const s = ANT_S * scale;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(Math.round(x), Math.round(y));
     if (rot) ctx.rotate(rot);
-    if (shadow) {
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(0, 0, w * 0.45, w * 0.07, 0, 0, 7); ctx.fill();
-    }
     if (flip) ctx.scale(-1, 1);
-    if (alpha < 1) ctx.globalAlpha = alpha;
-    if (sp) {
-      const row = act === 'idle' ? 0 : act === 'attack' ? 2 : 1;
-      const frames = row === 0 ? 4 : 3;
-      const f = Math.floor(anim) % frames;
-      const h = w * (sp.fh / sp.fw);
-      ctx.drawImage(sp.img, f * sp.fw, row * sp.fh, sp.fw, sp.fh, -w / 2, -h, w, h);
-    } else {
-      const col = SPECIES.find((x) => x.sprite === n)?.color ?? '#222';
-      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = w * 0.04;
-      const leg = Math.sin(anim * 2) * w * 0.06;
-      ctx.beginPath();
-      for (let i = -1; i <= 1; i++) { ctx.moveTo(i * w * 0.12, -w * 0.18); ctx.lineTo(i * w * 0.2 + (i % 2 ? leg : -leg), 0); }
-      ctx.moveTo(-w * 0.36, -w * 0.28); ctx.lineTo(-w * 0.5, -w * 0.48);
-      ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(w * 0.25, -w * 0.22, w * 0.2, w * 0.13, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-w * 0.02, -w * 0.22, w * 0.12, w * 0.07, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-w * 0.3, -w * 0.25, w * 0.11, w * 0.1, 0, 0, 7); ctx.fill();
-    }
+    ctx.drawImage(sp.img, f * ANT_FW, 0, ANT_FW, ANT_FH, -ANT_FW * s / 2, -(ANT_FH - 1) * s, ANT_FW * s, ANT_FH * s);
     ctx.restore();
   }
 
   drawAgents(ctx, s, z, view, surface) {
-    // 遠くからでも見えるよう、画面で 9px より小さくしない
-    const minScale = 9 / (ANT_W * z);
-    const shadows = z > 0.5;
+    this._species = s.species;
+    // 遠くからでも見えるよう、画面で 10px より小さくしない
+    const minScale = 10 / (ANT_W * z);
     for (const a of this.agents) {
       const onSurface = a.y < 4.5 && Math.abs(a.x) > 1.5;
       if (onSurface !== surface) continue;
       if (a.x < view.x0 - 30 || a.x > view.x1 + 30 || a.y < view.y0 - 30 || a.y > view.y1 + 30) continue;
       const sc = Math.max(a.scale, minScale);
-      this.drawAnt(ctx, a.sprite, a.x, a.y, sc, a.rot, a.flip, a.act, a.anim, 1, shadows);
+      // 部屋の中を水平に歩くときは、マスの床に足をつける
+      let y = a.y;
+      if (!onSurface && Math.abs(a.rot) < 0.25) { const f = caveFloor(this.cavity, a.x, a.y - 3); if (f != null && Math.abs(f - a.y) < 8) y = f; }
+      this.drawAnt(ctx, a.sprite, a.x, y, sc, a.rot, a.flip, a.act, a.anim);
       if (a.carry) {
         // 大顎でくわえた荷物
         const dir = a.flip ? 1 : -1;
         const L = ANT_W * sc * 0.5;
-        const ox = Math.cos(a.rot) * dir * L - Math.sin(a.rot) * -5 * sc, oy = Math.sin(a.rot) * dir * L + Math.cos(a.rot) * -5 * sc;
-        const r = a.role === 'nurse' ? 2.2 * sc : 2.6 * sc;
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath(); ctx.ellipse(a.x + ox + 0.4 * sc, a.y + oy + 0.5 * sc, r * 1.15, r * 0.85, a.rot, 0, 7); ctx.fill();
-        ctx.fillStyle = a.carry;
-        ctx.beginPath(); ctx.ellipse(a.x + ox, a.y + oy, r * 1.1, r * 0.8, a.rot + 0.3, 0, 7); ctx.fill();
-        if (z > 0.5) { ctx.fillStyle = 'rgba(255,250,235,0.5)'; ctx.beginPath(); ctx.ellipse(a.x + ox - r * 0.35, a.y + oy - r * 0.3, r * 0.4, r * 0.22, a.rot, 0, 7); ctx.fill(); }
+        const ox = Math.cos(a.rot) * dir * L - Math.sin(a.rot) * -4 * sc, oy = Math.sin(a.rot) * dir * L + Math.cos(a.rot) * -4 * sc;
+        tileC(ctx, this.art, a.carry, Math.round(a.x + ox), Math.round(y + oy), (a.carry === SOIL_CLOD ? 0.3 : 0.42) * sc);
       }
     }
   }

@@ -1,6 +1,6 @@
 // 起動・ループ・保存
 import * as G from './game.js';
-import { World, loadSprites, loadEnv } from './world.js';
+import { World, loadArt } from './world.js';
 import { UI } from './ui.js';
 import { CHAMBER_NAME } from './nest.js';
 import { SPECIES } from './data.js';
@@ -79,12 +79,12 @@ function handleEvents(ev) {
 }
 
 async function start() {
-  const [sprites, env] = await Promise.all([loadSprites(), loadEnv()]);
+  const art = await loadArt();
   let s = loadSave();
   const isNew = !s;
   if (!s) s = G.newState();
   app.s = s;
-  app.world = new World(canvas, sprites, env);
+  app.world = new World(canvas, art);
   app.world.quality = s.settings.quality ?? 1;
   app.world.respecies = (st) => {
     const sp = SPECIES[st.species];

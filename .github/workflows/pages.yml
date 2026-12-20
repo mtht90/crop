@@ -5,7 +5,7 @@
 #   /sushi/    … すしさばき(sushi)。https://sushi-sabaki.pages.dev にも出す
 #   /hitokuchi/ … ひとくち(Scriptable ウィジェットのネタとスクリプト。ビルドなしでそのまま置く)
 #   /hitokoto/  … ひとこと(名言の Scriptable ウィジェット。同じくそのまま置く)
-#   /ants/      … アリの巣ものがたり(ant-nest。ビルドなし。アリの絵だけビルドのときに配布元から取る)
+#   /ants/      … アリの巣ものがたり(ant-nest。ビルドなし。絵は CC0 / CC-BY の素材をリポジトリに同梱)
 # Tiny Swords は再配布できないため、ビルドのたびに配布元(itch.io)から取得する。
 # すしさばきのネタ(GASTRO)も再配布できないため、暗号化して置いたものをビルドのときだけ戻す(合言葉は Secrets の SUSHI_NETA_KEY)。
 name: pages
@@ -45,16 +45,6 @@ jobs:
         with:
           path: idle-village/tiny-swords.zip
           key: tiny-swords-free-pack-v1
-
-      # アリの巣ものがたりのアリの絵(Ants sprite sheet)も、一度取れたらキャッシュに入れておく
-      - uses: actions/cache@v4
-        with:
-          path: ant-nest/ants.zip
-          key: ants-sprite-sheet-v1
-
-      - name: Fetch ant sprites
-        working-directory: ant-nest
-        run: node scripts/fetch-ants.mjs ants.zip
 
       - name: Build idle-village
         working-directory: idle-village

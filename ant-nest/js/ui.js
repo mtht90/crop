@@ -311,8 +311,9 @@ export class UI {
         cv.width = 144; cv.height = 96;
         const im = this.g.world.sprites[x.sprite];
         const g = cv.getContext('2d');
+        g.imageSmoothingEnabled = false;
         if (i >= unlocked) g.filter = 'brightness(0)';
-        if (im) g.drawImage(im.img, 0, 0, im.fw, im.fh, 0, 0, 144, 144 * im.fh / im.fw);
+        if (im) g.drawImage(im.img, im.fw, 0, im.fw, im.fh, 6, 0, 132, 132 * im.fh / im.fw);
         else { g.font = '60px serif'; g.fillText('🐜', 40, 70); }
         d.appendChild(cv);
         d.insertAdjacentHTML('beforeend', i < unlocked ? `<b>${x.name}</b>${x.trait}` : `<b>???</b>転生${i}回で解放`);
