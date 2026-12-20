@@ -109,3 +109,6 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 
 ボタン:案A = カード枠(了承済み)の名前の帯を切り出したプレート。新しい素材は不要。
 外部のボタン素材も探したが(Chequered Ink Cartoon UI、CraftPix Free Space Shooter GUI / Kids GUI、Loudeyes Sci-Fi UI)、質か世界観が合わないため見送り。
+
+**決定(2026-12-20):英字は E11 Lilita One(Google Fonts / OFL)。** 日本語は源泉丸ゴシック。
+UI 案:Kawaii GUI(了承済み)の「パネル」シートと「アイコン・バー」シートから、HP/経験値/ビーコンのバー、ハート・宝石・コイン・稲妻のアイコン、時計・スロット・ポーズのパネル、虹の看板、昼夜のスイッチを切り出して使う案を作成。
