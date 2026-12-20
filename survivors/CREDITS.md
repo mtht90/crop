@@ -13,6 +13,7 @@
 | 武器・装備のアイコン | [Ravenmore Fantasy Weapon & Armor Icons](https://ravenmore.itch.io/fantasy-weapon-armor-icons)(無料版 128px) | 無料 | ゲームでの使用・販売可、生ファイルの再配布・再販不可、リンク歓迎 | 了承済み |
 | カード枠・宝石・UFO など | [MarcixLab Sci-Fi Card Frame Kit 無料サンプル](https://marcixlab.itch.io/sci-fi-card-frame-kit-free-sample)(512px、8点) | 無料 | README:個人・商用のゲームに無制限に使用可、クレジット不要、素材そのものの再販・再配布不可。**AI 使用の表記あり**(カード枠のみ例外として了承) | 了承済み |
 | UI(パネル・ボタン) | [PocoGamesCo Kawaii GUI Pack 無料版](https://pocogamesco.itch.io/ui-user-interface-kawaii-pack) | 無料 | 同梱のライセンス文書なし。ページは「AI 不使用」。公開前にライセンスを作者に確認する | 了承済み |
+| 攻撃エフェクト | [Brackeys VFX Bundle](https://brackeysgames.itch.io/brackeys-vfx-bundle)(Kenney・Picster・Thomas Iché・CodeManu の素材集。使うのは白い粒子 `particles/alpha` だけ) | 無料 | CC0 | ユーザー了承(2026-12-20、ドラフト A・C・F・G) |
 
 ## 候補(確認待ち)
 
@@ -126,3 +127,10 @@ UI 案:Kawaii GUI(了承済み)の「パネル」シートと「アイコン・�
 | D ピーチの星 | 淡いピーチ色の地面 | 見送り |
 
 新しい素材は使っていない(使用中の素材の色を変えただけ)。
+
+## 攻撃エフェクト(2026-12-20)
+
+武器は常に表示しない。攻撃した瞬間だけエフェクトを出す。
+カートゥーン調で線のある無料・非 AI のエフェクト素材は見つからなかった。そのため、Brackeys VFX Bundle の白い粒子に色を付けて使う。
+
+見送った候補:Cartoon VFX Flipbooks Lite(AI Assisted の表記)、Will's Magic Particle Effects(有料)、Star Magic・SparkSet(絵柄・数)、Kronbits Particle Pack(斬撃の形が少ない)、同梱の描き込み済みエフェクト(ほぼドット絵)。

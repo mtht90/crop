@@ -9,6 +9,7 @@ export const SOURCES = [
   { id: 'cute-adventurers', page: 'https://layerlab.itch.io/2d-characters-cute-adventurers', file: '.' },
   { id: 'ravenmore', page: 'https://ravenmore.itch.io/fantasy-weapon-armor-icons', file: '128px' },
   { id: 'marcix-card', page: 'https://marcixlab.itch.io/sci-fi-card-frame-kit-free-sample', file: 'FREE' },
+  { id: 'brackeys-vfx', page: 'https://brackeysgames.itch.io/brackeys-vfx-bundle', file: '.' },
   { id: 'kawaii-gui', page: 'https://pocogamesco.itch.io/ui-user-interface-kawaii-pack', file: 'FREE' },
 ];
 
