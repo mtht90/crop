@@ -91,3 +91,21 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 カード裏面: ユーザー指示により無地(枠の外周+一色の板)に決定。外部素材の追加なし。
 
 **決定(2026-12-20):フォントは M06 源泉丸ゴシック(H・B)。** OFL のため、配布物に OFL.txt を同梱する(setup-assets が assets/fonts/OFL.txt に置く)。
+
+## 候補 第5回(英字フォント・ボタン、2026-12-20)
+
+英字フォント(日本語は源泉丸ゴシックのまま、英数字だけ差し替える):
+
+| ID | フォント | 配布元 | ライセンス |
+|---|---|---|---|
+| E01 | Chubbo Bold | Fontshare | ITF FFL(ゲーム・自前ホストの Web 可。**改変・サブセット化・形式変換は不可**、再配布不可) |
+| E02 | Pally Bold | Fontshare | ITF FFL |
+| E03 | Roundo Bold | Fontshare | OFL |
+| E04 | Pilcrow Rounded Heavy | Fontshare | ITF FFL |
+| E05 | Chillax Bold | Fontshare | ITF FFL |
+| E06 | Nippo Bold | Fontshare | ITF FFL |
+| E07 | Kola | Fontshare | ITF FFL |
+| E08〜E15 | Fredoka / Nunito Black / Baloo 2 / Lilita One / Titan One / Luckiest Guy / Audiowide / Russo One | Google Fonts | OFL |
+
+ボタン:案A = カード枠(了承済み)の名前の帯を切り出したプレート。新しい素材は不要。
+外部のボタン素材も探したが(Chequered Ink Cartoon UI、CraftPix Free Space Shooter GUI / Kids GUI、Loudeyes Sci-Fi UI)、質か世界観が合わないため見送り。
