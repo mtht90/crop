@@ -9,7 +9,7 @@
 | `assets/pixel/food.png` | [Pixel Platformer Food Expansion](https://kenney.nl/assets/pixel-platformer-food-expansion)(餌・貯蔵の粒・幼虫) | Kenney | CC0 1.0 |
 | `assets/pixel/farm.png` | [Pixel Platformer Farm Expansion](https://kenney.nl/assets/pixel-platformer-farm-expansion)(アリ塚・草花・作物) | Kenney | CC0 1.0 |
 | `assets/pixel/creatures.png` | [Tiny Creatures](https://opengameart.org/content/tiny-creatures)(獲物・甲虫・ハチなど) | Clint Bellanger | CC0 1.0 |
-| `assets/ants/red.png`・`grey.png` | [16x16 Ant Enemies](https://opengameart.org/content/16x16-ant-enemies)(16×16、歩くこま2つ) | ARoac | CC0 1.0 |
+| `assets/ants/ants.png` | [Ant 3D Model + Rigging + Animated (Low-poly-ish)](https://opengameart.org/content/ant-3d-model-rigging-animated-low-poly-ish)。歩きアニメ(10コマ)を Blender で真横から撮影し、10種の色で描いたもの(1コマ 88×48) | mujtaba-io | CC0 1.0 |
 
 ## 手を加えたところ
 

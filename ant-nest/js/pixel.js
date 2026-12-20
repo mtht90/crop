@@ -16,21 +16,10 @@ const SHEETS = {
   bg: ['assets/pixel/bg.png', 0, 0],             // Kenney Pixel Platformer の背景
   crit: ['assets/pixel/creatures.png', 16, 10],  // Tiny Creatures(Clint Bellanger)
 };
-// アリ:ARoac「16x16 Ant Enemies」。16×16 のこま2つ(縦に並ぶ)、左向き。足は下の端
-export const ANT_F = 16;
-// 種ごとの色(data.js の SPECIES と同じ順)。赤と灰色の絵をもとに、1ドットごとの色だけ変える
-export const SKINS = [
-  ['grey', 'grayscale(1) sepia(0.35) brightness(0.5) contrast(1.2)'],
-  ['red', ''],
-  ['grey', ''],
-  ['red', 'hue-rotate(55deg) saturate(0.55) brightness(0.8)'],
-  ['red', 'saturate(0.55) brightness(0.75)'],
-  ['red', 'hue-rotate(95deg) saturate(0.9) brightness(0.85)'],
-  ['red', 'hue-rotate(38deg) saturate(1.2) brightness(1.15)'],
-  ['red', 'saturate(1.3) brightness(0.72)'],
-  ['grey', 'brightness(0.62) sepia(0.35)'],
-  ['red', 'hue-rotate(-12deg) saturate(1.4) brightness(0.92)'],
-];
+// アリ:3D Ant(mujtaba-io, CC0)の歩きアニメを Blender で真横から撮ったもの。
+// assets/ants/ants.png は 列 = 種(data.js の SPECIES と同じ順)、行 = 歩きのコマ。左向き。
+// 1コマ 88×48 を 4 分の 1 で描く(ゲームの中では長さ 22)
+export const ANT = { fw: 88, fh: 48, n: 10, res: 4 };
 
 const load = (src) => new Promise((res) => {
   const im = new Image();
@@ -45,18 +34,15 @@ export async function loadArt() {
     const im = await load(src);
     if (im) art.sheets[k] = { im, size, cols };
   }));
-  const raw = {};
-  await Promise.all([...new Set(SKINS.map((s) => s[0]))].map(async (n) => { raw[n] = await load(`assets/ants/${n}.png`); }));
-  SKINS.forEach(([n, filter], i) => {
-    const im = raw[n];
-    if (!im) return;
-    const c = document.createElement('canvas');
-    c.width = im.width; c.height = im.height;
-    const g = c.getContext('2d');
-    if (filter) g.filter = filter;
-    g.drawImage(im, 0, 0);
-    art.ants[i] = { img: c, fw: ANT_F, fh: ANT_F };
-  });
+  const im = await load('assets/ants/ants.png');
+  if (im) {
+    for (let i = 0; i < im.width / ANT.fw; i++) {
+      const c = document.createElement('canvas');
+      c.width = ANT.fw; c.height = ANT.fh * ANT.n;
+      c.getContext('2d').drawImage(im, i * ANT.fw, 0, ANT.fw, c.height, 0, 0, ANT.fw, c.height);
+      art.ants[i] = { img: c, ...ANT };
+    }
+  }
   return art;
 }
 

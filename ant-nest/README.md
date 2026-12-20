@@ -25,7 +25,7 @@ python3 -m http.server 8000
 
 - 地面・空・草木・食べ物:Kenney「Pixel Platformer」とその Food / Farm 拡張(CC0)
 - 獲物・甲虫:Clint Bellanger「Tiny Creatures」(CC0)
-- アリ:ARoac「16x16 Ant Enemies」(CC0)
+- アリ:mujtaba-io「Ant 3D Model + Rigging + Animated」(CC0)。歩きアニメを Blender で真横から撮影し、種ごとに色を変えた
 
 ## ファイル
 

@@ -30,7 +30,7 @@ export const BUILDINGS = [
 ];
 
 // ---- 種(スプライトの10種類) ----
-// sprite / soldier: アリの絵(js/pixel.js の SKINS の番号)
+// sprite / soldier: アリの絵(assets/ants/ants.png の列の番号)
 export const SPECIES = [
   { sprite: 0, soldier: 0, name: 'クロヤマアリ', color: '#2b2b2b', trait: '食料生産 +10%', bonus: { global: 0.10 } },
   { sprite: 1, soldier: 1, name: 'アカヒメアリ', color: '#c0141a', trait: '狩猟部隊 +50%', bonus: { b_hunt: 0.5 } },

@@ -1,10 +1,9 @@
 // 見た目:巣の横断面、アリ一匹一匹の動き、貯蔵庫の粒の山
 import { BUILDINGS, SPECIES } from './data.js';
 import { buildRoutes, route, floorPoint, nestBounds, rng, CHAMBER_NAME, chamberFloor } from './nest.js';
-import { T, GRASS_TOP, SOIL_TOP, loadArt, tile, tileAt, tileC, tilePattern, FOOD_ART, GRAIN_ART, SOIL_CLOD, EGG, BROOD_ART, PREY_ART, drawSky, moundHeight, moundTop, drawMound, drawMoundHole, buildCave, drawCave, caveFloor, ANT_F } from './pixel.js';
+import { T, GRASS_TOP, SOIL_TOP, loadArt, tile, tileAt, tileC, tilePattern, FOOD_ART, GRAIN_ART, SOIL_CLOD, EGG, BROOD_ART, PREY_ART, drawSky, moundHeight, moundTop, drawMound, drawMoundHole, buildCave, drawCave, caveFloor } from './pixel.js';
 import { rates, bcount, grainTarget, STORE_SLOTS } from './game.js';
 
-const ANT_W = ANT_F;             // アリの長さ(絵の 16 ドットそのまま)
 // 地表の草木(Kenney のタイル)
 const APHID_PLANTS = [['farm', 57], ['farm', 73], ['farm', 75], ['farm', 59]];
 const SEED_PLANTS = [['farm', 58], ['farm', 74], ['farm', 90], ['farm', 106], ['farm', 107]];
@@ -730,12 +729,13 @@ export class World {
       if (sp) {
         // 天井に逆さにつかまる
         ctx.save(); ctx.translate(Math.round(x0), Math.round(top)); ctx.scale(i % 2 ? -1 : 1, -1);
+        ctx.imageSmoothingEnabled = true;
         ctx.drawImage(sp.img, 0, 0, sp.fw, sp.fh, -Math.round(sp.fw / (sp.res ?? 1) / 2), -sp.fh / (sp.res ?? 1) + 1, sp.fw / (sp.res ?? 1), sp.fh / (sp.res ?? 1));
         ctx.restore();
       }
       // ふくらんだお腹(あめ玉の絵)
       const r = big ? 9 : 4.5;
-      tileC(ctx, this.art, ['food', 9], x0 + (i % 2 ? -1 : 1) * 4, top + 5 + r, big ? 1 : 0.5);
+      tileC(ctx, this.art, ['food', 9], x0 + (i % 2 ? -1 : 1) * 7, top + 5 + r, big ? 1 : 0.5);
     }
   }
   // 共生する甲虫
@@ -800,13 +800,12 @@ export class World {
     else if (act === 'attack') f = Math.floor(anim * 1.5) % nf;
     else f = Math.floor(anim * 0.4) % 4 === 0 ? 1 : 0;
     const k = Math.max(1, Math.round(scale));
-    // 急な坂だけ 90 度回す
-    const q = Math.abs(rot) > 1.0 ? Math.sign(rot) * Math.PI / 2 : 0;
     ctx.save();
-    ctx.translate(Math.round(x), Math.round(y));
-    if (q) ctx.rotate(q);
+    ctx.translate(x, y);
+    // なめらかな絵なので、坂の向きにそのまま傾ける
+    if (rot) ctx.rotate(rot);
     if (flip) ctx.scale(-1, 1);
-    if ((sp.res ?? 1) > 1) ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = true;
     const r = sp.res ?? 1, w = sp.fw / r * k, h = sp.fh / r * k;
     ctx.drawImage(sp.img, 0, f * sp.fh, sp.fw, sp.fh, -Math.round(w / 2), -h + k, w, h);
     ctx.restore();
@@ -826,10 +825,10 @@ export class World {
       this.drawAnt(ctx, a.sprite, a.x, y, k, a.rot, a.flip, a.act, a.anim);
       if (a.carry) {
         // 大顎でくわえた荷物(頭の前)
-        const vert = Math.abs(a.rot) > 1.0;
         const dir = a.flip ? 1 : -1;
-        const ox = vert ? 0 : dir * 8 * k, oy = vert ? -Math.sign(a.rot) * dir * 8 * k - 4 * k : -5 * k;
-        tileC(ctx, this.art, a.carry, a.x + ox, y + oy, 0.5);
+        const lx = dir * 12 * k, ly = -4 * k;
+        const cs = Math.cos(a.rot || 0), sn = Math.sin(a.rot || 0);
+        tileC(ctx, this.art, a.carry, a.x + lx * cs - ly * sn, y + lx * sn + ly * cs, 0.5);
       }
     }
   }
