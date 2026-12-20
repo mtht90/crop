@@ -70,3 +70,22 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 | Bevouliin Free Space Background(CC0) | 質が低い |
 | カード裏面:NUSALOKA / PabloGameDev / OpenGameArt Dark Cosmic / Cafedraw | 世界観が違う・有料・AI らしい絵・暗い |
 | aamatniekss Sci-fi Space Background Set | ドット絵で画風が合わない |
+
+## 候補 第4回(太め・丸ゴシック、2026-12-20)
+
+| ID | フォント | 配布元 | ライセンス |
+|---|---|---|---|
+| M01 | Mochiy Pop One | Google Fonts | OFL |
+| M02 / M03 | M PLUS Rounded 1c Black / ExtraBold | Google Fonts | OFL |
+| M04 | Zen Maru Gothic Black | Google Fonts | OFL |
+| M05 | RocknRoll One | Google Fonts | OFL |
+| M06 / M07 | 源泉丸ゴシック H / B | https://github.com/ButTaiwan/gensen-font | OFL |
+| M08 | コーポレート・ロゴ丸 ver3 Bold | https://logotype.jp/ | OFL |
+| M09 | けいふぉんと | http://font.sumomo.ne.jp/ | Apache 2.0 |
+| M10 | マキナス4 Flat | https://moji-waku.com/makinas/ | 独自(商用・ゲーム埋め込み可、改変不可) |
+| M11 | マメロン Hi 5 | https://moji-waku.com/mamelon/ | 独自(商用可、改変・再配布不可) |
+| M12 | JK丸ゴシック M | https://font.cutegirl.jp/jkmarugo.html | M+ 系(商用可) |
+
+取得できなかったもの: にくまる・やさしさゴシックボールド・はこべら丸ゴシックB(BOOTH のログインが必要)、源柔ゴシック・Rounded Mgen+(jikasei.me が応答なし)。
+
+カード裏面: ユーザー指示により無地(枠の外周+一色の板)に決定。外部素材の追加なし。

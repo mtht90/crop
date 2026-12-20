@@ -316,41 +316,27 @@
   50% { opacity: 1; transform: translateY(-4%); }
 }
 
-/* 裏面 */
+/* 裏面(無地) */
 .card .back {
-  --tint: linear-gradient(160deg, #ff8ad8, #7a5cff);
-  --tint-op: 0.85;
+  --tint: linear-gradient(160deg, #c9a8ff, #7a5cff);
+  --tint-op: 0.8;
 }
-.card .back-art {
-  background: radial-gradient(circle at 50% 60%, #ffd2f8 0%, #b06bff55 30%, transparent 60%), linear-gradient(165deg, #4a2a8e, #1a0f45);
-}
-.card .back-ufo {
+.card .back-panel {
   position: absolute;
-  left: 50%;
-  top: 52%;
-  width: 70%;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0.3em 0 #0006);
-  animation: card-ufo 2.6s ease-in-out infinite;
+  left: 7.5%;
+  right: 7.5%;
+  top: 5.5%;
+  bottom: 5.5%;
+  border-radius: 0.35em;
+  background: linear-gradient(165deg, #5a3cc8, #2a1a78);
+  box-shadow: inset 0 0 0 0.12em #ffffff40, inset 0 0 1.6em #0007;
 }
-@keyframes card-ufo {
-  50% { transform: translate(-50%, -58%) rotate(-4deg); }
-}
-.card .back-title {
-  justify-content: center;
-  padding: 0;
-  letter-spacing: 0.25em;
-  color: #6a2aa8;
-}
-.card .back-text {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8%;
-}
-.card .back-sat {
-  width: 38%;
-}
-.card .back-planet {
-  width: 30%;
+/* 枠の外周だけを見せる(内側をくり抜く) */
+.card .back-rim {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: linear-gradient(#000, #000), linear-gradient(#000, #000) 50% 50% / 84% 88% no-repeat;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000, #000), linear-gradient(#000, #000) 50% 50% / 84% 88% no-repeat;
+  mask-composite: exclude;
 }

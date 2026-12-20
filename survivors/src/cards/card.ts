@@ -62,16 +62,11 @@ function front(c: CardData) {
 
 function back() {
   const b = el('div', 'face back');
-  const art = el('div', 'art back-art');
-  art.append(el('div', 'art-glow'), img('back-ufo', `${A}/card/ufo.png`));
-  b.append(art);
-  b.append(img('frame', `${A}/card/frame_gear_mech.png`));
-  b.append(el('div', 'tint'));
-  b.append(el('div', 'name back-title', 'NOVA ROGU'));
-  const text = el('div', 'text back-text');
-  text.append(img('back-sat', `${A}/card/satellite.png`), img('back-planet', `${A}/card/token_planet.png`));
-  b.append(text);
-  b.append(el('div', 'glare'));
+  // 無地の裏面:枠の外周だけを残し、内側は一色の板で埋める
+  b.append(el('div', 'back-panel'));
+  const rim = el('div', 'back-rim');
+  rim.append(img('frame', `${A}/card/frame_gear_mech.png`), el('div', 'tint'));
+  b.append(rim);
   return b;
 }
 
