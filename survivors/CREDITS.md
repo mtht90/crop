@@ -17,13 +17,10 @@
 確認を取るときは、必ずプレビュー画像(配布ページの見本画像を並べた一覧)を添える。
 質が低いもの・世界観(ポップ宇宙)に合わないものは、無料や CC0 でも候補に出さない。
 
-### 第1回(カード見本に必要なもの)
+条件:**無料のみ**、**AI 生成・AI 使用の表記があるものは不可**、質が高く、ポップ宇宙の世界観に合うこと。
 
-| 記号 | 用途 | 素材 | 値段 | ライセンス(配布ページより) | 判断 |
-|---|---|---|---|---|---|
-| A | カード枠・裏面・レア度・ホロ・数字 | [MarcixLab Sci-Fi Card Frame Kit](https://marcixlab.itch.io/sci-fi-card-frame-kit-174-vector-tcg-frames-card-backs-icons)(174点、PNG 750×1050 / 1500×2100) | $2.74 | ゲームでの商用利用可、クレジット不要 | 本命 |
-| B | UI・HUD | [Layer Lab GUI - Neon](https://layerlab.itch.io/gui-neon)(PNG 1,172点・PSD) | $4.99 | 商用可、5人まで、素材単体の再配布・再販不可 | 推奨 |
-| C | 背景(縦長・ループ可) | [Craftpix Space Vertical 2D Backgrounds](https://free-game-assets.itch.io/space-vertical-2d-backgrounds)(4枚、1080×1920) | $0.60 | Craftpix のライセンス(商用可、再配布不可) | 仮。ポップさがやや弱い |
+### 第1回(見送り)
+MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical 2D Backgrounds を出したが、質と値段(有料)で不可。
 
 ### 見送り
 
@@ -36,4 +33,10 @@
 | StationSupply Sci-Fi Holo Interface | 暗い SF の HUD でポップでない |
 | Derrick008 Fantasy Card Assets | AI 使用の表記、ファンタジー寄り |
 | Kenney 各種・Screaming Brain(CC0) | 質・世界観が合わない |
+| MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical 2D Backgrounds | 有料、質が足りない |
+| AssetSmithy Free Fantasy Card Frames(サンプル) | ファンタジー調、AI らしい絵 |
+| SiriusForge Voltaic Gambit | 有料、AI らしい絵 |
+| Craftpix Free Space Shooter GUI | 暗い青の量産型で、ポップでない |
+| SunGraphica / thiff の無料 SF UI | 質が低い |
+| Bevouliin Free Space Background(CC0) | 質が低い |
 | aamatniekss Sci-fi Space Background Set | ドット絵で画風が合わない |
