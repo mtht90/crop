@@ -89,3 +89,5 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 取得できなかったもの: にくまる・やさしさゴシックボールド・はこべら丸ゴシックB(BOOTH のログインが必要)、源柔ゴシック・Rounded Mgen+(jikasei.me が応答なし)。
 
 カード裏面: ユーザー指示により無地(枠の外周+一色の板)に決定。外部素材の追加なし。
+
+**決定(2026-12-20):フォントは M06 源泉丸ゴシック(H・B)。** OFL のため、配布物に OFL.txt を同梱する(setup-assets が assets/fonts/OFL.txt に置く)。

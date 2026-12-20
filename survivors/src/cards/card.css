@@ -64,10 +64,10 @@
 /* 絵の窓 */
 .card .art {
   position: absolute;
-  left: 9.4%;
-  top: 15.9%;
-  width: 81.6%;
-  height: 39.3%;
+  left: calc(54 / 512 * 100%);
+  top: calc(123 / 717 * 100%);
+  width: calc(404 / 512 * 100%);
+  height: calc(264 / 717 * 100%);
   overflow: hidden;
   background: radial-gradient(circle at 50% 55%, var(--glow) 0%, transparent 60%), linear-gradient(165deg, #3a2a7e, #14103a);
 }
@@ -93,29 +93,30 @@
 /* 名前の帯・レベルの宝石・種類の帯・効果の欄 */
 .card .name {
   position: absolute;
-  left: 25%;
-  top: 7.2%;
-  width: 63%;
-  height: 6.1%;
+  left: calc(120 / 512 * 100%);
+  top: calc(46 / 717 * 100%);
+  width: calc(350 / 512 * 100%);
+  height: calc(52 / 717 * 100%);
   display: flex;
   align-items: center;
-  padding-left: 0.4em;
+  padding-left: 0.6em;
   color: #2a1d38;
   font-weight: 900;
   font-size: 1.02em;
   letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
+  padding-right: 0.6em;
 }
 .card.r-legend .name {
   font-size: 0.84em;
 }
 .card .cost {
   position: absolute;
-  left: 6.6%;
-  top: 4.9%;
-  width: 15.8%;
-  height: 11.2%;
+  left: calc(39 / 512 * 100%);
+  top: calc(52 / 717 * 100%);
+  width: calc(70 / 512 * 100%);
+  height: calc(61 / 717 * 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -128,30 +129,37 @@
 .card .cost span {
   font-size: 1.35em;
 }
+.card .cost.word {
+  padding-bottom: 0.35em;
+}
+.card .cost.word span {
+  font-size: 0.82em;
+  letter-spacing: -0.02em;
+}
 .card .cost small {
   font-size: 0.5em;
   margin-top: 0.15em;
 }
 .card .type {
   position: absolute;
-  left: 13%;
-  top: 55.3%;
-  width: 60%;
-  height: 5.7%;
+  left: calc(50 / 512 * 100%);
+  top: calc(394 / 717 * 100%);
+  width: calc(300 / 512 * 100%);
+  height: calc(40 / 717 * 100%);
   display: flex;
   align-items: center;
   color: #fff;
   font-weight: 800;
   font-size: 0.8em;
   letter-spacing: 0.3em;
-  padding-left: 0.6em;
+  padding-left: 1.2em;
 }
 .card .text {
   position: absolute;
-  left: 13%;
-  top: 64.6%;
-  width: 74%;
-  height: 19%;
+  left: calc(70 / 512 * 100%);
+  top: calc(476 / 717 * 100%);
+  width: calc(372 / 512 * 100%);
+  height: calc(126 / 717 * 100%);
   color: #2a2340;
   font-size: 0.78em;
   line-height: 1.45;
@@ -185,21 +193,23 @@
 }
 .card .core {
   position: absolute;
-  left: 43.6%;
-  top: 87.9%;
-  width: 12.8%;
+  left: calc(225 / 512 * 100%);
+  top: calc(628 / 717 * 100%);
+  width: calc(62 / 512 * 100%);
   filter: hue-rotate(var(--core-hue, 0deg)) saturate(var(--core-sat, 1)) drop-shadow(0 0 0.4em var(--glow));
 }
 .card .foot {
   position: absolute;
-  left: 28%;
-  right: 28%;
-  bottom: 1.2%;
+  left: calc(128 / 512 * 100%);
+  right: calc(132 / 512 * 100%);
+  top: calc(606 / 717 * 100%);
+  height: calc(36 / 717 * 100%);
+  align-items: center;
   display: flex;
   justify-content: space-between;
   font-size: 0.5em;
   letter-spacing: 0.12em;
-  color: #ffffffb0;
+  color: #9a96b4;
   font-weight: 700;
   pointer-events: none;
 }
@@ -227,10 +237,10 @@
     repeating-linear-gradient(115deg, #ff7ad9 0%, #ffe96a 6%, #6affc4 12%, #6ab8ff 18%, #c88bff 24%, #ff7ad9 30%) calc(var(--mx) * 1.6) calc(var(--my) * 1.6) / 300% 300%;
 }
 .card .art-holo {
-  left: 9.4%;
-  top: 15.9%;
-  width: 81.6%;
-  height: 39.3%;
+  left: calc(54 / 512 * 100%);
+  top: calc(123 / 717 * 100%);
+  width: calc(404 / 512 * 100%);
+  height: calc(264 / 717 * 100%);
 }
 .card .holo {
   inset: 0;
@@ -243,8 +253,8 @@
   pointer-events: none;
   mix-blend-mode: soft-light;
   background: radial-gradient(circle at var(--mx) var(--my), #ffffffcc 0%, #ffffff33 25%, transparent 55%);
-  -webkit-mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 9.4% 15.9% / 81.6% 39.3% no-repeat;
-  mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 9.4% 15.9% / 81.6% 39.3% no-repeat;
+  -webkit-mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 50% 27.15% / 78.9% 36.82% no-repeat;
+  mask: url(/assets/card/frame_gear_mech.png) center / 100% 100% no-repeat, linear-gradient(#000, #000) 50% 27.15% / 78.9% 36.82% no-repeat;
 }
 
 /* レア度ごとの色 */

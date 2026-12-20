@@ -12,6 +12,7 @@
     "setup-assets": "node scripts/setup-assets.mjs"
   },
   "devDependencies": {
+    "subset-font": "^2.10.0",
     "typescript": "5.9.3",
     "vite": "7.3.8"
   }

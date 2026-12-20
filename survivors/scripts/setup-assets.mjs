@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
+import subsetFont from 'subset-font';
 
 const OUT = 'public/assets';
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -42,5 +43,25 @@ const kw = unzip('kawaii-gui');
 copy(kw, 'Mega Panel Pack.png', 'ui/kawaii-panels.png');
 for (const f of ['Pannel-Button.png', 'Panel-Button 2.png', 'Slider-Interactive.png', 'NEW Button Slider.png'])
   copy(kw, f, `ui/${f.replace(/ /g, '-').toLowerCase()}`);
+
+// 文字(源泉丸ゴシック・OFL)。ゲームで使う文字だけに絞って woff2 にする
+function collectText(dir) {
+  let t = '';
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) t += collectText(p);
+    else if (/\.(ts|html|css)$/.test(e.name)) t += fs.readFileSync(p, 'utf8');
+  }
+  return t;
+}
+const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+const kana = Array.from({ length: 0x30ff - 0x3041 + 1 }, (_, i) => String.fromCharCode(0x3041 + i)).join('');
+const text = [...new Set(ascii + kana + '、。・ー→×%!?「」『』()+-' + collectText('src') + fs.readFileSync('index.html', 'utf8'))].join('');
+fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
+for (const w of ['H', 'B']) {
+  const out = await subsetFont(fs.readFileSync(`assets-src/gensen-${w}.otf`), text, { targetFormat: 'woff2' });
+  fs.writeFileSync(path.join(OUT, `fonts/gensen-${w}.woff2`), out);
+}
+fs.copyFileSync('assets-src/gensen-OFL.txt', path.join(OUT, 'fonts/OFL.txt'));
 
 console.log(`${OUT} に素材を用意しました`);

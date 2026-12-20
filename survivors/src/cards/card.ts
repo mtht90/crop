@@ -33,7 +33,7 @@ function front(c: CardData) {
   f.append(img('frame', `${A}/card/frame_gear_mech.png`));
   f.append(el('div', 'tint'));
   f.append(el('div', 'name', c.name));
-  const cost = el('div', 'cost');
+  const cost = el('div', typeof c.level === 'object' ? 'cost' : 'cost word');
   cost.append(el('span', '', levelText(c)));
   if (typeof c.level === 'object') cost.append(el('small', '', `Lv${c.level.from}→`));
   f.append(cost);

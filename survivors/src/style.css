@@ -1,3 +1,6 @@
+/* 文字は源泉丸ゴシック(OFL)だけ。800 以下は B、900 は H */
+@font-face { font-family: 'GenSen'; src: url(/assets/fonts/gensen-B.woff2) format('woff2'); font-weight: 100 800; font-display: block; }
+@font-face { font-family: 'GenSen'; src: url(/assets/fonts/gensen-H.woff2) format('woff2'); font-weight: 801 1000; font-display: block; }
 * {
   box-sizing: border-box;
   margin: 0;
@@ -8,7 +11,7 @@ body {
   height: 100%;
   overflow: hidden;
   background: #0c0a22;
-  font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'IPAGothic', sans-serif;
+  font-family: 'GenSen', sans-serif;
 }
 #app {
   position: fixed;
