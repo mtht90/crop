@@ -34,6 +34,23 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 
 カード枠は、ポップ宇宙に合う無料の外部素材(AI 生成を含む)が見つからなかった。
 
+### 第3回(フォントとカード裏面)
+
+フォント(すべて無料。Web ゲームではフォントファイルを配信するので、組み込み可のものだけ):
+
+| 記号 | フォント | 配布元 | ライセンス |
+|---|---|---|---|
+| J1〜J11 | Mochiy Pop One / Dela Gothic One / RocknRoll One / Zen Maru Gothic / M PLUS Rounded 1c / Kosugi Maru / Reggae One / Hachi Maru Pop / Yusei Magic / Train One / Rampart One | Google Fonts | OFL(Kosugi Maru は Apache 2.0) |
+| J12 | コーポレート・ロゴ丸 ver3 | [logotype.jp](https://logotype.jp/font-corpmaru.html) | OFL 1.1 |
+| J13・J14 | マキナス4 Flat / Square | [もじワク研究](https://moji-waku.com/makinas/) | 商用可、ゲームへの組み込み可(文字表示目的)、Web フォント・サブセット化可、クレジット不要、改変不可 |
+| J15 | けいふぉんと | [すもももじ](http://font.sumomo.ne.jp/font_1.html) | Apache 2.0 |
+| E1〜E8 | Fredoka / Lilita One / Bungee / Orbitron / Righteous / Baloo 2 / Russo One / Luckiest Guy | Google Fonts | OFL |
+
+組み合わせ見本:A Mochiy Pop One+Fredoka、B けいふぉんと+Lilita One、C M PLUS Rounded 1c+Orbitron、D Dela Gothic One+Bungee、E Zen Maru Gothic+Baloo 2。
+にくまるフォント・ラノベPOP・やさしさゴシック(Fontna)は配布ページが見つからず(404)、源柔ゴシックは配布元が応答せず、確認できなかった。
+
+カード裏面:ポップ宇宙に合う無料素材は見つからず。候補は [Chaak MINIMALIST CARD BUNDLE](https://chaak-007.itch.io/sci-fi-card-bundle)(無料、図形だけ。ライセンス未確認)のみ。
+
 ### 見送り
 
 | 素材 | 理由 |
@@ -51,4 +68,5 @@ MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical
 | Craftpix Free Space Shooter GUI | 暗い青の量産型で、ポップでない |
 | SunGraphica / thiff の無料 SF UI | 質が低い |
 | Bevouliin Free Space Background(CC0) | 質が低い |
+| カード裏面:NUSALOKA / PabloGameDev / OpenGameArt Dark Cosmic / Cafedraw | 世界観が違う・有料・AI らしい絵・暗い |
 | aamatniekss Sci-fi Space Background Set | ドット絵で画風が合わない |
