@@ -1,19 +1,17 @@
 // 見た目:巣の横断面、アリ一匹一匹の動き、貯蔵庫の粒の山
 import { BUILDINGS, SPECIES } from './data.js';
 import { buildRoutes, route, floorPoint, nestBounds, rng, CHAMBER_NAME, chamberFloor } from './nest.js';
-import { T, GRASS_TOP, SOIL_TOP, loadArt, tile, tileAt, tileC, tilePattern, FOOD_ART, GRAIN_ART, SOIL_CLOD, EGG, BROOD_ART, PREY_ART, drawSky, moundHeight, moundTop, drawMound, drawMoundHole, buildCave, caveFloor, ANT_FW, ANT_FH } from './pixel.js';
+import { T, GRASS_TOP, SOIL_TOP, loadArt, tile, tileAt, tileC, tilePattern, FOOD_ART, GRAIN_ART, SOIL_CLOD, EGG, BROOD_ART, PREY_ART, drawSky, moundHeight, moundTop, drawMound, drawMoundHole, buildCave, drawCave, caveFloor, ANT_F } from './pixel.js';
 import { rates, bcount, grainTarget, STORE_SLOTS } from './game.js';
 
-const ANT_S = 0.42;             // アリの絵の倍率(55×42 ドット → 23×18)
-const ANT_W = ANT_FW * ANT_S;
+const ANT_W = ANT_F;             // アリの長さ(絵の 16 ドットそのまま)
 // 地表の草木(Kenney のタイル)
 const APHID_PLANTS = [['farm', 57], ['farm', 73], ['farm', 75], ['farm', 59]];
 const SEED_PLANTS = [['farm', 58], ['farm', 74], ['farm', 90], ['farm', 106], ['farm', 107]];
 const LITTER = [['farm', 104], ['farm', 105], ['tiles', 124], ['farm', 89]];
 const SPROUTS = [['tiles', 124], ['tiles', 125], ['farm', 88], ['farm', 72], ['tiles', 128], ['farm', 91], ['tiles', 126]];
 const DAY_LEN = 360;            // 昼夜の1周(秒)
-const GRAIN = 7;                // 貯蔵の粒の大きさ
-const GRAIN_S = GRAIN / 18;     // 粒の絵の倍率
+const GRAIN = 9;                // 貯蔵の粒の大きさ(食べ物の絵の半分の版)
 const SKY_H = 300;              // 地表より上に見せる高さ
 
 export { loadArt };
@@ -520,7 +518,8 @@ export class World {
   }
   screenToWorld(sx, sy) {
     const W = this.cv.clientWidth, H = this.cv.clientHeight;
-    return [this.cam.x + (sx - W / 2) / this.cam.z, this.cam.y + (sy - H / 2) / this.cam.z];
+    const z = this.renderZ ?? this.cam.z;
+    return [this.cam.x + (sx - W / 2) / z, this.cam.y + (sy - H / 2) / z];
   }
   chamberAt(s, sx, sy) {
     const [x, y] = this.screenToWorld(sx, sy);
@@ -559,10 +558,15 @@ export class World {
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     }
     ctx.imageSmoothingEnabled = false;
-    const { x: cx, y: cy, z } = this.cam;
+    const { x: cx, y: cy } = this.cam;
+    // ドットの大きさをそろえる:1ドットを画面の整数ピクセルにし、位置もピクセルにそろえる
+    const sp = dpr * this.cam.z;
+    const z = (sp >= 1 ? Math.round(sp) : sp) / dpr;
+    this.renderZ = z;
     const view = { x0: cx - W / 2 / z, x1: cx + W / 2 / z, y0: cy - H / 2 / z, y1: cy + H / 2 / z };
     this.view = view;
-    const setW = () => ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cx * z), dpr * (H / 2 - cy * z));
+    const tx = Math.round(dpr * (W / 2 - cx * z)), ty = Math.round(dpr * (H / 2 - cy * z));
+    const setW = () => ctx.setTransform(dpr * z, 0, 0, dpr * z, tx, ty);
 
     const day = (Math.sin((this.time / DAY_LEN) * Math.PI * 2) + 1) / 2; // 1 = 昼
     this.daylight = day;
@@ -590,7 +594,7 @@ export class World {
       if (view.y1 > SOIL_TOP + 14 * 6 * T) { ctx.fillStyle = 'rgba(40,16,30,0.5)'; ctx.fillRect(X0, SOIL_TOP + 14 * 6 * T, XW, view.y1); }
     }
     const cav = this.ensureCavity(s);
-    ctx.drawImage(cav.cv, cav.x0, cav.y0, cav.W, cav.H);
+    drawCave(ctx, cav, view, dpr * z >= 1.5);
     this.drawRooms(ctx, s, view);
     this.drawPiles(ctx, s, view, z);
     this.drawBrood(ctx, s, view);
@@ -605,7 +609,7 @@ export class World {
       this.drawSprouts(ctx, view);
       for (const p of this.plants ?? []) {
         if (p.x < view.x0 - 60 || p.x > view.x1 + 60) continue;
-        tileAt(ctx, art, APHID_PLANTS[p.v % APHID_PLANTS.length], p.x, 1, p.h > 1 ? 2 : 1.5, p.s > 0.5);
+        tileAt(ctx, art, APHID_PLANTS[p.v % APHID_PLANTS.length], p.x, 1, 1, p.s > 0.5);
       }
       for (const g of this.grasses ?? []) {
         if (g.x < view.x0 - 40 || g.x > view.x1 + 40) continue;
@@ -620,8 +624,8 @@ export class World {
       for (const f of this.foods) {
         if (f.x < view.x0 - 80 || f.x > view.x1 + 80) continue;
         const parts = FOOD_ART[f.kind] ?? FOOD_ART.crumb;
-        const sc = clamp(Math.round(f.r / 12 * (0.6 + 0.4 * clamp(f.amount, 0.35, 1)) * 2) / 2, 1, 2.5);
-        const w = 18 * sc;
+        const sc = f.amount < 0.4 && parts.length === 1 ? 0.5 : 1;
+        const w = sc === 0.5 ? 9 : 18;
         parts.forEach((ref, i) => tileAt(ctx, art, ref, f.x + (i - (parts.length - 1) / 2) * w, 1, sc));
       }
       if (s.prey) this.drawPrey(ctx, s.prey);
@@ -663,23 +667,14 @@ export class World {
   }
   drawTree(ctx, t) {
     // 木:Kenney のタイル(しげみ・幹・根元)を縦に積む
-    const S = 3 * t.h, w = 18 * S;
-    [77, 97, 117, 117, 137].forEach((id, j, a) => tile(ctx, this.art, ['tiles', id], t.x - w / 2, 2 - (a.length - j) * w, S));
+    const ids = [77, 97, ...new Array(Math.round(2 + t.h * 2)).fill(117), 137];
+    ids.forEach((id, j) => tile(ctx, this.art, ['tiles', id], t.x - 9, 2 - (ids.length - j) * 18, 1));
   }
   drawPrey(ctx, p) {
     const art = this.art;
     const shake = Math.sin(this.time * 30) > 0 ? 1 : 0;
     const flip = p.side > 0;
-    if (p.name === 'ミミズ' && art.sheets.worm) {
-      const f = [0, 1, 2, 1][Math.floor(this.time * 5) % 4];
-      const S = 2;
-      ctx.save(); ctx.translate(Math.round(p.x + shake), 3);
-      if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(art.sheets.worm.im, f * 48, 0, 48, 24, -24 * S, -24 * S, 48 * S, 24 * S);
-      ctx.restore();
-      return;
-    }
-    tileAt(ctx, art, PREY_ART[p.name] ?? ['crit', 144], p.x + shake, 2, 4, flip);
+    tileAt(ctx, art, PREY_ART[p.name] ?? ['crit', 144], p.x + shake, 2, 2, flip);
   }
 
   drawRooms(ctx, s, view) {
@@ -706,9 +701,9 @@ export class World {
     for (const p of this.piles) {
       const c = s.chambers[p.ci];
       if (!c || c.x + c.rx < view.x0 || c.x - c.rx > view.x1 || c.y + c.ry < view.y0 || c.y - c.ry > view.y1) continue;
-      for (const g of p.grains) tileC(ctx, art, g.c, Math.round(g.x), Math.round(g.y), GRAIN_S * 1.25);
+      for (const g of p.grains) tileC(ctx, art, g.c, g.x, g.y, 0.5);
     }
-    for (const g of this.falling) tileC(ctx, art, g.c, g.x, g.y, GRAIN_S * 1.25);
+    for (const g of this.falling) tileC(ctx, art, g.c, g.x, g.y, 0.5);
   }
 
   // キノコ畑:キノコのタイルを床に並べる
@@ -731,14 +726,16 @@ export class World {
     for (let i = 0; i < n; i++) {
       const x0 = c.x - span / 2 + step * (i + 0.5);
       const top = this.pileCeil(c, x0) + 1;
-      const sc = 0.45 + f * 0.35 + hash(ci * 7 + i) * 0.15;
+      const big = f + hash(ci * 7 + i) * 0.3 > 0.55;
       if (sp) {
-        ctx.save(); ctx.translate(Math.round(x0), Math.round(top)); ctx.scale(1, -1);
-        if (i % 2) ctx.scale(-1, 1);
-        ctx.drawImage(sp.img, 1 * ANT_FW, 0, ANT_FW, ANT_FH, -ANT_W / 2, -ANT_FH * ANT_S, ANT_W, ANT_FH * ANT_S);
+        // 天井に逆さにつかまる
+        ctx.save(); ctx.translate(Math.round(x0), Math.round(top)); ctx.scale(i % 2 ? -1 : 1, -1);
+        ctx.drawImage(sp.img, 0, 0, ANT_F, ANT_F, -8, -15, ANT_F, ANT_F);
         ctx.restore();
       }
-      tileC(ctx, this.art, ['food', 9], Math.round(x0 + (i % 2 ? -1 : 1) * ANT_W * 0.3), Math.round(top + 6 + 9 * sc), sc);
+      // ふくらんだお腹(あめ玉の絵)
+      const r = big ? 9 : 4.5;
+      tileC(ctx, this.art, ['food', 9], x0 + (i % 2 ? -1 : 1) * 4, top + 5 + r, big ? 1 : 0.5);
     }
   }
   // 共生する甲虫
@@ -747,18 +744,18 @@ export class World {
       const t = this.time * 0.25 + i * 2.1 + ci;
       const x = c.x + Math.sin(t) * c.rx * 0.55;
       const hop = Math.abs(Math.cos(t)) > 0.15 && Math.sin(this.time * 8 + i) > 0 ? 1 : 0;
-      tileAt(ctx, this.art, ['crit', 143], Math.round(x), this.floorAt(c, x) + 1 - hop, 1.25, Math.cos(t) > 0);
+      tileAt(ctx, this.art, ['crit', 143], x, this.floorAt(c, x) + 2 - hop, 1, Math.cos(t) > 0);
     }
   }
   drawPalace(ctx, c, ci, s) {
     const art = this.art;
     for (let i = 0; i < 7; i++) {
       const x = c.x + (i - 3) * c.rx * 0.22;
-      tileAt(ctx, art, i % 3 === 1 ? ['tiles', 67] : ['tiles', 151], Math.round(x), this.floorAt(c, x) + 2, 0.75);
+      tileAt(ctx, art, i % 3 === 1 ? ['tiles', 67] : ['tiles', 151], x, this.floorAt(c, x) + 2, 0.5);
     }
     for (let i = 0; i < 3; i++) {
       const x = c.x + (i - 1) * c.rx * 0.55;
-      this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 1.8, 0, i % 2 === 0, 'idle', this.time * 3 + i);
+      this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 2, 0, i % 2 === 0, 'idle', this.time * 3 + i);
     }
   }
 
@@ -777,8 +774,7 @@ export class World {
         const x = c.x + u * c.rx;
         const st = hash(k * 7 + ci);
         const kind = st < 0.4 ? 'egg' : st < 0.75 ? 'larva' : 'pupa';
-        const sc = kind === 'egg' ? 0.4 : 0.55;
-        tileAt(ctx, this.art, BROOD_ART[kind], Math.round(x), this.floorAt(c, x) + 2 - (k >= 12 ? 6 : 0), sc, k % 2 === 1);
+                tileAt(ctx, this.art, BROOD_ART[kind], x, this.floorAt(c, x) + 2 - (k >= 12 ? 6 : 0), 0.5, k % 2 === 1);
       }
     }
   }
@@ -790,46 +786,47 @@ export class World {
     const x = c.x + Math.sin(this.time * 0.25) * c.rx * 0.25;
     const eggs = Math.min(10, Math.ceil(s.brood / 2));
     const ex = c.x + c.rx * 0.5;
-    for (let i = 0; i < eggs; i++) tileAt(ctx, this.art, EGG, Math.round(ex + (i % 5) * 5 - 10), this.floorAt(c, ex) + 2 - Math.floor(i / 5) * 5, 0.35);
-    this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 1.7, 0, Math.sin(this.time * 0.25 + 1.57) > 0, 'idle', this.time * 0.8);
+    for (let i = 0; i < eggs; i++) tileAt(ctx, this.art, EGG, ex + (i % 5) * 6 - 12, this.floorAt(c, ex) + 2 - Math.floor(i / 5) * 6, 0.5);
+    this.drawAnt(ctx, s.species, x, this.floorAt(c, x), 2, 0, Math.sin(this.time * 0.25 + 1.57) > 0, 'idle', this.time * 0.8);
   }
 
-  // アリ1匹。act: walk / idle / attack
+  // アリ1匹。act: walk / idle / attack。scale は整数(1 か 2)、向きは横か縦だけ(ドットを崩さない)
   drawAnt(ctx, n, x, y, scale, rot, flip, act, anim) {
     const sp = this.sprites[n];
     if (!sp) return;
     let f;
-    if (act === 'walk') f = 2 + (Math.floor(anim) % 2);
-    else if (act === 'attack') f = Math.floor(anim * 1.5) % 2 ? 0 : 2;
-    else f = Math.floor(anim * 0.5) % 5 === 0 ? 2 : 1;
-    const s = ANT_S * scale;
+    if (act === 'walk') f = Math.floor(anim) % 2;
+    else if (act === 'attack') f = Math.floor(anim * 1.5) % 2;
+    else f = Math.floor(anim * 0.4) % 4 === 0 ? 1 : 0;
+    const k = Math.max(1, Math.round(scale));
+    // 急な坂だけ 90 度回す
+    const q = Math.abs(rot) > 1.0 ? Math.sign(rot) * Math.PI / 2 : 0;
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
-    if (rot) ctx.rotate(rot);
+    if (q) ctx.rotate(q);
     if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(sp.img, f * ANT_FW, 0, ANT_FW, ANT_FH, -ANT_FW * s / 2, -(ANT_FH - 1) * s, ANT_FW * s, ANT_FH * s);
+    ctx.drawImage(sp.img, 0, f * ANT_F, ANT_F, ANT_F, -8 * k, -15 * k, ANT_F * k, ANT_F * k);
     ctx.restore();
   }
 
   drawAgents(ctx, s, z, view, surface) {
     this._species = s.species;
-    // 遠くからでも見えるよう、画面で 10px より小さくしない
-    const minScale = 10 / (ANT_W * z);
+    // 遠くから見るときは2倍にして見えるように(ドットは画面より小さいので崩れは見えない)
+    const k = z < 0.5 ? 2 : 1;
     for (const a of this.agents) {
       const onSurface = a.y < 4.5 && Math.abs(a.x) > 1.5;
       if (onSurface !== surface) continue;
       if (a.x < view.x0 - 30 || a.x > view.x1 + 30 || a.y < view.y0 - 30 || a.y > view.y1 + 30) continue;
-      const sc = Math.max(a.scale, minScale);
       // 部屋の中を水平に歩くときは、マスの床に足をつける
       let y = a.y;
       if (!onSurface && Math.abs(a.rot) < 0.25) { const f = caveFloor(this.cavity, a.x, a.y - 3); if (f != null && Math.abs(f - a.y) < 8) y = f; }
-      this.drawAnt(ctx, a.sprite, a.x, y, sc, a.rot, a.flip, a.act, a.anim);
+      this.drawAnt(ctx, a.sprite, a.x, y, k, a.rot, a.flip, a.act, a.anim);
       if (a.carry) {
-        // 大顎でくわえた荷物
+        // 大顎でくわえた荷物(頭の前)
+        const vert = Math.abs(a.rot) > 1.0;
         const dir = a.flip ? 1 : -1;
-        const L = ANT_W * sc * 0.5;
-        const ox = Math.cos(a.rot) * dir * L - Math.sin(a.rot) * -4 * sc, oy = Math.sin(a.rot) * dir * L + Math.cos(a.rot) * -4 * sc;
-        tileC(ctx, this.art, a.carry, Math.round(a.x + ox), Math.round(y + oy), (a.carry === SOIL_CLOD ? 0.3 : 0.42) * sc);
+        const ox = vert ? 0 : dir * 8 * k, oy = vert ? -Math.sign(a.rot) * dir * 8 * k - 4 * k : -5 * k;
+        tileC(ctx, this.art, a.carry, a.x + ox, y + oy, 0.5);
       }
     }
   }

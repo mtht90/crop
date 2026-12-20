@@ -1,7 +1,7 @@
 # 素材について
 
 ゲームの絵はすべて外部の素材です(プログラムで描いているのは、巣穴を暗くする色・夜の暗さ・土くずの点だけ)。
-どれも商用利用できます。CC-BY / OGA-BY のものは、下の表示が必要です。
+どれも CC0(商用利用可・表示も不要)ですが、感謝をこめて作者を載せています。
 
 | 場所 | 素材 | 作者 | ライセンス |
 |---|---|---|---|
@@ -9,11 +9,11 @@
 | `assets/pixel/food.png` | [Pixel Platformer Food Expansion](https://kenney.nl/assets/pixel-platformer-food-expansion)(餌・貯蔵の粒・幼虫) | Kenney | CC0 1.0 |
 | `assets/pixel/farm.png` | [Pixel Platformer Farm Expansion](https://kenney.nl/assets/pixel-platformer-farm-expansion)(アリ塚・草花・作物) | Kenney | CC0 1.0 |
 | `assets/pixel/creatures.png` | [Tiny Creatures](https://opengameart.org/content/tiny-creatures)(獲物・甲虫・ハチなど) | Clint Bellanger | CC0 1.0 |
-| `assets/pixel/worm.png` | [Small Monsters Animation](https://opengameart.org/content/small-monsters-animation) のミミズ | hansolo | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| `assets/ants/*.png` | [Ant art](https://opengameart.org/content/ant-art)(10色。1枚に歩くこま4つを切り出したもの) | Dan Norder | [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt) |
+| `assets/ants/red.png`・`grey.png` | [16x16 Ant Enemies](https://opengameart.org/content/16x16-ant-enemies)(16×16、歩くこま2つ) | ARoac | CC0 1.0 |
 
 ## 手を加えたところ
 
-- `assets/ants/`:Dan Norder の1枚絵から、色ごとに横向きのこま4つ(55×42)を切り出して並べた。
-  黒・灰色のアリは、ゲームの中で茶色の絵を暗く/灰色にして作っている(`js/pixel.js` の `SKINS`)。
+- アリの色(10種)は、赤と灰色の絵の色をゲームの中で変えて作っている(`js/pixel.js` の `SKINS`)。
+- 小さな粒・卵などは、Kenney の食べ物タイルを 2×2 ドットずつまとめた半分の大きさの版をゲームの中で作って使う。
+- ドットの大きさをそろえるため、絵は 1 倍か整数倍でだけ描く。
 - `assets/pixel/creatures.png`:Tiny Creatures の `Tilemap/tilemap_packed.png` をそのまま使用。

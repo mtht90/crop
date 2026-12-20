@@ -15,22 +15,21 @@ const SHEETS = {
   farm: ['assets/pixel/farm.png', 18, 16],       // Kenney Pixel Platformer Farm Expansion
   bg: ['assets/pixel/bg.png', 0, 0],             // Kenney Pixel Platformer の背景
   crit: ['assets/pixel/creatures.png', 16, 10],  // Tiny Creatures(Clint Bellanger)
-  worm: ['assets/pixel/worm.png', 48, 3],        // Small Monsters(hansolo)のミミズ
 };
-// アリ:Dan Norder「Ant art」。1枚に 55×42 のこま4つ(0 頭を下げる / 1 頭を上げる / 2・3 歩く)、左向き
-export const ANT_FW = 55, ANT_FH = 42;
-// 種ごとの色(data.js の SPECIES と同じ順)。黒・灰色は元の色を暗く/灰色にして作る
+// アリ:ARoac「16x16 Ant Enemies」。16×16 のこま2つ(縦に並ぶ)、左向き。足は下の端
+export const ANT_F = 16;
+// 種ごとの色(data.js の SPECIES と同じ順)。赤と灰色の絵をもとに、1ドットごとの色だけ変える
 export const SKINS = [
-  ['brown', 'brightness(0.62) saturate(0.55) contrast(1.1)'],
+  ['grey', 'grayscale(1) sepia(0.35) brightness(0.5) contrast(1.2)'],
   ['red', ''],
-  ['tan', 'grayscale(1) brightness(0.85) contrast(1.1)'],
-  ['olive', ''],
-  ['lbrown', ''],
-  ['green', ''],
-  ['gold', ''],
-  ['darkred', ''],
-  ['brown', 'brightness(0.7) saturate(0.45) contrast(1.15)'],
-  ['orange', ''],
+  ['grey', ''],
+  ['red', 'hue-rotate(55deg) saturate(0.55) brightness(0.8)'],
+  ['red', 'saturate(0.55) brightness(0.75)'],
+  ['red', 'hue-rotate(95deg) saturate(0.9) brightness(0.85)'],
+  ['red', 'hue-rotate(38deg) saturate(1.2) brightness(1.15)'],
+  ['red', 'saturate(1.3) brightness(0.72)'],
+  ['grey', 'brightness(0.62) sepia(0.35)'],
+  ['red', 'hue-rotate(-12deg) saturate(1.4) brightness(0.92)'],
 ];
 
 const load = (src) => new Promise((res) => {
@@ -51,22 +50,12 @@ export async function loadArt() {
   SKINS.forEach(([n, filter], i) => {
     const im = raw[n];
     if (!im) return;
-    const mk = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; return c; };
-    const body = mk(), bg = body.getContext('2d');
-    if (filter) bg.filter = filter;
-    bg.drawImage(im, 0, 0);
-    // 暗い穴の中でも形が読めるよう、1ドットの淡いふちどりをつける
-    const sil = mk(), sg = sil.getContext('2d');
-    sg.drawImage(body, 0, 0);
-    sg.globalCompositeOperation = 'source-in';
-    sg.fillStyle = 'rgba(255,214,170,0.5)'; sg.fillRect(0, 0, sil.width, sil.height);
-    const c = mk(), g = c.getContext('2d');
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(sil, dx, dy);
-    g.globalCompositeOperation = 'destination-out';
-    g.drawImage(body, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    g.drawImage(body, 0, 0);
-    art.ants[i] = { img: c, fw: ANT_FW, fh: ANT_FH };
+    const c = document.createElement('canvas');
+    c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d');
+    if (filter) g.filter = filter;
+    g.drawImage(im, 0, 0);
+    art.ants[i] = { img: c, fw: ANT_F, fh: ANT_F };
   });
   return art;
 }
@@ -90,24 +79,70 @@ function cut(art, ref) {
   art.cut.set(key, c);
   return c;
 }
-export function tile(ctx, art, ref, x, y, s = 1, flip = false) {
+// 半分の大きさの版(2×2 ドットを1ドットにまとめる。ふちの暗い色を残す)
+// 小さい粒や卵を、ほかと同じ大きさのドットで描くため
+function half(art, ref) {
+  art.half ??= new Map();
+  const key = ref[0] + ':' + ref[1];
+  let h = art.half.get(key);
+  if (h !== undefined) return h;
   const c = cut(art, ref);
+  h = null;
+  if (c) {
+    const n = c.width, m = n >> 1;
+    const src = c.getContext('2d').getImageData(0, 0, n, n).data;
+    h = document.createElement('canvas');
+    h.width = h.height = m;
+    const hg = h.getContext('2d');
+    const out = hg.createImageData(m, m);
+    for (let y = 0; y < m; y++) {
+      for (let x = 0; x < m; x++) {
+        const px = [];
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const o = ((y * 2 + dy) * n + x * 2 + dx) * 4;
+          if (src[o + 3] > 100) px.push([src[o], src[o + 1], src[o + 2]]);
+        }
+        if (px.length < 2) continue;
+        const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
+        const dark = px.find((p) => lum(p) < 85);
+        let pick = dark;
+        if (!pick) {
+          const cnt = new Map();
+          for (const p of px) { const k = p.join(); cnt.set(k, (cnt.get(k) ?? 0) + 1); }
+          pick = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+        }
+        const o = (y * m + x) * 4;
+        out.data[o] = pick[0]; out.data[o + 1] = pick[1]; out.data[o + 2] = pick[2]; out.data[o + 3] = 255;
+      }
+    }
+    hg.putImageData(out, 0, 0);
+  }
+  art.half.set(key, h);
+  return h;
+}
+// s は 0.5(半分の版)か 1・2・3(整数倍)。ドットの大きさをそろえるため、位置も整数にする
+export function tile(ctx, art, ref, x, y, s = 1, flip = false) {
+  const c = s === 0.5 ? half(art, ref) : cut(art, ref);
   if (!c) return;
-  const w = c.width * s;
+  const k = s === 0.5 ? 1 : Math.max(1, Math.round(s));
+  const w = c.width * k;
+  x = Math.round(x); y = Math.round(y);
   if (flip) {
     ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1);
     ctx.drawImage(c, 0, 0, w, w);
     ctx.restore();
   } else ctx.drawImage(c, x, y, w, w);
 }
+const tw = (art, ref, s) => (s === 0.5 ? (art.sheets[ref[0]]?.size ?? 18) >> 1 : (art.sheets[ref[0]]?.size ?? 18) * Math.max(1, Math.round(s)));
+export function tileW(art, ref, s = 1) { return tw(art, ref, s); }
 // 下の真ん中をそろえて置く
 export function tileAt(ctx, art, ref, cx, bottom, s = 1, flip = false) {
-  const n = (art.sheets[ref[0]]?.size ?? 18) * s;
+  const n = tw(art, ref, s);
   tile(ctx, art, ref, cx - n / 2, bottom - n, s, flip);
 }
 // 真ん中をそろえて置く
 export function tileC(ctx, art, ref, cx, cy, s = 1, flip = false) {
-  const n = (art.sheets[ref[0]]?.size ?? 18) * s;
+  const n = tw(art, ref, s);
   tile(ctx, art, ref, cx - n / 2, cy - n / 2, s, flip);
 }
 
@@ -144,7 +179,7 @@ export const SOIL_CLOD = ['tiles', 4];
 export const EGG = ['food', 25];
 export const BROOD_ART = { egg: ['food', 25], larva: ['food', 107], pupa: ['farm', 9] };
 // 獲物(game.js の名前 → 絵)
-export const PREY_ART = { 'バッタ': ['crit', 141], 'イモムシ': ['crit', 144], 'カブトムシの幼虫': ['crit', 143] };
+export const PREY_ART = { 'ミミズ': ['crit', 112], 'バッタ': ['crit', 141], 'イモムシ': ['crit', 144], 'カブトムシの幼虫': ['crit', 143] };
 
 // ---- 空:Kenney の背景(48×72 の絵。上から空・木・丘) ----
 // 昼は緑、朝夕はオレンジの絵を重ねる。画面に対して固定で、横に少しずれる
@@ -152,7 +187,7 @@ const BG_GREEN = 144, BG_ORANGE = 96;
 export function drawSky(ctx, art, W, gy, day, camX, z) {
   const sh = art.sheets.bg;
   if (!sh) { ctx.fillStyle = '#86e8a6'; ctx.fillRect(0, 0, W, gy); return; }
-  const P = Math.max(2, Math.round(3 * Math.min(1.6, Math.max(0.6, z)) * 2) / 2); // 1ドットの大きさ
+  const P = Math.max(2, 2 * z); // 背景の1ドット = 地面の2ドット
   const pw = 48 * P;
   const off = -((camX * z * 0.25) % pw) - pw;
   const top = gy - 72 * P + 6 * P;
@@ -177,15 +212,15 @@ export function drawSky(ctx, art, W, gy, day, camX, z) {
 }
 
 // ---- アリ塚:畑の土タイル(半分の大きさ)を段に積む ----
-const MS = 0.5, MW = 18 * MS; // 1段・1列の大きさ
+const MS = 1, MW = 18; // 1段・1列の大きさ
 export function moundColumns(R) {
   const n = Math.max(2, Math.round(R / MW));
-  const H = Math.min(R * 0.2, 60);
+  const H = Math.min(R * 0.22, 72);
   const cols = [];
   for (let i = -n; i < n; i++) {
     const x = (i + 0.5) * MW;
     const d = Math.abs(x) / (n * MW);
-    const h = Math.round((H * (1 - d * d) ** 1.1) / MW);
+    const h = Math.round((H * (1 - d * d) ** 1.1) / MW + 0.25);
     cols.push({ x0: i * MW, h: Math.max(0, h) });
   }
   return { n, cols };
@@ -215,8 +250,8 @@ export function drawMound(ctx, art, R) {
 export function drawMoundHole(ctx, R) {
   const h = moundTop(R);
   if (h < 1) return;
-  ctx.fillStyle = 'rgba(34,16,26,0.92)'; ctx.fillRect(-7, -h, 14, h + 2);
-  ctx.fillStyle = '#3f2832'; ctx.fillRect(-8, -h, 2, h + 2); ctx.fillRect(6, -h, 2, h + 2);
+  ctx.fillStyle = 'rgb(74,40,38)'; ctx.fillRect(-8, -h, 16, h + 2);
+  ctx.fillStyle = 'rgb(58,30,32)'; ctx.fillRect(-8, -h, 1, h + 2); ctx.fillRect(7, -h, 1, h + 2);
 }
 
 // ---- 巣穴:マスに分けて掘り、暗くして縁取る ----
@@ -242,37 +277,56 @@ export function buildCave(chambers, tunnels, bounds, extra) {
   for (let i = 0; i < cw * ch; i++) cave[i] = d[i * 4 + 3] > 120 ? 1 : 0;
   const at = (i, j) => (i < 0 || j < 0 || i >= cw || j >= ch ? 0 : cave[j * cw + i]);
 
-  // 1マス=3ドットの絵(1ドット=2単位)
-  const K = 3;
-  const out = document.createElement('canvas');
-  out.width = cw * K; out.height = ch * K;
-  const og = out.getContext('2d');
-  const img = og.createImageData(out.width, out.height);
-  const px = img.data, OW = out.width;
-  const put = (x, y, r, gg, b, a) => { const o = (y * OW + x) * 4; px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = a; };
-  for (let j = 0; j < ch; j++) {
-    for (let i = 0; i < cw; i++) {
-      if (!at(i, j)) continue;
-      const up = at(i, j - 1), dn = at(i, j + 1), lf = at(i - 1, j), rt = at(i + 1, j);
-      const up2 = at(i, j - 2);
-      for (let v = 0; v < K; v++) {
-        for (let u = 0; u < K; u++) {
-          const X = i * K + u, Y = j * K + v;
-          let c = [34, 16, 26, 165];                              // 穴の中:土を暗く
-          if (!up2 && up && v === 0) c = [24, 10, 18, 200];      // 天井の下の影
-          if (!up && v === 0) c = [24, 10, 18, 215];
-          if (!dn && v === K - 2) c = [255, 196, 140, 52];       // 床のふち(少し明るい)
-          if (!up && v === 0 && j > 0) c = [63, 40, 50, 255];    // 縁取り
-          if (!dn && v === K - 1) c = [63, 40, 50, 255];
-          if (!lf && u === 0) c = [63, 40, 50, 255];
-          if (!rt && u === K - 1) c = [63, 40, 50, 255];
-          put(X, Y, ...c);
+  // 遠くから見るとき用:1マス=1ドットの絵
+  const lo = document.createElement('canvas');
+  lo.width = cw; lo.height = ch;
+  const lg = lo.getContext('2d');
+  const li = lg.createImageData(cw, ch);
+  for (let i = 0; i < cw * ch; i++) if (cave[i]) { li.data[i * 4] = 40; li.data[i * 4 + 1] = 18; li.data[i * 4 + 2] = 24; li.data[i * 4 + 3] = 150; }
+  lg.putImageData(li, 0, 0);
+  return { lo, x0, y0, W: cw * CELL, H: ch * CELL, cave, cw, ch, at, chunks: new Map() };
+}
+// 近くで見るとき:1ドット=1単位の絵を、区画ごとに作り置きして描く
+const CHUNK = CELL * 40;
+function caveChunk(cav, ci, cj) {
+  const key = ci + ',' + cj;
+  let c = cav.chunks.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = c.height = CHUNK;
+  const g = c.getContext('2d');
+  const img = g.createImageData(CHUNK, CHUNK);
+  const px = img.data;
+  const put = (x, y, col) => { const o = (y * CHUNK + x) * 4; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = col[3]; };
+  const IN = [40, 18, 24, 150], TOP = [40, 18, 24, 215], SIDE = [40, 18, 24, 190], LIP = [255, 206, 160, 70];
+  const n = CHUNK / CELL;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const I = ci * n + i, J = cj * n + j;
+      if (!cav.at(I, J)) continue;
+      const up = cav.at(I, J - 1), dn = cav.at(I, J + 1), lf = cav.at(I - 1, J), rt = cav.at(I + 1, J);
+      for (let v = 0; v < CELL; v++) {
+        for (let u = 0; u < CELL; u++) {
+          let col = IN;
+          if ((!lf && u === 0) || (!rt && u === CELL - 1)) col = SIDE;
+          if (!up && v === 0 && J > 0) col = TOP;
+          if (!dn && v === CELL - 1) col = LIP;
+          put(i * CELL + u, j * CELL + v, col);
         }
       }
     }
   }
-  og.putImageData(img, 0, 0);
-  return { cv: out, x0, y0, W: cw * CELL, H: ch * CELL, cave, cw, ch };
+  g.putImageData(img, 0, 0);
+  cav.chunks.set(key, c);
+  if (cav.chunks.size > 90) cav.chunks.delete(cav.chunks.keys().next().value);
+  return c;
+}
+export function drawCave(ctx, cav, view, fine) {
+  if (!fine) { ctx.drawImage(cav.lo, cav.x0, cav.y0, cav.W, cav.H); return; }
+  const n = CHUNK / CELL;
+  const i0 = Math.max(0, Math.floor((view.x0 - cav.x0) / CHUNK)), i1 = Math.min(Math.ceil(cav.cw / n) - 1, Math.floor((view.x1 - cav.x0) / CHUNK));
+  const j0 = Math.max(0, Math.floor((view.y0 - cav.y0) / CHUNK)), j1 = Math.min(Math.ceil(cav.ch / n) - 1, Math.floor((view.y1 - cav.y0) / CHUNK));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) ctx.drawImage(caveChunk(cav, i, j), cav.x0 + i * CHUNK, cav.y0 + j * CHUNK);
 }
 // その位置の穴の床(マスの下の端)。穴の外なら null
 export function caveFloor(cav, x, y) {
@@ -284,5 +338,5 @@ export function caveFloor(cav, x, y) {
   if (!at(j)) { if (at(j - 1)) j--; else return null; }
   for (let k = 0; k < 3 && at(j + 1); k++) j++;
   if (at(j + 1)) return null;
-  return cav.y0 + (j + 1) * CELL - CELL / 3;
+  return cav.y0 + (j + 1) * CELL - 1;
 }

@@ -24,8 +24,8 @@ python3 -m http.server 8000
 絵はすべて外部のピクセルアート素材です(商用利用可)。くわしくは [assets/CREDITS.md](assets/CREDITS.md)。
 
 - 地面・空・草木・食べ物:Kenney「Pixel Platformer」とその Food / Farm 拡張(CC0)
-- 獲物・甲虫:Clint Bellanger「Tiny Creatures」(CC0)、ミミズ:hansolo「Small Monsters Animation」(CC-BY 3.0)
-- アリ:Dan Norder「Ant art」(OGA-BY 3.0)
+- 獲物・甲虫:Clint Bellanger「Tiny Creatures」(CC0)
+- アリ:ARoac「16x16 Ant Enemies」(CC0)
 
 ## ファイル
 
