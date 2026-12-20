@@ -22,6 +22,16 @@
 ### 第1回(見送り)
 MarcixLab Sci-Fi Card Frame Kit / Layer Lab GUI - Neon / Craftpix Space Vertical 2D Backgrounds を出したが、質と値段(有料)で不可。
 
+### 第2回(条件を広げた:かわいいカートゥーン調も可。カード枠だけは AI 生成も可)
+
+| 記号 | 用途 | 素材 | 値段 | AI | 判断 |
+|---|---|---|---|---|---|
+| D | UI・アイコン(宝箱・星・ハート・宝石など 1000点以上) | [Coffee Beans Studio — Cute Cartoony UI Pack](https://coffee-beans-studio.itch.io/casual-game-ui-pack-icons-buttons) | 無料(投げ銭可。ソース版は有料) | 不使用 | 推奨。ライセンス本文は取り込み前に確認 |
+| E | UI(パネル・ボタン・スライダー) | [PocoGamesCo — Kawaii GUI Pack](https://pocogamesco.itch.io/ui-user-interface-kawaii-pack)(無料版) | 無料 | 不使用 | 候補。無料版は部品が少ない |
+| – | カード枠 | 手作り(HTML/CSS)の見本 | – | – | 見てもらう |
+
+カード枠は、ポップ宇宙に合う無料の外部素材(AI 生成を含む)が見つからなかった。
+
 ### 見送り
 
 | 素材 | 理由 |
