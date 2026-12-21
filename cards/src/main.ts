@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import './style.css';
-import { Stage, progress, loadedMB } from './stage';
+import { Stage, progress, loadedMB, pending } from './stage';
 import { loadCardTexture, CardView } from './cards';
 import { updateTweens } from './anim';
 import { Cpu, NAMES } from './chara';
 import { Game, SEATS } from './game';
 import { ui } from './ui';
 import { isMuted, play, setMuted, unlockAudio } from './audio';
+
+// iPhone・iPad の Safari では、3Dモデルの画像を ImageBitmap で読むと止まることがあるので、
+// ふつうの画像読み込みを使わせる(GLTFLoader は createImageBitmap が無ければそちらを使う)
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (apple) (window as unknown as { createImageBitmap?: unknown }).createImageBitmap = undefined;
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const stage = new Stage(canvas);
@@ -23,16 +28,24 @@ const touch = matchMedia('(pointer: coarse)').matches;
 // ---------- 読み込み ----------
 
 let step = '';
+let loadTimer = 0;
+let failed = false;
 
 // 読み込み中に起きたエラーは画面に出す(固まったときに原因が分かるように)
 const showError = (e: unknown) => {
   if (game || /ResizeObserver/.test(String((e as Error)?.message ?? e))) return;
   const m = e instanceof Error ? e.message : String((e as PromiseRejectionEvent)?.reason ?? e);
+  failed = true;
+  clearInterval(loadTimer);
   ui.loading(`読み込みに失敗しました（${step || '準備'}）：${m.slice(0, 120)}`);
 };
 addEventListener('error', (e) => showError(e.error ?? e.message));
 addEventListener('unhandledrejection', (e) => showError(e.reason));
-canvas.addEventListener('webglcontextlost', () => ui.loading('画面の描画が止まりました（メモリ不足の可能性）。ページを開き直してください。'));
+canvas.addEventListener('webglcontextlost', () => {
+  failed = true;
+  clearInterval(loadTimer);
+  ui.loading(`画面の描画が止まりました（メモリ不足の可能性・${step || '準備'}）。ページを開き直してください。`);
+});
 
 async function boot() {
   let sizes: Record<string, number> = {};
@@ -47,16 +60,21 @@ async function boot() {
   while (keys.length < 3) keys.push(`none${keys.length}`);
   const need = ['gen/poker_table.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
   progress.total = need.reduce((a, f) => a + (sizes[f] ?? 0), 0);
-  const timer = setInterval(() => {
+  loadTimer = setInterval(() => {
+    if (failed) return;
     const t = progress.total / 1e6;
     const mb = t ? `${Math.min(loadedMB(), t).toFixed(0)} / ${t.toFixed(0)} MB` : `${loadedMB().toFixed(0)} MB`;
-    ui.loading(`読み込み中… ${mb}${step ? `（${step}）` : ''}`);
+    const wait = [...pending].join('・');
+    ui.loading(`読み込み中… ${mb}${step ? `（${step}）` : ''}${wait ? `\n準備中：${wait}` : ''}`);
   }, 200);
 
   const seats = SEATS.slice(1).map((s) => ({ pos: s.pos.clone(), yaw: s.yaw }));
   cpus = keys.map((k) => new Cpu(k, NAMES[k] ?? 'ゲスト'));
   step = '部屋';
-  await Promise.all([stage.build(), loadCardTexture(stage.renderer), stage.addChairs(seats)]);
+  // 1つずつ読む(スマホでメモリが一度に膨らまないように)
+  await stage.build();
+  await loadCardTexture(stage.renderer);
+  await stage.addChairs(seats);
   // キャラは1人ずつ読む(スマホでメモリが一度に膨らまないように)
   for (const [i, c] of cpus.entries()) {
     step = `キャラクター ${i + 1}/3`;
@@ -64,7 +82,7 @@ async function boot() {
     stage.scene.add(c.root, c.lookTarget);
   }
   step = '';
-  clearInterval(timer);
+  clearInterval(loadTimer);
   game = new Game(stage, cpus);
   (window as unknown as { __game: Game; __cpus: Cpu[] }).__game = game; // 動作確認用
   (window as unknown as { __cpus: Cpu[] }).__cpus = cpus;

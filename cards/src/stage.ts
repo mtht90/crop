@@ -18,6 +18,17 @@ export function loadedMB() {
   return s / 1e6;
 }
 
+/** いま読み込み中のもの(固まったときに画面へ出す) */
+export const pending = new Set<string>();
+export async function track<T>(name: string, p: Promise<T>): Promise<T> {
+  pending.add(name);
+  try {
+    return await p;
+  } finally {
+    pending.delete(name);
+  }
+}
+
 export function loadGltf(url: string, loader = new GLTFLoader()): Promise<GLTF> {
   return new Promise((resolve, reject) => {
     loader.load(
@@ -80,11 +91,11 @@ export class Stage {
   async build() {
     const s = this.scene;
     // 部屋の360°写真(背景と映り込み)
-    const room = await new THREE.TextureLoader().loadAsync('assets/room.jpg');
+    const room = await track('部屋の写真', new THREE.TextureLoader().loadAsync('assets/room.jpg'));
     room.mapping = THREE.EquirectangularReflectionMapping;
     room.colorSpace = THREE.SRGBColorSpace;
     // 写真を床に投影したドーム(足元が黒く抜けないように)
-    const blur = await new THREE.TextureLoader().loadAsync('assets/room_blur.jpg');
+    const blur = await track('背景', new THREE.TextureLoader().loadAsync('assets/room_blur.jpg'));
     blur.mapping = THREE.EquirectangularReflectionMapping;
     blur.colorSpace = THREE.SRGBColorSpace;
     const sky = new GroundedSkybox(blur, 1.7, 14, 64);
@@ -119,7 +130,8 @@ export class Stage {
     s.add(bulbs);
     s.add(new THREE.HemisphereLight(0xfff1dc, 0x2a1210, 0.35));
 
-    const [table, chand] = await Promise.all([loadGltf('gen/poker_table.json'), loadGltf('gen/Chandelier_02.json')]);
+    const table = await track('卓', loadGltf('gen/poker_table.json'));
+    const chand = await track('シャンデリア', loadGltf('gen/Chandelier_02.json'));
     table.scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         o.castShadow = true;
@@ -144,7 +156,7 @@ export class Stage {
   }
 
   async addChairs(seats: { pos: THREE.Vector3; yaw: number }[]) {
-    const chair = await loadGltf('gen/GreenChair_01.json');
+    const chair = await track('椅子', loadGltf('gen/GreenChair_01.json'));
     chair.scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
         o.castShadow = true;

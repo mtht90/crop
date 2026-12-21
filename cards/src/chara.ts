@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
-import { loadGltf } from './stage';
+import { loadGltf, track } from './stage';
 
 // 卓に座るCPUキャラ(VRM)。座り姿勢・手札を持つ腕・表情・まばたき・視線
 
@@ -56,7 +56,7 @@ export class Cpu {
     this.root.position.copy(seat.pos);
     this.root.rotation.y = seat.yaw;
     try {
-      const gltf = await loadGltf(`gen/vrm/${this.key}.json`, vrmLoader);
+      const gltf = await track(this.name, loadGltf(`gen/vrm/${this.key}.json`, vrmLoader));
       const vrm = gltf.userData.vrm as VRM;
       VRMUtils.removeUnnecessaryVertices(vrm.scene);
       VRMUtils.combineSkeletons(vrm.scene);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BACK } from './oldmaid';
+import { track } from './stage';
 
 // トランプ1枚の3D表示。表と裏の2枚の板(角の丸みは画像の透明部分)
 
@@ -12,7 +13,9 @@ let material: THREE.MeshStandardMaterial | null = null;
 const geoms = new Map<number, THREE.PlaneGeometry>();
 
 export async function loadCardTexture(renderer: THREE.WebGLRenderer) {
-  const tex = await new THREE.TextureLoader().loadAsync('assets/cards.webp');
+  // スマホ・タブレットはメモリが少ないので、小さい絵を使う
+  const small = matchMedia('(pointer: coarse)').matches;
+  const tex = await track('トランプの絵', new THREE.TextureLoader().loadAsync(small ? 'assets/cards_sm.webp' : 'assets/cards.webp'));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   tex.generateMipmaps = true;

@@ -75,7 +75,7 @@ h1 { margin: 6px 0 10px; font-size: 34px; letter-spacing: 0.1em; color: #fff3d6;
 h2 { margin: 0 0 14px; font-size: 22px; color: #fff3d6; }
 .lead { font-size: 14px; line-height: 1.7; margin: 0 0 12px; }
 .how { list-style: none; padding: 0; margin: 0 0 16px; font-size: 13px; line-height: 1.9; opacity: 0.9; }
-#loading { font-size: 13px; color: var(--gold); min-height: 1.4em; }
+#loading { font-size: 13px; color: var(--gold); min-height: 1.4em; white-space: pre-line; }
 #startBtn { margin: 6px 0 8px; }
 .card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 
