@@ -222,7 +222,7 @@ function frame() {
   updateTweens(dt);
   for (const c of cpus) c.update(dt);
   game?.update(dt);
-  stage.setZoom(game?.focus ? 0.62 : 1, dt);
+  stage.setZoom(game?.pickable.length ? 0.9 : 1, dt);
   // 自分の番は差し出された手札の方へ、それ以外は正面へ、ゆっくり向く(ドラッグしたらしばらく止める)
   const idle = performance.now() / 1000 - lastDrag;
   if (game?.running && (game.focus ? idle > 2.5 : idle > 4)) {

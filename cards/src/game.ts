@@ -32,7 +32,7 @@ interface SeatView {
 /** 扇の並びを frame の中の座標で求めるための、動かない基準 */
 const LOCAL = new THREE.Object3D();
 /** あなたが引くときの、差し出された手札の大きさ */
-const OFFER_SCALE = 1.25;
+const OFFER_SCALE = 1.6;
 
 export class Game {
   om = new OldMaid(4);
@@ -70,7 +70,10 @@ export class Game {
       this.pull += ((picking ? 1 : 0) - this.pull) * Math.min(1, dt * 5);
       if (s.cpu && s === this.seats[this.pullSeat] && this.pull > 0.001) {
         const eye = this.stage.eye;
-        const p = s.goal.position.clone().lerp(eye, 0.33);
+        // 相手の方向へ 0.4m ほどの所(画面の真ん中)に、大きく出す
+        const dir = s.goal.position.clone().sub(eye).setY(0).normalize();
+        const p = eye.clone().addScaledVector(dir, 0.4);
+        p.y = eye.y - 0.1;
         const q = new THREE.Object3D();
         q.position.copy(p);
         q.lookAt(p.clone().multiplyScalar(2).sub(eye)); // 裏をあなたへ
@@ -252,7 +255,7 @@ export class Game {
     const s = this.seats[victim];
     this.offering = victim;
     ui.say(`あなたの番：${s.name}の手札から1枚選んでください`, 'turn');
-    this.offer(victim, this.stage.eye);
+    // 腕は伸ばさず、手札だけを目の前へ出す(手が札の前に出ないように)
     this.pullSeat = victim;
     void this.layout(victim, 0.45);
     // 自分の手札は右下へよける
@@ -315,8 +318,13 @@ export class Game {
     ui.say(`${me.name}が${victim === 0 ? 'あなた' : vs.name}の手札から引きます`);
     for (const c of this.seats) if (c.cpu) this.lookAt(c.cpu, c === me ? vs.frame.position : me.frame.position);
     if (victim === 0) {
-      this.homeFrame(0);
-      me.cpu?.reachTo(vs.frame.position); // あなたの手札へ手をのばす
+      // 取られるときは、取る相手の方を向き、手札もそちらへ差し出す
+      const eye = this.stage.eye;
+      const toward = me.cpu!.eye().sub(eye).setY(0).normalize();
+      vs.goal.position.copy(eye).addScaledVector(toward, 0.36).setY(1.0);
+      vs.goal.lookAt(eye);
+      this.focus = me.cpu!.eye().lerp(vs.goal.position, 0.45);
+      me.cpu?.reachTo(vs.goal.position); // あなたの手札へ手をのばす
     } else {
       this.offer(victim, me.cpu!.eye());
     }
@@ -361,6 +369,7 @@ export class Game {
     this.homeFrame(victim);
     this.homeFrame(drawer);
     await Promise.all([this.layout(drawer, 0.45), this.layout(victim, 0.4)]);
+    if (victim === 0) this.focus = null; // 正面へ戻る
 
     const joker = v.id === JOKER;
     if (joker) {
