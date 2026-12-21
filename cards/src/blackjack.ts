@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARD_W, CardView, faceDownQuat, faceUpQuat } from './cards';
+import { CARD_H, CARD_W, CardView, fanSlots, faceDownQuat, faceUpQuat, faceUpTilted } from './cards';
 import { moveTo, wait } from './anim';
 import { Cpu } from './chara';
 import { shuffle } from './oldmaid';
@@ -7,7 +7,7 @@ import { Stage, TABLE_Y } from './stage';
 import { play } from './audio';
 import { ui } from './ui';
 import { ChipRenderer, Pile } from './chips';
-import { POKER_FACE } from './game';
+import { MY_SCALE, POKER_FACE } from './game';
 import { START, loadBank, updateBank } from './bank';
 import type { TableGame, TagInfo } from './table';
 
@@ -33,6 +33,11 @@ const CENTER = new THREE.Vector3(0, TABLE_Y, -0.25);
 const SHOE = new THREE.Vector3(0.42, TABLE_Y + 0.003, -0.4);
 const DISCARD = new THREE.Vector3(-0.42, TABLE_Y + 0.002, -0.4);
 const TRAY = new THREE.Vector3(0, TABLE_Y + 0.001, -0.47);
+/** ディーラーのカード: 卓の中央に重ねずに並べ、あなたの方へ起こす */
+const D_Z = -0.14;
+const D_TILT = 0.6;
+const D_LIFT = Math.sin(D_TILT) * CARD_H * 0.5 + 0.003;
+const LOCAL = new THREE.Object3D();
 
 /** カードの点数(A=1、絵札=10) */
 const pts = (id: number) => Math.min(10, (id % 13) + 1);
@@ -119,6 +124,8 @@ export class Blackjack implements TableGame {
   private turn = -1;
   private lastBet = 50;
   private round = 0;
+  /** あなたの手札を持つ位置(スプリットで2つ) */
+  private myFrames = [new THREE.Object3D(), new THREE.Object3D()];
 
   constructor(readonly stage: Stage, cpus: Cpu[], readonly chips: ChipRenderer) {
     const mk = (name: string, cpu: Cpu | null): Seat => ({ name, cpu, stack: START, stackPile: new Pile(), hands: [], said: '' });
@@ -131,6 +138,7 @@ export class Blackjack implements TableGame {
       s.stackPile.lookAt(s.stackPile.position.clone().sub(u));
     }
     this.tray.position.copy(TRAY);
+    for (const f of this.myFrames) f.scale.setScalar(MY_SCALE);
   }
 
   private toCenter(i: number) {
@@ -167,6 +175,8 @@ export class Blackjack implements TableGame {
       }
     }
     for (const v of this.shoeViews) v.obj.visible = on;
+    for (const f of this.myFrames) if (on) this.stage.scene.add(f);
+    else f.removeFromParent();
   }
 
   clear() {
@@ -242,6 +252,7 @@ export class Blackjack implements TableGame {
     hand.cards.push(v);
     this.dealerReach(this.cardSlot(i, h, hand.cards.length - 1, s.hands.length));
     play('deal', 0.6);
+    if (i === 0) return this.layoutMine();
     await moveTo(v.obj, this.cardSlot(i, h, hand.cards.length - 1, s.hands.length), faceUp ? faceUpQuat(0) : faceDownQuat(0), 0.32, { arc: 0.06 });
   }
 
@@ -252,12 +263,47 @@ export class Blackjack implements TableGame {
     v.obj.userData.open = faceUp;
     this.stage.scene.add(v.obj);
     this.table_.push(v);
-    const k = this.dealerCards.length;
     this.dealerCards.push(v);
-    const p = new THREE.Vector3((k - 0.5) * (CARD_W * 0.62), TABLE_Y + 0.002 + k * 0.0006, -0.3);
-    this.dealerReach(p);
+    this.dealerReach(this.dealerSlot(this.dealerCards.length - 1, this.dealerCards.length, faceUp));
     play('deal', 0.6);
-    await moveTo(v.obj, p, faceUp ? faceUpQuat(0) : faceDownQuat(0), 0.32, { arc: 0.06 });
+    await this.layoutDealer();
+  }
+
+  /** ディーラーの k 枚目(n 枚中)の置き場所 */
+  private dealerSlot(k: number, n: number, open: boolean) {
+    const x = (k - (Math.max(n, 2) - 1) / 2) * (CARD_W + 0.012);
+    return new THREE.Vector3(x, open ? TABLE_Y + D_LIFT : TABLE_Y + 0.002, D_Z);
+  }
+
+  private layoutDealer() {
+    const n = this.dealerCards.length;
+    return Promise.all(
+      this.dealerCards.map((v) => {
+        const open = !!v.obj.userData.open;
+        const p = this.dealerSlot(this.dealerCards.indexOf(v), n, open);
+        return moveTo(v.obj, p, open ? faceUpTilted(D_TILT) : faceDownQuat(0), 0.32, { arc: 0.06 });
+      }),
+    );
+  }
+
+  /** あなたの手札を手に持つように並べる */
+  private layoutMine(dur = 0.32) {
+    const hands = this.seats[0].hands;
+    const eye = this.stage.eye;
+    return Promise.all(
+      hands.flatMap((hand, h) => {
+        const f = this.myFrames[h];
+        const x = hands.length > 1 ? (h === 0 ? -0.15 : 0.15) : 0;
+        f.position.copy(eye).add(new THREE.Vector3(x, -0.2, -0.26));
+        f.lookAt(eye);
+        f.updateMatrixWorld();
+        const slots = fanSlots(hand.cards.length, LOCAL, { radius: 0.2, step: 0.26, max: 1.1 });
+        return hand.cards.map((v, k) => {
+          if (v.obj.parent !== f) f.attach(v.obj);
+          return moveTo(v.obj, slots[k].pos, slots[k].quat, dur, { arc: 0.04 });
+        });
+      }),
+    );
   }
 
   private reachTimer = 0;
@@ -273,7 +319,8 @@ export class Blackjack implements TableGame {
   /** 並べ直す(スプリットしたとき) */
   private relayout(i: number) {
     const s = this.seats[i];
-    s.hands.forEach((hand, h) => hand.cards.forEach((v, k) => void moveTo(v.obj, this.cardSlot(i, h, k, s.hands.length), faceUpQuat(0), 0.3)));
+    if (i === 0) void this.layoutMine(0.3);
+    else s.hands.forEach((hand, h) => hand.cards.forEach((v, k) => void moveTo(v.obj, this.cardSlot(i, h, k, s.hands.length), faceUpQuat(0), 0.3)));
     s.hands.forEach((hand, h) => {
       const p = this.cardSlot(i, h, 0, s.hands.length).addScaledVector(this.toCenter(i), -0.13).setY(TABLE_Y + 0.001);
       void moveTo(hand.pile, p, hand.pile.quaternion, 0.3);
@@ -449,7 +496,7 @@ export class Blackjack implements TableGame {
     if (!v || v.obj.userData.open) return;
     v.obj.userData.open = true;
     play('place', 0.7);
-    await moveTo(v.obj, v.obj.position.clone().setY(TABLE_Y + 0.004), faceUpQuat(0), 0.4, { arc: 0.06 });
+    await this.layoutDealer();
   }
 
   private buildShoe() {
@@ -610,6 +657,10 @@ export class Blackjack implements TableGame {
     await Promise.all(
       list.map((v, k) => {
         this.discards.push(v);
+        if (v.obj.parent !== this.stage.scene) {
+          this.stage.scene.attach(v.obj);
+          v.obj.scale.setScalar(1);
+        }
         const p = DISCARD.clone().setY(TABLE_Y + 0.002 + this.discards.length * 0.0004);
         return moveTo(v.obj, p, faceDownQuat(-0.4), 0.35, { arc: 0.05, delay: k * 0.015 });
       }),
