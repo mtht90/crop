@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CardView, fanSlots, faceDownQuat, faceUpQuat } from './cards';
+import { CARD_SCALE, CardView, fanSlots, faceDownQuat, faceUpQuat } from './cards';
 import { moveTo, wait } from './anim';
 import { Cpu } from './chara';
 import { JOKER, OldMaid, findPairs, newDeck, partnerOf, rankOf, shuffle } from './oldmaid';
@@ -31,8 +31,6 @@ interface SeatView {
 
 /** 扇の並びを frame の中の座標で求めるための、動かない基準 */
 const LOCAL = new THREE.Object3D();
-/** あなたが引くときの、差し出された手札の大きさ */
-const OFFER_SCALE = 1.6;
 
 export class Game {
   om = new OldMaid(4);
@@ -54,6 +52,7 @@ export class Game {
     const me: SeatView = { name: 'あなた', cpu: null, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] };
     this.seats = [me, ...cpus.map((c) => ({ name: c.name, cpu: c, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] }))];
     for (const s of this.seats) stage.scene.add(s.frame);
+    me.frame.scale.setScalar(1 / CARD_SCALE); // あなたの手札は今までの見た目の大きさのまま
   }
 
   setCpu(i: number, cpu: Cpu) {
@@ -83,8 +82,6 @@ export class Game {
       const k = s.cpu ? 1 : Math.min(1, dt * 7);
       s.frame.position.lerp(s.goal.position, k);
       s.frame.quaternion.slerp(s.goal.quaternion, k);
-      const sc = s === this.seats[this.pullSeat] ? 1 + (OFFER_SCALE - 1) * this.pull : 1;
-      s.frame.scale.setScalar(sc);
     }
   }
 
@@ -110,12 +107,12 @@ export class Game {
     const s = this.seats[i];
     const mine = i === 0;
     const slots = fanSlots(s.views.length, LOCAL, {
-      radius: mine ? 0.17 : 0.13,
+      radius: (mine ? 0.17 : 0.13) * CARD_SCALE,
       // 差し出しているときは、選びやすいよう大きめに広げる
       step: mine ? 0.14 : i === this.offering ? 0.2 : 0.1,
       max: mine ? 1.55 : i === this.offering ? 1.9 : 1.3,
       lifted,
-      liftBy: 0.024,
+      liftBy: 0.024 * CARD_SCALE,
     });
     return Promise.all(
       s.views.map((v, k) => {
@@ -179,7 +176,7 @@ export class Game {
       const s = this.seats[seat];
       s.views.push(v);
       this.om.seats[seat].hand.push(v.id);
-      const slots = fanSlots(s.views.length, LOCAL, { radius: seat === 0 ? 0.17 : 0.13, step: seat === 0 ? 0.14 : 0.1, max: seat === 0 ? 1.55 : 1.3 });
+      const slots = fanSlots(s.views.length, LOCAL, { radius: (seat === 0 ? 0.17 : 0.13) * CARD_SCALE, step: seat === 0 ? 0.14 : 0.1, max: seat === 0 ? 1.55 : 1.3 });
       s.frame.attach(v.obj);
       void moveTo(v.obj, slots[slots.length - 1].pos, slots[slots.length - 1].quat, 0.32, { arc: 0.06 });
       if (k % 2 === 0) play('deal', 0.5);
@@ -323,7 +320,7 @@ export class Game {
       const toward = me.cpu!.eye().sub(eye).setY(0).normalize();
       vs.goal.position.copy(eye).addScaledVector(toward, 0.36).setY(1.0);
       vs.goal.lookAt(eye);
-      this.focus = me.cpu!.eye().lerp(vs.goal.position, 0.45);
+      this.focus = me.cpu!.eye().lerp(vs.goal.position, 0.55);
       me.cpu?.reachTo(vs.goal.position); // あなたの手札へ手をのばす
     } else {
       this.offer(victim, me.cpu!.eye());

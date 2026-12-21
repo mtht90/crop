@@ -7,6 +7,8 @@ interface Tween {
   p0: THREE.Vector3;
   p1: THREE.Vector3;
   q0: THREE.Quaternion;
+  /** 大きさは常に 1 へ戻す(親が変わって大きさがずれたとき用) */
+  s0: THREE.Vector3;
   q1: THREE.Quaternion;
   t: number;
   dur: number;
@@ -16,6 +18,7 @@ interface Tween {
 }
 
 const tweens: Tween[] = [];
+const ONE = new THREE.Vector3(1, 1, 1);
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 export function moveTo(
@@ -44,6 +47,7 @@ export function moveTo(
       p0: obj.position.clone(),
       p1: pos.clone(),
       q0: obj.quaternion.clone(),
+      s0: obj.scale.clone(),
       q1: quat.clone(),
       t: 0,
       dur,
@@ -66,12 +70,14 @@ export function updateTweens(dt: number) {
       if (tw.delay > 0) continue;
       tw.p0.copy(tw.obj.position);
       tw.q0.copy(tw.obj.quaternion);
+      tw.s0.copy(tw.obj.scale);
     }
     tw.t = Math.min(1, tw.t + dt / tw.dur);
     const k = ease(tw.t);
     tw.obj.position.lerpVectors(tw.p0, tw.p1, k);
     tw.obj.position.y += Math.sin(Math.PI * k) * tw.arc;
     tw.obj.quaternion.slerpQuaternions(tw.q0, tw.q1, k);
+    tw.obj.scale.lerpVectors(tw.s0, ONE, k);
     if (tw.t >= 1) {
       tweens.splice(i, 1);
       tw.done();

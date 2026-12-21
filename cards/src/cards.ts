@@ -4,8 +4,10 @@ import { track } from './stage';
 
 // トランプ1枚の3D表示。表と裏の2枚の板(角の丸みは画像の透明部分)
 
-export const CARD_W = 0.063;
-export const CARD_H = 0.088;
+/** カードは実物より大きめに見せる */
+export const CARD_SCALE = 1.4;
+export const CARD_W = 0.063 * CARD_SCALE;
+export const CARD_H = 0.088 * CARD_SCALE;
 const COLS = 9;
 const ROWS = 6;
 
