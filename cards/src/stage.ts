@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
+
+// 卓・部屋・照明・カメラ
+
+export const TABLE_Y = 0.76; // フェルトの高さ
+/** 卓のモデルを水平方向に縮める倍率(4人で囲むのにちょうどよい大きさへ) */
+export const TABLE_SCALE = 0.78;
+export const FELT_RX = 1.05 * TABLE_SCALE; // フェルトの楕円(横)
+export const FELT_RZ = 0.8 * TABLE_SCALE; // フェルトの楕円(奥行き)
+
+/** 読み込んだバイト数(画面の進み具合に使う) */
+export const progress = { loaded: new Map<string, number>(), total: 0 };
+export function loadedMB() {
+  let s = 0;
+  for (const v of progress.loaded.values()) s += v;
+  return s / 1e6;
+}
+
+export function loadGltf(url: string, loader = new GLTFLoader()): Promise<GLTF> {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      resolve,
+      (e) => progress.loaded.set(url, e.loaded),
+      reject,
+    );
+  });
+}
+
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera: THREE.PerspectiveCamera;
+  readonly eye = new THREE.Vector3(0, 1.2, 1.1);
+  yaw = 0;
+  pitch = -0.36;
+  private readonly mobile = matchMedia('(pointer: coarse)').matches;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.mobile ? 1.5 : 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.02, 60);
+    this.camera.position.copy(this.eye);
+    this.applyLook();
+  }
+
+  resize() {
+    const c = this.renderer.domElement;
+    const w = c.clientWidth, h = c.clientHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // 縦長の画面では横が狭くなるので、視野を広げる
+    this.camera.fov = w / h < 1 ? 78 : 62;
+    this.camera.updateProjectionMatrix();
+  }
+
+  applyLook() {
+    this.pitch = THREE.MathUtils.clamp(this.pitch, -1.15, 0.45);
+    this.yaw = THREE.MathUtils.clamp(this.yaw, -1.75, 1.75);
+    this.camera.quaternion.setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+  }
+
+  async build() {
+    const s = this.scene;
+    // 部屋の360°写真(背景と映り込み)
+    const room = await new THREE.TextureLoader().loadAsync('assets/room.jpg');
+    room.mapping = THREE.EquirectangularReflectionMapping;
+    room.colorSpace = THREE.SRGBColorSpace;
+    // 写真を床に投影したドーム(足元が黒く抜けないように)
+    const blur = await new THREE.TextureLoader().loadAsync('assets/room_blur.jpg');
+    blur.mapping = THREE.EquirectangularReflectionMapping;
+    blur.colorSpace = THREE.SRGBColorSpace;
+    const sky = new GroundedSkybox(blur, 1.7, 14, 64);
+    sky.position.y = 1.7 - 0.001;
+    sky.rotation.y = Math.PI / 3;
+    const skyMat = sky.material as THREE.MeshBasicMaterial;
+    skyMat.color.setScalar(0.42);
+    s.add(sky);
+    s.background = new THREE.Color(0x000000);
+    s.environment = room;
+    s.environmentIntensity = 0.55;
+    s.environmentRotation.y = Math.PI / 3;
+
+    // 床: 影だけを受ける透明な板
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: 0.45 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.002;
+    floor.receiveShadow = true;
+    s.add(floor);
+
+    // 照明: シャンデリアからの暖かい光
+    const spot = new THREE.SpotLight(0xffe2b8, 38, 6, 0.75, 0.55, 1.6);
+    spot.position.set(0, 2.25, 0.05);
+    spot.target.position.set(0, TABLE_Y, 0);
+    spot.castShadow = true;
+    spot.shadow.mapSize.set(this.mobile ? 1024 : 2048, this.mobile ? 1024 : 2048);
+    spot.shadow.bias = -0.0004;
+    spot.shadow.normalBias = 0.01;
+    s.add(spot, spot.target);
+    const bulbs = new THREE.PointLight(0xffc98a, 3.5, 5, 1.8);
+    bulbs.position.set(0, 1.85, 0);
+    s.add(bulbs);
+    s.add(new THREE.HemisphereLight(0xfff1dc, 0x2a1210, 0.35));
+
+    const [table, chand] = await Promise.all([loadGltf('gen/poker_table.json'), loadGltf('gen/Chandelier_02.json')]);
+    table.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    table.scene.scale.set(TABLE_SCALE, 1, TABLE_SCALE);
+    s.add(table.scene);
+    chand.scene.position.set(0, 2.0, 0);
+    chand.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        // 笠を内側から光らせる
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (mat && 'emissive' in mat) {
+          mat.emissive = new THREE.Color(0xffd7a0);
+          mat.emissiveIntensity = 0.35;
+        }
+      }
+    });
+    s.add(chand.scene);
+  }
+
+  async addChairs(seats: { pos: THREE.Vector3; yaw: number }[]) {
+    const chair = await loadGltf('gen/GreenChair_01.json');
+    chair.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    for (const st of seats) {
+      const c = chair.scene.clone();
+      c.position.copy(st.pos);
+      c.rotation.y = st.yaw;
+      this.scene.add(c);
+    }
+  }
+
+  render() {
+    this.renderer.render(this.scene, this.camera);
+  }
+}

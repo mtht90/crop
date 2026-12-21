@@ -1,0 +1,226 @@
+import * as THREE from 'three';
+import './style.css';
+import { Stage, progress, loadedMB } from './stage';
+import { loadCardTexture, CardView } from './cards';
+import { updateTweens } from './anim';
+import { Cpu, NAMES } from './chara';
+import { Game, SEATS } from './game';
+import { ui } from './ui';
+import { isMuted, play, setMuted, unlockAudio } from './audio';
+
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+const stage = new Stage(canvas);
+const ro = new ResizeObserver(() => stage.resize());
+ro.observe(canvas);
+stage.resize();
+
+let game: Game | null = null;
+let cpus: Cpu[] = [];
+let allKeys: string[] = [];
+const HOME_PITCH = -0.36;
+const touch = matchMedia('(pointer: coarse)').matches;
+
+// ---------- 読み込み ----------
+
+async function boot() {
+  let sizes: Record<string, number> = {};
+  try {
+    sizes = await (await fetch('gen/sizes.json')).json();
+    allKeys = await (await fetch('gen/vrm/index.json')).json();
+  } catch {
+    allKeys = [];
+  }
+  // 4人のうち3人を席に(残りの1人は「メンバー交代」で入れ替え)
+  const keys = [...allKeys].sort(() => Math.random() - 0.5).slice(0, 3);
+  while (keys.length < 3) keys.push(`none${keys.length}`);
+  const need = ['gen/poker_table.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
+  progress.total = need.reduce((a, f) => a + (sizes[f] ?? 0), 0);
+  const timer = setInterval(() => {
+    const t = progress.total / 1e6;
+    ui.loading(t ? `読み込み中… ${Math.min(loadedMB(), t).toFixed(0)} / ${t.toFixed(0)} MB` : `読み込み中… ${loadedMB().toFixed(0)} MB`);
+  }, 200);
+
+  const seats = SEATS.slice(1).map((s) => ({ pos: s.pos.clone(), yaw: s.yaw }));
+  cpus = keys.map((k) => new Cpu(k, NAMES[k] ?? 'ゲスト'));
+  await Promise.all([
+    stage.build(),
+    loadCardTexture(stage.renderer),
+    stage.addChairs(seats),
+    ...cpus.map((c, i) => c.load(seats[i])),
+  ]);
+  for (const c of cpus) stage.scene.add(c.root, c.lookTarget);
+  clearInterval(timer);
+  game = new Game(stage, cpus);
+  (window as unknown as { __game: Game; __cpus: Cpu[] }).__game = game; // 動作確認用
+  (window as unknown as { __cpus: Cpu[] }).__cpus = cpus;
+  ui.showStart(true);
+}
+
+boot().catch((e) => {
+  console.error(e);
+  ui.loading('読み込みに失敗しました。ページを開き直してください。');
+});
+
+// ---------- ボタン ----------
+
+ui.el('startBtn').addEventListener('click', async () => {
+  ui.hideTitle();
+  await unlockAudio();
+  void game?.play();
+});
+ui.el('againBtn').addEventListener('click', () => {
+  if (game && !game.running) void game.play();
+});
+ui.el('swapBtn').addEventListener('click', async () => {
+  if (!game || game.running) return;
+  const out = allKeys.filter((k) => !cpus.some((c) => c.key === k));
+  if (!out.length) return;
+  const b = ui.el<HTMLButtonElement>('swapBtn');
+  b.disabled = true;
+  b.textContent = '入れ替え中…';
+  const seat = 1 + Math.floor(Math.random() * 3);
+  const old = cpus[seat - 1];
+  const key = out[Math.floor(Math.random() * out.length)];
+  const c = new Cpu(key, NAMES[key] ?? 'ゲスト');
+  await c.load({ pos: SEATS[seat].pos.clone(), yaw: SEATS[seat].yaw });
+  stage.scene.remove(old.root, old.lookTarget);
+  stage.scene.add(c.root, c.lookTarget);
+  cpus[seat - 1] = c;
+  game.setCpu(seat, c);
+  b.disabled = false;
+  b.textContent = 'メンバー交代';
+  void game.play();
+});
+const soundBtn = ui.el<HTMLButtonElement>('soundBtn');
+const paintSound = () => {
+  soundBtn.textContent = isMuted() ? '音：オフ' : '音：オン';
+  soundBtn.setAttribute('aria-pressed', String(!isMuted()));
+};
+paintSound();
+soundBtn.addEventListener('click', async () => {
+  await unlockAudio();
+  setMuted(!isMuted());
+  paintSound();
+});
+ui.el('viewBtn').addEventListener('click', () => {
+  stage.yaw = 0;
+  stage.pitch = HOME_PITCH;
+  stage.applyLook();
+});
+for (const id of ['creditBtn', 'creditBtn2']) ui.el(id).addEventListener('click', () => ((ui.el('credits') as HTMLDialogElement).hidden = false));
+ui.el('creditClose').addEventListener('click', () => ((ui.el('credits') as HTMLDialogElement).hidden = true));
+
+// ---------- 見回す・カードを選ぶ ----------
+
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let down: { x: number; y: number; yaw: number; pitch: number; moved: boolean; id: number } | null = null;
+let lastDrag = -10;
+let armed: CardView | null = null; // スマホ: 1回目のタップで持ち上げ、2回目で引く
+
+function cardAt(x: number, y: number): CardView | null {
+  if (!game || !game.pickable.length) return null;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, stage.camera);
+  const meshes = game.pickable.flatMap((v) => v.obj.children);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return (hit?.object.userData.card as CardView) ?? null;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, yaw: stage.yaw, pitch: stage.pitch, moved: false, id: e.pointerId };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (down && down.id === e.pointerId) {
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!down.moved && Math.hypot(dx, dy) > 6) down.moved = true;
+    if (down.moved) {
+      const k = 2.4 / Math.max(canvas.clientHeight, 1);
+      stage.yaw = down.yaw + dx * k;
+      stage.pitch = down.pitch + dy * k;
+      stage.applyLook();
+      lastDrag = performance.now() / 1000;
+    }
+    return;
+  }
+  if (e.pointerType === 'mouse') {
+    const c = cardAt(e.clientX, e.clientY);
+    game?.hover(c);
+    canvas.style.cursor = c ? 'pointer' : 'grab';
+  }
+});
+const up = (e: PointerEvent) => {
+  if (!down || down.id !== e.pointerId) return;
+  const wasDrag = down.moved;
+  down = null;
+  if (wasDrag || !game) return;
+  const c = cardAt(e.clientX, e.clientY);
+  if (!c) {
+    if (e.pointerType !== 'mouse') {
+      armed = null;
+      game.hover(null);
+    }
+    return;
+  }
+  if (e.pointerType === 'mouse' || armed === c) {
+    armed = null;
+    play('shove', 0.4);
+    game.pick(c);
+  } else {
+    armed = c;
+    game.hover(c);
+    ui.say('もう一度タップすると、このカードを引きます', 'turn');
+  }
+};
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', () => (down = null));
+canvas.addEventListener('dblclick', () => ui.el('viewBtn').click());
+
+// ---------- 毎フレーム ----------
+
+const timer = new THREE.Timer();
+timer.connect(document);
+const tmp = new THREE.Vector3();
+function frame() {
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.1);
+  updateTweens(dt);
+  for (const c of cpus) c.update(dt);
+  // 自分の番は差し出された手札の方へ、それ以外は正面へ、ゆっくり向く(ドラッグしたらしばらく止める)
+  const idle = performance.now() / 1000 - lastDrag;
+  if (game?.running && (game.focus ? idle > 2.5 : idle > 4)) {
+    let yaw = 0, pitch = HOME_PITCH;
+    if (game.focus) {
+      tmp.copy(game.focus).sub(stage.eye);
+      yaw = Math.atan2(-tmp.x, -tmp.z);
+      pitch = Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)) + 0.05;
+    }
+    const k = Math.min(1, dt * (game.focus ? 2.5 : 1.5));
+    if (Math.abs(yaw - stage.yaw) + Math.abs(pitch - stage.pitch) > 0.002) {
+      stage.yaw += (yaw - stage.yaw) * k;
+      stage.pitch += (pitch - stage.pitch) * k;
+      stage.applyLook();
+    }
+  }
+  if (game) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const info = game.info();
+    ui.tags(
+      cpus.map((c, i) => {
+        c.eye(tmp);
+        tmp.y += 0.28;
+        tmp.project(stage.camera);
+        const inFront = tmp.z < 1;
+        const s = info[i + 1];
+        return { name: s.name, count: s.count, out: s.out, turn: s.turn, x: ((tmp.x + 1) / 2) * w, y: ((1 - tmp.y) / 2) * h, visible: inFront && !!game!.running };
+      }),
+    );
+    ui.myCount(info[0].count, info[0].out);
+  }
+  stage.render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (touch) document.body.classList.add('touch');

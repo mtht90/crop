@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>カジノ・トランプ ババ抜き</title>
+<meta name="claude:search" content="高級カジノの卓で、VRMキャラクター3人とババ抜きをする一人称3Dトランプゲーム。見回して相手の表情を読み、手札から1枚ずつ引く。PC・スマホ対応。" />
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div id="tags"></div>
+  <p id="msg" hidden></p>
+  <div id="bar">
+    <span id="mine"></span>
+    <span class="grow"></span>
+    <button id="viewBtn" type="button" title="視点を正面に戻す（ダブルクリックでも）">視点リセット</button>
+    <button id="soundBtn" type="button">音：オン</button>
+    <button id="creditBtn2" type="button">クレジット</button>
+  </div>
+</div>
+
+<section id="title">
+  <div class="card">
+    <p class="kicker">CASINO LOUNGE</p>
+    <h1>ババ抜き</h1>
+    <p class="lead">3人のディーラー仲間と、ジョーカー1枚の標準ルール。<br>最後までジョーカーを持っていた人の負けです。</p>
+    <ul class="how">
+      <li><b>見回す</b>：ドラッグ（スワイプ）</li>
+      <li><b>カードを引く</b>：相手の手札をクリック／スマホは2回タップ</li>
+      <li>相手の表情にヒントが出ることも…</li>
+    </ul>
+    <p id="loading"><span id="loadText">読み込み中…</span></p>
+    <button id="startBtn" type="button" class="primary" hidden>テーブルにつく</button>
+    <button id="creditBtn" type="button" class="link">素材クレジット</button>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div class="card">
+    <h2 id="resultTitle"></h2>
+    <ol id="resultList"></ol>
+    <div class="row">
+      <button id="againBtn" type="button" class="primary">もう一度</button>
+      <button id="swapBtn" type="button">メンバー交代</button>
+    </div>
+  </div>
+</section>
+
+<section id="credits" hidden>
+  <div class="card wide">
+    <h2>素材クレジット</h2>
+    <dl>
+      <dt>トランプの絵柄</dt>
+      <dd>WolfsCards Card Game Asset Pack（Alchme）／ xCards — GPL-3.0。このゲームも GPL-3.0 で配布します。</dd>
+      <dt>BGM</dt>
+      <dd>“Bossa Antigua” Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0<br>https://creativecommons.org/licenses/by/4.0/</dd>
+      <dt>効果音</dt>
+      <dd>Casino Audio — Kenney (kenney.nl) — CC0</dd>
+      <dt>部屋・照明・椅子</dt>
+      <dd>Aft Lounge（HDRI）／ Chandelier 02 ／ Green Chair 01 — Poly Haven — CC0</dd>
+      <dt>テーブル・チップの質感</dt>
+      <dd>Fabric030 ／ Leather026 — ambientCG — CC0、Dark Wood — Poly Haven — CC0（形はBlenderで作成）</dd>
+      <dt>キャラクター（VRoid Hub）</dt>
+      <dd>クロハ：“FREE 5” by animefreak<br>コン：“여우녀” by 심심양이<br>キイ：“Ki” by 6<br>ネオン：“Neon neko free cat girl” by Just Ruchu<br>各モデルの利用条件に従って使用しています。</dd>
+    </dl>
+    <button id="creditClose" type="button" class="primary">閉じる</button>
+  </div>
+</section>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

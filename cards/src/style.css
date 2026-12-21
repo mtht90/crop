@@ -1,0 +1,101 @@
+:root {
+  --gold: #d8b46a;
+  --ink: #f4ead6;
+  --panel: rgba(14, 10, 8, 0.82);
+  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+[hidden] { display: none !important; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#tags { position: absolute; inset: 0; }
+.tag {
+  position: absolute; left: 0; top: 0;
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(10, 8, 6, 0.7); border: 1px solid rgba(216, 180, 106, 0.4);
+  font-size: 13px; white-space: nowrap; display: flex; gap: 8px; align-items: baseline;
+  transition: border-color 0.2s, background 0.2s;
+}
+.tag b { font-weight: 600; }
+.tag span { font-size: 12px; opacity: 0.8; }
+.tag.turn { border-color: var(--gold); background: rgba(60, 40, 10, 0.85); box-shadow: 0 0 12px rgba(216, 180, 106, 0.5); }
+.tag.out { opacity: 0.55; }
+
+#msg {
+  position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top));
+  transform: translateX(-50%); margin: 0;
+  padding: 8px 18px; border-radius: 10px; background: var(--panel);
+  border: 1px solid rgba(216, 180, 106, 0.35);
+  font-size: 15px; max-width: calc(100% - 24px); text-align: center;
+}
+#msg[data-tone='turn'] { border-color: var(--gold); color: #ffe7b0; }
+#msg[data-tone='warn'] { border-color: #d0605a; color: #ffd0c8; }
+
+#bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; gap: 8px; align-items: center;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+  pointer-events: auto;
+}
+#bar .grow { flex: 1; }
+#mine { font-size: 14px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+
+button {
+  font: inherit; font-size: 13px; color: var(--ink);
+  background: rgba(20, 15, 10, 0.75); border: 1px solid rgba(216, 180, 106, 0.45);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+}
+button:hover { border-color: var(--gold); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary {
+  background: linear-gradient(#b8904a, #8a6528); border-color: #e8c98a; color: #1a1206;
+  font-weight: 700; font-size: 16px; padding: 10px 26px;
+}
+button.link { background: none; border: none; text-decoration: underline; opacity: 0.75; font-size: 12px; }
+
+#title, #result, #credits {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+#title { background: radial-gradient(circle at 50% 40%, rgba(40, 20, 10, 0.55), rgba(0, 0, 0, 0.85)); }
+.card {
+  width: min(420px, 100%); max-height: 100%; overflow: auto;
+  background: var(--panel); border: 1px solid rgba(216, 180, 106, 0.5);
+  border-radius: 16px; padding: 24px; text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.card.wide { width: min(560px, 100%); text-align: left; }
+.kicker { margin: 0; letter-spacing: 0.3em; font-size: 11px; color: var(--gold); }
+h1 { margin: 6px 0 10px; font-size: 34px; letter-spacing: 0.1em; color: #fff3d6; }
+h2 { margin: 0 0 14px; font-size: 22px; color: #fff3d6; }
+.lead { font-size: 14px; line-height: 1.7; margin: 0 0 12px; }
+.how { list-style: none; padding: 0; margin: 0 0 16px; font-size: 13px; line-height: 1.9; opacity: 0.9; }
+#loading { font-size: 13px; color: var(--gold); min-height: 1.4em; }
+#startBtn { margin: 6px 0 8px; }
+.card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+
+#resultList { list-style: none; padding: 0; margin: 0; }
+#resultList li {
+  display: flex; justify-content: space-between; padding: 8px 14px; margin: 4px 0;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.05);
+}
+#resultList li.me { border: 1px solid var(--gold); }
+#resultList li.lose { color: #ff9c90; }
+
+dl { font-size: 13px; line-height: 1.6; margin: 0 0 18px; }
+dt { color: var(--gold); margin-top: 10px; font-weight: 600; }
+dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+#credits .primary { display: block; margin: 0 auto; }
+
+body.touch #msg { font-size: 14px; }
+@media (max-width: 520px) {
+  #bar { gap: 6px; }
+  #bar button { padding: 6px 7px; font-size: 11px; }
+  #mine { font-size: 12px; }
+  .tag { font-size: 12px; }
+}

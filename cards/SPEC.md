@@ -1,4 +1,4 @@
-# 一人称3Dトランプゲーム 仕様書（ドラフト v0.1）
+# 一人称3Dトランプゲーム 仕様書（v0.2）
 
 > ヒアリングの回答をもとに作成（2026-12-21）。
 
@@ -64,13 +64,26 @@
 |---|---|
 | トランプの表・裏・3Dモデル | [WolfsCards-CardGame-AssetPack](https://github.com/Alchme/WolfsCards-CardGame-AssetPack)（**GPL-3.0**） |
 | CPUキャラ | `volley/` のVRM 4体（再配布・改変・商用可）＋追加候補 |
-| 卓・チップ・部屋・照明・音 | 外部素材（これから探す） |
+| 卓・チップ | Blender で作成（`scripts/build_table_blender.py`）。質感は ambientCG Fabric030 / Leather026、Poly Haven Dark Wood（CC0） |
+| 部屋の背景 | Poly Haven「Aft Lounge」HDRI（CC0） |
+| 照明・家具 | Poly Haven「Chandelier 02」「Green Chair 01」（CC0） |
+| トランプ裏面 | 青 |
+| CPU VRM | クロハ（FREE 5）・コン（여우녀）・キイ（Ki）・ネオン（Neon neko free cat girl）。4体から3体が座り、「メンバー交代」で入れ替え |
+| 効果音 | Kenney Casino Audio（CC0）12種 |
+| BGM | Kevin MacLeod「Bossa Antigua」（CC-BY 4.0、ゲーム内にクレジット表示） |
 
 - **基本はすべて外部素材を使う**
 - 使う予定の素材は、事前に**候補一覧ページ**（画像・3Dプレビュー・試聴・ライセンス・出典をまとめたアーティファクト）でユーザーに確認し、採用されたものだけ使う
 - トランプ素材が GPL-3.0 のため、公開するときはゲームも GPL-3.0 で出すことを前提にする
 
-## 9. 進め方
+## 9. 実装メモ
+
+- `cards/` に Vite + TypeScript + three.js + three-vrm で実装
+- アーティファクトは .glb / .vrm を配信できないため、`npm run prepare-assets` で glTF（画像・バッファ埋め込み）の .json に変換して `public/gen/` に置く（git には入れない）
+- 卓のモデルは水平方向に 0.78 倍して使う。席：あなた z=+1.3、左 x=-1.42、正面 z=-1.2、右 x=+1.42
+- VRM0 のモデルは正規化ボーンの X・Z 回転を反転して座りポーズを付ける
+
+## 10. 進め方
 
 1. 外部素材を探し、候補一覧ページで確認してもらう
 2. ババ抜きを作る（卓・VRMの演出・カード操作の土台もここで作る）
