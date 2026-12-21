@@ -6,19 +6,13 @@ import { JOKER, OldMaid, findPairs, newDeck, partnerOf, rankOf, shuffle } from '
 import { Stage, TABLE_Y } from './stage';
 import { play } from './audio';
 import { ui } from './ui';
+import type { TableGame, TagInfo } from './table';
 
 // ババ抜きの進行と演出。席 0 = あなた(手前)、1 = 左、2 = 正面、3 = 右。
 // 自分の番の人は、次の人(席番号が1つ先の、まだ残っている人)の手札から1枚引く。
 
-export const SEATS = [
-  { pos: new THREE.Vector3(0, 0, 1.3), yaw: Math.PI },
-  { pos: new THREE.Vector3(-1.42, 0, 0), yaw: Math.PI / 2 },
-  { pos: new THREE.Vector3(0, 0, -1.2), yaw: 0 },
-  { pos: new THREE.Vector3(1.42, 0, 0), yaw: -Math.PI / 2 },
-];
-
 /** ポーカーフェイスの度合い(1に近いほど顔に出ない) */
-const POKER_FACE: Record<string, number> = { free5: 0.75, kitsune: 0.55, ki: 0.3, 'neon-neko': 0.5 };
+export const POKER_FACE: Record<string, number> = { free5: 0.75, kitsune: 0.55, ki: 0.3, 'neon-neko': 0.5 };
 
 interface SeatView {
   name: string;
@@ -32,7 +26,11 @@ interface SeatView {
 /** 扇の並びを frame の中の座標で求めるための、動かない基準 */
 const LOCAL = new THREE.Object3D();
 
-export class Game {
+/** あなたの手札の大きさ(ほかの人のカードより少しだけ小さく) */
+export const MY_SCALE = 1.1 / CARD_SCALE;
+
+export class Game implements TableGame {
+  readonly table = 'oval' as const;
   om = new OldMaid(4);
   seats: SeatView[] = [];
   private discardCount = 0;
@@ -52,7 +50,7 @@ export class Game {
     const me: SeatView = { name: 'あなた', cpu: null, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] };
     this.seats = [me, ...cpus.map((c) => ({ name: c.name, cpu: c, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] }))];
     for (const s of this.seats) stage.scene.add(s.frame);
-    me.frame.scale.setScalar(1 / CARD_SCALE); // あなたの手札は今までの見た目の大きさのまま
+    me.frame.scale.setScalar(MY_SCALE);
   }
 
   setCpu(i: number, cpu: Cpu) {
@@ -91,7 +89,7 @@ export class Game {
   private homeFrame(i: number) {
     const s = this.seats[i];
     if (i === 0) {
-      s.goal.position.set(0, 1.0, 0.84);
+      s.goal.position.copy(this.stage.eye).add(new THREE.Vector3(0, -0.2, -0.26));
       s.goal.lookAt(this.stage.eye);
     } else {
       s.cpu?.reachTo(null);
@@ -139,16 +137,20 @@ export class Game {
 
   // ---------- 1回の勝負 ----------
 
-  async play() {
-    this.running = true;
-    ui.hideResult();
-    // 片付け
+  clear() {
     for (const s of this.seats) {
       for (const v of s.views) v.obj.removeFromParent();
       s.views = [];
     }
     for (const o of [...this.stage.scene.children]) if (o.userData.discard) this.stage.scene.remove(o);
     this.discardCount = 0;
+    this.om = new OldMaid(4);
+  }
+
+  async play() {
+    this.running = true;
+    ui.hideResult();
+    this.clear();
     this.om = new OldMaid(4);
     for (const s of this.seats) s.cpu?.clearExpr();
     for (let i = 0; i < 4; i++) this.homeFrame(i);
@@ -160,6 +162,7 @@ export class Game {
     const pile: CardView[] = deck.map((id, k) => {
       const v = new CardView(id);
       v.obj.position.set(0.0, TABLE_Y + 0.003 + k * 0.0004, 0.05);
+      v.obj.userData.discard = true; // 配り終える前にゲームを替えても片付くように
       v.obj.quaternion.copy(faceDownQuat(0.2));
       this.stage.scene.add(v.obj);
       return v;
@@ -257,7 +260,7 @@ export class Game {
     void this.layout(victim, 0.45);
     // 自分の手札は右下へよける
     const me = this.seats[0];
-    me.goal.position.set(0.22, 0.97, 0.9);
+    me.goal.position.copy(this.stage.eye).add(new THREE.Vector3(0.22, -0.23, -0.2));
     me.goal.lookAt(this.stage.eye);
     this.focus = s.frame.position; // 手と一緒に動くので、そのまま参照する
     for (const c of this.seats) if (c.cpu) this.lookAt(c.cpu, c === s ? this.stage.eye : s.frame.position);
@@ -432,7 +435,14 @@ export class Game {
   }
 
   /** 名札の表示用 */
-  info() {
-    return this.seats.map((s, i) => ({ name: s.name, count: s.views.length, out: this.om.seats[i].place > 0, turn: this.turn === i }));
+  info(): TagInfo[] {
+    return this.seats.map((s, i) => {
+      const out = this.om.seats[i].place > 0;
+      return { name: s.name, sub: out ? 'あがり' : `${s.views.length}枚`, out, turn: this.turn === i };
+    });
+  }
+
+  mine() {
+    return this.om.seats[0].place > 0 ? 'あなた：あがり' : `あなたの手札：${this.seats[0].views.length}枚`;
   }
 }

@@ -19,7 +19,7 @@ Output:
 
 Run:  python3 scripts/prepare_assets.py   (also run by `npm run prepare-assets`)
 """
-import base64, json, mimetypes, os, struct, sys
+import base64, hashlib, json, mimetypes, os, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'assets-src', 'models')
@@ -258,6 +258,9 @@ def read_gltf_raw(path):
 EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
 
 
+SEEN = {}
+
+
 def externalize_images(js, binc, name):
     """画像をふつうのファイル(gen/img/)に書き出し、glTF からはその名前で参照する"""
     os.makedirs(os.path.join(OUT, 'img'), exist_ok=True)
@@ -281,9 +284,13 @@ def externalize_images(js, binc, name):
             mime = 'image/png'
         elif raw[:3] == b'\xff\xd8\xff':
             mime = 'image/jpeg'
-        fn = f'{name}_{i}.{EXT.get(mime, "png")}'
-        with open(os.path.join(OUT, 'img', fn), 'wb') as f:
-            f.write(raw)
+        # 同じ画像(卓どうしで共通の質感など)は1つのファイルにまとめる
+        h = hashlib.sha1(raw).hexdigest()
+        fn = SEEN.get(h) or f'{name}_{i}.{EXT.get(mime, "png")}'
+        if h not in SEEN:
+            SEEN[h] = fn
+            with open(os.path.join(OUT, 'img', fn), 'wb') as f:
+                f.write(raw)
         im.pop('mimeType', None)
         im['uri'] = 'img/' + fn
 

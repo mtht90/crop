@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>カジノ・トランプ ババ抜き</title>
-<meta name="claude:search" content="高級カジノの卓で、VRMキャラクター3人とババ抜きをする一人称3Dトランプゲーム。見回して相手の表情を読み、手札から1枚ずつ引く。PC・スマホ対応。" />
+<title>カジノ・トランプ</title>
+<meta name="claude:search" content="高級カジノの卓で、VRMキャラクター3人とババ抜きやポーカー（テキサスホールデム）を遊ぶ一人称3Dトランプゲーム。見回して相手の表情を読み、カードを引いたりチップを賭けたりする。PC・スマホ対応。" />
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -12,6 +12,18 @@
 <div id="hud">
   <div id="tags"></div>
   <p id="msg" hidden></p>
+  <div id="actions" hidden>
+    <div id="raiseRow">
+      <input id="raiseRange" type="range" aria-label="レイズする額">
+      <span id="raiseAmt"></span>
+      <span class="presets"><button type="button" data-p="0.5">1/2ポット</button><button type="button" data-p="1">ポット</button><button type="button" data-p="all">オールイン</button></span>
+    </div>
+    <div class="main">
+      <button id="foldBtn" type="button">フォールド</button>
+      <button id="callBtn" type="button">チェック</button>
+      <button id="raiseBtn" type="button" class="primary">レイズ</button>
+    </div>
+  </div>
   <div id="bar">
     <span id="mine"></span>
     <span class="grow"></span>
@@ -24,15 +36,17 @@
 <section id="title">
   <div class="card">
     <p class="kicker">CASINO LOUNGE</p>
-    <h1>ババ抜き</h1>
-    <p class="lead">3人のディーラー仲間と、ジョーカー1枚の標準ルール。<br>最後までジョーカーを持っていた人の負けです。</p>
+    <h1>カジノ・トランプ</h1>
+    <p class="lead">3人のディーラー仲間と、高級カジノの卓で。</p>
     <ul class="how">
       <li><b>見回す</b>：ドラッグ（スワイプ）</li>
-      <li><b>カードを引く</b>：相手の手札をクリック／スマホは2回タップ</li>
       <li>相手の表情にヒントが出ることも…</li>
     </ul>
     <p id="loading"><span id="loadText">読み込み中…</span></p>
-    <button id="startBtn" type="button" class="primary" hidden>テーブルにつく</button>
+    <div id="choose" hidden>
+      <button id="omBtn" type="button" class="game"><b>ババ抜き</b><span>ジョーカー1枚。最後まで持っていた人の負け。相手の手札をクリック（スマホは2回タップ）で引く</span></button>
+      <button id="pkBtn" type="button" class="game"><b>ポーカー</b><span>テキサスホールデム。チップ1000点・ブラインド10/20。チップはこのブラウザに保存</span></button>
+    </div>
     <button id="creditBtn" type="button" class="link">素材クレジット</button>
   </div>
 </section>
@@ -41,9 +55,11 @@
   <div class="card">
     <h2 id="resultTitle"></h2>
     <ol id="resultList"></ol>
+    <p id="resultNote" hidden></p>
     <div class="row">
       <button id="againBtn" type="button" class="primary">もう一度</button>
       <button id="swapBtn" type="button">メンバー交代</button>
+      <button id="menuBtn" type="button">ゲームを変える</button>
     </div>
   </div>
 </section>

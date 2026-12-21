@@ -5,10 +5,19 @@ import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 // 卓・部屋・照明・カメラ
 
 export const TABLE_Y = 0.76; // フェルトの高さ
-/** 卓のモデルを水平方向に縮める倍率(4人で囲むのにちょうどよい大きさへ) */
-export const TABLE_SCALE = 0.78;
-export const FELT_RX = 1.05 * TABLE_SCALE; // フェルトの楕円(横)
-export const FELT_RZ = 0.8 * TABLE_SCALE; // フェルトの楕円(奥行き)
+
+/** 卓の種類: ババ抜きは楕円、ポーカーは長円(どちらも Blender で作ったもの) */
+export type TableKind = 'oval' | 'stadium';
+export interface SeatPos {
+  pos: THREE.Vector3;
+  yaw: number;
+}
+const me = { pos: new THREE.Vector3(0, 0, 1.2), yaw: Math.PI };
+/** 席: 0 = あなた(手前)、1 = 左、2 = 正面、3 = 右。卓の縁から椅子まで 0.35m ほど */
+export const SEATS: Record<TableKind, SeatPos[]> = {
+  oval: [me, { pos: new THREE.Vector3(-1.32, 0, 0), yaw: Math.PI / 2 }, { pos: new THREE.Vector3(0, 0, -1.11), yaw: 0 }, { pos: new THREE.Vector3(1.32, 0, 0), yaw: -Math.PI / 2 }],
+  stadium: [me, { pos: new THREE.Vector3(-1.38, 0, 0), yaw: Math.PI / 2 }, { pos: new THREE.Vector3(0, 0, -1.05), yaw: 0 }, { pos: new THREE.Vector3(1.38, 0, 0), yaw: -Math.PI / 2 }],
+};
 
 /** 読み込んだバイト数(画面の進み具合に使う) */
 export const progress = { loaded: new Map<string, number>(), total: 0 };
@@ -86,7 +95,7 @@ export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  readonly eye = new THREE.Vector3(0, 1.2, 1.1);
+  readonly eye = new THREE.Vector3(0, 1.2, 1.0);
   yaw = 0;
   pitch = -0.36;
   private readonly mobile = matchMedia('(pointer: coarse)').matches;
@@ -172,16 +181,19 @@ export class Stage {
     s.add(bulbs);
     s.add(new THREE.HemisphereLight(0xfff1dc, 0x2a1210, 0.35));
 
-    const table = await track('卓', loadGltf('gen/poker_table.json'));
+    for (const kind of ['oval', 'stadium'] as TableKind[]) {
+      const table = await track('卓', loadGltf(`gen/table_${kind}.json`));
+      table.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      table.scene.visible = kind === this.table;
+      this.tables[kind] = table.scene;
+      s.add(table.scene);
+    }
     const chand = await track('シャンデリア', loadGltf('gen/Chandelier_02.json'));
-    table.scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    table.scene.scale.set(TABLE_SCALE, 1, TABLE_SCALE);
-    s.add(table.scene);
     chand.scene.position.set(0, 2.0, 0);
     chand.scene.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -197,7 +209,23 @@ export class Stage {
     s.add(chand.scene);
   }
 
-  async addChairs(seats: { pos: THREE.Vector3; yaw: number }[]) {
+  table: TableKind = 'oval';
+  private tables: Partial<Record<TableKind, THREE.Object3D>> = {};
+  private chairs: THREE.Object3D[] = [];
+
+  /** 卓を替え、椅子を並べ直す */
+  useTable(kind: TableKind) {
+    this.table = kind;
+    for (const [k, o] of Object.entries(this.tables)) o.visible = k === kind;
+    SEATS[kind].slice(1).forEach((st, i) => {
+      const c = this.chairs[i];
+      if (!c) return;
+      c.position.copy(st.pos);
+      c.rotation.y = st.yaw;
+    });
+  }
+
+  async addChairs() {
     const chair = await track('椅子', loadGltf('gen/GreenChair_01.json'));
     chair.scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
@@ -205,12 +233,12 @@ export class Stage {
         o.receiveShadow = true;
       }
     });
-    for (const st of seats) {
+    for (let i = 0; i < 3; i++) {
       const c = chair.scene.clone();
-      c.position.copy(st.pos);
-      c.rotation.y = st.yaw;
+      this.chairs.push(c);
       this.scene.add(c);
     }
+    this.useTable(this.table);
   }
 
   render() {

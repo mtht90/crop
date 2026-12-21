@@ -91,6 +91,13 @@ export class Cpu {
     this.headObj.position.set(0, 0.06, 0);
   }
 
+  /** 席を移る(卓を替えたとき) */
+  setSeat(seat: { pos: THREE.Vector3; yaw: number }) {
+    this.root.position.copy(seat.pos);
+    this.root.rotation.y = seat.yaw;
+    this.root.updateMatrixWorld(true);
+  }
+
   /** VRM0 の正規化ボーンは向きが逆(-Z 正面)なので、X・Z 軸まわりの回転を反転する */
   private fix(quat: THREE.Quaternion) {
     if (this.v0) quat.set(-quat.x, quat.y, -quat.z, quat.w);

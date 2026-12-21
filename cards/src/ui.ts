@@ -14,18 +14,21 @@ export const ui = {
   },
   showStart(ready: boolean) {
     $('loading').hidden = ready;
-    $('startBtn').hidden = !ready;
+    $('choose').hidden = !ready;
   },
   hideTitle() {
     $('title').hidden = true;
   },
+  showTitle() {
+    $('title').hidden = false;
+  },
   /** CPUの名札(画面上の位置は毎フレーム更新) */
-  tags(list: { name: string; x: number; y: number; count: number; out: boolean; turn: boolean; visible: boolean }[]) {
+  tags(list: { name: string; x: number; y: number; sub: string; badge?: string; out: boolean; turn: boolean; visible: boolean }[]) {
     const box = $('tags');
     while (box.children.length < list.length) {
       const d = document.createElement('div');
       d.className = 'tag';
-      d.innerHTML = '<b></b><span></span>';
+      d.innerHTML = '<b></b><span></span><i></i>';
       box.appendChild(d);
     }
     list.forEach((t, i) => {
@@ -35,14 +38,23 @@ export const ui = {
       d.classList.toggle('turn', t.turn);
       d.classList.toggle('out', t.out);
       (d.children[0] as HTMLElement).textContent = t.name;
-      (d.children[1] as HTMLElement).textContent = t.out ? 'あがり' : `${t.count}枚`;
+      (d.children[1] as HTMLElement).textContent = t.sub;
+      const b = d.children[2] as HTMLElement;
+      b.textContent = t.badge ?? '';
+      b.hidden = !t.badge;
     });
   },
-  myCount(n: number, out: boolean) {
-    $('mine').textContent = out ? 'あなた：あがり' : `あなたの手札：${n}枚`;
+  mine(text: string) {
+    const m = $('mine');
+    if (m.textContent !== text) m.textContent = text;
   },
-  result(rows: { place: string; name: string; me: boolean; lose: boolean }[], title: string) {
+  result(rows: { place: string; name: string; me: boolean; lose: boolean }[], title: string, opts: { again?: string; note?: string; compact?: boolean } = {}) {
     $('resultTitle').textContent = title;
+    // ポーカーは卓のカードが見えるよう、小さく端に出す
+    $('result').classList.toggle('compact', !!opts.compact);
+    $('againBtn').textContent = opts.again ?? 'もう一度';
+    $('resultNote').textContent = opts.note ?? '';
+    $('resultNote').hidden = !opts.note;
     $('resultList').innerHTML = '';
     for (const r of rows) {
       const li = document.createElement('li');
@@ -58,6 +70,64 @@ export const ui = {
   },
   hideResult() {
     $('result').hidden = true;
+  },
+  /** ポーカーであなたの番: ボタンを出して、選ばれた動きを返す */
+  ask(o: { toCall: number; pot: number; minTo: number; maxTo: number; bet: number; canRaise: boolean; opening: boolean }): Promise<{ kind: 'fold' } | { kind: 'call' } | { kind: 'raise'; to: number }> {
+    const box = $('actions');
+    const range = $<HTMLInputElement>('raiseRange');
+    const amt = $('raiseAmt');
+    const fold = $<HTMLButtonElement>('foldBtn'), call = $<HTMLButtonElement>('callBtn'), raise = $<HTMLButtonElement>('raiseBtn');
+    call.textContent = o.toCall > 0 ? (o.toCall >= o.maxTo - o.bet ? `オールイン ${o.toCall}` : `コール ${o.toCall}`) : 'チェック';
+    fold.textContent = 'フォールド';
+    fold.disabled = o.toCall <= 0; // チェックできるときに降りる必要はない
+    const raising = o.canRaise && o.maxTo > o.bet + o.toCall;
+    // 額を選ぶ欄は、レイズを押したときだけ開く(画面をふさがないように)
+    let open = false;
+    $('raiseRow').hidden = true;
+    raise.hidden = !raising;
+    const step = 10;
+    range.min = String(o.minTo);
+    range.max = String(o.maxTo);
+    range.step = String(step);
+    range.value = String(o.minTo);
+    const verb = o.opening ? 'ベット' : 'レイズ';
+    const paint = () => {
+      const v = Number(range.value);
+      amt.textContent = v >= o.maxTo ? 'オールイン' : `${v}`;
+      raise.textContent = !open ? `${verb}…` : v >= o.maxTo ? `オールイン ${o.maxTo}` : `${verb} ${v}`;
+    };
+    range.oninput = paint;
+    paint();
+    for (const b of box.querySelectorAll<HTMLButtonElement>('[data-p]')) {
+      b.onclick = () => {
+        const p = b.dataset.p!;
+        const to = p === 'all' ? o.maxTo : Math.round((o.bet + o.toCall + Number(p) * (o.pot + o.toCall)) / step) * step;
+        range.value = String(Math.max(o.minTo, Math.min(o.maxTo, to)));
+        paint();
+      };
+    }
+    box.hidden = false;
+    return new Promise((resolve) => {
+      const done = (a: { kind: 'fold' } | { kind: 'call' } | { kind: 'raise'; to: number }) => {
+        box.hidden = true;
+        fold.onclick = call.onclick = raise.onclick = null;
+        resolve(a);
+      };
+      fold.onclick = () => done({ kind: 'fold' });
+      call.onclick = () => done({ kind: 'call' });
+      raise.onclick = () => {
+        if (!open) {
+          open = true;
+          $('raiseRow').hidden = false;
+          paint();
+          return;
+        }
+        done({ kind: 'raise', to: Number(range.value) });
+      };
+    });
+  },
+  hideActions() {
+    $('actions').hidden = true;
   },
   el: $,
 };

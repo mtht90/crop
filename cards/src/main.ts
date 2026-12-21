@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import './style.css';
-import { Stage, progress, loadedMB, pending } from './stage';
+import { Stage, progress, loadedMB, pending, SEATS } from './stage';
 import { loadCardTexture, CardView } from './cards';
 import { updateTweens } from './anim';
 import { Cpu, NAMES } from './chara';
-import { Game, SEATS } from './game';
+import { Game } from './game';
+import { Poker } from './poker';
+import { ChipRenderer } from './chips';
+import type { TableGame } from './table';
 import { ui } from './ui';
 import { isMuted, play, setMuted, unlockAudio } from './audio';
 
@@ -19,7 +22,9 @@ const ro = new ResizeObserver(() => stage.resize());
 ro.observe(canvas);
 stage.resize();
 
-let game: Game | null = null;
+let game: TableGame | null = null;
+let games: { oldmaid: Game; poker: Poker } | null = null;
+const chips = new ChipRenderer();
 let cpus: Cpu[] = [];
 let allKeys: string[] = [];
 const HOME_PITCH = -0.36;
@@ -58,7 +63,7 @@ async function boot() {
   // 4人のうち3人を席に(残りの1人は「メンバー交代」で入れ替え)
   const keys = [...allKeys].sort(() => Math.random() - 0.5).slice(0, 3);
   while (keys.length < 3) keys.push(`none${keys.length}`);
-  const need = ['gen/poker_table.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
+  const need = ['gen/table_oval.json', 'gen/table_stadium.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', 'gen/poker_chips.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
   progress.total = need.reduce((a, f) => a + (sizes[f] ?? 0), 0);
   loadTimer = setInterval(() => {
     if (failed) return;
@@ -68,13 +73,14 @@ async function boot() {
     ui.loading(`読み込み中… ${mb}${step ? `（${step}）` : ''}${wait ? `\n準備中：${wait}` : ''}`);
   }, 200);
 
-  const seats = SEATS.slice(1).map((s) => ({ pos: s.pos.clone(), yaw: s.yaw }));
+  const seats = SEATS.oval.slice(1);
   cpus = keys.map((k) => new Cpu(k, NAMES[k] ?? 'ゲスト'));
   step = '部屋';
   // 1つずつ読む(スマホでメモリが一度に膨らまないように)
   await stage.build();
   await loadCardTexture(stage.renderer);
-  await stage.addChairs(seats);
+  await stage.addChairs();
+  await chips.load(stage.scene);
   // キャラは1人ずつ読む(スマホでメモリが一度に膨らまないように)
   for (const [i, c] of cpus.entries()) {
     step = `キャラクター ${i + 1}/3`;
@@ -83,10 +89,32 @@ async function boot() {
   }
   step = '';
   clearInterval(loadTimer);
-  game = new Game(stage, cpus);
-  (window as unknown as { __game: Game; __cpus: Cpu[] }).__game = game; // 動作確認用
+  games = { oldmaid: new Game(stage, cpus), poker: new Poker(stage, cpus, chips) };
+  (window as unknown as { __games: unknown; __cpus: Cpu[] }).__games = games; // 動作確認用
   (window as unknown as { __cpus: Cpu[] }).__cpus = cpus;
   ui.showStart(true);
+  // URL の #poker / #oldmaid で、そのゲームをすぐ選べる
+  const h = location.hash.slice(1);
+  if (h === 'poker' || h === 'oldmaid') select(h);
+}
+
+/** ゲームを選ぶ: 卓を替え、キャラを席に着かせる */
+function select(kind: 'oldmaid' | 'poker') {
+  if (!games) return;
+  const g = games[kind];
+  if (game && game !== g) game.clear();
+  game = g;
+  (window as unknown as { __game: TableGame }).__game = g;
+  stage.useTable(g.table);
+  cpus.forEach((c, i) => c.setSeat(SEATS[g.table][i + 1]));
+  g.update(1);
+}
+
+async function start(kind: 'oldmaid' | 'poker') {
+  ui.hideTitle();
+  await unlockAudio();
+  select(kind);
+  void game?.play();
 }
 
 boot().catch((e) => {
@@ -96,10 +124,13 @@ boot().catch((e) => {
 
 // ---------- ボタン ----------
 
-ui.el('startBtn').addEventListener('click', async () => {
-  ui.hideTitle();
-  await unlockAudio();
-  void game?.play();
+ui.el('omBtn').addEventListener('click', () => void start('oldmaid'));
+ui.el('pkBtn').addEventListener('click', () => void start('poker'));
+ui.el('menuBtn').addEventListener('click', () => {
+  if (game?.running) return;
+  ui.hideResult();
+  ui.say('');
+  ui.showTitle();
 });
 ui.el('againBtn').addEventListener('click', () => {
   if (game && !game.running) void game.play();
@@ -115,11 +146,12 @@ ui.el('swapBtn').addEventListener('click', async () => {
   const old = cpus[seat - 1];
   const key = out[Math.floor(Math.random() * out.length)];
   const c = new Cpu(key, NAMES[key] ?? 'ゲスト');
-  await c.load({ pos: SEATS[seat].pos.clone(), yaw: SEATS[seat].yaw });
+  await c.load(SEATS[stage.table][seat]);
   stage.scene.remove(old.root, old.lookTarget);
   stage.scene.add(c.root, c.lookTarget);
   cpus[seat - 1] = c;
-  game.setCpu(seat, c);
+  games!.oldmaid.setCpu(seat, c);
+  games!.poker.setCpu(seat, c);
   b.disabled = false;
   b.textContent = 'メンバー交代';
   void game.play();
@@ -222,6 +254,7 @@ function frame() {
   updateTweens(dt);
   for (const c of cpus) c.update(dt);
   game?.update(dt);
+  chips.update();
   stage.setZoom(game?.pickable.length ? 0.9 : 1, dt);
   // 自分の番は差し出された手札の方へ、それ以外は正面へ、ゆっくり向く(ドラッグしたらしばらく止める)
   const idle = performance.now() / 1000 - lastDrag;
@@ -249,10 +282,10 @@ function frame() {
         tmp.project(stage.camera);
         const inFront = tmp.z < 1;
         const s = info[i + 1];
-        return { name: s.name, count: s.count, out: s.out, turn: s.turn, x: ((tmp.x + 1) / 2) * w, y: ((1 - tmp.y) / 2) * h, visible: inFront && !!game!.running };
+        return { ...s, x: ((tmp.x + 1) / 2) * w, y: ((1 - tmp.y) / 2) * h, visible: inFront && (game!.running || !ui.el('result').hidden) };
       }),
     );
-    ui.myCount(info[0].count, info[0].out);
+    ui.mine(game.mine());
   }
   stage.render();
   requestAnimationFrame(frame);
