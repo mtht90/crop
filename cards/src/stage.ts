@@ -6,8 +6,8 @@ import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 
 export const TABLE_Y = 0.76; // フェルトの高さ
 
-/** 卓の種類: ババ抜きは楕円、ポーカーは長円(どちらも Blender で作ったもの) */
-export type TableKind = 'oval' | 'stadium';
+/** 卓の種類: ババ抜きは楕円、ポーカーは長円、ブラックジャックは半月形(どれも Blender で作ったもの) */
+export type TableKind = 'oval' | 'stadium' | 'halfmoon';
 export interface SeatPos {
   pos: THREE.Vector3;
   yaw: number;
@@ -16,6 +16,8 @@ const me = { pos: new THREE.Vector3(0, 0, 1.2), yaw: Math.PI };
 /** 席: 0 = あなた(手前)、1 = 左、2 = 正面、3 = 右。卓の縁から椅子まで 0.35m ほど */
 export const SEATS: Record<TableKind, SeatPos[]> = {
   oval: [me, { pos: new THREE.Vector3(-1.32, 0, 0), yaw: Math.PI / 2 }, { pos: new THREE.Vector3(0, 0, -1.11), yaw: 0 }, { pos: new THREE.Vector3(1.32, 0, 0), yaw: -Math.PI / 2 }],
+  // 半月形: 正面(2)がディーラー。左右の客は弧に沿って少し手前に、卓の中心を向いて座る
+  halfmoon: [me, { pos: new THREE.Vector3(-1.3, 0, -0.12), yaw: 1.68 }, { pos: new THREE.Vector3(0, 0, -1.08), yaw: 0 }, { pos: new THREE.Vector3(1.3, 0, -0.12), yaw: -1.68 }],
   stadium: [me, { pos: new THREE.Vector3(-1.38, 0, 0), yaw: Math.PI / 2 }, { pos: new THREE.Vector3(0, 0, -1.05), yaw: 0 }, { pos: new THREE.Vector3(1.38, 0, 0), yaw: -Math.PI / 2 }],
 };
 
@@ -181,7 +183,7 @@ export class Stage {
     s.add(bulbs);
     s.add(new THREE.HemisphereLight(0xfff1dc, 0x2a1210, 0.35));
 
-    for (const kind of ['oval', 'stadium'] as TableKind[]) {
+    for (const kind of ['oval', 'stadium', 'halfmoon'] as TableKind[]) {
       const table = await track('卓', loadGltf(`gen/table_${kind}.json`));
       table.scene.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) {

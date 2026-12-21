@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARD_H, CARD_W, CardView, fanSlots, faceDownQuat, faceUpTilted } from './cards';
+import { CARD_H, CARD_W, CardView, fanSlots, faceDownQuat, faceUpQuat, faceUpTilted } from './cards';
 import { moveTo, wait } from './anim';
 import { Cpu } from './chara';
 import { shuffle } from './oldmaid';
@@ -10,14 +10,13 @@ import { ChipRenderer, Pile } from './chips';
 import { equity, handName, score, splitPots } from './holdem';
 import { MY_SCALE, POKER_FACE } from './game';
 import type { TableGame, TagInfo } from './table';
+import { START, loadBank, updateBank } from './bank';
 
 // テキサスホールデム(ノーリミット)。あなた＋CPU 3人。チップ 1000 点、ブラインド 10/20。
 // 0 点になったら次のハンドで 1000 点を補充する(CPUも同じ)。あなたのチップはブラウザに保存する。
 
-export const START = 1000;
 export const SB = 10;
 export const BB = 20;
-const SAVE_KEY = 'cards-poker-v1';
 
 /** 攻める度合い(0〜1)。大きいほどレイズやブラフが多い */
 const AGGR: Record<string, number> = { free5: 0.45, kitsune: 0.6, ki: 0.8, 'neon-neko': 0.35 };
@@ -107,24 +106,14 @@ export class Poker implements TableGame {
 
   // ---------- 保存 ----------
 
-  private load(): { me: number; cpus: Record<string, number> } {
-    try {
-      const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
-      if (s && typeof s.me === 'number') return { me: s.me, cpus: s.cpus ?? {} };
-    } catch {
-      /* 保存できない環境 */
-    }
-    return { me: START, cpus: {} };
+  private load() {
+    return loadBank();
   }
 
   private save() {
-    try {
-      const prev = this.load();
-      for (const p of this.players) if (p.cpu) prev.cpus[p.cpu.key] = p.stack;
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ me: this.players[0].stack, cpus: prev.cpus }));
-    } catch {
-      /* 保存できない環境 */
-    }
+    const cpus: Record<string, number> = {};
+    for (const p of this.players) if (p.cpu) cpus[p.cpu.key] = p.stack;
+    updateBank(this.players[0].stack, cpus);
   }
 
   setCpu(i: number, cpu: Cpu) {
@@ -284,6 +273,9 @@ export class Poker implements TableGame {
     this.show(true);
     this.handNo++;
     const n = this.players.length;
+    // 残高はブラックジャックと共通なので、保存されている額から始める
+    const bank = loadBank();
+    for (const p of this.players) p.stack = p.cpu ? bank.cpus[p.cpu.key] ?? START : bank.me;
     // 0 点の人は補充
     const refilled: string[] = [];
     for (const p of this.players) {
@@ -390,7 +382,6 @@ export class Poker implements TableGame {
       const i = this.board.length;
       this.board.push(v);
       const pos = new THREE.Vector3((i - 2) * (CARD_W + 0.012), TABLE_Y + LIFT, 0.05);
-      v.setFlat(true);
       await moveTo(v.obj, pos, faceUpTilted(TILT), 0.38, { arc: 0.12 });
       play('place', 0.7);
       await wait(0.08);
@@ -566,10 +557,8 @@ export class Poker implements TableGame {
         for (const [j, v] of p.hole.entries()) {
           this.stage.scene.attach(v.obj);
           const off = (j - 0.5) * (CARD_W + 0.01);
-          const pos = base.clone().add(new THREE.Vector3(off, 0, 0)); // 起こしたカードは横に並べる(重ならないように)
-          pos.y += LIFT;
-          v.setFlat(true);
-          void moveTo(v.obj, pos, faceUpTilted(TILT), 0.45, { arc: 0.08, delay: j * 0.06 });
+          const pos = side ? base.clone().add(new THREE.Vector3(0, 0, off)) : base.clone().add(new THREE.Vector3(off, 0, 0));
+          void moveTo(v.obj, pos, faceUpQuat(0), 0.45, { arc: 0.08, delay: j * 0.06 });
         }
         play('place', 0.6);
         await wait(0.5);

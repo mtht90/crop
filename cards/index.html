@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>カジノ・トランプ</title>
-<meta name="claude:search" content="高級カジノの卓で、VRMキャラクター3人とババ抜きやポーカー（テキサスホールデム）を遊ぶ一人称3Dトランプゲーム。見回して相手の表情を読み、カードを引いたりチップを賭けたりする。PC・スマホ対応。" />
+<meta name="claude:search" content="高級カジノの卓で、VRMキャラクター3人とババ抜き・ポーカー（テキサスホールデム）・ブラックジャックを遊ぶ一人称3Dトランプゲーム。見回して相手の表情を読み、カードを引いたりチップを賭けたりする。PC・スマホ対応。" />
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -12,6 +12,20 @@
 <div id="hud">
   <div id="tags"></div>
   <p id="msg" hidden></p>
+  <div id="bjBet" class="panel" hidden>
+    <div class="betRow"><span>賭け</span><b id="bjAmt">0</b>
+      <span class="presets"><button type="button" data-add="10">+10</button><button type="button" data-add="50">+50</button><button type="button" data-add="100">+100</button><button type="button" id="bjMax">最大</button><button type="button" id="bjClear">最小</button></span>
+    </div>
+    <button id="bjDeal" type="button" class="primary">配る</button>
+  </div>
+  <div id="bjAct" class="panel" hidden>
+    <div class="main4">
+      <button id="bjHit" type="button" class="primary">ヒット</button>
+      <button id="bjStand" type="button">スタンド</button>
+      <button id="bjDouble" type="button">ダブル</button>
+      <button id="bjSplit" type="button">スプリット</button>
+    </div>
+  </div>
   <div id="actions" hidden>
     <div id="raiseRow">
       <input id="raiseRange" type="range" aria-label="レイズする額">
@@ -46,6 +60,7 @@
     <div id="choose" hidden>
       <button id="omBtn" type="button" class="game"><b>ババ抜き</b><span>ジョーカー1枚。最後まで持っていた人の負け。相手の手札をクリック（スマホは2回タップ）で引く</span></button>
       <button id="pkBtn" type="button" class="game"><b>ポーカー</b><span>テキサスホールデム。チップ1000点・ブラインド10/20。チップはこのブラウザに保存</span></button>
+      <button id="bjBtn" type="button" class="game"><b>ブラックジャック</b><span>正面のキャラがディーラー。21に近い方が勝ち。賭けは10〜500、チップはポーカーと共通</span></button>
     </div>
     <button id="creditBtn" type="button" class="link">素材クレジット</button>
   </div>

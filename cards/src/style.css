@@ -159,3 +159,22 @@ button.game:hover { border-color: #f0d79c; box-shadow: 0 0 14px rgba(216, 180, 1
   #mine { white-space: normal; line-height: 1.25; min-width: 0; flex: 1 1 auto; font-size: 11px; }
   #bar .grow { display: none; }
 }
+
+/* ブラックジャックの、賭け・動きのボタン */
+.panel {
+  position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(52px + env(safe-area-inset-bottom));
+  width: min(440px, calc(100% - 16px)); pointer-events: auto;
+  background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 10px 12px;
+  display: grid; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.betRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.betRow b { font-size: 20px; color: #ffe7b0; min-width: 3em; }
+.betRow .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.betRow .presets button { padding: 6px 9px; font-size: 12px; }
+#bjDeal { font-size: 15px; padding: 10px; }
+.main4 { display: flex; gap: 8px; }
+.main4 button { flex: 1; padding: 11px 4px; font-size: 15px; }
+.main4 button.primary { font-size: 15px; padding: 11px 4px; }
+@media (max-width: 600px) {
+  .panel { left: 8px; right: 8px; width: auto; }
+}

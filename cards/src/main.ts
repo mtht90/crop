@@ -6,6 +6,7 @@ import { updateTweens } from './anim';
 import { Cpu, NAMES } from './chara';
 import { Game } from './game';
 import { Poker } from './poker';
+import { Blackjack } from './blackjack';
 import { ChipRenderer } from './chips';
 import type { TableGame } from './table';
 import { ui } from './ui';
@@ -23,7 +24,8 @@ ro.observe(canvas);
 stage.resize();
 
 let game: TableGame | null = null;
-let games: { oldmaid: Game; poker: Poker } | null = null;
+let games: { oldmaid: Game; poker: Poker; blackjack: Blackjack } | null = null;
+type Kind = 'oldmaid' | 'poker' | 'blackjack';
 const chips = new ChipRenderer();
 let cpus: Cpu[] = [];
 let allKeys: string[] = [];
@@ -63,7 +65,7 @@ async function boot() {
   // 4人のうち3人を席に(残りの1人は「メンバー交代」で入れ替え)
   const keys = [...allKeys].sort(() => Math.random() - 0.5).slice(0, 3);
   while (keys.length < 3) keys.push(`none${keys.length}`);
-  const need = ['gen/table_oval.json', 'gen/table_stadium.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', 'gen/poker_chips.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
+  const need = ['gen/table_oval.json', 'gen/table_stadium.json', 'gen/table_halfmoon.json', 'gen/Chandelier_02.json', 'gen/GreenChair_01.json', 'gen/poker_chips.json', ...keys.map((k) => `gen/vrm/${k}.json`)];
   progress.total = need.reduce((a, f) => a + (sizes[f] ?? 0), 0);
   loadTimer = setInterval(() => {
     if (failed) return;
@@ -89,17 +91,17 @@ async function boot() {
   }
   step = '';
   clearInterval(loadTimer);
-  games = { oldmaid: new Game(stage, cpus), poker: new Poker(stage, cpus, chips) };
+  games = { oldmaid: new Game(stage, cpus), poker: new Poker(stage, cpus, chips), blackjack: new Blackjack(stage, cpus, chips) };
   (window as unknown as { __games: unknown; __cpus: Cpu[] }).__games = games; // 動作確認用
   (window as unknown as { __cpus: Cpu[] }).__cpus = cpus;
   ui.showStart(true);
   // URL の #poker / #oldmaid で、そのゲームをすぐ選べる
   const h = location.hash.slice(1);
-  if (h === 'poker' || h === 'oldmaid') select(h);
+  if (h === 'poker' || h === 'oldmaid' || h === 'blackjack') select(h);
 }
 
 /** ゲームを選ぶ: 卓を替え、キャラを席に着かせる */
-function select(kind: 'oldmaid' | 'poker') {
+function select(kind: Kind) {
   if (!games) return;
   const g = games[kind];
   if (game && game !== g) game.clear();
@@ -110,7 +112,7 @@ function select(kind: 'oldmaid' | 'poker') {
   g.update(1);
 }
 
-async function start(kind: 'oldmaid' | 'poker') {
+async function start(kind: Kind) {
   ui.hideTitle();
   await unlockAudio();
   select(kind);
@@ -126,6 +128,7 @@ boot().catch((e) => {
 
 ui.el('omBtn').addEventListener('click', () => void start('oldmaid'));
 ui.el('pkBtn').addEventListener('click', () => void start('poker'));
+ui.el('bjBtn').addEventListener('click', () => void start('blackjack'));
 ui.el('menuBtn').addEventListener('click', () => {
   if (game?.running) return;
   ui.hideResult();
@@ -152,6 +155,7 @@ ui.el('swapBtn').addEventListener('click', async () => {
   cpus[seat - 1] = c;
   games!.oldmaid.setCpu(seat, c);
   games!.poker.setCpu(seat, c);
+  games!.blackjack.setCpu(seat, c);
   b.disabled = false;
   b.textContent = 'メンバー交代';
   void game.play();

@@ -23,6 +23,8 @@ SHAPES = os.environ.get('SHAPES', 'oval').split(',')
 SAMPLES = int(os.environ.get('SAMPLES', '48'))
 
 H = 0.76  # フェルトの高さ
+# ブラックジャックの賭けの丸(Blender の座標。three.js では z = -y)。あなた・左・右
+BJ_SPOTS = [(0.0, -0.26), (-0.46, -0.06), (0.46, -0.06)]
 # 縁の寸法(フェルトの端からの距離)。黒い手すりは細めに
 TRACK_W = 0.10   # 木のレーストラックの幅
 RAIL_O, RAIL_R = 0.145, 0.045  # 革の手すり(管)の中心と太さ
@@ -46,6 +48,10 @@ def outline(shape, n=192, inset=0.0):
     elif shape == 'stadium':
         # 長い辺(あなたと正面)が少し短めの、角の丸いレーストラック形
         core, r = [(-0.30, 0.0), (0.30, 0.0)], 0.54
+    elif shape == 'halfmoon':
+        # ブラックジャックの半月形: 奥(ディーラー側)がまっすぐ、手前(客側)が弧
+        ra, r = 0.48, 0.30
+        core = [(ra * math.cos(math.pi + k * math.pi / 8), ra * math.sin(math.pi + k * math.pi / 8) + 0.25) for k in range(9)]
     elif shape == 'square':
         # 角を大きく丸めた正方形(4辺に1人ずつ)
         r = 0.20
@@ -214,11 +220,17 @@ def build_table(shape):
     xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
     disc('Felt', pts, 0.02, H, felt)
     bl = outline(shape, inset=0.20)
-    ring('BetLine', bl, [(0.0, H + 0.0005), (0.012, H + 0.0005), (0.012, H + 0.0012), (0.0, H + 0.0012)], gold)
+    if shape != 'halfmoon':  # 半月形は線の代わりに賭けの丸
+        ring('BetLine', bl, [(0.0, H + 0.0005), (0.012, H + 0.0005), (0.012, H + 0.0012), (0.0, H + 0.0012)], gold)
     rt = ring('Racetrack', pts, [(0.0, H), (TRACK_W + 0.02, H), (TRACK_W + 0.02, H + 0.012), (0.0, H + 0.012)], wood); planar_uv(rt, 1.0)
     tube('Rail', pts, RAIL_O, H + 0.03, RAIL_R, leather)
     ap = ring('Apron', pts, [(APRON_O - 0.10, H - 0.12), (APRON_O, H - 0.12), (APRON_O, H - 0.01), (APRON_O - 0.10, H - 0.01)], wood); planar_uv(ap, 1.0)
     disc('Under', pts, APRON_O, H - 0.12, wood)
+    if shape == 'halfmoon':
+        # 客3人の賭けの丸(あなた・左・右)
+        for cx, cy in BJ_SPOTS:
+            circ = [(cx + 0.07 * math.cos(a), cy + 0.07 * math.sin(a), math.cos(a), math.sin(a)) for a in [2 * math.pi * i / 48 for i in range(48)]]
+            ring('Spot', circ, [(0.0, H + 0.0005), (0.008, H + 0.0005), (0.008, H + 0.0012), (0.0, H + 0.0012)], gold)
     # 脚: 長い卓は2本
     span = (max(xs) - min(xs)) / 2
     legs = [-span * 0.45, span * 0.45] if shape == 'stadium' else [0.0]

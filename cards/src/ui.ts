@@ -127,7 +127,59 @@ export const ui = {
     });
   },
   hideActions() {
-    $('actions').hidden = true;
+    for (const id of ['actions', 'bjBet', 'bjAct']) $(id).hidden = true;
+  },
+  /** ブラックジャック: 賭ける額を選ぶ */
+  bjBet(o: { stack: number; last: number; min: number; max: number }): Promise<number> {
+    const box = $('bjBet');
+    const amt = $('bjAmt');
+    const deal = $<HTMLButtonElement>('bjDeal');
+    let v = Math.max(o.min, Math.min(o.max, o.last));
+    const paint = () => {
+      amt.textContent = String(v);
+      deal.disabled = v < o.min;
+      deal.textContent = `${v} 点で配る`;
+    };
+    for (const b of box.querySelectorAll<HTMLButtonElement>('[data-add]')) {
+      b.onclick = () => {
+        v = Math.min(o.max, v + Number(b.dataset.add));
+        paint();
+      };
+    }
+    $('bjClear').onclick = () => {
+      v = o.min;
+      paint();
+    };
+    $('bjMax').onclick = () => {
+      v = o.max;
+      paint();
+    };
+    paint();
+    box.hidden = false;
+    return new Promise((resolve) => {
+      deal.onclick = () => {
+        box.hidden = true;
+        deal.onclick = null;
+        resolve(v);
+      };
+    });
+  },
+  /** ブラックジャック: ヒット・スタンド・ダブル・スプリット */
+  bjAct(o: { canDouble: boolean; canSplit: boolean }): Promise<'hit' | 'stand' | 'double' | 'split'> {
+    const box = $('bjAct');
+    $('bjDouble').hidden = !o.canDouble;
+    $('bjSplit').hidden = !o.canSplit;
+    box.hidden = false;
+    return new Promise((resolve) => {
+      const ids = { bjHit: 'hit', bjStand: 'stand', bjDouble: 'double', bjSplit: 'split' } as const;
+      for (const [id, mv] of Object.entries(ids)) {
+        $(id).onclick = () => {
+          box.hidden = true;
+          for (const k of Object.keys(ids)) $(k).onclick = null;
+          resolve(mv);
+        };
+      }
+    });
   },
   el: $,
 };

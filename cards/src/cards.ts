@@ -11,9 +11,8 @@ export const CARD_H = 0.088 * CARD_SCALE;
 const COLS = 9;
 const ROWS = 6;
 
-let material: THREE.MeshStandardMaterial | null = null;
-/** 照明の影響を受けない(卓の上で見やすくする)カードの材質 */
-let flatMaterial: THREE.MeshBasicMaterial | null = null;
+/** カードは照明・影の影響を受けない材質(どこにあっても絵柄がそのまま読めるように) */
+let material: THREE.MeshBasicMaterial | null = null;
 const geoms = new Map<number, THREE.PlaneGeometry>();
 
 export async function loadCardTexture(renderer: THREE.WebGLRenderer) {
@@ -23,9 +22,8 @@ export async function loadCardTexture(renderer: THREE.WebGLRenderer) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   tex.generateMipmaps = true;
-  // 紙は暗い部屋でも読めるよう、少しだけ自ら光らせる
-  flatMaterial = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false });
-  material = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.6, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 });
+  // 照明を受けない材質(色は絵のまま)
+  material = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false });
 }
 
 function geom(index: number) {
@@ -50,10 +48,6 @@ function geom(index: number) {
 export class CardView {
   readonly obj = new THREE.Group();
   readonly front: THREE.Mesh;
-  /** 照明・影を受けない見た目にする(卓の上の場札など) */
-  setFlat(on: boolean) {
-    for (const m of this.obj.children as THREE.Mesh[]) m.material = on && flatMaterial ? flatMaterial : material!;
-  }
   constructor(readonly id: number) {
     if (!material) throw new Error('card texture not loaded');
     this.front = new THREE.Mesh(geom(id), material);
