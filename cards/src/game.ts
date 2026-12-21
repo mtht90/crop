@@ -32,7 +32,7 @@ interface SeatView {
 /** 扇の並びを frame の中の座標で求めるための、動かない基準 */
 const LOCAL = new THREE.Object3D();
 /** あなたが引くときの、差し出された手札の大きさ */
-const OFFER_SCALE = 1.6;
+const OFFER_SCALE = 1.25;
 
 export class Game {
   om = new OldMaid(4);
@@ -43,6 +43,9 @@ export class Game {
   private hoverIdx = -1;
   private offering = -1;
   turn = -1;
+  /** 手札を手前へ出している度合い(0〜1)と、その席 */
+  private pull = 0;
+  private pullSeat = -1;
   running = false;
   /** 自分の番のとき、カメラを向ける先 */
   focus: THREE.Vector3 | null = null;
@@ -62,12 +65,23 @@ export class Game {
   update(dt: number) {
     for (const s of this.seats) {
       s.cpu?.handFrame(s.goal);
+      // あなたが引く番は、手札だけを手前へ出して大きく見せる(手が札の前に出ないように)
+      const picking = this.offering >= 0 && s === this.seats[this.offering] && !!this.pickResolve;
+      this.pull += ((picking ? 1 : 0) - this.pull) * Math.min(1, dt * 5);
+      if (s.cpu && s === this.seats[this.pullSeat] && this.pull > 0.001) {
+        const eye = this.stage.eye;
+        const p = s.goal.position.clone().lerp(eye, 0.33);
+        const q = new THREE.Object3D();
+        q.position.copy(p);
+        q.lookAt(p.clone().multiplyScalar(2).sub(eye)); // 裏をあなたへ
+        s.goal.position.lerp(p, this.pull);
+        s.goal.quaternion.slerp(q.quaternion, this.pull);
+      }
       const k = s.cpu ? 1 : Math.min(1, dt * 7);
       s.frame.position.lerp(s.goal.position, k);
       s.frame.quaternion.slerp(s.goal.quaternion, k);
-      // あなたが引く番は、差し出された手札を大きめに見せる
-      const sc = this.offering >= 0 && s === this.seats[this.offering] && this.pickResolve ? OFFER_SCALE : 1;
-      s.frame.scale.setScalar(THREE.MathUtils.lerp(s.frame.scale.x, sc, Math.min(1, dt * 5)));
+      const sc = s === this.seats[this.pullSeat] ? 1 + (OFFER_SCALE - 1) * this.pull : 1;
+      s.frame.scale.setScalar(sc);
     }
   }
 
@@ -239,6 +253,7 @@ export class Game {
     this.offering = victim;
     ui.say(`あなたの番：${s.name}の手札から1枚選んでください`, 'turn');
     this.offer(victim, this.stage.eye);
+    this.pullSeat = victim;
     void this.layout(victim, 0.45);
     // 自分の手札は右下へよける
     const me = this.seats[0];
