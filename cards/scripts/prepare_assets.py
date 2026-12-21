@@ -2,7 +2,11 @@
 """Convert 3D models into self-contained glTF JSON files in public/gen/.
 
 Claude artifacts do not serve .glb / .vrm / .bin, so every model is turned
-into one .json file (a glTF whose buffers and images are embedded as data:
+into one .json file plus its images in public/gen/img/. The binary buffer is
+kept inside the JSON as base64 text; the game decodes it itself and hands
+GLTFLoader a GLB in memory (Safari in the artifact page refuses to fetch
+data: URLs, so nothing may be loaded from one). The images become ordinary
+files.  (Old note: glTF whose buffers and images are embedded as data:
 URIs). three.js' GLTFLoader reads these like any other glTF; VRM extensions
 are kept, so @pixiv/three-vrm still works.
 
@@ -240,36 +244,48 @@ def morph_mb(js):
     return t / 1e6
 
 
-def read_glb(path):
-    b = open(path, 'rb').read()
-    magic, _, length = struct.unpack('<III', b[:12])
-    if magic != 0x46546C67:
-        raise ValueError(f'{path}: not a GLB')
-    off, js, binc = 12, None, b''
-    while off < length:
-        clen, ctype = struct.unpack('<II', b[off:off + 8])
-        chunk = b[off + 8:off + 8 + clen]
-        off += 8 + clen
-        if ctype == 0x4E4F534A:
-            js = json.loads(chunk)
-        elif ctype == 0x004E4942:
-            binc = chunk
-    if binc:
-        js['buffers'][0]['uri'] = data_uri(binc, 'application/octet-stream')
-    return js
-
-
-def read_gltf(path):
+def read_gltf_raw(path):
     base = os.path.dirname(path)
     js = json.load(open(path))
-    for buf in js.get('buffers', []):
-        if 'uri' in buf and not buf['uri'].startswith('data:'):
-            buf['uri'] = data_uri(open(os.path.join(base, buf['uri']), 'rb').read(), 'application/octet-stream')
+    assert len(js.get('buffers', [])) == 1, path
+    binc = open(os.path.join(base, js['buffers'][0]['uri']), 'rb').read()
     for im in js.get('images', []):
         if 'uri' in im and not im['uri'].startswith('data:'):
-            p = os.path.join(base, im['uri'])
-            im['uri'] = data_uri(open(p, 'rb').read(), mimetypes.guess_type(p)[0] or 'image/jpeg')
-    return js
+            im['_file'] = os.path.join(base, im['uri'])
+    return js, binc
+
+
+EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
+
+
+def externalize_images(js, binc, name):
+    """画像をふつうのファイル(gen/img/)に書き出し、glTF からはその名前で参照する"""
+    os.makedirs(os.path.join(OUT, 'img'), exist_ok=True)
+    for i, im in enumerate(js.get('images', [])):
+        if 'bufferView' in im:
+            bv = js['bufferViews'][im.pop('bufferView')]
+            o = bv.get('byteOffset', 0)
+            raw = binc[o:o + bv['byteLength']]
+            mime = im.pop('mimeType', 'image/png')
+        elif '_file' in im:
+            f = im.pop('_file')
+            raw = open(f, 'rb').read()
+            mime = mimetypes.guess_type(f)[0] or 'image/jpeg'
+        elif im.get('uri', '').startswith('data:'):
+            head, b64 = im['uri'].split(',', 1)
+            raw = base64.b64decode(b64)
+            mime = head[5:].split(';')[0]
+        else:
+            continue
+        if raw[:8] == b'\x89PNG\r\n\x1a\n':
+            mime = 'image/png'
+        elif raw[:3] == b'\xff\xd8\xff':
+            mime = 'image/jpeg'
+        fn = f'{name}_{i}.{EXT.get(mime, "png")}'
+        with open(os.path.join(OUT, 'img', fn), 'wb') as f:
+            f.write(raw)
+        im.pop('mimeType', None)
+        im['uri'] = 'img/' + fn
 
 
 def write(js, out):
@@ -280,13 +296,21 @@ def write(js, out):
 
 
 def main():
+    import shutil
+    shutil.rmtree(os.path.join(OUT, 'img'), ignore_errors=True)
     print('models:')
     for name in sorted(os.listdir(SRC)):
         p = os.path.join(SRC, name)
         if name.endswith('.glb'):
-            write(read_glb(p), os.path.join(OUT, name[:-4] + '.json'))
+            n = name[:-4]
+            js, binc = read_glb_raw(p)
         elif os.path.isdir(p) and os.path.exists(os.path.join(p, name + '.gltf')):
-            write(read_gltf(os.path.join(p, name + '.gltf')), os.path.join(OUT, name + '.json'))
+            n = name
+            js, binc = read_gltf_raw(os.path.join(p, name + '.gltf'))
+        else:
+            continue
+        externalize_images(js, binc, n)
+        write(compact(js, binc), os.path.join(OUT, n + '.json'))
     print('vrm:')
     names = []
     if not os.path.isdir(VRM_SRC):
@@ -296,6 +320,7 @@ def main():
             if f.lower().endswith('.vrm'):
                 n = f[:-4]
                 js, binc = read_glb_raw(os.path.join(VRM_SRC, f))
+                externalize_images(js, binc, 'vrm_' + n)
                 js = slim_vrm(js, binc)
                 print(f'  {n}: モーフのメモリ およそ {morph_mb(js):.0f} MB')
                 write(js, os.path.join(OUT, 'vrm', n + '.json'))

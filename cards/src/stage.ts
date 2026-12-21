@@ -29,15 +29,57 @@ export async function track<T>(name: string, p: Promise<T>): Promise<T> {
   }
 }
 
-export function loadGltf(url: string, loader = new GLTFLoader()): Promise<GLTF> {
-  return new Promise((resolve, reject) => {
-    loader.load(
-      url,
-      resolve,
-      (e) => progress.loaded.set(url, e.loaded),
-      reject,
-    );
+/** base64 の文字列をバイト列に戻す */
+function fromBase64(b64: string): Uint8Array {
+  const f = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array }).fromBase64;
+  if (f) return f(b64);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** glTF の JSON とバイナリから、メモリ上で GLB を組み立てる */
+function makeGlb(json: unknown, bin: Uint8Array): ArrayBuffer {
+  const enc = new TextEncoder().encode(JSON.stringify(json));
+  const jlen = Math.ceil(enc.length / 4) * 4;
+  const blen = Math.ceil(bin.length / 4) * 4;
+  const total = 12 + 8 + jlen + 8 + blen;
+  const buf = new ArrayBuffer(total);
+  const dv = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  dv.setUint32(0, 0x46546c67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, total, true);
+  dv.setUint32(12, jlen, true);
+  dv.setUint32(16, 0x4e4f534a, true);
+  u8.set(enc, 20);
+  u8.fill(0x20, 20 + enc.length, 20 + jlen);
+  dv.setUint32(20 + jlen, blen, true);
+  dv.setUint32(24 + jlen, 0x004e4942, true);
+  u8.set(bin, 28 + jlen);
+  return buf;
+}
+
+/**
+ * gen/ の .json(glTF。バイナリは base64 で中に入っている)を読む。
+ * data: の URL は Safari で読めないことがあるので、ここで自分で戻して GLB にしてから渡す。
+ * 画像は gen/img/ のふつうのファイル。
+ */
+export async function loadGltf(url: string, loader = new GLTFLoader()): Promise<GLTF> {
+  const text = await new Promise<string>((resolve, reject) => {
+    const fl = new THREE.FileLoader();
+    fl.load(url, (d) => resolve(d as string), (e) => progress.loaded.set(url, e.loaded), reject);
   });
+  const js = JSON.parse(text);
+  const b = js.buffers?.[0];
+  let bin: Uint8Array = new Uint8Array(0);
+  if (b?.uri?.startsWith('data:')) {
+    bin = fromBase64(b.uri.slice(b.uri.indexOf(',') + 1));
+    delete b.uri;
+    b.byteLength = bin.length;
+  }
+  return loader.parseAsync(makeGlb(js, bin), 'gen/');
 }
 
 export class Stage {
