@@ -12,6 +12,8 @@ const COLS = 9;
 const ROWS = 6;
 
 let material: THREE.MeshStandardMaterial | null = null;
+/** 照明の影響を受けない(卓の上で見やすくする)カードの材質 */
+let flatMaterial: THREE.MeshBasicMaterial | null = null;
 const geoms = new Map<number, THREE.PlaneGeometry>();
 
 export async function loadCardTexture(renderer: THREE.WebGLRenderer) {
@@ -22,6 +24,7 @@ export async function loadCardTexture(renderer: THREE.WebGLRenderer) {
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   tex.generateMipmaps = true;
   // 紙は暗い部屋でも読めるよう、少しだけ自ら光らせる
+  flatMaterial = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false });
   material = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.6, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 });
 }
 
@@ -47,6 +50,10 @@ function geom(index: number) {
 export class CardView {
   readonly obj = new THREE.Group();
   readonly front: THREE.Mesh;
+  /** 照明・影を受けない見た目にする(卓の上の場札など) */
+  setFlat(on: boolean) {
+    for (const m of this.obj.children as THREE.Mesh[]) m.material = on && flatMaterial ? flatMaterial : material!;
+  }
   constructor(readonly id: number) {
     if (!material) throw new Error('card texture not loaded');
     this.front = new THREE.Mesh(geom(id), material);
@@ -92,6 +99,10 @@ export function fanSlots(n: number, frame: THREE.Object3D, opts: { radius?: numb
 /** 卓に表向きに置く向き(上から見て角度 yaw) */
 export function faceUpQuat(yaw: number) {
   return new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, yaw, 0, 'YXZ'));
+}
+/** 卓に表向きに置き、手前(あなたの方)へ tilt だけ起こす向き */
+export function faceUpTilted(tilt: number) {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + tilt, 0, 0, 'YXZ'));
 }
 /** 卓に裏向きに置く向き */
 export function faceDownQuat(yaw: number) {

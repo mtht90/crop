@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARD_W, CardView, fanSlots, faceDownQuat, faceUpQuat } from './cards';
+import { CARD_H, CARD_W, CardView, fanSlots, faceDownQuat, faceUpTilted } from './cards';
 import { moveTo, wait } from './anim';
 import { Cpu } from './chara';
 import { shuffle } from './oldmaid';
@@ -49,6 +49,9 @@ const STREETS = ['プリフロップ', 'フロップ', 'ターン', 'リバー']
 /** 席 i から卓の中心へ向かう向き(あなた=手前 +Z、左 -X、正面 -Z、右 +X)と、フェルトの端までの距離 */
 const DIRS = [new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)];
 const EXT = [0.54, 0.84, 0.54, 0.84];
+/** 卓の上の表向きのカードを、あなたの方へ起こす角度と、そのぶん持ち上げる高さ */
+const TILT = 0.5;
+const LIFT = Math.sin(TILT) * CARD_H * 0.5 + 0.003;
 const r10 = (x: number) => Math.round(x / 10) * 10;
 
 function spot(i: number, inward: number, side: number) {
@@ -386,8 +389,9 @@ export class Poker implements TableGame {
       const v = this.deck.pop()!;
       const i = this.board.length;
       this.board.push(v);
-      const pos = new THREE.Vector3((i - 2) * (CARD_W + 0.012), TABLE_Y + 0.002, 0.05);
-      await moveTo(v.obj, pos, faceUpQuat(0), 0.38, { arc: 0.12 });
+      const pos = new THREE.Vector3((i - 2) * (CARD_W + 0.012), TABLE_Y + LIFT, 0.05);
+      v.setFlat(true);
+      await moveTo(v.obj, pos, faceUpTilted(TILT), 0.38, { arc: 0.12 });
       play('place', 0.7);
       await wait(0.08);
     }
@@ -562,8 +566,10 @@ export class Poker implements TableGame {
         for (const [j, v] of p.hole.entries()) {
           this.stage.scene.attach(v.obj);
           const off = (j - 0.5) * (CARD_W + 0.01);
-          const pos = side ? base.clone().add(new THREE.Vector3(0, 0, off)) : base.clone().add(new THREE.Vector3(off, 0, 0));
-          void moveTo(v.obj, pos, faceUpQuat(0), 0.45, { arc: 0.08, delay: j * 0.06 });
+          const pos = base.clone().add(new THREE.Vector3(off, 0, 0)); // 起こしたカードは横に並べる(重ならないように)
+          pos.y += LIFT;
+          v.setFlat(true);
+          void moveTo(v.obj, pos, faceUpTilted(TILT), 0.45, { arc: 0.08, delay: j * 0.06 });
         }
         play('place', 0.6);
         await wait(0.5);
