@@ -2,49 +2,35 @@ import * as THREE from 'three';
 import type { Player } from './player';
 import { enemies } from './enemies';
 import { meta } from '../core/save';
-import { type WeaponId, type PassiveId, PASSIVE_MAX } from './data';
+import type { WeaponId } from './data';
+import { charStats, gearStats } from './meta';
 import { sfx } from '../core/audio';
 import { dmgNum, fb, glint, R, hitstop, shake } from '../fx/fx';
 
-export interface Stats { might: number; area: number; cd: number; speed: number; xp: number; regen: number; magnet: number; maxHp: number; luck: number; coin: number; armor: number; move: number; revive: number }
-export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number }
+export interface Stats { might: number; area: number; cd: number; speed: number; luck: number; maxHp: number; armor: number; move: number; atk: number; def: number; cdr: number; crit: number }
+export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number; active: number; burst: number }
+export interface SkillState { id: WeaponId; slot: WeaponSlot; cd: number; cdMax: number; dur: number; casts: number }
 
 export const G = {
-  state: 'title' as 'title' | 'play' | 'levelup' | 'pause' | 'chest' | 'dead' | 'win' | 'intro',
-  t: 0, real: 0, hp: 100, level: 1, xp: 0, xpNext: 12, kills: 0, coins: 0, pendingLevels: 0,
-  weapons: [] as WeaponSlot[], passives: [] as { id: PassiveId; lv: number }[],
+  state: 'title' as 'title' | 'play' | 'pause' | 'dead' | 'win' | 'intro',
+  t: 0, real: 0, hp: 100, kills: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
+  weapons: [] as WeaponSlot[], skills: [] as SkillState[], basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,
-  revives: 0, bossAlive: 0, finalBoss: -1, rerolls: 2, skips: 1, regenAcc: 0, dmgTaken: 0, evolved: 0,
-  timeScale: 1,
+  bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, char: 'mint', drops: [] as any[],
 };
 
+/** Battle stats of the sortie character: level, duplicates and gear. Skills scale with ATK (might = ATK / 20). */
 export function computeStats(): Stats {
-  const r = (k: string) => meta.ranks[k] ?? 0; const p = (id: PassiveId) => G.passives.find((x) => x.id === id)?.lv ?? 0;
-  return {
-    might: (1 + r('might') * 0.05) * (1 + p('ring') * 0.1),
-    area: (1 + r('area') * 0.04) * (1 + p('necklace') * 0.1),
-    cd: (1 - r('cd') * 0.03) * (1 - p('tome') * 0.08),
-    speed: 1 + p('glove') * 0.1,
-    xp: (1 + r('growth') * 0.05) * (1 + p('crown') * 0.1),
-    regen: r('regen') * 0.1 + p('chalice') * 0.25,
-    magnet: 1.7 * (1 + r('magnet') * 0.12) * (1 + p('pouch') * 0.3),
-    maxHp: 100 + r('hp') * 10 + p('heartp') * 20,
-    luck: r('luck') * 0.05 + p('key') * 0.1,
-    coin: (1 + r('greed') * 0.1) * (1 + p('coin') * 0.2),
-    armor: r('armor') + p('shield'),
-    move: 1 + r('speed') * 0.04,
-    revive: r('revive'),
-  };
+  const id = meta.party; const c = meta.chars[id] ?? { lv: 1, star: 0 };
+  const s = charStats(id, c.lv, c.star); const eq = meta.equip[id] ?? {};
+  for (const uid of Object.values(eq)) { const g = meta.gear.find((x) => x.uid === uid); if (!g) continue; const gs = gearStats(g); s.hp += gs.hp ?? 0; s.atk += gs.atk ?? 0; s.def += gs.def ?? 0; s.cdr += gs.cdr ?? 0; }
+  return { might: s.atk / 20, area: 1, cd: 1 - Math.min(0.4, s.cdr), speed: 1, luck: s.crit, maxHp: s.hp, armor: s.def, move: 1, atk: s.atk, def: s.def, cdr: s.cdr, crit: s.crit };
 }
 export function refreshStats() {
-  const prevMax = G.stats?.maxHp ?? 100; G.stats = computeStats();
-  if (G.stats.maxHp > prevMax) G.hp += G.stats.maxHp - prevMax;
-  G.hp = Math.min(G.hp, G.stats.maxHp);
-  G.player.maxSpeed = 3.2 * G.stats.move;
+  G.stats = computeStats(); G.hp = Math.min(G.hp, G.stats.maxHp);
+  if (G.player) G.player.maxSpeed = 3.3 * G.stats.move;
 }
-export const passiveLv = (id: PassiveId) => G.passives.find((x) => x.id === id)?.lv ?? 0;
-export const passiveMax = (id: PassiveId) => passiveLv(id) >= PASSIVE_MAX;
 
 // ---------------------------------------------------------------- hits
 const _p = new THREE.Vector3();
@@ -53,7 +39,7 @@ export interface HitOpt { kb?: number; frost?: number; fx?: number | null; stop?
 /** Damage an enemy with player stats applied (might, crit). Returns true when it died. */
 export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, o: HitOpt = {}, slot?: WeaponSlot) {
   if (!enemies.alive[i] || enemies.dying[i] > 0) return false;
-  const crit = Math.random() < 0.05 + G.stats.luck * 0.5;
+  const crit = Math.random() < G.stats.crit;
   const x = enemies.x[i], z = enemies.z[i];
   const dmg = base * G.stats.might * (crit ? 2 : 1) * (0.92 + Math.random() * 0.16);
   const died = enemies.damage(i, dmg, x - fromX, z - fromZ, o.kb ?? 4);

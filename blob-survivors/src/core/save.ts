@@ -1,17 +1,31 @@
-/** Persistent settings and meta progress (localStorage). */
-const KEY = 'blob-survivors.v1';
+/** Persistent settings and progress (localStorage). */
+import type { Gear, Slot } from '../game/meta';
+const KEY = 'puni-semiauto.v1';
 
-export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; autoAim: boolean }
-export interface Meta { coins: number; ranks: Record<string, number>; best: { time: number; kills: number; level: number; cleared: number }; runs: number; seen: Record<string, boolean> }
+export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number }
+export interface Meta {
+  gold: number; stones: number; cleared: number; // highest stage cleared
+  chars: Record<string, { lv: number; star: number }>;
+  skills: Record<string, { star: number }>;
+  party: string; loadout: string[]; // sortie character + 3 skill ids
+  gear: Gear[]; equip: Record<string, Partial<Record<Slot, number>>>; uid: number;
+  pulls: number; runs: number;
+}
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, autoAim: false });
-const defMeta = (): Meta => ({ coins: 0, ranks: {}, best: { time: 0, kills: 0, level: 0, cleared: 0 }, runs: 0, seen: {} });
+const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1 });
+const defMeta = (): Meta => ({
+  gold: 300, stones: 600, cleared: 0,
+  chars: { mint: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
+  party: 'mint', loadout: ['star', 'knife', 'bow'],
+  gear: [{ uid: 1, slot: 'weapon', rar: 'N', lv: 1 }, { uid: 2, slot: 'armor', rar: 'N', lv: 1 }], equip: { mint: { weapon: 1, armor: 2 } }, uid: 3,
+  pulls: 0, runs: 0,
+});
 
 function load(): { settings: Settings; meta: Meta } {
   try {
     const j = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { settings: { ...defSettings(), ...(j.settings || {}) }, meta: { ...defMeta(), ...(j.meta || {}), best: { ...defMeta().best, ...(j.meta?.best || {}) } } };
+    return { settings: { ...defSettings(), ...(j.settings || {}) }, meta: { ...defMeta(), ...(j.meta || {}) } };
   } catch { return { settings: defSettings(), meta: defMeta() }; }
 }
 const data = load();

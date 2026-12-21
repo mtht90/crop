@@ -22,7 +22,6 @@ export const FLIPBOOKS: Record<string, [number, number]> = {
 };
 
 export const assets = {
-  vrm: null as unknown as VRM,
   clips: [] as THREE.AnimationClip[],
   mon: {} as Record<string, { geo: THREE.BufferGeometry; map: THREE.Texture; dur: number; aspect: [number, number] }>,
   models: {} as Record<string, THREE.Object3D>,
@@ -45,14 +44,9 @@ async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
 }
 const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-export async function loadAll(progress: (k: number, label: string) => void) {
+export async function loadAll(progress: (k: number, label: string) => void, firstChar = 'mint') {
   const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
-  jobs.push({ w: 8, label: 'キャラクター', fn: async () => {
-    const g: GLTF = await loadGltf(vrmL, A + 'vrm/AvatarSample_E.vrm');
-    const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
-    vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-    assets.vrm = vrm;
-  } });
+  jobs.push({ w: 8, label: 'キャラクター', fn: async () => { await loadChar(firstChar); } });
   jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
     const j = await (await fetch(A + 'anim/vrm_e_clips.json')).json();
     assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
@@ -90,6 +84,34 @@ export async function loadAll(progress: (k: number, label: string) => void) {
       done += j.w; progress(done / total, j.label);
     }
   }));
+}
+
+// ------------------------------------------------------------------ characters (VRoid CC0 avatars), loaded on demand
+const charCache = new Map<string, Promise<{ vrm: VRM; scale: number }>>();
+/** The baked clips were retargeted onto the first heroine; other avatars need their hip height rescaled. */
+const BAKED_HIPS = 0.777, TARGET_H = 1.6;
+export function loadChar(id: string) {
+  let p = charCache.get(id);
+  if (!p) {
+    p = (async () => {
+      const g: GLTF = await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
+      const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
+      vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;
+      return { vrm, scale: TARGET_H / Math.max(1, h) };
+    })();
+    charCache.set(id, p); p.catch(() => charCache.delete(id));
+  }
+  return p;
+}
+/** Clips with the hip translation scaled to this avatar's leg length. */
+export function clipsFor(vrm: VRM) {
+  const k = (vrm.humanoid.normalizedRestPose.hips?.position?.[1] ?? BAKED_HIPS) / BAKED_HIPS;
+  if (Math.abs(k - 1) < 0.01) return assets.clips;
+  return assets.clips.map((c) => {
+    const tracks = c.tracks.map((t) => { if (!t.name.endsWith('.position')) return t; const n = t.clone(); for (let i = 0; i < n.values.length; i++) n.values[i] *= k; return n; });
+    return new THREE.AnimationClip(c.name, c.duration, tracks);
+  });
 }
 
 /** Extract one mesh's geometry from a model, baked to its world transform, centered on x/z with base at y=0, scaled to height h. */

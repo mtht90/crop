@@ -24,6 +24,8 @@ export class Enemies {
   flash = new Float32Array(CAP); frost = new Float32Array(CAP); squash = new Float32Array(CAP); dying = new Float32Array(CAP);
   slow = new Float32Array(CAP); yaw = new Float32Array(CAP); elite = new Uint8Array(CAP); boss = new Uint8Array(CAP);
   burn = new Float32Array(CAP); stun = new Float32Array(CAP); xpv = new Float32Array(CAP);
+  /** aggro: idle enemies mill about until the hero comes within aggroR (or hits them) */
+  agg = new Uint8Array(CAP); aggroR = 1e9;
   free: number[] = []; count = 0;
   types: TypeR[] = []; byName: Record<string, TypeR> = {};
   hitCd = new Map<string, Float32Array>();
@@ -70,7 +72,7 @@ export class Enemies {
     this.maxHp[i] = this.hp[i] = d.hp * hpMul * (o.elite ? 6 : 1); this.spd[i] = d.spd * (0.9 + Math.random() * 0.2) * (o.elite ? 0.85 : 1); this.dmg[i] = d.dmg * (o.elite ? 1.5 : 1);
     this.scale[i] = d.h * sc; this.rad[i] = d.h * sc * t.aspect * 0.42; this.phase[i] = Math.random() * 10;
     this.flash[i] = 0; this.frost[i] = 0; this.squash[i] = 0; this.dying[i] = 0; this.slow[i] = 0; this.elite[i] = o.elite ? 1 : 0; this.boss[i] = d.boss ? 1 : 0;
-    this.burn[i] = 0; this.stun[i] = 0; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
+    this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
     for (const a of this.hitCd.values()) a[i] = 0;
     this.count++;
     return i;
@@ -84,7 +86,7 @@ export class Enemies {
   /** Apply damage. Returns true if this hit killed. */
   damage(i: number, dmg: number, kx: number, kz: number, kb: number) {
     if (!this.alive[i] || this.dying[i] > 0) return false;
-    this.hp[i] -= dmg; this.flash[i] = this.boss[i] ? 0.22 : 1; this.squash[i] = this.boss[i] ? 0.4 : 1;
+    this.hp[i] -= dmg; this.agg[i] = 1; this.flash[i] = this.boss[i] ? 0.22 : 1; this.squash[i] = this.boss[i] ? 0.4 : 1;
     const res = this.boss[i] ? 0.08 : this.elite[i] ? 0.35 : 1; const L = Math.hypot(kx, kz) || 1;
     this.kx[i] += (kx / L) * kb * res; this.kz[i] += (kz / L) * kb * res;
     if (this.hp[i] <= 0) { this.dying[i] = 0.0001; this.onDeath(i); return true; }
@@ -139,10 +141,12 @@ export class Enemies {
       const dx = px - this.x[i], dz = pz - this.z[i]; const d = Math.hypot(dx, dz) || 1;
       if (!handled) {
         const sp = this.spd[i] * (1 - Math.min(0.85, this.frost[i] * 0.8)) * (this.slow[i] > 0 ? 0.55 : 1) * (this.stun[i] > 0 ? 0 : 1);
-        const sp2 = sp;
-        if (d > 0.3) { this.x[i] += (dx / d) * sp2 * dt; this.z[i] += (dz / d) * sp2 * dt; }
-        let ty = Math.atan2(dx, dz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
-        this.phase[i] += dt * sp * (1 - Math.min(0.8, this.frost[i] * 0.8));
+        if (!this.agg[i] && d < this.aggroR) this.agg[i] = 1;
+        let mx = dx, mz = dz, md = d, sp2 = sp;
+        if (!this.agg[i]) { const a = now * 0.25 + i * 1.7; mx = Math.cos(a); mz = Math.sin(a); md = 1; sp2 = sp * 0.22; }
+        if (md > 0.3) { this.x[i] += (mx / md) * sp2 * dt; this.z[i] += (mz / md) * sp2 * dt; }
+        let ty = Math.atan2(mx, mz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
+        this.phase[i] += dt * sp2 * (1 - Math.min(0.8, this.frost[i] * 0.8));
       }
       this.x[i] += this.kx[i] * dt; this.z[i] += this.kz[i] * dt; const kd = Math.exp(-dt * 7); this.kx[i] *= kd; this.kz[i] *= kd;
       // separation (cheap: only within own and neighbour cells, capped)

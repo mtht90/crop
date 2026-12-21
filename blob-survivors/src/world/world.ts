@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { scene, sun, renderer, fog, hazePass, camera } from '../core/render';
+import { scene, sun, renderer, fog, hazePass, camera, hemi } from '../core/render';
+import type { Theme } from '../game/meta';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { patchGroundForPaint } from '../game/paint';
@@ -10,9 +11,10 @@ const CH = 12;           // chunk size (m)
 const RAD = 3;           // chunks around the player
 const wind = { value: 0 };
 
-function groundTexture() {
+const hexA = (h: string, a: number) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function groundTexture(cols: [string, string, string] = ['#a9dc8e', '#c4ec96', '#80c470']) {
   const S = 512; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
-  g.fillStyle = '#a9dc8e'; g.fillRect(0, 0, S, S);
+  g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const blob = (x: number, y: number, r: number, col: string) => {
     for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
@@ -20,7 +22,7 @@ function groundTexture() {
       g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
     }
   };
-  for (let i = 0; i < 70; i++) blob(rnd() * S, rnd() * S, 40 + rnd() * 110, rnd() < 0.5 ? 'rgba(196,236,150,0.35)' : 'rgba(128,196,112,0.30)');
+  for (let i = 0; i < 70; i++) blob(rnd() * S, rnd() * S, 40 + rnd() * 110, rnd() < 0.5 ? hexA(cols[1], 0.35) : hexA(cols[2], 0.30));
   for (let i = 0; i < 26; i++) blob(rnd() * S, rnd() * S, 30 + rnd() * 70, 'rgba(255,214,226,0.22)');
   for (let i = 0; i < 18; i++) blob(rnd() * S, rnd() * S, 20 + rnd() * 50, 'rgba(255,246,190,0.22)');
   // fine grain
@@ -34,7 +36,7 @@ function groundTexture() {
 interface Kind { name: string; h: [number, number]; per: [number, number]; shadow: boolean; collide?: number; meshes: THREE.InstancedMesh[]; cap: number; tree?: boolean }
 const kinds: Kind[] = [];
 export const obstacles: { x: number; z: number; r: number }[] = [];
-let ground: THREE.Mesh; let lastCx = 1e9, lastCz = 1e9;
+let ground: THREE.Mesh; let groundMat: THREE.MeshLambertMaterial; let lastCx = 1e9, lastCz = 1e9;
 const mist: THREE.Sprite[] = [];
 let petals: THREE.InstancedMesh; const petalData: { x: number; y: number; z: number; vx: number; vy: number; vz: number; ph: number; s: number }[] = [];
 
@@ -76,7 +78,7 @@ function patchNature(mat: THREE.Material, amp: number, fade: boolean) {
 
 export function initWorld() {
   const tex = groundTexture(); tex.repeat.set(160 / 9, 160 / 9);
-  const gm = new THREE.MeshLambertMaterial({ map: tex }); patchGroundForPaint(gm, sunDir);
+  const gm = new THREE.MeshLambertMaterial({ map: tex }); groundMat = gm; patchGroundForPaint(gm, sunDir);
   ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), gm);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
 
@@ -96,7 +98,7 @@ export function initWorld() {
   for (const [name, h, per, shadow, collide] of def) {
     const src = assets.nature[name]; if (!src) continue;
     const parts = bakeGeo(src, 1, 'base'); const tree = h[0] > 3;
-    const cap = Math.ceil(nCh * per[1] * (tree ? 0.4 : 1)) + 4;
+    const cap = Math.ceil(nCh * per[1] * (tree ? 1.5 : 1.6)) + 4;
     const meshes = parts.map(({ geo, mat }) => {
       const m0 = (Array.isArray(mat) ? mat[0] : mat) as THREE.MeshStandardMaterial;
       // the bush ships with autumn-red leaves: give it the fresh green canopy of the common trees
@@ -126,24 +128,50 @@ export function initWorld() {
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
+/** Current stage field: theme decides the prop mix; outside the field radius a wall of trees (or rocks) closes it in. */
+let theme: Theme | null = null; let fieldR = 1e9; let seed = 0;
+const TREES: Record<Theme['set'], string[]> = {
+  meadow: ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5'], forest: ['CommonTree_1', 'CommonTree_3', 'TwistedTree_1', 'TwistedTree_2'],
+  rocky: ['TwistedTree_1', 'TwistedTree_2'], dusk: ['CommonTree_2', 'CommonTree_5', 'CommonTree_1'], pine: ['Pine_2', 'Pine_3'],
+};
+export function setField(t: Theme | null, radius = 1e9, sd = 0) {
+  theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9;
+  const tex = groundTexture(t?.ground); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
+  fog.color.setHex(t?.fog ?? 0xffc2d8);
+  hemi.color.setHex(t?.set === 'dusk' ? 0xffe0c8 : t?.set === 'pine' ? 0xeef4ff : 0xfff0f6);
+  sun.color.setHex(t?.set === 'dusk' ? 0xffc8a0 : 0xffe6ee);
+  hazePass.uniforms.tint.value.setHex(t?.set === 'dusk' ? 0xffa070 : t?.set === 'pine' ? 0xa8c8ff : t?.set === 'forest' ? 0xb8f0b0 : 0xff9cc3);
+}
 function rebuild(cx: number, cz: number) {
   for (const k of kinds) for (const m of k.meshes) m.count = 0;
   obstacles.length = 0;
+  const trees = TREES[theme?.set ?? 'meadow'];
   for (let gx = cx - RAD; gx <= cx + RAD; gx++) for (let gz = cz - RAD; gz <= cz + RAD; gz++) {
-    const near0 = Math.abs(gx) <= 0 && Math.abs(gz) <= 0; // keep the spawn chunk clear of big props
+    const sx = gx + seed * 97, sz = gz + seed * 61; // hash coordinates: each stage gets its own layout
+    const dc = Math.hypot((gx + 0.5) * CH, (gz + 0.5) * CH);
+    const wall = dc > fieldR + CH * 0.6; // outside the field
+    const clear = Math.abs(gx + 0.5) * CH < CH && Math.abs(gz + 0.5) * CH < CH; // boss arena / spawn kept open
     let ki = 0;
     for (const k of kinds) {
       ki++;
-      let n = Math.floor(k.per[0] + hash(gx, gz, ki) * (k.per[1] - k.per[0] + 0.999));
-      if (k.tree) n = hash(gx, gz, ki * 7) < 0.12 ? 1 : 0; // trees: sparse
-      if (near0 && (k.tree || k.collide)) n = 0;
+      const flowerK = /Flower/.test(k.name) ? theme?.flowers ?? 1 : 1;
+      const rockK = /Rock|Pebble/.test(k.name) ? theme?.rocks ?? 1 : 1;
+      let n = Math.floor((k.per[0] + hash(sx, sz, ki) * (k.per[1] - k.per[0] + 0.999)) * Math.min(flowerK, rockK) * (flowerK > 1 ? flowerK : 1) * (rockK > 1 ? rockK : 1));
+      if (k.tree) {
+        const ok = trees.includes(k.name); const p = (theme?.trees ?? 0.12) * (theme ? 4 / trees.length : 1);
+        n = !ok ? 0 : wall ? (hash(sx, sz, ki * 7) < 0.85 ? 2 : 1) : hash(sx, sz, ki * 7) < p * 0.5 ? 1 : 0;
+        if (wall && theme?.set === 'rocky') n = Math.min(n, 1);
+      } else if (wall && /Rock_Medium/.test(k.name)) n = theme?.set === 'rocky' ? 4 : 1;
+      if (clear && (k.tree || k.collide)) n = 0;
       for (let i = 0; i < n; i++) {
         const m0 = k.meshes[0]; if (m0.count >= k.cap) break;
-        let x = (gx + hash(gx, gz, ki * 31 + i * 7 + 1)) * CH, z = (gz + hash(gx, gz, ki * 17 + i * 13 + 2)) * CH;
+        let x = (gx + hash(sx, sz, ki * 31 + i * 7 + 1)) * CH, z = (gz + hash(sx, sz, ki * 17 + i * 13 + 2)) * CH;
         // flowers & clover like to cluster
-        if (/Flower|Clover|Grass/.test(k.name) && i > 0) { x = (gx + 0.5) * CH + (hash(gx, gz, ki + i) - 0.5) * CH * 0.6; z = (gz + 0.5) * CH + (hash(gz, gx, ki + i) - 0.5) * CH * 0.6; }
-        const h = k.h[0] + hash(gx, gz, ki * 3 + i) * (k.h[1] - k.h[0]);
-        _q.setFromEuler(_e.set(0, hash(gx, gz, ki * 5 + i) * 6.283, 0)); _s.set(h, h, h); _m.compose(_p.set(x, 0, z), _q, _s);
+        if (/Flower|Clover|Grass/.test(k.name) && i > 0) { x = (gx + 0.5) * CH + (hash(sx, sz, ki + i) - 0.5) * CH * 0.6; z = (gz + 0.5) * CH + (hash(sz, sx, ki + i) - 0.5) * CH * 0.6; }
+        // trees / rocks may not stand inside the playable circle's inner part
+        if ((k.tree || k.collide) && !wall && Math.hypot(x, z) > fieldR - 1.5) continue;
+        const h = k.h[0] + hash(sx, sz, ki * 3 + i) * (k.h[1] - k.h[0]) * (wall && /Rock/.test(k.name) ? 2.2 : 1);
+        _q.setFromEuler(_e.set(0, hash(sx, sz, ki * 5 + i) * 6.283, 0)); _s.set(h, h, h); _m.compose(_p.set(x, 0, z), _q, _s);
         for (const m of k.meshes) { m.setMatrixAt(m.count, _m); m.count++; }
         if (k.collide) obstacles.push({ x, z, r: k.collide * (k.tree ? 1 : h) });
       }

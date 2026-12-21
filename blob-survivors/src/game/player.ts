@@ -25,10 +25,10 @@ export class Player {
   aimPoint = new THREE.Object3D(); hasAim = false; fullAct: THREE.AnimationAction | null = null; fullW = 0; inv = 0; wand: THREE.Object3D | null = null;
   maxSpeed = 3.2;
 
-  constructor() {
-    const vrm = assets.vrm; this.vrm = vrm; this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
+  constructor(vrm: VRM, clips: THREE.AnimationClip[], prop = 'kk_wand', scale = 1) {
+    this.vrm = vrm; vrm.scene.scale.setScalar(scale); this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
     this.mx = new THREE.AnimationMixer(vrm.scene);
-    const clip = (n: string) => { const c = assets.clips.find((x) => x.name === n); if (!c) throw new Error('clip ' + n); return c; };
+    const clip = (n: string) => { const c = clips.find((x) => x.name === n); if (!c) throw new Error('clip ' + n); return c; };
     const A = (n: string, loop = true) => { const a = this.mx.clipAction(clip(n)); if (!loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } return a; };
     const P = (n: string, torso: boolean, loop = true) => { const a = this.mx.clipAction(part(clip(n), torso, torso ? '#t' : '#a')); if (!loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } return a; };
     // torso (spine..head) is driven by locomotion only, so attacks swing the arms over a stable core
@@ -41,17 +41,20 @@ export class Player {
     this.full = { death: A('Death01:all', false), dance: A('Dance_Loop:all'), idle: A('Idle_Loop:all'), chest: A('Chest_Open:all', false), yes: A('Yes:upper', false), cast: A('Spell_Simple_Idle_Loop:all'), roll: A('Roll:all', false) };
     // firmer hair/skirt: more damping and stiffness so they settle instead of flopping
     for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(0.85, j.settings.dragForce * 2 + 0.2); j.settings.stiffness *= 2.2; j.settings.gravityPower *= 0.6; }
-    // a little star wand in her right hand
+    // the character's weapon in the right hand (wand, sword, bow or dagger)
     try {
       const hand = vrm.humanoid.getRawBoneNode('rightHand');
-      if (hand && assets.models.kk_wand) {
-        const w = modelClone('kk_wand', 0.42, 'mid'); const holder = new THREE.Group(); holder.add(w);
+      if (hand && assets.models[prop]) {
+        const len = prop === 'kk_sword_1handed' ? 0.62 : prop === 'kk_arrow_bow' ? 0.6 : prop === 'kk_dagger' ? 0.32 : 0.42;
+        const w = modelClone(prop, len / scale, 'mid'); const holder = new THREE.Group(); holder.add(w);
         w.rotation.set(0, 0, Math.PI / 2); holder.position.set(-0.07, -0.01, 0.02); holder.rotation.set(0.2, 0, -0.25);
         hand.add(holder); this.wand = holder;
       }
     } catch { /* optional prop */ }
   }
   get pos() { return this.root.position; }
+  /** Remove from the scene (when switching characters). */
+  dispose() { this.mx.stopAllAction(); scene.remove(this.root); scene.remove(this.aimPoint); }
   reset() {
     this.root.position.set(0, 0, 0); this.vel.set(0, 0, 0); this.yaw = 0; this.root.rotation.y = 0; this.face = {}; this.inv = 0; this.hitT = 0;
     this.stopFull(); this.root.visible = true; this.curAtk?.stop(); this.curAtk = null; this.atkW = 0;

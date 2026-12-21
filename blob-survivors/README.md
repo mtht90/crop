@@ -1,7 +1,8 @@
 # ぷにぷにサバイバー (blob-survivors)
 
-A cute 3D survivors-like browser game: survive a 5-minute run, with auto attacks and level-ups.
-Inspired by the genre, but the stage, characters and game rules are original.
+A cute 3D **semi-auto battle** browser game. Normal attacks run automatically; you choose which skills
+to bring and when to fire them, or turn AUTO on and let the battle play itself.
+Inspired by the genre, but the stages, character names and game rules are original.
 
 ```
 npm install
@@ -12,41 +13,29 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ## Controls
 | | PC | Mobile |
 |---|---|---|
-| Move | WASD / arrow keys | Drag anywhere = floating stick |
-| Attack & aim | Fully automatic (locks onto the nearest enemy) | Fully automatic |
+| Movement & normal attacks | Automatic (walks to the nearest enemy) | Automatic |
+| Skills | Click the buttons or keys 1–3 | Tap the buttons |
+| AUTO (skills fire on their own) / ×2 speed | Buttons at the bottom right (A toggles AUTO) | Buttons |
 | Pause | Esc / P | ⏸ button |
-| Level-up | Click or keys 1–4 | Tap |
-
-Gamepads are also supported: left stick moves, A bursts, Start pauses.
 
 ## Game overview
-- **Kill splats**: every defeated enemy leaves a glossy pink splat on the meadow. It lingers for about 9 s, then dries up from its edges. Purely cosmetic, with no gameplay effect.
-- **5-minute run**: mini-bosses at 1:00, 2:00, 3:00 and 4:00 (Yeti → Treant → Cyclops → Cthulhu); the final boss "Golden Dragon" appears at 5:00. Defeat it to clear the stage.
-- **Events**: surround rings, bat swarms, stampedes and similar (0:42 / 1:40 / 2:30 / 3:25 / 4:25).
-- **12 weapons** (up to 6 slots, Lv1–8). A weapon at Lv8 that has its paired item evolves into its **evolved form** from a treasure chest.
-- **11 passive items** (up to 6 slots, Lv1–5).
-- **Pickups**: XP crystals (3 tiers), star coins, hearts, magnet stars, treasure chests (dropped by bosses).
-- **Permanent upgrades** (Power Up): 12 stat upgrades bought with coins (attack, HP, defense, regen, move speed, cooldown, area, pickup range, XP, luck, coins, revive). Refunds are available.
+- **Battle**: the hero walks to the nearest enemy and attacks on her own. Each of the 3 skills has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
+- **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, misty pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
+- **Characters (9)**: R ×3, SR ×3, SSR ×3. Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long range, knives = rapid pairs).
+- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold.
+- **Growth**: character level (gold), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8), gear in 3 slots (weapon / armor / accessory, N–SSR, enhance up to +19 with gold, dropped by bosses, swappable between characters).
+- **Kill splats**: every defeated enemy leaves a glossy pink splat that dries up after about 9 s (cosmetic).
 
-### Weapons and evolutions
-| Weapon | Evolution | Required item |
-|---|---|---|
-| Magic Missile | Meteor Shower | Crown |
-| Orbit Swords | Thousand-Blade Barrier | Necklace |
-| Thunder Staff | Thunder God's Staff | Ring |
-| Whirlwind Slash | Vacuum Slash | Glove |
-| Tomahawk | Twin Tomahawk | Guardian Shield |
-| Ice Shard | Blizzard | Holy Chalice |
-| Meteor | Meteor Swarm | Grimoire |
-| Arcane Orbs | Arcane Circle | Pouch |
-| Light Bow | Arrow Rain | Pouch |
-| Fire Bottle | Inferno | Heart Piece |
-| Throwing Knife | Thousand Knives | Key |
-| Wisps | Wisp Swarm | Coin |
+### Skills
+| Rarity | Skills |
+|---|---|
+| SSR | Thunder Staff, Meteor, Arcane Orbs |
+| SR | Orbit Swords, Whirlwind Slash, Ice Shard, Fire Bottle, Wisps |
+| R | Magic Missile, Throwing Knife, Light Bow, Tomahawk |
 
 ## Technical notes
 - Three.js 0.180 + @pixiv/three-vrm, Vite, TypeScript. Everything is plain DOM UI with no framework.
-- **Protagonist**: VRoid AvatarSample_E (VRM). Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
+- **Characters**: nine VRoid Studio sample avatars (VRM, CC0), textures re-encoded to WebP and loaded on demand. Portraits are pre-rendered from the same models. Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
 - **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
 - **Effects**: real flipbooks (Unity VFX image sequences, a CC0 slash sheet, greyscale flame copies for blue/violet fire), jagged multi-segment lightning, and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
 - **Splats**: a toroidal 512² grid (0.25 m cells) with a per-cell timestamp, stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
@@ -67,7 +56,7 @@ public/assets  external assets (converted / optimized)
 
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
-VRoid Project (AvatarSample_E, CC0) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) /
+VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) /
 Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).

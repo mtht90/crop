@@ -64,15 +64,15 @@ const handPos = () => V(P().x + Math.sin(G.player.yaw) * 0.3, 1.15, P().z + Math
 
 // ------------------------------------------------------------ shared hit / trail / lightning helpers
 /** Diagonal energy slash from the CC0 slash sheet (row 5), camera-facing. */
-function slashHit(x: number, y: number, z: number, color: number, size = 1.1, ang = R(0, 6.28)) {
+export function slashHit(x: number, y: number, z: number, color: number, size = 1.1, ang = R(0, 6.28)) {
   fb('slashC', _p.set(x, y, z), size, { add: true, color, fps: 42, start: 24, frames: 30, rot: ang, bright: 1.15 });
 }
 /** Hot sparks that streak along their velocity and fall. */
-function sparks(x: number, y: number, z: number, color: number, n = 4, sp = 5, size = 1) {
+export function sparks(x: number, y: number, z: number, color: number, n = 4, sp = 5, size = 1) {
   for (let k = 0; k < n; k++) glint('trace_06', _p.set(x, y, z), R(0.18, 0.32) * size, color, R(0.18, 0.34), { vel: V(R(-sp, sp), R(1, sp), R(-sp, sp)), g: 16, grow: -0.6, velAxis: true, aspect: 1.6, bright: 1.6 });
 }
 /** Velocity-aligned streak (motion trail for fast projectiles). */
-function streak(x: number, y: number, z: number, vx: number, vy: number, vz: number, w: number, color: number, life = 0.14, aspect = 5, opacity = 1) {
+export function streak(x: number, y: number, z: number, vx: number, vy: number, vz: number, w: number, color: number, life = 0.14, aspect = 5, opacity = 1) {
   glint('trace_06', _p.set(x, y, z), w, color, life, { velAxis: true, vel: V(vx * 1e-4, vy * 1e-4, vz * 1e-4), aspect, grow: -0.4, opacity, bright: 1.3 });
 }
 /** Jagged lightning: a chain of flickering beam segments with a wide blue glow. Returns the kink points. */
@@ -101,9 +101,13 @@ export abstract class Weapon {
   tick(_dt: number) {}
   init() {}
   dispose() {}
+  /** Skill window: the weapon only fires while its skill is active, at a burst rate. Projectiles in flight keep ticking. */
+  get on() { return this.s.active > 0; }
   update(dt: number) {
-    this.tick(dt); this.t -= dt;
-    if (this.t <= 0) { const ok = this.fire(); this.t = ok === false ? 0.2 : this.cd() * G.stats.cd / (1 + (G.stats.speed - 1) * 0.5); }
+    this.tick(dt);
+    if (!this.on) { this.t = 0; return; }
+    this.t -= dt;
+    if (this.t <= 0) { const ok = this.fire(); this.t = ok === false ? 0.15 : Math.max(0.08, this.cd() * this.s.burst); }
   }
 }
 
@@ -194,7 +198,7 @@ class HeartOrbit extends Weapon {
   cd() { return 99; }
   fire() { return true; }
   tick(dt: number) {
-    const n = this.evo ? 6 : 2 + this.L(2) + this.L(5) + this.L(8);
+    const n = !this.on ? 0 : this.evo ? 6 : 2 + this.L(2) + this.L(5) + this.L(8);
     const r = (this.evo ? 2.5 : 1.7 * (1 + 0.2 * this.L(3))) * this.area; const spd = (this.evo ? 3.2 : 2.6 * (1 + 0.25 * this.L(6))) * this.ps;
     const dmg = this.evo ? 22 : 9 + 4 * this.L(4) + 6 * this.L(7); const sc = (this.evo ? 1.3 : 1) * Math.sqrt(this.area);
     this.ph += dt * spd; this.hearts.length = 0;
@@ -489,7 +493,7 @@ class MagicBook extends Weapon {
     while (this.orbs.length > n) { const o = this.orbs.pop()!; stopFx(o.core); stopFx(o.halo); }
   }
   tick(dt: number) {
-    const n = this.evo ? 5 : 1 + this.L(2) + this.L(5) + this.L(8); this.ensure(n);
+    const n = !this.on ? 0 : this.evo ? 5 : 2 + this.L(2) + this.L(5) + this.L(8); this.ensure(n);
     const r = (this.evo ? 2.6 : 1.9 * (1 + 0.15 * this.L(4))) * this.area; const spd = 2.7 * (1 + 0.2 * this.L(6)) * this.ps * (this.evo ? 1.15 : 1);
     const dmg = this.evo ? 28 : 10 + 5 * this.L(3) + 7 * this.L(7); this.ph += dt * spd;
     this.orbs.forEach((o, k) => {
@@ -682,7 +686,7 @@ class Friend extends Weapon {
   ph = 0; shots: Shot[] = []; pos: THREE.Vector3[] = []; wisps: { core: any; halo: any }[] = [];
   cd() { return this.evo ? 0.55 : 1.0 * (this.lv >= 7 ? 0.8 : 1); }
   dmg() { return this.evo ? 16 : 8 + 4 * this.L(3) + 6 * this.L(6); }
-  count() { return this.evo ? 4 : 1 + this.L(4) + this.L(8); }
+  count() { return !this.on ? 0 : this.evo ? 4 : 2 + this.L(4) + this.L(8); }
   fire() {
     if (!this.pos.length || !enemies.count) return false;
     const shots = this.evo ? 3 : 1 + this.L(2);

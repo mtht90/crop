@@ -9,11 +9,10 @@ import { unlock, resumeMusic } from './core/audio';
 import { initFx, updateFx, makeDigits, juice } from './fx/fx';
 import { initWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
-import { initGame, updateRun, setCameraTitle, addWeapon, addPassive, applyChoice } from './game/game';
+import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill } from './game/game';
 import { enemies } from './game/enemies';
 import { G } from './game/state';
-import { drop } from './game/pickups';
-import { settings } from './core/save';
+import { settings, meta } from './core/save';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, showTitle, pollPause, isOnTitle } from './ui/ui';
 
@@ -26,10 +25,10 @@ const QS = new URLSearchParams(location.search);
 
 async function boot() {
   await document.fonts.load('800 52px "M PLUS Rounded 1c"').catch(() => {});
-  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; });
+  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party);
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
-  makeDigits(); initFx(); initWorld(); initWeaponAssets(); initGame();
+  makeDigits(); initFx(); initWorld(); initWeaponAssets(); initGame(); await useChar(meta.party);
   applyQuality();
   buildIcons(); buildUI(); initTouch(document.getElementById('app')!);
   // warm up shaders: render a few frames with everything visible
@@ -42,7 +41,7 @@ async function boot() {
   G.player.playFull('idle', 0);
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, addWeapon, addPassive, applyChoice, drop, icons, assets, bakeGeo, paint };
+  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30) => { for (let i = 0; i < n; i++) { skipRender = i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
@@ -60,11 +59,11 @@ function frame(dt: number) {
   } else if (G.state === 'play' || G.state === 'intro' || G.state === 'dead' || G.state === 'win') {
     updateRun(dt);
   } else {
-    // paused / level-up / chest: keep the world breathing but frozen in time
+    // paused: keep the world breathing but frozen in time
     G.player.vrm.update(dt);
   }
-  const frozen = G.state === 'levelup' || G.state === 'pause' || G.state === 'chest';
-  updateFx(frozen ? 0 : juice.hitstop > 0 ? dt * 0.08 : dt);
+  const frozen = G.state === 'pause';
+  const k = isOnTitle() ? 1 : settings.speed; updateFx(frozen ? 0 : juice.hitstop > 0 ? dt * 0.08 * k : dt * k);
   updateWorld(frozen ? 0 : dt, G.player.pos, tt);
   if (!skipRender) render(dt);
 }
