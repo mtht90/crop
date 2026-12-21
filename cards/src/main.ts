@@ -22,6 +22,18 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 // ---------- 読み込み ----------
 
+let step = '';
+
+// 読み込み中に起きたエラーは画面に出す(固まったときに原因が分かるように)
+const showError = (e: unknown) => {
+  if (game || /ResizeObserver/.test(String((e as Error)?.message ?? e))) return;
+  const m = e instanceof Error ? e.message : String((e as PromiseRejectionEvent)?.reason ?? e);
+  ui.loading(`読み込みに失敗しました（${step || '準備'}）：${m.slice(0, 120)}`);
+};
+addEventListener('error', (e) => showError(e.error ?? e.message));
+addEventListener('unhandledrejection', (e) => showError(e.reason));
+canvas.addEventListener('webglcontextlost', () => ui.loading('画面の描画が止まりました（メモリ不足の可能性）。ページを開き直してください。'));
+
 async function boot() {
   let sizes: Record<string, number> = {};
   try {
@@ -37,18 +49,21 @@ async function boot() {
   progress.total = need.reduce((a, f) => a + (sizes[f] ?? 0), 0);
   const timer = setInterval(() => {
     const t = progress.total / 1e6;
-    ui.loading(t ? `読み込み中… ${Math.min(loadedMB(), t).toFixed(0)} / ${t.toFixed(0)} MB` : `読み込み中… ${loadedMB().toFixed(0)} MB`);
+    const mb = t ? `${Math.min(loadedMB(), t).toFixed(0)} / ${t.toFixed(0)} MB` : `${loadedMB().toFixed(0)} MB`;
+    ui.loading(`読み込み中… ${mb}${step ? `（${step}）` : ''}`);
   }, 200);
 
   const seats = SEATS.slice(1).map((s) => ({ pos: s.pos.clone(), yaw: s.yaw }));
   cpus = keys.map((k) => new Cpu(k, NAMES[k] ?? 'ゲスト'));
-  await Promise.all([
-    stage.build(),
-    loadCardTexture(stage.renderer),
-    stage.addChairs(seats),
-    ...cpus.map((c, i) => c.load(seats[i])),
-  ]);
-  for (const c of cpus) stage.scene.add(c.root, c.lookTarget);
+  step = '部屋';
+  await Promise.all([stage.build(), loadCardTexture(stage.renderer), stage.addChairs(seats)]);
+  // キャラは1人ずつ読む(スマホでメモリが一度に膨らまないように)
+  for (const [i, c] of cpus.entries()) {
+    step = `キャラクター ${i + 1}/3`;
+    await c.load(seats[i]);
+    stage.scene.add(c.root, c.lookTarget);
+  }
+  step = '';
   clearInterval(timer);
   game = new Game(stage, cpus);
   (window as unknown as { __game: Game; __cpus: Cpu[] }).__game = game; // 動作確認用
@@ -58,7 +73,7 @@ async function boot() {
 
 boot().catch((e) => {
   console.error(e);
-  ui.loading('読み込みに失敗しました。ページを開き直してください。');
+  showError(e);
 });
 
 // ---------- ボタン ----------
@@ -188,6 +203,8 @@ function frame() {
   const dt = Math.min(timer.getDelta(), 0.1);
   updateTweens(dt);
   for (const c of cpus) c.update(dt);
+  game?.update(dt);
+  stage.setZoom(game?.focus ? 0.82 : 1, dt);
   // 自分の番は差し出された手札の方へ、それ以外は正面へ、ゆっくり向く(ドラッグしたらしばらく止める)
   const idle = performance.now() / 1000 - lastDrag;
   if (game?.running && (game.focus ? idle > 2.5 : idle > 4)) {

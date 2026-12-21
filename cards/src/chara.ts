@@ -36,6 +36,13 @@ export class Cpu {
   private t = Math.random() * 10;
   private bones: Partial<Record<VRMHumanBoneName, THREE.Object3D>> = {};
   private base = new Map<THREE.Object3D, THREE.Quaternion>();
+  /** 腕を伸ばす先(手札を差し出す相手)。null なら胸の前で持つ */
+  private reachGoal: THREE.Vector3 | null = null;
+  private reachLast = new THREE.Vector3();
+  private reach = 0;
+  private v0 = false;
+  /** 手札の傾き(人ごとの癖) */
+  private readonly tilt = (Math.random() - 0.5) * 0.25;
   private handL = new THREE.Object3D();
   private handR = new THREE.Object3D();
   private headObj = new THREE.Object3D();
@@ -70,6 +77,10 @@ export class Cpu {
       }
       this.pose();
       if (vrm.lookAt) vrm.lookAt.target = this.lookTarget;
+      // 手札は手首ではなく指のあたりで持つ(指は左手が +X、右手が -X 方向。VRM0 は逆)
+      const fx = this.v0 ? -0.075 : 0.075;
+      this.handL.position.set(fx, 0, 0);
+      this.handR.position.set(-fx, 0, 0);
       this.bones.leftHand?.add(this.handL);
       this.bones.rightHand?.add(this.handR);
       this.bones.head?.add(this.headObj);
@@ -80,39 +91,49 @@ export class Cpu {
     this.headObj.position.set(0, 0.06, 0);
   }
 
+  /** VRM0 の正規化ボーンは向きが逆(-Z 正面)なので、X・Z 軸まわりの回転を反転する */
+  private fix(quat: THREE.Quaternion) {
+    if (this.v0) quat.set(-quat.x, quat.y, -quat.z, quat.w);
+    return quat;
+  }
+
+  /** 上腕・前腕の向き(体から見た方向。左腕は +X 側、正面は +Z)から、腕のボーンの回転を作る */
+  private armQuats(upL: THREE.Vector3, foreL: THREE.Vector3, upR: THREE.Vector3, foreR: THREE.Vector3) {
+    const q = (axis: THREE.Vector3, a: number) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+    const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+    const out: [VRMHumanBoneName, THREE.Quaternion][] = [];
+    for (const [side, up, fore] of [['left', upL, foreL], ['right', upR, foreR]] as const) {
+      const m = side === 'right';
+      const rest = new THREE.Vector3(m ? -1 : 1, 0, 0);
+      const upQ = new THREE.Quaternion().setFromUnitVectors(rest, up.clone().normalize());
+      const foreLocal = fore.clone().normalize().applyQuaternion(upQ.clone().invert());
+      const foreQ = new THREE.Quaternion().setFromUnitVectors(rest, foreLocal);
+      out.push([`${side}UpperArm`, this.fix(upQ)], [`${side}LowerArm`, this.fix(foreQ)]);
+      out.push([`${side}Hand`, this.fix(q(Z, m ? ARM.hz : -ARM.hz).multiply(q(X, ARM.hx)))]);
+    }
+    return out;
+  }
+
   /** 座り姿勢と、胸の前で手札を持つ腕 */
   pose(arm = ARM) {
     const q = (axis: THREE.Vector3, a: number) => new THREE.Quaternion().setFromAxisAngle(axis, a);
     const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
-    // VRM0 の正規化ボーンは向きが逆(-Z 正面)なので、X・Z 軸まわりの回転を反転する
-    const v0 = this.vrm?.meta?.metaVersion === '0';
+    this.v0 = this.vrm?.meta?.metaVersion === '0';
     const set = (b: VRMHumanBoneName, quat: THREE.Quaternion) => {
-      if (v0) quat.set(-quat.x, quat.y, -quat.z, quat.w);
       const n = this.bones[b];
       if (n) {
         n.quaternion.copy(quat);
         this.base.set(n, quat.clone());
       }
     };
-    set('leftUpperLeg', q(X, -1.45).multiply(q(Z, 0.06)));
-    set('rightUpperLeg', q(X, -1.45).multiply(q(Z, -0.06)));
-    set('leftLowerLeg', q(X, 1.5));
-    set('rightLowerLeg', q(X, 1.5));
-    set('spine', q(X, 0.08));
-    set('chest', q(X, 0.06));
-    // 腕: 下ろして前へ、ひじを曲げて胸の前に(VRMは +Z が正面、左腕は +X 側)
-    // 上腕と前腕の向きを「体から見た方向」で決める(左腕。右腕は左右反転)
-    const dir = (v: number[], mirror: boolean) => new THREE.Vector3(mirror ? -v[0] : v[0], v[1], v[2]).normalize();
-    for (const side of ['left', 'right'] as const) {
-      const m = side === 'right';
-      const rest = new THREE.Vector3(m ? -1 : 1, 0, 0);
-      const upQ = new THREE.Quaternion().setFromUnitVectors(rest, dir(arm.up, m));
-      const foreWorld = dir(arm.fore, m).applyQuaternion(upQ.clone().invert());
-      const foreQ = new THREE.Quaternion().setFromUnitVectors(rest, foreWorld);
-      set(`${side}UpperArm`, upQ);
-      set(`${side}LowerArm`, foreQ);
-      set(`${side}Hand`, q(Z, m ? arm.hz : -arm.hz).multiply(q(X, arm.hx)));
-    }
+    set('leftUpperLeg', this.fix(q(X, -1.45).multiply(q(Z, 0.06))));
+    set('rightUpperLeg', this.fix(q(X, -1.45).multiply(q(Z, -0.06))));
+    set('leftLowerLeg', this.fix(q(X, 1.5)));
+    set('rightLowerLeg', this.fix(q(X, 1.5)));
+    set('spine', this.fix(q(X, 0.08)));
+    set('chest', this.fix(q(X, 0.06)));
+    const v = (a: number[], mirror = false) => new THREE.Vector3(mirror ? -a[0] : a[0], a[1], a[2]);
+    for (const [b, quat] of this.armQuats(v(arm.up), v(arm.fore), v(arm.up, true), v(arm.fore, true))) set(b, quat);
     // 腰を椅子の高さへ
     const vrm = this.vrm!;
     vrm.scene.updateMatrixWorld(true);
@@ -145,17 +166,23 @@ export class Cpu {
     return this.headObj.getWorldPosition(out);
   }
 
-  /** 手札を持つ位置(両手の間)と、その手札が向く先(顔) */
+  /** 手札を差し出す(相手の顔の位置)。null で胸の前に戻す */
+  reachTo(p: THREE.Vector3 | null) {
+    this.reachGoal = p ? p.clone() : null;
+    if (p) this.reachLast.copy(p);
+  }
+
+  /** 手札を持つ位置(両手の間)と向き。カードの表は本人の顔へ向ける */
   handFrame(frame: THREE.Object3D) {
     this.root.updateMatrixWorld(true);
     const a = this.handL.getWorldPosition(new THREE.Vector3());
     const b = this.handR.getWorldPosition(new THREE.Vector3());
     const mid = a.add(b).multiplyScalar(0.5);
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(this.root.quaternion);
-    mid.addScaledVector(fwd, 0.03);
-    mid.y += 0.07;
+    if (!this.vrm && this.reach > 0) mid.lerp(this.reachLast, 0.25 * this.reach); // 仮の人形
     frame.position.copy(mid);
     frame.lookAt(this.eye());
+    frame.rotateZ(this.tilt);
+    frame.translateY(0.03); // 札の下側を指でつまむ
   }
 
   /** 表情を出す(秒数のあいだ) */
@@ -196,10 +223,36 @@ export class Cpu {
       const happy = this.weights.get('happy')!.now;
       em.setValue('blink', happy > 0.6 ? 0 : blink);
     }
-    // 呼吸と、少しの揺れ
+    // 手札を差し出す腕
+    this.reach += ((this.reachGoal ? 1 : 0) - this.reach) * Math.min(1, dt * 3.5);
+    const k = this.reach * this.reach * (3 - 2 * this.reach);
+    if (this.reach > 0.002) {
+      const lt = this.root.worldToLocal(this.reachLast.clone()).sub(new THREE.Vector3(0, SEAT_Y + 0.5, 0.06));
+      lt.y = 0;
+      lt.normalize();
+      if (lt.z < 0.6) lt.set(Math.sign(lt.x) * 0.8, 0, 0.6).normalize();
+      const down = new THREE.Vector3(0, -0.28, 0), lift = new THREE.Vector3(0, 0.62, 0);
+      const out = new THREE.Vector3(0.12, 0, 0), inw = new THREE.Vector3(-0.22, 0, 0);
+      const quats = this.armQuats(
+        lt.clone().multiplyScalar(0.8).add(down).add(out),
+        lt.clone().add(lift).add(inw),
+        lt.clone().multiplyScalar(0.8).add(down).sub(out),
+        lt.clone().add(lift).sub(inw),
+      );
+      for (const [bn, quat] of quats) {
+        const n = this.bones[bn];
+        if (n && this.base.get(n)) n.quaternion.slerpQuaternions(this.base.get(n)!, quat, k);
+      }
+    } else {
+      for (const bn of ['leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand'] as VRMHumanBoneName[]) {
+        const n = this.bones[bn];
+        if (n && this.base.get(n)) n.quaternion.copy(this.base.get(n)!);
+      }
+    }
+    // 呼吸と、少しの揺れ(差し出すときは少し前かがみ)
     const sp = this.bones.spine, ch = this.bones.chest;
     if (sp && this.base.get(sp)) {
-      sp.quaternion.copy(this.base.get(sp)!).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(this.t * 1.3) * 0.015, Math.sin(this.t * 0.4) * 0.03, 0)));
+      sp.quaternion.copy(this.base.get(sp)!).multiply(this.fix(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(this.t * 1.3) * 0.015 + 0.08 * k, Math.sin(this.t * 0.4) * 0.03, 0))));
     }
     if (ch && this.base.get(ch)) {
       ch.quaternion.copy(this.base.get(ch)!).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(this.t * 1.3 + 0.6) * 0.012, 0, 0)));

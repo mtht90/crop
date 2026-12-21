@@ -27,6 +27,219 @@ def data_uri(raw, mime):
     return f'data:{mime};base64,' + base64.b64encode(raw).decode()
 
 
+def read_glb_raw(path):
+    b = open(path, 'rb').read()
+    magic, _, length = struct.unpack('<III', b[:12])
+    if magic != 0x46546C67:
+        raise ValueError(f'{path}: not a GLB')
+    off, js, binc = 12, None, b''
+    while off < length:
+        clen, ctype = struct.unpack('<II', b[off:off + 8])
+        chunk = b[off + 8:off + 8 + clen]
+        off += 8 + clen
+        if ctype == 0x4E4F534A:
+            js = json.loads(chunk)
+        elif ctype == 0x004E4942:
+            binc = chunk
+    return js, binc
+
+
+COMP = {5126: 4, 5125: 4, 5123: 2, 5122: 2, 5121: 1, 5120: 1}
+NCOMP = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT2': 4, 'MAT3': 9, 'MAT4': 16}
+# 表情のうち、ゲームで使うもの(口の形 a/i/u/e/o などは使わない)
+KEEP_V1 = {'happy', 'sad', 'surprised', 'angry', 'relaxed', 'blink', 'blinkLeft', 'blinkRight', 'neutral',
+           'lookUp', 'lookDown', 'lookLeft', 'lookRight'}
+KEEP_V0 = {'joy', 'sorrow', 'angry', 'fun', 'blink', 'blink_l', 'blink_r', 'neutral',
+           'lookup', 'lookdown', 'lookleft', 'lookright'}
+
+
+def accessor_nonzero(js, binc, ai):
+    """モーフの差分がすべて 0 なら False"""
+    a = js['accessors'][ai]
+    if 'sparse' in a:
+        return a['sparse']['count'] > 0
+    if 'max' in a and 'min' in a:
+        return any(abs(v) > 1e-7 for v in a['max'] + a['min'])
+    bv = js['bufferViews'][a['bufferView']]
+    o = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    n = a['count'] * NCOMP[a['type']]
+    return any(abs(v) > 1e-7 for v in struct.unpack_from(f'<{n}f', binc, o))
+
+
+def slim_vrm(js, binc):
+    """スマホのメモリに収まるよう、使わない表情のモーフと、モーフの法線を捨てる。
+    モーフが1つも効かない部分(体など)は、モーフなしの別メッシュに分ける。"""
+    ext = js.get('extensions', {})
+    v1 = ext.get('VRMC_vrm')
+    used = {}  # mesh -> set(target index)
+    if v1:
+        node_mesh = {i: n.get('mesh') for i, n in enumerate(js['nodes'])}
+        exprs = v1.get('expressions', {})
+        groups = [(k, e) for k, e in exprs.get('preset', {}).items()] + [(k, e) for k, e in exprs.get('custom', {}).items()]
+        for name, e in groups:
+            if name not in KEEP_V1:
+                e['morphTargetBinds'] = [] if name in exprs.get('preset', {}) else e.get('morphTargetBinds', [])
+                if name in exprs.get('custom', {}):
+                    e['morphTargetBinds'] = []
+            for b in e.get('morphTargetBinds', []):
+                used.setdefault(node_mesh[b['node']], set()).add(b['index'])
+    else:
+        bsm = ext['VRM']['blendShapeMaster']
+        for g in bsm['blendShapeGroups']:
+            pn = g.get('presetName', 'unknown')
+            keep = pn in KEEP_V0 or (pn == 'unknown' and g.get('name', '').lower() in ('surprised', 'surprise'))
+            if not keep:
+                g['binds'] = []
+            for b in g.get('binds', []):
+                used.setdefault(b['mesh'], set()).add(b['index'])
+    remap = {}
+    new_nodes = []
+    for mi, m in enumerate(js['meshes']):
+        prims = m['primitives']
+        if not prims or 'targets' not in prims[0]:
+            continue
+        keep = sorted(used.get(mi, set()))
+        remap[mi] = {old: new for new, old in enumerate(keep)}
+        with_t, without_t = [], []
+        for pr in prims:
+            tg = [{'POSITION': pr['targets'][i]['POSITION']} for i in keep if 'POSITION' in pr['targets'][i]]
+            if keep and any(accessor_nonzero(js, binc, t['POSITION']) for t in tg):
+                pr['targets'] = tg
+                with_t.append(pr)
+            else:
+                pr.pop('targets', None)
+                without_t.append(pr)
+        if 'weights' in m:
+            m['weights'] = [m['weights'][i] for i in keep]
+        names = m.get('extras', {}).get('targetNames')
+        if names:
+            m['extras']['targetNames'] = [names[i] for i in keep]
+        if with_t and without_t:
+            m['primitives'] = with_t
+            js['meshes'].append({'name': m.get('name', '') + '_static', 'primitives': without_t})
+            new_nodes.append((mi, len(js['meshes']) - 1))
+        elif without_t:
+            for pr in without_t:
+                pr['targets'] = [{'POSITION': pr_t} for pr_t in []]
+            # 全部効かない: モーフの無いメッシュにしてよいが、表情の参照が残ると困るので空にしておく
+            m['primitives'] = without_t
+            for pr in without_t:
+                pr.pop('targets', None)
+            m.pop('weights', None)
+            remap[mi] = {}
+    # 分けたメッシュ用のノードを、元のノードの隣に足す
+    for mi, nmi in new_nodes:
+        for ni, n in enumerate(list(js['nodes'])):
+            if n.get('mesh') == mi:
+                nn = {k: v for k, v in n.items() if k not in ('children', 'mesh', 'name')}
+                nn['mesh'] = nmi
+                nn['name'] = n.get('name', '') + '_static'
+                js['nodes'].append(nn)
+                new_i = len(js['nodes']) - 1
+                parent = next((p for p in js['nodes'] if ni in p.get('children', [])), None)
+                if parent is not None:
+                    parent['children'].append(new_i)
+                else:
+                    for sc in js['scenes']:
+                        if ni in sc['nodes']:
+                            sc['nodes'].append(new_i)
+    # 表情の参照番号を付け直す
+    if v1:
+        node_mesh = {i: n.get('mesh') for i, n in enumerate(js['nodes'])}
+        for e in list(v1['expressions'].get('preset', {}).values()) + list(v1['expressions'].get('custom', {}).values()):
+            e['morphTargetBinds'] = [dict(b, index=remap[node_mesh[b['node']]][b['index']]) for b in e.get('morphTargetBinds', [])
+                                     if b['index'] in remap.get(node_mesh[b['node']], {})]
+    else:
+        for g in ext['VRM']['blendShapeMaster']['blendShapeGroups']:
+            g['binds'] = [dict(b, index=remap[b['mesh']][b['index']]) for b in g.get('binds', []) if b['index'] in remap.get(b['mesh'], {})]
+    return compact(js, binc)
+
+
+def compact(js, binc):
+    """使われなくなったデータをバッファから取り除く"""
+    acc_used = set()
+    for m in js['meshes']:
+        for pr in m['primitives']:
+            acc_used.update(pr['attributes'].values())
+            if 'indices' in pr:
+                acc_used.add(pr['indices'])
+            for t in pr.get('targets', []):
+                acc_used.update(t.values())
+    for sk in js.get('skins', []):
+        if 'inverseBindMatrices' in sk:
+            acc_used.add(sk['inverseBindMatrices'])
+    for an in js.get('animations', []):
+        for sm in an['samplers']:
+            acc_used.update((sm['input'], sm['output']))
+    acc_order = sorted(acc_used)
+    acc_map = {o: n for n, o in enumerate(acc_order)}
+    bv_used = set()
+    for ai in acc_order:
+        a = js['accessors'][ai]
+        if 'bufferView' in a:
+            bv_used.add(a['bufferView'])
+        if 'sparse' in a:
+            bv_used.add(a['sparse']['indices']['bufferView'])
+            bv_used.add(a['sparse']['values']['bufferView'])
+    for im in js.get('images', []):
+        if 'bufferView' in im:
+            bv_used.add(im['bufferView'])
+    bv_order = sorted(bv_used)
+    bv_map = {o: n for n, o in enumerate(bv_order)}
+    out = bytearray()
+    new_bvs = []
+    for bi in bv_order:
+        bv = dict(js['bufferViews'][bi])
+        o = bv.get('byteOffset', 0)
+        data = binc[o:o + bv['byteLength']]
+        while len(out) % 4:
+            out.append(0)
+        bv['byteOffset'] = len(out)
+        bv['buffer'] = 0
+        out += data
+        new_bvs.append(bv)
+    new_acc = []
+    for ai in acc_order:
+        a = dict(js['accessors'][ai])
+        if 'bufferView' in a:
+            a['bufferView'] = bv_map[a['bufferView']]
+        if 'sparse' in a:
+            sp = json.loads(json.dumps(a['sparse']))
+            sp['indices']['bufferView'] = bv_map[sp['indices']['bufferView']]
+            sp['values']['bufferView'] = bv_map[sp['values']['bufferView']]
+            a['sparse'] = sp
+        new_acc.append(a)
+    for m in js['meshes']:
+        for pr in m['primitives']:
+            pr['attributes'] = {k: acc_map[v] for k, v in pr['attributes'].items()}
+            if 'indices' in pr:
+                pr['indices'] = acc_map[pr['indices']]
+            if 'targets' in pr:
+                pr['targets'] = [{k: acc_map[v] for k, v in t.items()} for t in pr['targets']]
+    for sk in js.get('skins', []):
+        if 'inverseBindMatrices' in sk:
+            sk['inverseBindMatrices'] = acc_map[sk['inverseBindMatrices']]
+    for an in js.get('animations', []):
+        for sm in an['samplers']:
+            sm['input'], sm['output'] = acc_map[sm['input']], acc_map[sm['output']]
+    for im in js.get('images', []):
+        if 'bufferView' in im:
+            im['bufferView'] = bv_map[im['bufferView']]
+    js['accessors'], js['bufferViews'] = new_acc, new_bvs
+    js['buffers'] = [{'byteLength': len(out), 'uri': data_uri(bytes(out), 'application/octet-stream')}]
+    return js
+
+
+def morph_mb(js):
+    """three.js がモーフに使うおおよそのメモリ(MB)"""
+    t = 0
+    for m in js['meshes']:
+        for pr in m['primitives']:
+            n = js['accessors'][pr['attributes']['POSITION']]['count']
+            t += n * 12 * sum(len(x) for x in pr.get('targets', []))
+    return t / 1e6
+
+
 def read_glb(path):
     b = open(path, 'rb').read()
     magic, _, length = struct.unpack('<III', b[:12])
@@ -82,7 +295,10 @@ def main():
         for f in sorted(os.listdir(VRM_SRC)):
             if f.lower().endswith('.vrm'):
                 n = f[:-4]
-                write(read_glb(os.path.join(VRM_SRC, f)), os.path.join(OUT, 'vrm', n + '.json'))
+                js, binc = read_glb_raw(os.path.join(VRM_SRC, f))
+                js = slim_vrm(js, binc)
+                print(f'  {n}: モーフのメモリ およそ {morph_mb(js):.0f} MB')
+                write(js, os.path.join(OUT, 'vrm', n + '.json'))
                 names.append(n)
     os.makedirs(os.path.join(OUT, 'vrm'), exist_ok=True)
     json.dump(names, open(os.path.join(OUT, 'vrm', 'index.json'), 'w'))

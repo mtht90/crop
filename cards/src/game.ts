@@ -23,9 +23,14 @@ const POKER_FACE: Record<string, number> = { free5: 0.75, kitsune: 0.55, ki: 0.3
 interface SeatView {
   name: string;
   cpu: Cpu | null;
+  /** 手札の扇の要(カードはこの子として並ぶ)。goal へなめらかに追いつく */
   frame: THREE.Object3D;
+  goal: THREE.Object3D;
   views: CardView[];
 }
+
+/** 扇の並びを frame の中の座標で求めるための、動かない基準 */
+const LOCAL = new THREE.Object3D();
 
 export class Game {
   om = new OldMaid(4);
@@ -41,8 +46,8 @@ export class Game {
   focus: THREE.Vector3 | null = null;
 
   constructor(readonly stage: Stage, cpus: Cpu[]) {
-    const me: SeatView = { name: 'あなた', cpu: null, frame: new THREE.Object3D(), views: [] };
-    this.seats = [me, ...cpus.map((c) => ({ name: c.name, cpu: c, frame: new THREE.Object3D(), views: [] }))];
+    const me: SeatView = { name: 'あなた', cpu: null, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] };
+    this.seats = [me, ...cpus.map((c) => ({ name: c.name, cpu: c, frame: new THREE.Object3D(), goal: new THREE.Object3D(), views: [] }))];
     for (const s of this.seats) stage.scene.add(s.frame);
   }
 
@@ -51,42 +56,51 @@ export class Game {
     this.seats[i].name = cpu.name;
   }
 
-  // ---------- 手札の置き場所 ----------
-
-  private homeFrame(i: number) {
-    const s = this.seats[i];
-    if (i === 0) {
-      s.frame.position.set(0, 1.0, 0.84);
-      s.frame.lookAt(this.stage.eye);
-    } else if (s.cpu) {
-      s.cpu.handFrame(s.frame);
+  /** 毎フレーム: 手札の扇を、持っている手(あなたは決まった位置)へ追いつかせる */
+  update(dt: number) {
+    for (const s of this.seats) {
+      s.cpu?.handFrame(s.goal);
+      const k = s.cpu ? 1 : Math.min(1, dt * 7);
+      s.frame.position.lerp(s.goal.position, k);
+      s.frame.quaternion.slerp(s.goal.quaternion, k);
     }
   }
 
-  /** 左のCPUが、あなたの前に手札を差し出す位置 */
-  private offerFrame(i: number) {
+  // ---------- 手札の置き場所 ----------
+
+  /** 手札を手元に戻す(CPUは胸の前で持つ) */
+  private homeFrame(i: number) {
     const s = this.seats[i];
-    const eye = this.stage.eye;
-    const hand = new THREE.Vector3();
-    s.cpu!.handFrame(s.frame);
-    hand.copy(s.frame.position);
-    const p = eye.clone().lerp(hand, 0.36);
-    p.y = 1.02;
-    s.frame.position.copy(p);
-    s.frame.lookAt(p.clone().multiplyScalar(2).sub(eye));
+    if (i === 0) {
+      s.goal.position.set(0, 1.0, 0.84);
+      s.goal.lookAt(this.stage.eye);
+    } else {
+      s.cpu?.reachTo(null);
+    }
+  }
+
+  /** CPU i が、to(相手の顔のあたり)へ手札を差し出す。カードの表は本人に向けたまま */
+  private offer(i: number, to: THREE.Vector3) {
+    this.seats[i].cpu?.reachTo(to);
   }
 
   private layout(i: number, dur = 0.35, lifted = -1) {
     const s = this.seats[i];
     const mine = i === 0;
-    const slots = fanSlots(s.views.length, s.frame, {
+    const slots = fanSlots(s.views.length, LOCAL, {
       radius: mine ? 0.17 : 0.13,
-      step: mine ? 0.14 : 0.1,
-      max: mine ? 1.55 : 1.3,
+      // 差し出しているときは、選びやすいよう大きめに広げる
+      step: mine ? 0.14 : i === this.offering ? 0.2 : 0.1,
+      max: mine ? 1.55 : i === this.offering ? 1.9 : 1.3,
       lifted,
       liftBy: 0.024,
     });
-    return Promise.all(s.views.map((v, k) => moveTo(v.obj, slots[k].pos, slots[k].quat, dur)));
+    return Promise.all(
+      s.views.map((v, k) => {
+        if (v.obj.parent !== s.frame) s.frame.attach(v.obj);
+        return moveTo(v.obj, slots[k].pos, slots[k].quat, dur);
+      }),
+    );
   }
 
   private sortMine() {
@@ -111,7 +125,7 @@ export class Game {
     ui.hideResult();
     // 片付け
     for (const s of this.seats) {
-      for (const v of s.views) this.stage.scene.remove(v.obj);
+      for (const v of s.views) v.obj.removeFromParent();
       s.views = [];
     }
     for (const o of [...this.stage.scene.children]) if (o.userData.discard) this.stage.scene.remove(o);
@@ -119,6 +133,7 @@ export class Game {
     this.om = new OldMaid(4);
     for (const s of this.seats) s.cpu?.clearExpr();
     for (let i = 0; i < 4; i++) this.homeFrame(i);
+    this.update(1);
 
     // 山札
     ui.say('カードを配ります');
@@ -142,7 +157,8 @@ export class Game {
       const s = this.seats[seat];
       s.views.push(v);
       this.om.seats[seat].hand.push(v.id);
-      const slots = fanSlots(s.views.length, s.frame, { radius: seat === 0 ? 0.17 : 0.13, step: seat === 0 ? 0.14 : 0.1, max: seat === 0 ? 1.55 : 1.3 });
+      const slots = fanSlots(s.views.length, LOCAL, { radius: seat === 0 ? 0.17 : 0.13, step: seat === 0 ? 0.14 : 0.1, max: seat === 0 ? 1.55 : 1.3 });
+      s.frame.attach(v.obj);
       void moveTo(v.obj, slots[slots.length - 1].pos, slots[slots.length - 1].quat, 0.32, { arc: 0.06 });
       if (k % 2 === 0) play('deal', 0.5);
       seat = (seat + 1) % 4;
@@ -205,6 +221,8 @@ export class Game {
     this.om.seats[i].hand = this.om.seats[i].hand.filter((c) => c !== a && c !== b);
     const sa = this.discardSlot(), sb = this.discardSlot();
     va.obj.userData.discard = vb.obj.userData.discard = true;
+    this.stage.scene.attach(va.obj);
+    this.stage.scene.attach(vb.obj);
     play('place', 0.6);
     await Promise.all([moveTo(va.obj, sa.pos, sa.quat, dur, { arc: 0.08 }), moveTo(vb.obj, sb.pos, sb.quat, dur, { arc: 0.08, delay: 0.06 })]);
   }
@@ -215,14 +233,13 @@ export class Game {
     const s = this.seats[victim];
     this.offering = victim;
     ui.say(`あなたの番：${s.name}の手札から1枚選んでください`, 'turn');
-    this.offerFrame(victim);
+    this.offer(victim, this.stage.eye);
     void this.layout(victim, 0.45);
     // 自分の手札は右下へよける
     const me = this.seats[0];
-    me.frame.position.set(0.22, 0.97, 0.9);
-    me.frame.lookAt(this.stage.eye);
-    void this.layout(0, 0.4);
-    this.focus = s.frame.position.clone();
+    me.goal.position.set(0.22, 0.97, 0.9);
+    me.goal.lookAt(this.stage.eye);
+    this.focus = s.frame.position; // 手と一緒に動くので、そのまま参照する
     for (const c of this.seats) if (c.cpu) this.lookAt(c.cpu, c === s ? this.stage.eye : s.frame.position);
     this.pickable = [...s.views];
     this.hoverIdx = -1;
@@ -279,7 +296,9 @@ export class Game {
     for (const c of this.seats) if (c.cpu) this.lookAt(c.cpu, c === me ? vs.frame.position : me.frame.position);
     if (victim === 0) {
       this.homeFrame(0);
-      void this.layout(0, 0.3);
+      me.cpu?.reachTo(vs.frame.position); // あなたの手札へ手をのばす
+    } else {
+      this.offer(victim, me.cpu!.eye());
     }
     await wait(0.5 + Math.random() * 0.6);
     const n = vs.views.length;
@@ -320,6 +339,7 @@ export class Game {
     play('deal', 0.8);
     this.offering = -1;
     this.homeFrame(victim);
+    this.homeFrame(drawer);
     await Promise.all([this.layout(drawer, 0.45), this.layout(victim, 0.4)]);
 
     const joker = v.id === JOKER;
@@ -367,6 +387,7 @@ export class Game {
     // ババをめくって見せる
     const jv = ls.views.find((v) => v.id === JOKER);
     if (jv) {
+      this.stage.scene.attach(jv.obj);
       const slot = this.discardSlot();
       slot.pos.set(0, TABLE_Y + 0.02, 0.15);
       await moveTo(jv.obj, slot.pos, faceUpQuat(0), 0.6, { arc: 0.12 });

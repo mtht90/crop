@@ -56,7 +56,18 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // 縦長の画面では横が狭くなるので、視野を広げる
-    this.camera.fov = w / h < 1 ? 78 : 62;
+    this.baseFov = w / h < 1 ? 78 : 62;
+    this.camera.fov = this.baseFov * this.zoom;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private baseFov = 62;
+  private zoom = 1;
+  /** 少し寄って見る(1 = ふつう)。なめらかに変える */
+  setZoom(z: number, dt: number) {
+    if (Math.abs(z - this.zoom) < 0.001) return;
+    this.zoom += (z - this.zoom) * Math.min(1, dt * 2.5);
+    this.camera.fov = this.baseFov * this.zoom;
     this.camera.updateProjectionMatrix();
   }
 
