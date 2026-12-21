@@ -8,7 +8,7 @@ import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, hitArea, type WeaponSlot } from './state';
 import { ENEMIES, BOSS_JP, type WeaponId } from './data';
-import { CH, STYLES, SK, skillLv, stage, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
+import { CH, STYLES, SK, skillLv, stage, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
 import { initBoss, addBoss, updateBoss, resetBoss } from './boss';
 import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
@@ -23,7 +23,7 @@ import { splat, updatePaint, resetPaint } from './paint';
  */
 export const ui = {
   results: (_win: boolean, _r: Rewards) => {}, banner: (_t: string, _s?: string, _cls?: string) => {},
-  bossBar: (_name: string | null) => {}, hud: () => {}, skillCast: (_k: number) => {},
+  bossBar: (_name: string | null) => {}, hud: () => {}, skillCast: (_k: number) => {}, stageStart: () => {},
 };
 export interface Rewards { gold: number; stones: number; first: boolean; gear: Gear | null; stage: number }
 
@@ -55,6 +55,7 @@ export function initGame() {
 }
 
 export function startRun(n: number) {
+  nextRun = 0;
   S = stage(n);
   resetWeapons(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
   setField(S.theme, S.field, n); resetWorld(); enemies.aggroR = 9.5;
@@ -239,8 +240,12 @@ export function updateAim(dt = 1 / 60) {
 }
 
 // ---------------------------------------------------------------- per-frame
+let nextRun = 0, nextStage = 0;
+/** Restart the current stage (after a party/skill change) or move on; the field never leaves the screen. */
+export function goStage(n: number) { nextRun = 0; startRun(n); ui.stageStart(); }
 export function updateRun(rawDt: number) {
   rawDt *= settings.speed;
+  if (nextRun > 0) { nextRun -= rawDt; if (nextRun <= 0) { goStage(nextStage); return; } }
   let dt = rawDt;
   if (juice.hitstop > 0) { juice.hitstop -= rawDt; dt *= 0.08; }
   if (juice.slowmo < 1) { dt *= juice.slowmo; juice.slowmo = Math.min(1, juice.slowmo + rawDt * 0.6); }
@@ -249,7 +254,7 @@ export function updateRun(rawDt: number) {
   let wish = _v.set(0, 0, 0);
   if (G.state === 'intro') {
     introT -= rawDt;
-    if (introT <= 0) { G.state = 'play'; G.player.stopFull(); ui.banner(`STAGE ${S.n}`, S.theme.name, 'start'); }
+    if (introT <= 0) { G.state = 'play'; G.player.stopFull(); ui.banner(`STAGE ${stageLabel(S.n)}`, S.theme.name, 'start'); }
   }
   if (G.state === 'dead') {
     deathT += rawDt; dt = rawDt * 0.35;
@@ -257,7 +262,7 @@ export function updateRun(rawDt: number) {
   }
   if (winT > 0) {
     winT += rawDt;
-    if (winT > 0.6 && G.state === 'play') { G.state = 'win'; G.player.playFull('dance', 0.3); G.player.setFace('happy', 1, 99); music('bgm_title'); ui.banner('ステージクリア！', BOSS_JP[S.boss] + ' をたおした', 'good'); input.enabled = false; clearSticks(); }
+    if (winT > 0.6 && G.state === 'play') { G.state = 'win'; G.player.playFull('dance', 0.3); G.player.setFace('happy', 1, 99); music('bgm_title'); ui.banner(`${stageLabel(S.n)} クリア！`, BOSS_JP[S.boss] + ' をたおした', 'good'); input.enabled = false; clearSticks(); }
     if (winT > 4.2 && winT - rawDt <= 4.2) finishRun(true);
   }
   const active = G.state === 'play';
@@ -296,6 +301,7 @@ function finishRun(win: boolean) {
   meta.gold += rw.gold; meta.stones += rw.stones; if (rw.gear) meta.gear.push(rw.gear);
   if (first) meta.cleared = S.n; meta.runs++;
   save(); ui.results(win, rw);
+  nextStage = win ? S.n + 1 : S.n; nextRun = win ? 2.4 : 2.6;
 }
 void rollRarity; void hitArea; void ENEMIES;
 

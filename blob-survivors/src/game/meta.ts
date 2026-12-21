@@ -95,6 +95,8 @@ export const THEMES: Theme[] = [
 const NORMAL = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Demon'];
 const BOSSES = ['Yeti', 'Tree', 'Cyclops', 'Cthulhu', 'YellowDragon'];
 export interface StageDef { n: number; theme: Theme; quota: number; cap: number; hpMul: number; dmgMul: number; types: string[]; boss: string; bossHp: number; gold: number; stones: number; field: number }
+/** "1-2" style label: 10 stages per chapter. */
+export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) + 1}`;
 export function stage(n: number): StageDef {
   const theme = THEMES[(n - 1) % THEMES.length];
   const k = n - 1; const start = Math.min(k * 1, NORMAL.length - 4);

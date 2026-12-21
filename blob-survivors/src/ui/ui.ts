@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { icons } from './icons';
 import { G } from '../game/state';
-import { ui, startRun, giveUp, castSkill, useChar, homeWorld, type Rewards } from '../game/game';
+import { ui, goStage, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, MAX_LV, charStats, lvCost, skillLv, stage, THEMES,
+  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, MAX_LV, charStats, lvCost, skillLv, stage, stageLabel, THEMES,
   gearStats, gearCost, gearName, GEAR_ICON, SLOT_JP, GEAR_MAX, PULL1, PULL10, rollRarity, type Rarity, type Slot, type Gear,
 } from '../game/meta';
 import { enemies } from '../game/enemies';
@@ -24,59 +24,32 @@ const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 const num = (n: number) => n.toLocaleString();
 const screens: Record<string, HTMLElement> = {};
-let onTitle = true;
 function show(id: string) { for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
 const click = () => sfx('click', { vol: 0.5 });
 const nope = () => sfx('back', { vol: 0.4 });
 function toast(t: string) { const el = h(`<div class="toast">${t}</div>`); document.body.appendChild(el); setTimeout(() => el.remove(), 1900); }
 
-// ------------------------------------------------------------------ home
-let selStage = Math.min(meta.cleared + 1, 999);
-function buildHome() {
-  const el = h(`<div id="title" class="screen">
-    <div class="top"><span class="chip">${img('coin')}<span class="hg">0</span></span><span class="chip gem"><i class="stone"></i><span class="hs">0</span></span><button class="iconbtn" data-a="settings">⚙</button></div>
-    <div class="main">
-      <div class="who"><div class="rr"></div><div class="nm"></div><div class="tt"></div><div class="line"></div></div>
-      <div class="menu">
-        <div class="logo-wrap"><div class="logo"><span class="l1">ぷにぷに</span><span class="l2">サバイバー</span><span class="sub">SEMI-AUTO BATTLE</span></div></div>
-        <div class="stagecard"><button class="arw" data-a="prev">◀</button><div class="si"><b class="sn"></b><small class="st"></small><small class="sb"></small></div><button class="arw" data-a="next">▶</button></div>
-        <button class="btn primary big" data-a="go">しゅつげき！</button>
-      </div>
-    </div>
-    <nav class="tabs"><button data-a="chars"><span>👧</span>キャラ</button><button data-a="skills"><span>✨</span>スキル</button><button data-a="gacha"><span>🎁</span>ガチャ</button><button data-a="gear"><span>🛡️</span>そうび</button><button data-a="credits"><span>📜</span>クレジット</button></nav>
-  </div>`);
-  el.addEventListener('click', (e) => {
-    const a = (e.target as HTMLElement).closest('button')?.dataset.a; if (!a) return; click(); unlock(); resumeMusic();
-    if (a === 'go') beginRun(selStage);
-    if (a === 'prev') { selStage = Math.max(1, selStage - 1); renderHome(); }
-    if (a === 'next') { selStage = Math.min(meta.cleared + 1, selStage + 1); renderHome(); }
-    if (a === 'chars') openChars(); if (a === 'skills') openSkills(); if (a === 'gacha') openGacha(); if (a === 'gear') openGear();
-    if (a === 'settings') openSettings('title'); if (a === 'credits') show('credits');
-  });
-  bindHover(el); app.appendChild(el); screens.title = el;
-}
+// ------------------------------------------------------------------ field (main screen) & menus
 function chips() { document.querySelectorAll('.hg').forEach((e) => (e.textContent = num(meta.gold))); document.querySelectorAll('.hs').forEach((e) => (e.textContent = num(meta.stones))); }
-function renderHome() {
-  const el = screens.title; chips();
-  selStage = Math.max(1, Math.min(selStage, meta.cleared + 1));
-  const S = stage(selStage); const c = CH[meta.party]; const cs = meta.chars[meta.party];
-  $('.sn', el).textContent = `STAGE ${selStage}`; $('.st', el).textContent = S.theme.name;
-  $('.sb', el).textContent = `ボス：${BOSS_JP[S.boss]}${selStage <= meta.cleared ? '　✔クリア済み' : ''}`;
-  $('[data-a=prev]', el).toggleAttribute('disabled', selStage <= 1); $('[data-a=next]', el).toggleAttribute('disabled', selStage >= meta.cleared + 1);
-  $('.who .rr', el).innerHTML = `${rar(c.rarity)} ${stars(cs.star)}`; $('.who .nm', el).textContent = `${c.name}　Lv.${cs.lv}`; $('.who .tt', el).textContent = `${c.title}・${STYLES[c.style].name}`;
-  $('.who .line', el).textContent = `「${c.line}」`;
+/** The battle field is the main screen: menus pause it, and closing one resumes (or restarts the stage if the party/skills changed). */
+let menuSig = ''; let resumeState: typeof G.state = 'play';
+const sig = () => meta.party + '|' + meta.loadout.join(',') + '|' + JSON.stringify(meta.equip[meta.party] ?? {});
+function openMenu(fn: () => void) {
+  if (!menuOpen()) { resumeState = G.state === 'pause' ? 'play' : G.state; menuSig = sig(); G.state = 'pause'; musicDuck(0.35); clearSticks(); }
+  fn();
 }
-export function showTitle() {
-  onTitle = true; G.state = 'title'; input.enabled = false; clearSticks(); $('#hud').classList.remove('show');
-  homeWorld(); renderHome(); show('title'); music('bgm_game'); musicDuck(1); setWorldMode(false);
-  G.player.playFull('idle', 0.2);
+const menuOpen = () => Object.values(screens).some((e) => e.classList.contains('show'));
+function closeMenu() {
+  sfx('back', { vol: 0.5 }); show(''); musicDuck(1); chips();
+  if (sig() !== menuSig && (resumeState === 'play' || resumeState === 'intro')) { goStage(G.stage); return; }
+  G.state = resumeState;
 }
-export const isOnTitle = () => onTitle;
-function beginRun(n: number) {
-  onTitle = false; show(''); $('#hud').classList.add('show');
-  startRun(n); renderSkillBar(); syncToggles();
+export function enterField() {
+  $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); setWorldMode(false);
+  goStage(Math.max(1, meta.cleared + 1));
 }
+export const isOnTitle = () => false;
 
 // ------------------------------------------------------------------ characters
 let selChar = meta.party;
@@ -85,12 +58,12 @@ function buildChars() {
     <div class="split"><div class="cgrid"></div><div class="cdet"></div></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
-    if (a === 'back') { sfx('back', { vol: 0.5 }); showTitle(); return; }
+    if (a === 'back') { closeMenu(); return; }
     const c = t.closest<HTMLElement>('[data-c]')?.dataset.c; if (c) { click(); selChar = c; renderChars(); return; }
     const cs = meta.chars[selChar];
     if (a === 'lvup' && cs) { const cost = lvCost(cs.lv); if (cs.lv >= MAX_LV || meta.gold < cost) return nope(); meta.gold -= cost; cs.lv++; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
     if (a === 'lv10' && cs) { let n = 0; while (n < 10 && cs.lv < MAX_LV && meta.gold >= lvCost(cs.lv)) { meta.gold -= lvCost(cs.lv); cs.lv++; n++; } if (!n) return nope(); save(); sfx('levelup', { vol: 0.5, rate: 1.1 }); renderChars(); return; }
-    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); useChar(selChar).then(() => { G.player.reset(); G.player.playFull('idle', 0); }); return; }
+    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); useChar(selChar).then(() => { G.player.playFull('idle', 0); }); return; }
     const sl = t.closest<HTMLElement>('[data-slot]')?.dataset.slot as Slot | undefined; if (sl && cs) { click(); openPicker(selChar, sl); }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
@@ -152,7 +125,7 @@ function buildSkills() {
     <div class="loadout"></div><div class="hint small">スロットをえらんでから、下のスキルをタップしてセット</div><div class="sgrid"></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
-    if (a === 'back') { sfx('back', { vol: 0.5 }); showTitle(); return; }
+    if (a === 'back') { closeMenu(); return; }
     const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl; if (sl) { click(); selSlot = +sl; renderSkills(); return; }
     const id = t.closest<HTMLElement>('[data-s]')?.dataset.s; if (!id) return;
     if (!meta.skills[id]) return nope();
@@ -185,7 +158,7 @@ function buildGacha() {
     <div class="rates">提供割合　SSR 4%・SR 21%・R 75%（10回目はSR以上確定）／ 同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、以降はゴールドに変換）</div></div><div class="gres"></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
-    if (a === 'back') { sfx('back', { vol: 0.5 }); showTitle(); return; }
+    if (a === 'back') { closeMenu(); return; }
     const tb = t.closest<HTMLElement>('[data-t]')?.dataset.t as any; if (tb) { click(); gTab = tb; renderGacha(); return; }
     if (a === 'p1' || a === 'p10') pull(a === 'p1' ? 1 : 10);
     if (a === 'ok') { $('.gres', el).innerHTML = ''; renderGacha(); }
@@ -233,7 +206,7 @@ function buildGear() {
     <div class="hint small">そうびはボスをたおすと手に入ります。キャラ画面でそうびできます。</div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
-    if (a === 'back') { sfx('back', { vol: 0.5 }); showTitle(); return; }
+    if (a === 'back') { closeMenu(); return; }
     const u = t.closest<HTMLElement>('[data-up]')?.dataset.up; if (!u) return;
     const g = meta.gear.find((x) => x.uid === +u)!; const c = gearCost(g);
     if (g.lv >= GEAR_MAX || meta.gold < c) return nope();
@@ -258,15 +231,18 @@ function buildHud() {
     <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
     <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div>
     <div class="left"><div class="who">${''}<img class="face"><div><div class="hpbar"><div class="d"></div><div class="f"></div><span></span></div><div class="gold">${img('coin')}<span>0</span></div></div></div></div>
-    <button class="pause">II</button>
+    <div class="topr"><span class="chip">${img('coin')}<span class="hg">0</span></span><span class="chip gem"><i class="stone"></i><span class="hs">0</span></span><button class="pause">II</button></div>
+    <nav class="fmenu"><button data-m="chars"><span>👧</span>キャラ</button><button data-m="skills"><span>✨</span>スキル</button><button data-m="gacha"><span>🎁</span>ガチャ</button><button data-m="gear"><span>🛡️</span>そうび</button></nav>
     <div class="skillbar"></div>
     <div class="toggles"><button class="tg auto" data-a="auto">AUTO</button><button class="tg spd" data-a="spd">×1</button></div>
     <div class="phpbar"><div class="f"></div></div>
   </div>`);
-  $('.pause', hud).addEventListener('click', () => { if (G.state === 'play') openPause(); });
+  $('.pause', hud).addEventListener('click', () => { if (!menuOpen()) openPause(); });
   hud.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     const k = t.closest<HTMLElement>('[data-k]')?.dataset.k; if (k != null) { e.preventDefault(); if (!castSkill(+k)) sfx('back', { vol: 0.25 }); return; }
+    const m = t.closest<HTMLElement>('[data-m]')?.dataset.m;
+    if (m) { e.preventDefault(); click(); unlock(); resumeMusic(); openMenu(m === 'chars' ? openChars : m === 'skills' ? openSkills : m === 'gacha' ? openGacha : openGear); return; }
     const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
@@ -277,13 +253,13 @@ function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto
 function renderSkillBar() {
   const bar = $('.skillbar', hud);
   bar.innerHTML = G.skills.map((s, k) => `<button class="sk" data-k="${k}"><div class="ring"></div>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 1}</span><b>${W[s.id].name}</b></button>`).join('');
-  $('.stg .sn', hud).textContent = `STAGE ${G.stage}`; $('.stg .st', hud).textContent = stage(G.stage).theme.name;
+  $('.stg .sn', hud).textContent = `STAGE ${stageLabel(G.stage)}`; chips(); $('.stg .st', hud).textContent = stage(G.stage).theme.name;
   ($('.face', hud) as HTMLImageElement).src = `assets/chars/${G.char}_b.webp`;
 }
 let bossName: string | null = null;
 const _pv = new THREE.Vector3();
 function updateHud() {
-  if (!hud || onTitle) return;
+  if (!hud) return;
   const hp = Math.max(0, G.hp) / G.stats.maxHp * 100;
   $('.hpbar .f', hud).style.width = `${hp}%`; $('.hpbar .d', hud).style.width = `${hp}%`; $('.hpbar span', hud).textContent = `${Math.ceil(Math.max(0, G.hp))} / ${G.stats.maxHp}`;
   $('.gold span', hud).textContent = num(G.gold);
@@ -309,47 +285,33 @@ function updateHud() {
 // ------------------------------------------------------------------ pause
 function buildPause() {
   const el = h(`<div id="pause" class="screen veil"><div class="panel"><h2>ポーズ</h2><div class="stat-list"></div>
-    <div class="row"><button class="btn primary" data-a="resume">つづける</button><button class="btn" data-a="settings">せってい</button><button class="btn ghost" data-a="quit">あきらめる</button></div></div></div>`);
+    <div class="row"><button class="btn primary" data-a="resume">つづける</button><button class="btn" data-a="settings">せってい</button><button class="btn" data-a="credits">クレジット</button><button class="btn ghost" data-a="quit">やりなおす</button></div></div></div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
-    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause');
-    if (a === 'quit') { show(''); musicDuck(1); giveUp(); }
+    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') show('credits');
+    if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.state === 'play') giveUp(); else goStage(G.stage); }
   });
   bindHover(el); app.appendChild(el); screens.pause = el;
 }
 export function openPause() {
-  if (G.state !== 'play') return; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 });
+  if (menuOpen()) return; resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 });
   const s = G.stats;
-  $('.stat-list', screens.pause).innerHTML = [['ステージ', G.stage], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${Math.ceil(G.hp)} / ${s.maxHp}`], ['攻撃', s.atk], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
+  $('.stat-list', screens.pause).innerHTML = [['ステージ', stageLabel(G.stage)], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${Math.ceil(G.hp)} / ${s.maxHp}`], ['攻撃', s.atk], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
     ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   show('pause');
 }
-function closePause() { show(''); G.state = 'play'; musicDuck(1); }
+function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 
-// ------------------------------------------------------------------ results
-let lastWin = false;
-function buildResults() {
-  const el = h(`<div id="results" class="screen veil"><div class="panel"><h2></h2><div class="kv"></div><div class="rw"></div><div class="blist w"></div>
-    <div class="row"><button class="btn primary" data-a="next">つぎのステージへ</button><button class="btn" data-a="again">もういちど</button><button class="btn ghost" data-a="home">ホームへ</button></div></div></div>`);
-  el.addEventListener('click', (e) => {
-    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
-    if (a === 'next') { selStage = G.stage + 1; beginRun(selStage); }
-    if (a === 'again') beginRun(G.stage);
-    if (a === 'home') { selStage = Math.min(meta.cleared + 1, lastWin ? G.stage + 1 : G.stage); showTitle(); }
-  });
-  bindHover(el); app.appendChild(el); screens.results = el;
-}
+// ------------------------------------------------------------------ stage result (no screen: a card, then the next stage starts by itself)
 ui.results = (win, r: Rewards) => {
-  lastWin = win;
-  const el = screens.results; const t = $('h2', el); t.textContent = win ? 'ステージクリア！' : 'まけちゃった…'; t.className = win ? 'win' : 'lose';
-  $('.kv', el).innerHTML = `<div><b>${G.kills}</b><small>たおした数</small></div><div><b>${img('coin')}+${num(r.gold)}</b><small>ゴールド</small></div><div><b><i class="stone"></i>+${r.stones}</b><small>${r.first ? '初回クリア' : '石'}</small></div><div><b>${Math.round(G.t)}秒</b><small>タイム</small></div>`;
-  $('.rw', el).innerHTML = r.gear ? `<div class="gitem rb-${r.gear.rar} drop">${img(GEAR_ICON[r.gear.slot])}<div><b>${gearName(r.gear)}</b><small>${rar(r.gear.rar)} ${SLOT_JP[r.gear.slot]}・${gearLine(r.gear)}</small></div><span class="by">GET!</span></div>` : (win ? '' : '<div class="hint">キャラのレベルやそうびを強化して、もういちど挑戦しよう！</div>');
-  const list = [{ n: '通常攻撃', d: G.basicDmg, ic: 'w_slash' }, ...G.weapons.map((w) => ({ n: W[w.id].name, d: w.dmgDone, ic: 'w_' + w.id }))]; const maxD = Math.max(1, ...list.map((x) => x.d));
-  $('.blist', el).innerHTML = list.map((x) => `<div class="bitem">${img(x.ic)}<div class="grow">${x.n}<div class="bar" style="width:${(x.d / maxD) * 100}%"></div></div><span class="dmg">${num(Math.round(x.d))}</span></div>`).join('');
-  $('[data-a=next]', el).style.display = win ? '' : 'none';
-  $('#hud').classList.remove('show');
-  show('results'); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
+  chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
+  const g = r.gear ? `<div class="gitem rb-${r.gear.rar}">${img(GEAR_ICON[r.gear.slot])}<div><b>${gearName(r.gear)}</b><small>${rar(r.gear.rar)} ${SLOT_JP[r.gear.slot]}</small></div><span class="by">GET!</span></div>` : '';
+  const el = h(win
+    ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}</div></div>`
+    : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cn">キャラやそうびを強化して、もういちど！</div></div>`);
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
 };
+ui.stageStart = () => { renderSkillBar(); syncToggles(); };
 
 // ------------------------------------------------------------------ settings
 let settingsFrom = 'title';
@@ -369,7 +331,7 @@ function buildSettings() {
   el.addEventListener('input', (e) => { const r = e.target as HTMLInputElement; if (r.dataset.k) { (settings as any)[r.dataset.k] = +r.value; applyVolumes(); save(); } });
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); if (settingsFrom === 'pause') show('pause'); else show('title'); return; }
+    if (t.closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); return; }
     const sb = t.closest<HTMLElement>('.seg button'); if (sb) { settings.quality = +sb.dataset.v!; applyQuality(); save(); sync(); sfx('toggle', { vol: 0.5 }); return; }
     const tg = t.closest<HTMLElement>('.tog'); if (tg) { (settings as any)[tg.dataset.k!] = !(settings as any)[tg.dataset.k!]; save(); sync(); sfx('toggle', { vol: 0.5 }); }
   });
@@ -408,7 +370,7 @@ const CREDITS: [string, string, string][] = [
 function buildCredits() {
   const el = h(`<div id="credits" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>クレジット</h2><div class="credits"><table>${CREDITS.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</table>
     <p style="text-align:center">すべての素材は外部の配布物です。キャラクター名はゲーム内オリジナルです。</p></div></div></div>`);
-  el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('title'); } });
+  el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); } });
   app.appendChild(el); screens.credits = el;
 }
 
@@ -428,17 +390,17 @@ ui.skillCast = (k) => {
 };
 
 window.addEventListener('keydown', (e) => {
-  if (G.state === 'play' && !onTitle) {
+  if (G.state === 'play') {
     const n = parseInt(e.key); if (n >= 1 && n <= 3) castSkill(n - 1);
     if (e.key === 'a' || e.key === 'A') ($('.tg.auto', hud) as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   }
 });
 export function pollPause() {
   if (!input.pausePressed) return; input.pausePressed = false;
-  if (G.state === 'play') openPause(); else if (G.state === 'pause' && screens.pause.classList.contains('show')) closePause();
+  if (screens.pause.classList.contains('show')) closePause(); else if (menuOpen()) closeMenu(); else openPause();
 }
 
 export function buildUI() {
-  buildHome(); buildChars(); buildPicker(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildPause(); buildResults(); buildSettings(); buildCredits();
+  buildChars(); buildPicker(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildPause(); buildSettings(); buildCredits();
   void THEMES; void toast;
 }

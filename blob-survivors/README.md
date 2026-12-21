@@ -16,10 +16,13 @@ npm run build    # outputs to dist/ (static files; works under any path)
 | Movement & normal attacks | Automatic (walks to the nearest enemy) | Automatic |
 | Skills | Click the buttons or keys 1–3 | Tap the buttons |
 | AUTO (skills fire on their own) / ×2 speed | Buttons at the bottom right (A toggles AUTO) | Buttons |
-| Pause | Esc / P | ⏸ button |
+| Pause / settings / credits | Esc / P | ⏸ button |
+| Menus | Buttons on the left of the field | Buttons |
 
 ## Game overview
 - **Battle**: the hero walks to the nearest enemy and attacks on her own. Each of the 3 skills has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
+- **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes, or restarts the stage if the party, skills or gear changed.
+- **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, misty pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
 - **Characters (9)**: R ×3, SR ×3, SSR ×3. Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long range, knives = rapid pairs).
 - **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold.

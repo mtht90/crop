@@ -9,12 +9,12 @@ import { unlock, resumeMusic } from './core/audio';
 import { initFx, updateFx, makeDigits, juice } from './fx/fx';
 import { initWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
-import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill } from './game/game';
+import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
 import { enemies } from './game/enemies';
 import { G } from './game/state';
 import { settings, meta } from './core/save';
 import { buildIcons, icons } from './ui/icons';
-import { buildUI, showTitle, pollPause, isOnTitle } from './ui/ui';
+import { buildUI, enterField, pollPause, isOnTitle } from './ui/ui';
 
 /** Boot: load assets with a progress bar, build the world, then run the main loop. */
 const loading = document.getElementById('loading')!;
@@ -37,11 +37,10 @@ async function boot() {
   fill.style.width = '100%';
   await new Promise((r) => setTimeout(r, 250));
   loading.classList.remove('show');
-  showTitle();
-  G.player.playFull('idle', 0);
+  enterField();
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings };
+  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30) => { for (let i = 0; i < n; i++) { skipRender = i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
