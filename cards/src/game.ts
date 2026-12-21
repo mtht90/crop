@@ -31,6 +31,8 @@ interface SeatView {
 
 /** 扇の並びを frame の中の座標で求めるための、動かない基準 */
 const LOCAL = new THREE.Object3D();
+/** あなたが引くときの、差し出された手札の大きさ */
+const OFFER_SCALE = 1.6;
 
 export class Game {
   om = new OldMaid(4);
@@ -63,6 +65,9 @@ export class Game {
       const k = s.cpu ? 1 : Math.min(1, dt * 7);
       s.frame.position.lerp(s.goal.position, k);
       s.frame.quaternion.slerp(s.goal.quaternion, k);
+      // あなたが引く番は、差し出された手札を大きめに見せる
+      const sc = this.offering >= 0 && s === this.seats[this.offering] && this.pickResolve ? OFFER_SCALE : 1;
+      s.frame.scale.setScalar(THREE.MathUtils.lerp(s.frame.scale.x, sc, Math.min(1, dt * 5)));
     }
   }
 
