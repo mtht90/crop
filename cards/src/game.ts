@@ -63,11 +63,11 @@ export class Game {
 
   /** 毎フレーム: 手札の扇を、持っている手(あなたは決まった位置)へ追いつかせる */
   update(dt: number) {
+    // あなたが引く番は、手札だけを目の前へ出して大きく見せる(手が札の前に出ないように)
+    const picking = this.offering >= 0 && this.offering === this.pullSeat && !!this.pickResolve;
+    this.pull += ((picking ? 1 : 0) - this.pull) * Math.min(1, dt * 5);
     for (const s of this.seats) {
       s.cpu?.handFrame(s.goal);
-      // あなたが引く番は、手札だけを手前へ出して大きく見せる(手が札の前に出ないように)
-      const picking = this.offering >= 0 && s === this.seats[this.offering] && !!this.pickResolve;
-      this.pull += ((picking ? 1 : 0) - this.pull) * Math.min(1, dt * 5);
       if (s.cpu && s === this.seats[this.pullSeat] && this.pull > 0.001) {
         const eye = this.stage.eye;
         // 相手の方向へ 0.4m ほどの所(画面の真ん中)に、大きく出す
