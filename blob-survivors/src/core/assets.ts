@@ -22,6 +22,12 @@ export const FLIPBOOKS: Record<string, [number, number]> = {
   slashC: [6, 5], // CC0 "Slash Effect Collection" (OpenGameArt), recoloured to white so it can be tinted
 };
 
+/** DRAFT: ?fx=A|B|C swaps every flipbook for its cel-shaded version. */
+export const FXSTYLE = new URLSearchParams(location.search).get('fx') ?? '';
+if (FXSTYLE === 'B') Object.assign(FLIPBOOKS, { toon_impact_burst: [8, 8], hit_star_flash: [8, 8], toon_sparkle_pop: [8, 8], brawl_cloud_loop: [8, 8] });
+
+export const isToon = (n: string) => /^(toon_|hit_star|brawl)/.test(n);
+
 export const assets = {
   clips: [] as THREE.AnimationClip[],
   mon: {} as Record<string, { geo: THREE.BufferGeometry; map: THREE.Texture; dur: number; aspect: [number, number] }>,
@@ -64,7 +70,7 @@ export async function loadAll(progress: (k: number, label: string) => void, firs
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
-  for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
+  for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(FXSTYLE && FLIPBOOKS[n] ? `${A}fxdraft/${n.includes('toon_') || n === 'hit_star_flash' || n === 'brawl_cloud_loop' ? '' : FXSTYLE + '/'}${n}.webp` : `${A}fx/${n}.webp`); if (FXSTYLE && FLIPBOOKS[n]) t.colorSpace = isToon(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (FXSTYLE === 'C' && FLIPBOOKS[n]) assets.fx['soft_' + n] = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
   jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {
     const c = await tex(A + 'fx/ice_Color.webp'); c.wrapS = c.wrapT = THREE.RepeatWrapping; assets.fx.iceCol = c;
     const nr = await tex(A + 'fx/ice_NormalGL.webp', false); nr.wrapS = nr.wrapT = THREE.RepeatWrapping; assets.fx.iceN = nr;

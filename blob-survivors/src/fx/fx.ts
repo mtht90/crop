@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene, camera, hazePass } from '../core/render';
-import { assets, FLIPBOOKS } from '../core/assets';
+import { assets, FLIPBOOKS, FXSTYLE, isToon } from '../core/assets';
 import { settings } from '../core/save';
 
 /**
@@ -39,7 +39,13 @@ void main(){
 const SPRITE_FS = /* glsl */`
 uniform sampler2D map; varying vec2 vUv; varying vec4 vCol; varying vec2 vQ;
 void main(){
+  #ifdef CEL
+  vec4 k = texture2D(map, vUv); if (k.a < 0.02) discard;
+  vec3 shade = mix(vCol.rgb * vCol.rgb * vec3(0.55, 0.28, 0.6), vCol.rgb, smoothstep(0.2, 1.0, k.r));
+  vec4 c = vec4(mix(shade, vec3(1.0), k.g), k.a * vCol.a);
+  #else
   vec4 c = texture2D(map, vUv) * vCol;
+  #endif
   #ifdef MASK
   float rq = smoothstep(0.5, 0.36, length(vQ - 0.5)); c.a *= rq;
   #endif
@@ -52,11 +58,11 @@ void main(){
 class SpriteBatch {
   mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; cap = 0; n = 0;
   pos!: Float32Array; size!: Float32Array; rot!: Float32Array; col!: Float32Array; frame!: Float32Array; axis!: Float32Array;
-  constructor(public tex: THREE.Texture, grid: [number, number], o: { add?: boolean; ground?: boolean; mask?: boolean; depth?: boolean; uvrot?: boolean; order?: number }) {
+  constructor(public tex: THREE.Texture, grid: [number, number], o: { add?: boolean; ground?: boolean; mask?: boolean; depth?: boolean; uvrot?: boolean; order?: number; cel?: boolean }) {
     const base = new THREE.PlaneGeometry(1, 1);
     this.geo = new THREE.InstancedBufferGeometry(); this.geo.index = base.index; this.geo.setAttribute('position', base.getAttribute('position')); this.geo.setAttribute('uv', base.getAttribute('uv'));
     this.grow(256);
-    const defines: Record<string, string> = {}; if (o.mask) defines.MASK = ''; if (o.uvrot) defines.UVROT = '';
+    const defines: Record<string, string> = {}; if (o.mask) defines.MASK = ''; if (o.uvrot) defines.UVROT = ''; if (o.cel) defines.CEL = '';
     const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, grid: { value: new THREE.Vector2(grid[0], grid[1]) }, ground: { value: o.ground ? 1 : 0 } },
       vertexShader: SPRITE_VS, fragmentShader: SPRITE_FS, defines, transparent: true, depthWrite: false, depthTest: o.depth ?? false,
       blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide });
@@ -88,9 +94,9 @@ function batch(tex: string, add: boolean, ground = false, extra: { mask?: boolea
   let b = batches.get(key);
   if (!b) {
     const isAtlas = tex === 'particles' || tex === 'digits';
-    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex] ?? [1, 1];
+    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex.replace('soft_', '')] ?? [1, 1]; const cel = !!FXSTYLE && !!FLIPBOOKS[tex] && !isToon(tex);
     const t = tex === 'digits' ? digitsTex : assets.fx[tex];
-    b = new SpriteBatch(t, grid, { add, ground, mask: extra.mask ?? (!isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC' && !tex.startsWith('v_')), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
+    b = new SpriteBatch(t, grid, { add, ground, cel, mask: extra.mask ?? (!FXSTYLE && !isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC' && !tex.startsWith('v_')), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
     batches.set(key, b);
   }
   return b;
@@ -101,7 +107,7 @@ interface P {
   b: SpriteBatch; bAlt?: SpriteBatch[]; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number;
   size: number; sy: number; grow: number; rot: number; spin: number; r: number; gg: number; bb: number; a0: number;
   t: number; life: number; f0: number; nf: number; fps: number; fadeIn: number; fade: number; follow?: { position: THREE.Vector3 } | null; fo?: THREE.Vector3;
-  axis?: THREE.Vector3 | null; velAxis?: boolean; flick?: number; ft?: number; curve: number; ground: boolean; delay: number; loop?: boolean;
+  axis?: THREE.Vector3 | null; velAxis?: boolean; flick?: number; ft?: number; curve: number; ground: boolean; delay: number; loop?: boolean; step?: number;
 }
 const parts: P[] = [];
 const col = new THREE.Color();
@@ -110,13 +116,24 @@ function mkP(b: SpriteBatch, pos: THREE.Vector3, size: number, color: THREE.Colo
   const p: P = { b, x: pos.x, y: pos.y, z: pos.z, vx: o.vel?.x ?? 0, vy: o.vel?.y ?? 0, vz: o.vel?.z ?? 0, g: o.g ?? 0, drag: o.drag ?? 0,
     size, sy: o.aspect ?? 1, grow: o.grow ?? 0, rot: o.rot ?? R(0, 6.283), spin: o.spin ?? 0, r: col.r * br, gg: col.g * br, bb: col.b * br, a0: o.opacity ?? 1,
     t: 0, life, f0: o.start ?? 0, nf: o.frames ?? 1, fps: o.fps ?? 0, fadeIn: o.fadeIn ?? 0.12, fade: o.fade ?? 0.85, follow: o.follow ?? null,
-    axis: o.axis ?? null, velAxis: !!o.velAxis, curve: o.curve ?? 0, ground: !!o.ground, delay: o.delay ?? 0, loop: !!o.loop };
+    axis: o.axis ?? null, velAxis: !!o.velAxis, curve: o.curve ?? 0, ground: !!o.ground, delay: o.delay ?? 0, loop: !!o.loop, step: o.step };
   if (p.follow) p.fo = pos.clone().sub(p.follow.position);
   parts.push(p); return p;
 }
 /** Flipbook sprite (Unity VFX/Kenney sheets). Life derived from frames/fps. */
-export function fb(key: string, pos: THREE.Vector3, size: number, o: any = {}) {
-  const [c, r] = FLIPBOOKS[key]; const n = o.frames ?? c * r; const fps = o.fps ?? 30;
+const _hsl = { h: 0, s: 0, l: 0 };
+export function fb(key: string, pos: THREE.Vector3, size: number, o: any = {}): P {
+  if (FXSTYLE && !key.startsWith('soft_')) {
+    if (/nofire|Wispy|DiscSmoke|Cloud/.test(key) || (key === 'Explosion02HD' && o.add)) return null as any; // soft smoke has no place in a cel look
+    const smoke = /Smoke|Cloud|nofire/.test(key); const halo = o.add && o.halo;
+    if (FXSTYLE === 'C' && !smoke && !isToon(key)) fb('soft_' + key, pos, size * 1.12, { ...o, add: true, opacity: (o.opacity ?? 1) * 0.28, rot: o.rot ?? (o = { ...o, rot: R(0, 6.283) }).rot });
+    col.set(o.color ?? 0xffffff); col.getHSL(_hsl);
+    if (_hsl.s > 0.12 && !smoke) col.setHSL(_hsl.h, 1, Math.min(0.58, Math.max(0.5, _hsl.l)));
+    else if (!smoke && !isToon(key)) col.set(/^(Explosion02|Fire|Flame|Small)/.test(key) ? 0xff7a1a : 0x6ab8ff);
+    if (key === 'v_strike' || key === 'v_zap' || key === 'ElectricRing') col.set(0x2fb4ff);
+    o = { ...o, color: col.getHex(), add: false, bright: 1, opacity: smoke ? 0.8 : 1, fade: o.fade === 0.001 ? 0.001 : smoke ? 0.4 : 0.05, step: 4 }; void halo;
+  }
+  const [c, r] = FLIPBOOKS[key.replace('soft_', '')]; const n = o.frames ?? c * r; const fps = o.fps ?? 30;
   return mkP(batch(key, !!o.add, !!o.ground), pos, size, o.color ?? 0xffffff, o.life ?? (n - (o.start ?? 0)) / fps, { ...o, frames: n, fps, fadeIn: o.fadeIn ?? 0, fade: o.fade ?? 0.25, rot: o.rot ?? R(0, 6.283) });
 }
 /** Single-cell atlas sprite (glints, sparks, stars, smoke puffs). */
@@ -309,12 +326,12 @@ export function updateFx(dt: number) {
     else { a = p.a0 * (k < p.fadeIn ? k / p.fadeIn : 1 - (k - p.fadeIn) / (1 - p.fadeIn)); }
     const ge = p.curve ? 1 - Math.pow(1 - k, 2) : k;
     const s = p.size * Math.max(0.01, 1 + p.grow * ge);
-    const frame = p.fps ? (p.loop ? p.f0 + ((p.t * p.fps) % (p.nf - p.f0)) : Math.min(p.nf - 1, p.f0 + p.t * p.fps)) : p.f0;
+    const frame = p.fps ? (p.loop ? p.f0 + ((p.t * p.fps) % (p.nf - p.f0)) : Math.min(p.nf - 1, p.f0 + p.t * p.fps)) : p.f0; const fr = p.step ? p.f0 + Math.floor((frame - p.f0) / p.step) * p.step : frame;
     let b = p.b;
     if (p.bAlt) { p.ft! -= dt; if (p.ft! <= 0) { p.ft = p.flick!; p.f0 = Math.floor(Math.random() * p.bAlt.length); p.rot = Math.random() < 0.5 ? 0 : 1; } b = p.bAlt[p.f0 | 0] ?? p.b; a *= 0.75 + 0.25 * Math.random(); }
     if (p.axis) { const mir = p.bAlt && p.rot > 0.5 ? -1 : 1; b.push(p.x, p.y, p.z, s * mir, s * p.sy, 0, p.r, p.gg, p.bb, a, 0, p.axis.x, p.axis.y, p.axis.z); }
-    else if (p.velAxis) { const sp = Math.hypot(p.vx, p.vy, p.vz) || 1; b.push(p.x, p.y, p.z, s, s * p.sy, 0, p.r, p.gg, p.bb, a, frame, p.vx / sp, p.vy / sp, p.vz / sp); }
-    else b.push(p.x, p.y, p.z, s, s * p.sy, p.rot, p.r, p.gg, p.bb, a, frame);
+    else if (p.velAxis) { const sp = Math.hypot(p.vx, p.vy, p.vz) || 1; b.push(p.x, p.y, p.z, s, s * p.sy, 0, p.r, p.gg, p.bb, a, fr, p.vx / sp, p.vy / sp, p.vz / sp); }
+    else b.push(p.x, p.y, p.z, s, s * p.sy, p.rot, p.r, p.gg, p.bb, a, fr);
   }
   updNums(dt);
   for (const b of batches.values()) b.flush();
@@ -342,6 +359,8 @@ export { _v as tmpV };
  */
 export function fbPop(key: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, o: any = {}) {
   const base = { fps: 60, frames: 44, rot: o.rot ?? R(0, 6.283), ...o };
+  if (FXSTYLE === 'B' && (key === 'v_ring' || key === 'v_crit' || key === 'v_energy')) return fb(key === 'v_crit' ? 'toon_impact_burst' : key === 'v_ring' ? 'hit_star_flash' : 'toon_sparkle_pop', pos, size * (key === 'v_crit' ? 1.5 : 1.2), { fps: 80, frames: 56, rot: R(-0.4, 0.4) });
+  if (FXSTYLE) return fb(key, pos, size * 1.15, { ...base, color });
   const a = fb(key, pos, size, { ...base, add: false, color, bright: o.tint ?? 1.0, opacity: (o.opacity ?? 1) * 0.95 });
   fb(key, pos, size * 0.98, { ...base, add: true, color: o.glow ?? 0xffffff, bright: o.bright ?? 1.6, opacity: o.opacity ?? 1 });
   return a;
