@@ -124,7 +124,7 @@ export function stage(n: number): StageDef {
 }
 
 // ------------------------------------------------------------------ gacha
-export const PULL1 = 30, PULL10 = 300;
+export const PULL1 = 300, PULL10 = 3000;
 export const RATES: [Rarity, number][] = [['SSR', 0.04], ['SR', 0.21], ['R', 0.75]];
 export function rollRarity(minSR = false): Rarity {
   const r = Math.random(); if (r < RATES[0][1]) return 'SSR'; if (r < RATES[0][1] + RATES[1][1] || minSR) return 'SR'; return 'R';
