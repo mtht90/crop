@@ -480,18 +480,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 #hud .tg { width: auto; height: 30px; padding: 0 14px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(180deg, rgba(90,40,80,.85), rgba(60,20,60,.85)); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,210,235,.4); }
 #hud .tg i { font-style: normal; font-size: 15px; }
 #hud .tg.on { background: linear-gradient(180deg, #ff9cc6, #ff5c9a); box-shadow: inset 0 0 0 1.5px #ffe27a, 0 0 12px rgba(255,92,154,.6); }
-.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tabh) + var(--sab)); padding-bottom: var(--sab); display: none; align-items: flex-end; justify-content: space-around; z-index: 15; background: linear-gradient(180deg, #7a3a6e, #4a1e44); box-shadow: 0 -2px 0 #d9a64a, 0 -6px 16px rgba(40,10,40,.35); }
 #hud.show ~ .tabbar { display: flex; }
-.tabbar button { position: relative; flex: 1; height: var(--tabh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; gap: 1px; background: none; color: #ffd6ea; font-size: 11px; font-weight: 900; }
-.tabbar .ti { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
-.tabbar .ti img { width: 44px; height: 44px; object-fit: contain; }
-.tabbar .ti .tface { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: radial-gradient(circle at 50% 35%, #fff, #ffd0e2); box-shadow: 0 0 0 2px #ffd6ea; }
-.tabbar button.on { color: #fff; } .tabbar button.on .ti { transform: translateY(-5px) scale(1.08); }
-.tabbar button.on::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 2px; height: 3px; border-radius: 3px; background: #ffe27a; }
-.tabbar .center .ti { position: absolute; bottom: 22px; width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff3fa, #ffb6d8 55%, #b05aa8); box-shadow: 0 0 0 3px #d9a64a, 0 0 0 6px #4a1e44, 0 4px 14px rgba(40,10,40,.5); }
-.tabbar .center .ti img { width: 64px; height: 64px; }
-.tabbar .center.on .ti { transform: translateY(-4px) scale(1.05); }
-.tabbar button.dot::before { content: ''; position: absolute; top: 12px; right: 22%; width: 10px; height: 10px; border-radius: 50%; background: #ff3d5a; box-shadow: 0 0 0 2px #fff; z-index: 1; }
 .screen.tabbed { bottom: calc(var(--tabh) + var(--sab)); }
 .screen.tabbed .panel { max-height: calc(100% - 16px); }
 /* mission list & name */
@@ -507,8 +496,6 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 .nameinp { display: block; width: 100%; font: inherit; font-size: 20px; font-weight: 800; padding: 10px 14px; border-radius: 14px; border: 2px solid #f6c3d8; color: var(--plum); text-align: center; user-select: text; -webkit-user-select: text; outline: none; }
 .nameinp:focus { border-color: var(--pink); }
 .banner, .castname, .clearcard, .toast { position: absolute; }
-#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 30px); }
-.tabbar .center .ti { bottom: 26px; }
 .stone { width: 22px; height: 22px; border-radius: 0; transform: none; box-shadow: none; background: var(--stone-img) center / contain no-repeat; }
 
 /* painted skill art: square paintings, framed */
@@ -534,39 +521,20 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 #hud .sk .plus { font-size: 20px; } #hud .sk .cdn { font-size: 18px; }
 #hud .bottom { gap: 6px; }
 
-/* tab bar: dark lacquer panel with gold trim, glowing active plate, medallion gacha */
-:root { --tabh: 66px; }
-.tabbar { align-items: stretch; padding: 0 6px var(--sab); border-radius: 18px 18px 0 0;
-  background:
-    radial-gradient(120% 140% at 50% 120%, rgba(255,140,200,.18), transparent 60%),
-    repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 6px, transparent 6px 12px),
-    linear-gradient(180deg, #3d1a40 0%, #26102a 60%, #1c0b1f 100%);
-  box-shadow: 0 -1px 0 #f3cf7a, 0 -3px 0 #7a4a24, 0 -10px 24px rgba(20,4,20,.45), inset 0 1px 0 rgba(255,255,255,.12); }
-.tabbar::before { content: ''; position: absolute; left: 10%; right: 10%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, #fff6d0, transparent); opacity: .9; }
-.tabbar button { height: var(--tabh); justify-content: center; padding: 6px 0 4px; gap: 2px; color: #c9a9c6; font-size: 10px; letter-spacing: .04em; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.tabbar button + button { box-shadow: -1px 0 0 rgba(243,207,122,.12); }
-.tabbar .ti { width: 40px; height: 40px; border-radius: 12px; transition: transform .18s, background .18s, box-shadow .18s; }
-.tabbar .ti img { width: 36px; height: 36px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
-.tabbar .ti .tface { width: 34px; height: 34px; box-shadow: 0 0 0 2px #f3cf7a, 0 2px 4px rgba(0,0,0,.5); }
-.tabbar button.on { color: #ffe9a8; }
-.tabbar button.on .ti { transform: translateY(-3px); background: radial-gradient(circle at 50% 35%, rgba(255,214,140,.55), rgba(255,120,190,.25) 60%, transparent 72%); box-shadow: 0 0 14px rgba(255,190,120,.45); }
-.tabbar button.on::after { left: 26%; right: 26%; bottom: 3px; height: 2px; background: linear-gradient(90deg, transparent, #ffe27a, transparent); box-shadow: 0 0 8px #ffcf6a; }
-.tabbar .center { color: #ffe9a8; }
-.tabbar .center .ti { bottom: 20px; width: 70px; height: 70px; border-radius: 50%; left: 50%; margin-left: -35px;
-  background: radial-gradient(circle at 50% 38%, #fff6fb, #ffb3d6 50%, #8a3a8a 100%);
-  box-shadow: 0 0 0 2px #fff1c4, 0 0 0 4px #b07a2a, 0 0 0 7px #26102a, 0 6px 18px rgba(20,4,20,.6), 0 0 22px rgba(255,160,210,.55); }
-.tabbar .center .ti::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, rgba(255,226,140,.9) 25%, transparent 30% 70%, rgba(255,160,220,.9) 75%, transparent 80%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%); animation: tabspin 6s linear infinite; pointer-events: none; }
-.tabbar .center .ti img { width: 58px; height: 58px; }
-.tabbar .center.on .ti { transform: translateY(-3px) scale(1.04); }
-.tabbar button.dot::before { top: 8px; right: 24%; width: 9px; height: 9px; background: radial-gradient(circle at 35% 35%, #ff8a9a, #e01e48); box-shadow: 0 0 0 1.5px #fff, 0 0 6px #ff3d5a; }
-@keyframes tabspin { to { transform: rotate(360deg); } }
-#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 24px); }
-.tabbar .center .ti { bottom: 22px; }
-.tabbar .ti { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.18)); box-shadow: inset 0 0 0 1px rgba(243,207,122,.22); }
-.tabbar .center { justify-content: flex-end; padding-bottom: 5px; }
-.tabbar .center .ti { width: 62px; height: 62px; margin-left: -31px; bottom: 19px; }
-.tabbar .center .ti img { width: 52px; height: 52px; }
-#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 32px); }
-.tabbar .center { padding-bottom: 3px; }
-.tabbar .center .ti { bottom: 27px; }
-#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 36px); }
+/* tab bar: parchment in a wooden frame, painted icons (Ravenmore, CC-BY 3.0); the open tab lifts on a gold plate */
+:root { --tabh: 82px; }
+#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 16px); }
+#hud.show ~ .tabbar { display: flex; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tabh) + var(--sab)); padding: 0 14px var(--sab); display: none; z-index: 15; }
+.tabbar::before { content: ''; position: absolute; inset: 0 -3px -7px; border: 17px solid transparent; border-image: url(./ui/tab/frame.webp) 25 fill; filter: drop-shadow(0 -3px 6px rgba(50,20,20,.35)); }
+.tabbar button { position: relative; flex: 1 1 0; min-width: 0; height: var(--tabh); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 0 0 13px; background: none; }
+.tabbar .pl { position: absolute; inset: -14px -4px 5px; border: 13px solid transparent; border-image: url(./ui/tab/plate.webp) 16 fill; filter: drop-shadow(0 3px 4px rgba(60,20,0,.5)); opacity: 0; transform: translateY(14px) scale(.9); transition: opacity .14s, transform .2s cubic-bezier(.3,1.6,.5,1); }
+.tabbar img { position: relative; height: 44px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(60,30,20,.45)); transform-origin: 50% 100%; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.tabbar b { position: relative; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 900; color: #5b3218; -webkit-text-stroke: 3px #fff3dc; paint-order: stroke fill; }
+.tabbar [data-m=mission] b { font-size: 11px; letter-spacing: -.5px; }
+.tabbar .center img { height: 54px; }
+.tabbar button:active img { transform: scale(.93); }
+.tabbar .on .pl { opacity: 1; transform: none; }
+.tabbar .on img { transform: scale(1.22); } .tabbar .center.on img { transform: scale(1.08); }
+.tabbar .on b { color: #fff; -webkit-text-stroke: 3.5px #a8350e; }
+.tabbar .dot::after { content: ''; position: absolute; top: 12px; right: 8px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a9a, #e01e48); box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(90,0,20,.6); }

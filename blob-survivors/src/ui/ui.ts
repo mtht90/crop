@@ -243,13 +243,8 @@ function buildHud() {
     </div>
     <div class="phpbar"><div class="f"></div></div>
   </div>`);
-  tabbar = h(`<nav class="tabbar">
-    <button data-m="chars"><span class="ti"><img class="tface"></span>キャラ</button>
-    <button data-m="skills"><span class="ti">${img('ui_skill')}</span>スキル</button>
-    <button data-m="gacha" class="center"><span class="ti">${img('ui_gacha')}</span>ガチャ</button>
-    <button data-m="gear"><span class="ti">${img('ui_gear')}</span>そうび</button>
-    <button data-m="mission"><span class="ti">${img('ui_mission')}</span>ミッション</button>
-  </nav>`);
+  const tab = (m: string, icon: string, label: string, cls = '') => `<button data-m="${m}" class="${cls}"><i class="pl"></i><img src="assets/ui/tab/${icon}.webp" alt="" draggable="false"><b>${label}</b></button>`;
+  tabbar = h(`<nav class="tabbar">${tab('chars', 'char', 'キャラ')}${tab('skills', 'skill', 'スキル')}${tab('gacha', 'gacha', 'ガチャ', 'center')}${tab('gear', 'gear', 'そうび')}${tab('mission', 'mission', 'ミッション')}</nav>`);
   hud.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     const k = t.closest<HTMLElement>('[data-k]')?.dataset.k; if (k != null) { e.preventDefault(); if (!castSkill(+k)) sfx('back', { vol: 0.25 }); return; }
@@ -276,7 +271,7 @@ function syncTabs() { tabbar.querySelectorAll<HTMLElement>('[data-m]').forEach((
 function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto); const s = $('.rb.spd', hud); $('span', s).textContent = `×${settings.speed}`; s.classList.toggle('on', settings.speed > 1); }
 function partyStars() { return meta.loadout.filter((id) => id && meta.skills[id]).map((id) => meta.skills[id].star); }
 function renderProfile() {
-  ($('.face', hud) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`; ($('.tface', tabbar) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`;
+  ($('.face', hud) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`;
   $('.pn', hud).textContent = meta.name; $('.pw b', hud).textContent = num(combatPower(totalStats(meta.party), partyStars()));
   chips(); renderMission();
 }
@@ -427,6 +422,7 @@ const CREDITS: [string, string, string][] = [
   ['炎・爆発・けむり VFX Image Sequences', 'Unity Technologies', 'CC0'],
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
+  ['タブの枠とアイコン Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け）', 'CC BY 4.0'],
   ['しぶきの形 Splat Pack', 'Kenney', 'CC0'],
