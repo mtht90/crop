@@ -3,7 +3,7 @@ import type { Player } from './player';
 import { enemies } from './enemies';
 import { meta } from '../core/save';
 import type { WeaponId } from './data';
-import { charStats, gearStats } from './meta';
+import { fullStats } from './meta';
 import { sfx } from '../core/audio';
 import { dmgNum, fb, fbPop, glint, R, hitstop, shake } from '../fx/fx';
 
@@ -22,9 +22,7 @@ export const G = {
 
 /** Battle stats of the sortie character: level, duplicates and gear. Skills scale with ATK (might = ATK / 20). */
 export function computeStats(): Stats {
-  const id = meta.party; const c = meta.chars[id] ?? { lv: 1, star: 0 };
-  const s = charStats(id, c.lv, c.star); const eq = meta.equip[id] ?? {};
-  for (const uid of Object.values(eq)) { const g = meta.gear.find((x) => x.uid === uid); if (!g) continue; const gs = gearStats(g); s.hp += gs.hp ?? 0; s.atk += gs.atk ?? 0; s.def += gs.def ?? 0; s.cdr += gs.cdr ?? 0; }
+  const s = fullStats(meta, meta.party);
   return { might: s.atk / 20, area: 1, cd: 1 - Math.min(0.4, s.cdr), speed: 1, luck: s.crit, maxHp: s.hp, armor: s.def, move: 1, atk: s.atk, def: s.def, cdr: s.cdr, crit: s.crit };
 }
 export function refreshStats() {

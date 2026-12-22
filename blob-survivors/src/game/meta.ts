@@ -9,7 +9,7 @@ import type { WeaponId } from './data';
 export type Rarity = 'R' | 'SR' | 'SSR';
 export type Style = 'sword' | 'magic' | 'bow' | 'throw';
 export const RARITY_MUL: Record<Rarity, number> = { R: 1, SR: 1.35, SSR: 1.8 };
-export const MAX_STAR = 5, MAX_LV = 60;
+export const MAX_STAR = 5;
 
 export interface CharDef { id: string; name: string; title: string; rarity: Rarity; style: Style; color: string; line: string }
 export const CHARS: CharDef[] = [
@@ -26,20 +26,25 @@ export const CHARS: CharDef[] = [
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
 /** Normal attack per style; the motions, timing and damage per hit are in moves.ts (equal damage per second). */
-export interface StyleDef { name: string; range: number }
+/** `guard`: share of damage taken; heroes who fight up close are tougher, so all styles clear a stage at about the same power. */
+export interface StyleDef { name: string; range: number; guard: number }
 export const STYLES: Record<Style, StyleDef> = {
-  sword: { name: '剣（近接・範囲）', range: 1.9 },
-  magic: { name: '魔法（遠距離・追尾）', range: 7.0 },
-  bow: { name: '弓（遠距離・貫通）', range: 8.5 },
-  throw: { name: 'ナイフ（中距離・連射）', range: 5.5 },
+  sword: { name: '剣（近接・範囲）', range: 1.9, guard: 0.45 },
+  magic: { name: '魔法（遠距離・追尾）', range: 7.0, guard: 0.9 },
+  bow: { name: '弓（遠距離・貫通）', range: 8.5, guard: 1.25 },
+  throw: { name: 'ナイフ（中距離・連射）', range: 5.5, guard: 1 },
 };
 
+/** Every level multiplies HP and ATK by this (no level cap): the only way to grow is to spend gold and pulls. */
+export const LV_GROW = 1.08;
 export interface CharStats { hp: number; atk: number; def: number; cdr: number; crit: number }
 export function charStats(id: string, lv: number, star: number): CharStats {
-  const m = RARITY_MUL[CH[id].rarity] * (1 + 0.06 * (lv - 1)) * (1 + 0.1 * star);
-  return { hp: Math.round(320 * m), atk: Math.round(20 * m), def: Math.round(5 * m), cdr: 0, crit: 0.05 };
+  const r = RARITY_MUL[CH[id].rarity] * (1 + 0.1 * star), m = r * Math.pow(LV_GROW, lv - 1);
+  return { hp: 320 * m, atk: 20 * m, def: 5 * r * (1 + 0.06 * (lv - 1)), cdr: 0, crit: 0.05 };
 }
-export const lvCost = (lv: number) => Math.round(40 * Math.pow(lv, 1.35));
+export const lvCost = (lv: number) => Math.round(160 * Math.pow(1.1, lv - 1));
+/** Gold inflation: what a stage pays grows at the same pace as what the next levels cost. */
+export const goldScale = (cleared: number) => Math.pow(1.135, Math.max(0, cleared));
 
 // ------------------------------------------------------------------ skills (the weapons, cast on demand)
 export interface SkillDef { id: WeaponId; rarity: Rarity; cd: number; dur: number; burst: number; kind: string }
@@ -86,13 +91,20 @@ export const gearIcon = (g: { slot: Slot; rar: GearRarity }) => `g_${g.slot}_${g
 export const SLOT_JP: Record<Slot, string> = { weapon: 'ぶき', armor: 'ぼうぐ', acc: 'アクセ' };
 export const GEAR_MAX = 20;
 export interface Gear { uid: number; slot: Slot; rar: GearRarity; lv: number }
-export function gearStats(g: Gear): Partial<CharStats> {
+/** Gear raises the wearer's own stats by a percentage (atk / hp as fractions), so it keeps its worth at any level. */
+export function gearStats(g: Gear): { atk?: number; hp?: number; def?: number; cdr?: number } {
   const m = GEAR_MUL[g.rar] * (1 + 0.12 * (g.lv - 1));
-  if (g.slot === 'weapon') return { atk: Math.round(6 * m) };
-  if (g.slot === 'armor') return { hp: Math.round(70 * m), def: Math.round(2 * m) };
-  return { atk: Math.round(3 * m), hp: Math.round(30 * m), cdr: Math.min(0.25, 0.025 * GEAR_MUL[g.rar] + 0.004 * (g.lv - 1)) };
+  if (g.slot === 'weapon') return { atk: 0.3 * m };
+  if (g.slot === 'armor') return { hp: 0.22 * m, def: Math.round(2 * m) };
+  return { atk: 0.15 * m, hp: 0.1 * m, cdr: Math.min(0.25, 0.025 * GEAR_MUL[g.rar] + 0.004 * (g.lv - 1)) };
 }
-export const gearCost = (g: Gear) => Math.round(30 * GEAR_MUL[g.rar] * Math.pow(g.lv, 1.3));
+export const gearCost = (g: Gear) => Math.round(120 * GEAR_MUL[g.rar] * Math.pow(1.25, g.lv - 1));
+/** Final stats of a character: level and 凸, then gear. */
+export function fullStats(m: Meta, id: string, lv = m.chars[id]?.lv ?? 1): CharStats {
+  const s = charStats(id, lv, m.chars[id]?.star ?? 0); let atk = 1, hp = 1;
+  for (const uid of Object.values(m.equip[id] ?? {})) { const g = m.gear.find((x) => x.uid === uid); if (!g) continue; const q = gearStats(g); atk += q.atk ?? 0; hp += q.hp ?? 0; s.def += q.def ?? 0; s.cdr += q.cdr ?? 0; }
+  s.atk = Math.round(s.atk * atk); s.hp = Math.round(s.hp * hp); s.def = Math.round(s.def); return s;
+}
 export const gearName = (g: Gear) => GEAR_NAMES[g.slot][g.rar];
 
 // ------------------------------------------------------------------ stages
@@ -106,31 +118,35 @@ export const THEMES: Theme[] = [
 ];
 const NORMAL = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Demon'];
 const BOSSES = ['Yeti', 'Tree', 'Cyclops', 'Cthulhu', 'YellowDragon'];
-export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; gold: number; stones: number; field: number }
+export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
 /** "1-2" style label: 10 stages per chapter. */
 export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) + 1}`;
-/** Difficulty curve: linear early, compounding later, so every chapter asks for more upgrades. */
-export const difficulty = (k: number) => (1 + 0.3 * k) * Math.pow(1.035, k);
+/**
+ * Difficulty curve. Monsters, gold and upgrade costs all compound, so the pressure stays the same however far
+ * she gets: inside a chapter spending the gold keeps up, x-5 (mid boss) and x-10 (chapter boss) stand clearly
+ * above the curve and usually take a few tries and upgrades (checked with an economy model and headless fights).
+ */
+export const difficulty = (k: number, lin = 0.25) => (1 + lin * k) * Math.pow(1.118, k);
 const LOOP = ['', ' II', ' III', ' IV', ' V'];
 /**
  * Endless stages, 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
  * chapter; stage x-10 is the chapter boss. Packs stay small enough that she can always move and fight.
  */
 export function stage(n: number): StageDef {
-  const k = n - 1, c = Math.floor(k / 10), s = k % 10, D = difficulty(k);
+  const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = s === 9 ? 1.6 : s === 4 ? 1.4 : 1;
   const base = THEMES[c % THEMES.length], loop = Math.floor(c / THEMES.length);
   const theme = loop ? { ...base, name: base.name + (LOOP[loop] ?? ` ${loop + 1}`) } : base;
   const start = Math.min(c * 2 + Math.floor(s / 5), NORMAL.length - 6);
   const types = NORMAL.slice(start, start + 3 + Math.min(3, Math.floor(s / 3)));
   const chapterBoss = s === 9;
   const boss = chapterBoss ? ['Cyclops', 'Cthulhu', 'YellowDragon'][c % 3] : ['Yeti', 'Tree', 'Yeti', 'Cyclops', 'Tree', 'Cthulhu', 'Yeti', 'Tree', 'Cyclops'][(s + c) % 9];
-  const bossTotal = 2600 * D * (chapterBoss ? 2.2 : 1);
+  const hpMul = 1.6 * difficulty(k) * tough, dmgMul = 0.84 * difficulty(k, 0.2) * tough;
   return {
     n, chapter: c + 1, theme, types, boss, chapterBoss,
-    quota: Math.min(150, 40 + k * 2), cap: Math.min(60, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
-    hpMul: 1.6 * D, dmgMul: 1.4 * (1 + 0.22 * k) * Math.pow(1.02, k) * Math.min(1, 0.6 + k * 0.012), elite: Math.min(0.05, 0.012 + k * 0.001),
-    bossHp: bossTotal * Math.min(1, 0.45 + k * 0.012) / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.2 : boss === 'YellowDragon' ? 1 : 0.9,
-    gold: Math.round(100 + k * 45 + (chapterBoss ? 400 + c * 150 : 0)), stones: chapterBoss ? 200 : 60, field: 24,
+    quota: Math.min(90, 40 + k * 2), cap: Math.min(60, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
+    hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.8, 1 + k * 0.02), power: recPower(hpMul, dmgMul), elite: Math.min(0.05, 0.012 + k * 0.001),
+    midBoss: s === 4, bossHp: 730 * hpMul / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.25 : s === 4 ? 1.05 : boss === 'YellowDragon' ? 1 : 0.9,
+    gold: Math.round(72 * goldScale(k) * (chapterBoss ? 6 : s === 4 ? 3 : 1.5)), stones: chapterBoss ? 200 : 60, field: 24,
   };
 }
 
@@ -151,10 +167,15 @@ export function mission(i: number): Mission {
     case 1: { const g = 2 + k * 2; return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
     case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }
-    default: { const g = 2 + k; return { text: `そうびを +${g - 1} まで強化`, goal: g, cur: (m) => Math.max(1, ...m.gear.map((x) => x.lv)), reward }; }
+    default: { const g = Math.min(GEAR_MAX, 2 + k); return { text: `そうびを +${g - 1} まで強化`, goal: g, cur: (m) => Math.max(1, ...m.gear.map((x) => x.lv)), reward }; }
   }
 }
-/** One number for "how strong": stats of the sortie character plus its skills. */
-export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skillStars: number[]) {
-  return Math.round(st.atk * 40 + st.hp * 2 + st.def * 30 + st.cdr * 2000 + skillStars.reduce((a, s) => a + 300 + skillLv(s) * 150, 0));
+/** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character at Lv1 is about 1,000. */
+export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[]) {
+  const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)), 0) / (1 - Math.min(0.4, st.cdr));
+  return Math.round(1000 * Math.sqrt(st.atk / 20 * (1 + sk) * st.hp / 320 * (100 + st.def * 4) / 120));
+}
+/** Recommended power of a stage: the same scale, from monster toughness and damage. */
+export function recPower(hpMul: number, dmgMul: number) {
+  const p = 1200 * Math.sqrt(hpMul / 1.6 * dmgMul / 0.84); const q = Math.pow(10, Math.floor(Math.log10(p)) - 1); return Math.round(p / q) * q;
 }

@@ -8,7 +8,7 @@ import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, hitArea, type WeaponSlot } from './state';
 import { ENEMIES, BOSS_JP, type WeaponId } from './data';
-import { CH, STYLES, SK, skillLv, stage, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
+import { CH, STYLES, SK, skillLv, goldScale, stage, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
 import { initBoss, addBoss, updateBoss, resetBoss, threat } from './boss';
 import { CAST } from './moves';
@@ -52,7 +52,7 @@ export async function useChar(id: string) {
 export function initGame() {
   enemies.init();
   enemies.onDeath = onDeath;
-  initBoss(damagePlayer, (n, x, z) => { const i = enemies.spawn(n, x, z, S.hpMul); if (i >= 0) { enemies.dmg[i] *= S.dmgMul; enemies.agg[i] = 1; } });
+  initBoss(damagePlayer, (n, x, z) => { const i = enemies.spawn(n, x, z, S.hpMul); if (i >= 0) { toughen(i); enemies.agg[i] = 1; } }, () => ui.banner('ボスが怒りだした！', 'はやく たおそう', 'boss'));
 }
 
 export function startRun(n: number) {
@@ -82,6 +82,8 @@ export function startRun(n: number) {
 }
 
 // ---------------------------------------------------------------- spawning
+/** Stage scaling of one monster: damage and walking speed (HP is set at spawn). */
+const toughen = (i: number, k = 1) => { enemies.dmg[i] *= S.dmgMul * k; enemies.spd[i] *= S.spd; };
 function spawnOne(initial = false) {
   const p = G.player.pos; const F = S.field - 1.5;
   for (let tries = 0; tries < 12; tries++) {
@@ -89,7 +91,7 @@ function spawnOne(initial = false) {
     if (Math.hypot(x - p.x, z - p.z) < (initial ? 11 : 13)) continue;
     const name = S.types[(Math.random() * S.types.length) | 0];
     const i = enemies.spawn(name, x, z, S.hpMul, { elite: S.n >= 2 && Math.random() < S.elite });
-    if (i >= 0) enemies.dmg[i] *= S.dmgMul;
+    if (i >= 0) toughen(i);
     return i;
   }
   return -1;
@@ -97,9 +99,9 @@ function spawnOne(initial = false) {
 function spawnBoss() {
   G.bossOut = true;
   const i = enemies.spawn(S.boss, 0, 0, S.bossHp, { boss: true, scale: S.bossScale }); if (i < 0) return;
-  enemies.dmg[i] *= S.dmgMul * 0.7; enemies.agg[i] = 1;
-  addBoss(i, S.boss, S.boss === 'YellowDragon'); G.bossAlive++;
-  ui.banner(S.chapterBoss ? 'チャプターボス出現！' : 'ボス出現！', BOSS_JP[S.boss], 'boss'); ui.bossBar(S.boss);
+  toughen(i, 0.7); enemies.agg[i] = 1;
+  addBoss(i, S.boss, S.boss === 'YellowDragon', S.haste); G.bossAlive++;
+  ui.banner(S.chapterBoss ? 'チャプターボス出現！' : S.midBoss ? '中ボス出現！' : 'ボス出現！', BOSS_JP[S.boss], 'boss'); ui.bossBar(S.boss);
   sfx('gong', { vol: 0.6 }); setTimeoutGame(() => sfx(['roar1', 'roar3'], { vol: 0.7, rate: 0.9 }), 0.5);
   music('bgm_boss');
   camFocus = { x: 0, z: 0, t: 1.6 }; juice.slowmo = 0.35;
@@ -123,7 +125,7 @@ function director(dt: number) {
       const d = Math.hypot(x, z); if (d > F) { x *= F / d; z *= F / d; }
       if (Math.hypot(x - p.x, z - p.z) < 6) continue;
       const i = enemies.spawn(Math.random() < 0.7 ? name : S.types[(Math.random() * S.types.length) | 0], x, z, S.hpMul);
-      if (i >= 0) { enemies.dmg[i] *= S.dmgMul; enemies.agg[i] = 1; }
+      if (i >= 0) { toughen(i); enemies.agg[i] = 1; }
     }
   }
   // keep everything inside the field
@@ -140,7 +142,7 @@ function onDeath(i: number) {
   splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (enemies.boss[i]) { bossDeath(i); return; }
-  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * 0.008); G.gold += ((enemies.elite[i] ? 12 : 2) + S.n) * 2;
+  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * 0.008); G.gold += (enemies.elite[i] ? 6 : 1) * 216 * goldScale(S.n - 1) / S.quota;
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   if (G.kills % 4 === 0) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.5, 0xffd257, 0.4, { vel: new THREE.Vector3(0, 1.5, 0), grow: -0.3 });
   if (Math.random() < 0.06) G.player.setFace('happy', 0.8, 0.6);
@@ -164,7 +166,7 @@ function bossDeath(i: number) {
 let lastHurt = 0;
 export function damagePlayer(d: number, fx: number, fz: number) {
   if (G.state !== 'play' || G.player.inv > 0 || G.player.ghost > 0 || G.hp <= 0) return;
-  const dmg = Math.max(1, Math.round(d * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
+  const dmg = Math.max(1, Math.round(d * STYLES[CH[G.char].style].guard * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
   G.player.inv = 0.5; G.player.hurt(); juice.hurt = Math.min(1, 0.4 + dmg / G.stats.maxHp * 6); shake(0.18); hitstop(0.04);
   const p = G.player.pos; dmgNum(new THREE.Vector3(p.x, 1.8, p.z), dmg, false, 0xff5a7a);
   fb('impact08', new THREE.Vector3(p.x, 1, p.z), 1.4, { add: true, color: 0xff8fb8, fps: 60, frames: 40, opacity: 0.6 });
@@ -290,6 +292,8 @@ export function updateAim(dt = 1 / 60) {
 let nextRun = 0, nextStage = 0;
 /** Restart the current stage (after a party/skill change) or move on; the field never leaves the screen. */
 export function goStage(n: number) { nextRun = 0; startRun(n); ui.stageStart(); }
+/** The defeat card is up and the same stage is about to start again. */
+export const retryPending = () => nextRun > 0;
 export function updateRun(rawDt: number) {
   rawDt *= settings.speed;
   if (nextRun > 0) { nextRun -= rawDt; if (nextRun <= 0) { goStage(nextStage); return; } }
@@ -344,11 +348,11 @@ function rollGear(): Gear {
 }
 function finishRun(win: boolean) {
   const first = win && S.n > meta.cleared;
-  const rw: Rewards = { gold: G.gold + (win ? S.gold : 0), stones: win ? (first ? S.stones : 10) : 0, first, gear: win ? rollGear() : null, stage: S.n };
+  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold : 0), stones: win ? (first ? S.stones : 10) : 0, first, gear: win ? rollGear() : null, stage: S.n };
   meta.gold += rw.gold; meta.stones += rw.stones; if (rw.gear) meta.gear.push(rw.gear);
   if (first) meta.cleared = S.n; meta.runs++;
   save(); ui.results(win, rw);
-  nextStage = win ? S.n + 1 : S.n; nextRun = win ? 2.4 : 2.6;
+  nextStage = win ? S.n + 1 : S.n; nextRun = win ? 2.4 : 5;
 }
 void rollRarity; void hitArea; void ENEMIES;
 

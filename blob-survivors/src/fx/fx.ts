@@ -166,9 +166,12 @@ export function stopFx(p: P | null | undefined) { if (p) p.life = Math.min(p.lif
 
 // ------------------------------------------------------------------ digits (damage numbers)
 let digitsTex: THREE.Texture;
+const DIGITS = '0123456789!万億兆.-';
+/** Four digits at most, then 万 / 億 / 兆. */
+const short = (v: number) => { for (const [u, c] of [[1e12, '兆'], [1e8, '億'], [1e4, '万']] as const) if (v >= u) { const q = v / u; return (q < 10 ? q.toFixed(1) : String(Math.round(q))) + c; } return String(Math.max(1, Math.round(v))); };
 export function makeDigits() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d')!;
-  const chars = '0123456789!+×?%-'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const chars = DIGITS; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '800 52px "M PLUS Rounded 1c", sans-serif';
   for (let i = 0; i < chars.length; i++) {
     const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34;
@@ -183,7 +186,7 @@ export function dmgNum(pos: THREE.Vector3, v: number, crit = false, color?: numb
   if (!settings.dmgNum) return;
   if (nums.length > 90) nums.shift();
   col.set(color ?? (crit ? 0xffd24a : 0xffffff));
-  nums.push({ x: pos.x + R(-0.15, 0.15), y: pos.y, z: pos.z + R(-0.1, 0.1), vy: 2.2, t: 0, life: crit ? 0.9 : 0.7, s: String(Math.max(1, Math.round(v))) + (crit ? '!' : ''), size: crit ? 0.42 : 0.3, r: col.r, g: col.g, b: col.b });
+  nums.push({ x: pos.x + R(-0.15, 0.15), y: pos.y, z: pos.z + R(-0.1, 0.1), vy: 2.2, t: 0, life: crit ? 0.9 : 0.7, s: short(v) + (crit ? '!' : ''), size: crit ? 0.42 : 0.3, r: col.r, g: col.g, b: col.b });
 }
 const camRight = new THREE.Vector3();
 function updNums(dt: number) {
@@ -196,7 +199,7 @@ function updNums(dt: number) {
     const pop = n.t < 0.08 ? 0.6 + n.t / 0.08 * 0.7 : n.t < 0.16 ? 1.3 - (n.t - 0.08) / 0.08 * 0.3 : 1;
     const a = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1; const sz = n.size * pop; const w = sz * 0.62;
     for (let j = 0; j < n.s.length; j++) {
-      const ch = n.s[j]; const fi = ch === '!' ? 10 : ch.charCodeAt(0) - 48;
+      const ch = n.s[j]; const fi = DIGITS.indexOf(ch);
       const off = (j - (n.s.length - 1) / 2) * w;
       b.push(n.x + camRight.x * off, n.y, n.z + camRight.z * off, sz, sz, 0, n.r, n.g, n.b, a, fi);
     }

@@ -547,3 +547,23 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 .lslot.next { background: #fff7df; box-shadow: 0 4px 0 #ecc979; color: #7a4a1a; } .lslot.next.can { animation: readyPulse 1.4s ease-in-out infinite; }
 #hud .sk img.lk { position: relative; width: 20px; height: 20px; opacity: .75; }
 .gitem img, .gslot img { object-fit: contain; }
+
+/* strength: upgrade previews, recommended power, defeat card */
+.sts em { font-style: normal; color: #2fae6a; font-size: .82em; margin-left: 5px; white-space: nowrap; }
+#hud .sname .rp { font-size: 11px; opacity: .95; white-space: nowrap; } #hud .sname .rp.low { color: #ffd23a; }
+.clearcard.lose { pointer-events: auto; animation: cardStay .3s ease both; }
+.clearcard .cp { font-size: 15px; font-weight: 800; color: var(--plum2); margin-bottom: 8px; } .clearcard .cp b { color: var(--pink); font-size: 18px; }
+.clearcard.lose .btn { margin: 4px; padding: 10px 14px; font-size: 14px; }
+@keyframes cardStay { 0% { opacity: 0; transform: translate(-50%, 16px) scale(.9) } 100% { opacity: 1; transform: translate(-50%, 0) scale(1) } }
+/* phones: the chosen character (and the upgrade buttons) first, the list below */
+.split > *, .cgrid > *, .cdet .info { min-width: 0; }
+@container (max-width: 760px) {
+  .split { grid-template-columns: minmax(0, 1fr); } .cdet { order: -1; }
+  .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cdet .hero > img { width: 84px; height: 190px; }
+  .cdet .hero { gap: 8px; } .cdet .nm { font-size: 22px; } .cdet .info { gap: 6px; }
+  .sts { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sts div { padding: 3px 10px; }
+  .lvrow { flex-wrap: wrap; } .lvrow .btn { flex: 1; white-space: nowrap; } .cdet .note { font-size: 10px; }
+}
+.cdet .info > .rar { align-self: flex-start; }
+.lvrow .btn { padding-left: 10px; padding-right: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; } .lvrow [data-a=lvup] { flex: 2.4; }

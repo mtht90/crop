@@ -29,7 +29,7 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, misty pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
 - **Characters (9)**: R ×3, SR ×3, SSR ×3. Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long range, knives = rapid pairs).
 - **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold.
-- **Growth**: character level (gold), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8), gear in 3 slots (weapon / armor / accessory, N–SSR, enhance up to +19 with gold, dropped by bosses, swappable between characters).
+- **Growth**: character level (gold, no cap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8), gear in 3 slots (weapon / armor / accessory, N–SSR, enhance up to +19 with gold, dropped by bosses, swappable between characters).
 - **Kill splats**: every defeated enemy leaves a glossy pink splat that dries up after about 9 s (cosmetic).
 
 ### Skills
@@ -69,6 +69,8 @@ M PLUS Rounded 1c (SIL OFL 1.1).
 
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
-- Difficulty compounds: `D(k) = (1 + 0.3k) · 1.035^k` drives monster HP, damage and boss HP.
-- Readable packs: quota 40 → 150, 26 → 60 on the field, plus a **wave** from one side every 8 s, so there is always a way out. Hemmed-in heroes roll out through the widest gap, and they also roll out of telegraphed boss attacks and bullets. Tuned so that a level 1 hero with one skill clears the first stages.
+- **Strength comes from upgrades only.** Levels multiply HP and ATK by 1.08 (no cap, cost ×1.1 per level), gear adds a percentage, 凸 and skills come from the gacha. Clearing stages by itself gives no stats; upgrades bought during a fight apply at once.
+- Difficulty compounds: `D(k) = (1 + 0.25k) · 1.118^k` drives monster HP, damage and boss HP; gold grows by 1.135 per stage. x-5 (mid boss, ×1.4) and x-10 (chapter boss, ×1.6) are walls that need upgrades. Monsters also get faster and bosses attack more often. After 45 s a boss gets furious (damage and speed rise every 10 s).
+- Each stage shows a **recommended power** on the same scale as the player's combat power (yellow while she is below it); the defeat card links straight to the upgrade screens.
+- Readable packs: quota 40 → 90, 26 → 60 on the field, plus a **wave** from one side every 8 s, so there is always a way out. Hemmed-in heroes roll out through the widest gap, and they also roll out of telegraphed boss attacks and bullets. 
 - Hero movement: acceleration-limited velocity, approach hysteresis with arrival easing, low-passed intent and a critically damped heading spring.

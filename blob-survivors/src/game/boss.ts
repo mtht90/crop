@@ -6,21 +6,22 @@ import { sfx } from '../core/audio';
 
 /** Boss brains: telegraphed slams, charges, bullet rings, summons and (final boss) fire breath. */
 type Mode = 'chase' | 'windup' | 'charge' | 'recover';
-interface B { i: number; name: string; mode: Mode; t: number; next: number; atk: string; dx: number; dz: number; tele: any; final: boolean; phase2: boolean }
+interface B { haste: number; age: number; rage: number; i: number; name: string; mode: Mode; t: number; next: number; atk: string; dx: number; dz: number; tele: any; final: boolean; phase2: boolean }
 const bosses: B[] = [];
 interface Bullet { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; core: any; r: number }
 const bullets: Bullet[] = [];
 let damagePlayer: (d: number, fx: number, fz: number) => void = () => {};
 let summon: (name: string, x: number, z: number) => void = () => {};
-const _p = new THREE.Vector3();
+const _p = new THREE.Vector3(); const RAGE_AT = 45;
 
-export function initBoss(dmg: typeof damagePlayer, sum: typeof summon) {
-  damagePlayer = dmg; summon = sum;
+let onRage = () => {};
+export function initBoss(dmg: typeof damagePlayer, sum: typeof summon, rage: () => void) {
+  damagePlayer = dmg; summon = sum; onRage = rage;
   enemies.ctrl = (i, dt) => {
     const b = bosses.find((x) => x.i === i); if (!b) return false; return think(b, dt);
   };
 }
-export function addBoss(i: number, name: string, final: boolean) { bosses.push({ i, name, mode: 'chase', t: 0, next: 3, atk: '', dx: 0, dz: 0, tele: null, final, phase2: false }); }
+export function addBoss(i: number, name: string, final: boolean, haste = 1) { bosses.push({ haste, age: 0, rage: 0, i, name, mode: 'chase', t: 0, next: 3, atk: '', dx: 0, dz: 0, tele: null, final, phase2: false }); }
 export function removeBoss(i: number) { const k = bosses.findIndex((b) => b.i === i); if (k >= 0) { stopFx(bosses[k].tele); bosses.splice(k, 1); } }
 export function resetBoss() { bosses.length = 0; for (const b of bullets) stopFx(b.core); bullets.length = 0; }
 export function bossList() { return bosses; }
@@ -47,6 +48,9 @@ export function threat(px: number, pz: number): { x: number; z: number } | null 
 function think(b: B, dt: number) {
   const i = b.i; const px = G.player.pos.x, pz = G.player.pos.z;
   const dx = px - enemies.x[i], dz = pz - enemies.z[i]; const d = Math.hypot(dx, dz) || 1;
+  // a fight that drags on makes the boss furious: more damage and speed every 10 s after RAGE_AT, so weak attack cannot win by patience
+  b.age += dt; const rage = Math.max(0, Math.floor((b.age - RAGE_AT) / 10) + 1);
+  if (rage > b.rage) { b.rage = rage; enemies.dmg[i] *= 1.35; enemies.spd[i] *= 1.12; b.haste *= 1.15; enemies.flash[i] = 1; glint('f_nova', _p.set(enemies.x[i], 1.5, enemies.z[i]), 5, 0xff4040, 0.4, { grow: 0.8 }); if (rage === 1) { onRage(); sfx('roar1', { vol: 0.7 }); } }
   b.t += dt; const hpK = enemies.hp[i] / enemies.maxHp[i];
   if (!b.phase2 && hpK < 0.5) { b.phase2 = true; b.next = 0.5; enemies.flash[i] = 1; sfx(['roar1', 'roar2', 'roar3'], { vol: 0.6 }); shake(0.4); glint('f_nova', _p.set(enemies.x[i], 1.5, enemies.z[i]), 6, 0xff6090, 0.4, { grow: 0.8 }); }
   const sp = enemies.spd[i] * (b.phase2 ? 1.2 : 1) * (1 - Math.min(0.6, enemies.frost[i] * 0.5));
@@ -95,7 +99,7 @@ function think(b: B, dt: number) {
     }
     case 'recover': {
       enemies.y[i] = Math.max(0, enemies.y[i] - dt * 8);
-      if (b.t > 0.6) { b.mode = 'chase'; b.t = 0; b.next = (b.phase2 ? 2.2 : 3.2) + Math.random() * 1.5; }
+      if (b.t > 0.6) { b.mode = 'chase'; b.t = 0; b.next = ((b.phase2 ? 2.2 : 3.2) + Math.random() * 1.5) / b.haste; }
       return true;
     }
   }
