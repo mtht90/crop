@@ -43,9 +43,9 @@ export class Enemies {
       mat.onBeforeCompile = (sh) => {
         sh.vertexShader = 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;');
         sh.fragmentShader = 'varying vec3 vFx;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.55, 0.85, 1.0) * (0.35 + vFx.y * 0.9), min(1.0, vFx.y * 1.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.92, 1.0), vFx.y * 0.5); }
+          if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.25, 0.6, 1.0) * (0.2 + vFx.y * 0.35), min(0.7, vFx.y * 1.2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.78, 1.0), vFx.y * 0.5); }
           if (vFx.z > 0.02) { totalEmissiveRadiance += vec3(1.0, 0.45, 0.85) * vFx.z * (0.35 + 0.25 * sin(vFx.z * 40.0)); }
-          if (vFx.x > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0) * (0.3 + vFx.x * 2.6), min(1.0, vFx.x * 3.0)); }`);
+          if (vFx.x > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0) * (0.35 + vFx.x * 0.45), min(0.6, vFx.x * 1.6)); }`);
       };
       mat.customProgramCacheKey = () => 'enemyfx';
       const geo = m.geo.clone(); geo.setAttribute('aFx', fx);

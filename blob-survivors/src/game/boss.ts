@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { enemies } from './enemies';
 import { G } from './state';
-import { fb, glint, flat, decal, flash, shake, juice, R, stopFx } from '../fx/fx';
+import { fb, fbPop, glint, flat, decal, flash, shake, juice, R, stopFx } from '../fx/fx';
 import { sfx } from '../core/audio';
 
 /** Boss brains: telegraphed slams, charges, bullet rings, summons and (final boss) fire breath. */
@@ -61,13 +61,11 @@ function think(b: B, dt: number) {
     case 'charge': {
       if (b.atk === 'charge') {
         const cs = sp * 5.5; enemies.x[i] += b.dx * cs * dt; enemies.z[i] += b.dz * cs * dt; enemies.phase[i] += cs * dt;
-        if (Math.random() < 0.6) fb('DiscSmoke01', _p.set(enemies.x[i], 0.3, enemies.z[i]), 2.4, { bright: 1.6, color: 0xf0e0e8, opacity: 0.5, fps: 50, frames: 40, grow: 0.5 });
         if (Math.hypot(px - enemies.x[i], pz - enemies.z[i]) < enemies.rad[i] + 0.4) damagePlayer(enemies.dmg[i] * 1.2, enemies.x[i], enemies.z[i]);
         if (b.t > 1.2) { b.mode = 'recover'; b.t = 0; }
       } else { // breath
         const ex = enemies.x[i] + b.dx * 1.2, ez = enemies.z[i] + b.dz * 1.2;
         for (let k = 0; k < 2; k++) { const a = Math.atan2(b.dx, b.dz) + R(-0.35, 0.35); const v = R(6, 9); fb('FireBall01', _p.set(ex, 1.6, ez), R(1.2, 1.8), { add: true, color: 0xffa040, fps: 50, frames: 40, start: R(0, 6), vel: new THREE.Vector3(Math.sin(a) * v, -1.2, Math.cos(a) * v), grow: 1.4, opacity: 0.85 }); }
-        if (Math.random() < 0.4) fb('WispySmoke02', _p.set(ex + b.dx * 3, 1, ez + b.dz * 3), 2.4, { bright: 1.2, color: 0x6a4a50, opacity: 0.35, fps: 30, frames: 40, grow: 1 });
         flash(_p.set(ex, 1.5, ez), 0xff8a30, 6, 0.1, 9);
         // cone damage
         const vx = px - enemies.x[i], vz = pz - enemies.z[i]; const L = Math.hypot(vx, vz); const dot = (vx * b.dx + vz * b.dz) / (L || 1);
@@ -89,9 +87,8 @@ function execute(b: B) {
   if (b.atk === 'slam') {
     enemies.y[i] = 0; enemies.squash[i] = 1;
     const r = 3.75 * (s / 2.6);
-    fb('DiscSmoke01', _p.set(x, 0.4, z), 8 * (s / 2.6), { bright: 1.6, fps: 40, color: 0xf0dce6, opacity: 0.85, grow: 0.6 });
-    fb('Explosion01-light-nofire', _p.set(x, 0.8, z), 4, { bright: 1.5, fps: 35, color: 0xffe8f0, opacity: 0.6 });
     decal(_p.set(x, 0, z), r * 2.6, { ring: true, color: 0xffd0e0, add: true, life: 0.55, alpha: 1.5 });
+    fbPop('v_ring', _p.set(x, 0.15, z), r * 2.2, 0xff6a9a, { ground: true, fps: 55 });
     decal(_p.set(x, 0, z), r * 1.6, { color: 0x4a3040, grow: 0.06, life: 3, hold: 1.6, alpha: 0.5 });
     for (let k = 0; k < 10; k++) glint('dirt_0' + (1 + (k % 3)), _p.set(x + R(-1, 1), 0.3, z + R(-1, 1)), R(0.8, 1.4), 0xd8c0c8, 0.6, { normal: true, vel: new THREE.Vector3(R(-5, 5), R(3, 6), R(-5, 5)), g: 14, opacity: 0.7 });
     shake(0.55); sfx('stomp', { vol: 0.7 }); sfx(['rock1', 'rock2'], { vol: 0.5 });

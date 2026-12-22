@@ -3,4 +3,3 @@ dist
 *.log
 dist-artifact
 .artifact-tmp
-public/assets/fxdraft/

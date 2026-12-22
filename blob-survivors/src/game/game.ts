@@ -150,7 +150,6 @@ function bossDeath(i: number) {
   for (let k = 0; k < 5; k++) setTimeoutGame(() => {
     const q = p.clone().add(new THREE.Vector3(R(-1.5, 1.5), 0, R(-1.5, 1.5)));
     fb('Explosion02HD', q.clone().setY(1.5), 4.5, { bright: 1.4, fps: 30, color: 0xfff0f8 });
-    fb('DiscSmoke01', q.clone().setY(0.4), 6, { bright: 1.6, fps: 40, color: 0xf0dce6, opacity: 0.8, grow: 0.5 });
     decal(q, 8, { ring: true, color: 0xffc0e0, add: true, life: 0.6, alpha: 1.4 });
     flash(q.clone().setY(2), 0xffb0e0, 14, 0.5, 12); sfx('boom', { vol: 0.6 });
   }, k * 0.18);

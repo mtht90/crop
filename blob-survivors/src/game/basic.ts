@@ -54,14 +54,14 @@ export function basicAttack(tgt: number) {
     pending.push({ t: 0.18, fn: () => {
       const h = hand(); const sp = 10;
       shots.push({ x: h.x, y: h.y, z: h.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, tgt, life: 1.6, pierce: 1, hit: new Set(), kind: 'magic',
-        core: fb('v_missile', h, 1.4, { loop: true, life: 99, color: sat, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), fade: 0.001 }), halo: fb('v_missile', h, 1.35, { add: true, loop: true, life: 99, color: 0xffffff, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), bright: 1.6, fade: 0.001 }) });
+        core: fb('v_missile', h, 1.4, { loop: true, life: 99, color: sat, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), fade: 0.001 }), halo: fb('v_missile', h, 1.35, { soft: true, loop: true, life: 99, color: 0xffffff, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), bright: 1.6, fade: 0.001 }) });
       glint('magic_05', h, 0.9, color, 0.14, { grow: 0.6 }); sfx(['spell1', 'spell2'], { vol: 0.22, rate: 1.4, gap: 0.06 });
     } });
   } else if (style === 'bow') {
     pending.push({ t: 0.2, fn: () => {
       const h = hand(); const sp = 19;
       shots.push({ x: h.x, y: 0.95, z: h.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, tgt: -1, life: 0.6, pierce: 2, hit: new Set(), kind: 'bow',
-        core: fb('v_arrow', _p.set(h.x, 0.95, h.z), 1.6, { loop: true, life: 99, color: sat, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), fade: 0.001 }), halo: fb('v_arrow', _p.set(h.x, 0.95, h.z), 1.55, { add: true, loop: true, life: 99, color: 0xfff4d8, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), bright: 1.7, fade: 0.001 }) });
+        core: fb('v_arrow', _p.set(h.x, 0.95, h.z), 1.6, { loop: true, life: 99, color: sat, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), fade: 0.001 }), halo: fb('v_arrow', _p.set(h.x, 0.95, h.z), 1.55, { soft: true, loop: true, life: 99, color: 0xfff4d8, fps: 30, velAxis: true, vel: V(Math.cos(a), 0, Math.sin(a)), bright: 1.7, fade: 0.001 }) });
       sfx(['knife1', 'knife2'], { vol: 0.25, rate: 0.85, gap: 0.05 });
     } });
   } else {

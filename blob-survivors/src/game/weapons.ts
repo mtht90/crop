@@ -3,14 +3,15 @@ import { scene } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { sfx } from '../core/audio';
-import { fb, fbPop, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx } from '../fx/fx';
+import { fb, fbPop, withOutline, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx } from '../fx/fx';
 import { enemies } from './enemies';
 import { G, hitEnemy, hitArea, type WeaponSlot } from './state';
 import type { WeaponId } from './data';
 
 /**
  * The twelve weapons and their evolutions: swords, lightning, energy slashes, fire and arcane light.
- * Effects are built from external sprite sheets (Unity VFX flipbooks, Kenney particles, CC0 slash sheet).
+ * Effects are external sprite sheets (Unity VFX, vinish.dev, Kenney, CC0 slashes) turned into anime-style tone maps by tools/fx_cel.py.
+ * Orbit Sword and Spin Slash use the outlined version (withOutline), everything else the glow version.
  */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _p = V(), _q = new THREE.Quaternion(), _s = V(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), UP = V(0, 1, 0);
@@ -135,8 +136,8 @@ class StarWand extends Weapon {
       st = { x: sx, y: sy, z: sz, vx: d.x, vy: d.y, vz: d.z, tgt: -1, life: 2, pierce: 99, hit: new Set(), core: null, halo: null, big: true, fall: true, tx, tz };
     } else st = { x: h.x, y: h.y, z: h.z, vx: Math.sin(a) * sp, vy: 1.5, vz: Math.cos(a) * sp, tgt: -1, life: 2.6, pierce: 1 + this.L(8) + (this.evo ? 2 : 0), hit: new Set(), core: null, halo: null, big: this.evo };
     const s = st.big ? 1.4 : 1;
-    st.core = glint('magic_05', _p.set(st.x, st.y, st.z), 0.75 * s, 0xe6f6ff, 99, { grow: 0, fadeIn: 0.01, spin: 5, bright: 1.4 });
-    st.halo = glint('circle_05', _p, 1.05 * s, 0x2f7dff, 99, { grow: 0, fadeIn: 0.01, opacity: 0.6 });
+    const m = { loop: true, life: 99, fps: 30, color: 0x3f86ff, velAxis: true, vel: V(st.vx, st.vy, st.vz), fade: 0.001 }; _p.set(st.x, st.y, st.z);
+    st.core = fb('v_missile', _p, 1.5 * s, m); st.halo = fb('v_missile', _p, 1.5 * s, { ...m, soft: true });
     this.stars.push(st);
   }
   tick(dt: number) {
@@ -152,6 +153,7 @@ class StarWand extends Weapon {
       }
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       s.core.x = s.halo.x = s.x; s.core.y = s.halo.y = s.y; s.core.z = s.halo.z = s.z;
+      for (const g of [s.core, s.halo]) { g.vx = s.vx; g.vy = s.vy; g.vz = s.vz; }
       // energy trail: a velocity streak plus drifting motes
       const bs = s.big ? 1.5 : 1;
       streak(s.x - s.vx * 0.025, s.y - s.vy * 0.025, s.z - s.vz * 0.025, s.vx, s.vy, s.vz, 0.26 * bs, 0x7fc4ff, 0.12, 4.5);
@@ -164,7 +166,7 @@ class StarWand extends Weapon {
           if (s.hit.has(j) || Math.abs(enemies.scale[j] * 0.5 - s.y) > enemies.scale[j] * 0.7 + 0.3) return;
           s.hit.add(j); hitEnemy(j, this.dmg(), s.x - s.vx, s.z - s.vz, { kb: 3, fx: 0x9fd4ff }, this.s);
           sparks(s.x, s.y, s.z, 0xa8dcff, 5, 4);
-          glint('magic_05', _p.set(s.x, s.y, s.z), 0.9, 0xcfeaff, 0.14, { grow: 0.5 });
+          fbPop('v_magic', _p.set(s.x, s.y, s.z), 1.9, 0x3f86ff); fbPop('v_energy', _p.set(s.x, s.y, s.z), 1.5, 0x6a5cff, { frames: 36 });
           sfx(['tink1', 'tink2'], { vol: 0.18, rate: 1.6, gap: 0.05 });
           if (--s.pierce <= 0) { end = true; return true; }
           s.tgt = -1;
@@ -177,7 +179,6 @@ class StarWand extends Weapon {
     const p = V(x, 0.2, z); const r = 1.5 * this.area;
     glint('f_nova', _p.set(x, 0.5, z), 2.4 * this.area, 0x9fd0ff, 0.25, { grow: 0.6 });
     fb('impact07', _p.set(x, 0.6, z), 2.2 * this.area, { add: true, color: 0xb8e0ff, fps: 60, frames: 40 });
-    fb('Explosion01-light-nofire', _p.set(x, 0.6, z), 1.8 * this.area, { bright: 1.8, color: 0xd8ecff, fps: 45, opacity: 0.55 });
     flat(_p.set(x, 0.05, z), 'circle_03', 0.8, 0x8fc8ff, 0.4, { grow: 3.5 * this.area, alpha: 0.9 });
     flat(_p.set(x, 0.04, z), 'scorch_02', 1.6 * this.area, 0x223048, 1.6, { normal: true, alpha: 0.45 });
     sparks(p.x, 0.3, p.z, 0xbfe4ff, 7, 5);
@@ -198,7 +199,8 @@ class HeartOrbit extends Weapon {
   }
   cd() { return 99; }
   fire() { return true; }
-  tick(dt: number) {
+  tick(dt: number) { withOutline(() => this.orbit(dt)); }
+  private orbit(dt: number) {
     const n = !this.on ? 0 : this.evo ? 6 : 2 + this.L(2) + this.L(5) + this.L(8);
     const r = (this.evo ? 2.5 : 1.7 * (1 + 0.2 * this.L(3))) * this.area; const spd = (this.evo ? 3.2 : 2.6 * (1 + 0.25 * this.L(6))) * this.ps;
     const dmg = this.evo ? 22 : 9 + 4 * this.L(4) + 6 * this.L(7); const sc = (this.evo ? 1.3 : 1) * Math.sqrt(this.area);
@@ -277,7 +279,6 @@ class Thunder extends Weapon {
     flat(_p.set(p.x, 0.04, p.z), 'scorch_02', 1.8, 0x3a4a7a, 1.8, { normal: true, alpha: 0.55 });
     flat(_p.set(p.x, 0.05, p.z), 'circle_03', 0.6, 0x9cc8ff, 0.35, { grow: 4, alpha: 0.9 });
     sparks(p.x, 0.3, p.z, 0xdff0ff, 9, 6);
-    fb('WispySmoke02', _p.set(p.x, 0.5, p.z), 1.6, { bright: 1.6, color: 0xc8d0e0, opacity: 0.3, fps: 40, frames: 40, grow: 0.8, vel: V(0, 0.7, 0) });
     flash(_p.set(p.x, 2, p.z), 0x9cc8ff, 16, 0.2, 11);
     sfx('thunder', { vol: 0.42, gap: 0.18, max: 2, rate: R(0.9, 1.15) });
     hitEnemy(j, dmg, P().x, P().z, { kb: 2, fx: 0xcfe6ff, stop: 0.04, shake: 0.16, stun: 0.25 }, this.s);
@@ -303,15 +304,16 @@ class SpinSlash extends Weapon {
     if (this.evo || this.lv >= 7) later(() => this.spin(-1), 0.36 / this.ps);
     return true;
   }
-  spin(dir: number) {
+  spin(dir: number) { withOutline(() => this.sweep(dir)); }
+  private sweep(dir: number) {
     const c = P().clone(); const rz = R(0, 6.28); const r = this.rad(); const k = r / 2.3; const root = G.player.root;
     // two crescent sweeps from the CC0 slash sheet, lying flat around the hero, over a faint motion blur
     const hot = this.evo ? 0x4aa0ff : 0xff9a30;
     fb('slashC', _p.set(c.x, 0.75, c.z), 2.8 * r, { add: true, ground: true, color: hot, fps: 28, frames: 6, rot: rz, bright: 1.1, opacity: 0.9, follow: root });
     fb('slashC', _p.set(c.x, 0.8, c.z), 2.5 * r, { add: true, ground: true, color: this.evo ? 0xbfe0ff : 0xffe0a8, fps: 30, start: 6, frames: 12, rot: rz + Math.PI * 0.9, bright: 0.9, opacity: 0.75, follow: root, delay: 0.05 });
+    for (let n = 0; n < 2; n++) fbPop('v_heavy', _p.set(c.x, 0.6 + n * 0.05, c.z), 2.5 * r, hot, { ground: true, fps: 64, frames: 40, rot: rz + n * Math.PI, follow: root, delay: n * 0.04 });
     flat(_p.set(c.x, 0.7, c.z), 'twirl_01', 4.6 * k, this.evo ? 0x6ab0ff : 0xffb060, 0.26, { spin: -6 * dir, rz, alpha: 0.35, follow: root });
     flat(_p.set(c.x, 0.05, c.z), 'circle_02', 1.5, 0xe0ecff, 0.35, { grow: 2.4 * k, alpha: 0.6 });
-    fb('WispySmoke02', _p.set(c.x, 0.25, c.z), 3.2 * k, { bright: 2.0, color: 0xf4f6fa, opacity: 0.22, fps: 45, frames: 40, grow: 0.6 });
     sfx(['blade1', 'blade2', 'blade3'], { vol: 0.5, gap: 0.1 });
     if (this.evo) { // vacuum blades fly outward in a ring
       for (let n = 0; n < 8; n++) { const a = rz + (n / 8) * 6.283; fb('slashC', _p.set(c.x + Math.cos(a) * r * 0.8, 0.65, c.z + Math.sin(a) * r * 0.8), 2.0 * k, { add: true, ground: true, color: 0x9fd0ff, fps: 40, start: 24, frames: 30, rot: -a - 0.8, bright: 1.6, delay: n * 0.02, vel: V(Math.cos(a) * 3, 0, Math.sin(a) * 3) }); }
@@ -355,7 +357,6 @@ class BoomerangAxe extends Weapon {
       _q.setFromEuler(_e.set(Math.PI / 2, 0, -a.spin)); this.pool.add(_p.set(a.x, a.y, a.z), _q, a.big * Math.sqrt(this.area));
       glint('trace_02', _p.set(a.x, a.y, a.z), 1.0 * a.big, 0xeaf2ff, 0.14, { rot: a.spin, grow: 0.2, opacity: 0.55 });
       if (Math.random() < 0.5) flat(_p.set(a.x, a.y - 0.05, a.z), 'twirl_03', 1.3 * a.big, 0xffffff, 0.12, { rz: -a.spin, alpha: 0.35 });
-      if (this.evo && Math.random() < 0.2) fb('WispySmoke02', _p.set(a.x, 0.4, a.z), 1.4, { bright: 2.2, color: 0xf0f8ff, opacity: 0.16, fps: 45, frames: 40, grow: 0.8, spin: 4 });
       const key = 'axe' + (a.out ? 'o' : 'i') + i;
       enemies.query(a.x, a.z, 0.55 * a.big * Math.sqrt(this.area), (j) => {
         if (!enemies.gate(key, j, 0.3, G.t)) return;
@@ -396,8 +397,6 @@ class IceShard extends Weapon {
       m.scale.set(w, 0.001, w); m.position.set(j ? R(-0.25, 0.25) : 0, -0.05, j ? R(-0.25, 0.25) : 0);
       m.rotation.set(R(-0.2, 0.2), R(0, 6.28), j ? R(-0.6, 0.6) : 0); m.rotateOnWorldAxis(axis, -tilt); m.castShadow = true; g.add(m); spikes.push({ m, h, w, d: j * 0.04 });
     }
-    fb('Explosion01-light-nofire', _p.set(p.x, 0.35, p.z), 1.4, { bright: 1.7, color: 0xe6f6ff, fps: 40, opacity: 0.35, grow: 0.5 });
-    fb('Cloud02', _p.set(p.x, 0.25, p.z), 1.3, { bright: 1.7, color: 0xdff3ff, fps: 45, opacity: 0.3, grow: 0.6, vel: V(Math.cos(a) * 0.6, 0.5, Math.sin(a) * 0.6) });
     glint('f_sparkle', _p.set(p.x, 0.9, p.z), 0.9, 0x9ad8ff, 0.3);
     flash(_p.set(p.x, 0.9, p.z), 0x8fd4ff, 2, 0.3, 4);
     sfx(['tink1', 'tink2'], { vol: 0.2, gap: 0.05, rate: R(0.8, 1.1) });
@@ -418,7 +417,6 @@ class IceShard extends Weapon {
       const v = pos.clone().sub(p).setY(0).normalize().multiplyScalar(R(1.5, 4)).setY(R(2, 5));
       debris('iceShard', pos, v, V(sc, sc * R(1.2, 2.2), sc), R(0.7, 1.1), { g: 16, bounce: 0.35 });
     }
-    fb('WispySmoke02', _p.set(p.x, 0.6, p.z), 1.6, { bright: 2.0, color: 0xeaf7ff, fps: 40, opacity: 0.3, grow: 0.8, vel: V(0, 0.6, 0) });
     for (let k = 0; k < 3; k++) glint('f_sparkle', _p.set(p.x + R(-0.5, 0.5), R(0.3, 1.4), p.z + R(-0.5, 0.5)), R(0.4, 0.8), 0xcff0ff, 0.4, { vel: V(R(-1, 1), R(1, 2), R(-1, 1)), g: 3 });
     sfx(['glass1', 'glass2', 'glass3'], { vol: 0.22, gap: 0.08, max: 3 });
     hitArea(p.x, p.z, 1.1, this.dmg() * 0.5, { frost: 0.8, fx: null, kb: 2, noNum: false }, this.s);
@@ -427,7 +425,6 @@ class IceShard extends Weapon {
     if (!this.evo) return;
     const r = 3.6 * this.area; const c = P();
     for (let k = 0; k < 3; k++) { const a = R(0, 6.28), rr = R(0.5, r); const vt = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(R(2, 4)); glint(Math.random() < 0.5 ? 'f_sparkle' : 'f_pollen', _p.set(c.x + Math.cos(a) * rr, R(0.2, 2.2), c.z + Math.sin(a) * rr), R(0.1, 0.24), 0xeaf8ff, R(0.5, 0.9), { vel: vt.setY(R(-0.5, 0.2)), grow: 0, normal: false }); }
-    if (Math.random() < dt * 5) fb('Cloud02', _p.set(c.x + R(-r, r) * 0.7, R(0.3, 1.2), c.z + R(-r, r) * 0.7), R(1.5, 2.5), { bright: 1.8, color: 0xeaf6ff, opacity: 0.18, fps: 30, frames: 50, grow: 0.6, vel: V(R(-1, 1), 0, R(-1, 1)) });
     this.stormT -= dt;
     if (this.stormT <= 0) { this.stormT = 0.5; hitArea(c.x, c.z, r, 7, { frost: 1.2, fx: null, kb: 0.5, noNum: true, sound: false }, this.s); }
   }
@@ -462,7 +459,6 @@ class Meteor extends Weapon {
       g.position.copy(start).addScaledVector(dir, e); aura.x = g.position.x; aura.y = g.position.y; aura.z = g.position.z; cr.rotation.x += dt * 5; cr.rotation.y += dt * 3;
       fb('FireBall01', _p.copy(g.position).addScaledVector(back, 0.3), R(1.0, 1.3) * (0.7 + k * 0.6) * s, { add: true, color: 0xffb070, opacity: 0.9, fps: 60, frames: 40, start: R(0, 10), vel: back.clone().multiplyScalar(2) });
       if (Math.random() < 0.7) fb('SmallFlame01', _p.copy(g.position).add(back), 1.0 * s, { add: true, color: 0xffd0a0, fps: 60, vel: back.clone().multiplyScalar(4).add(V(R(-0.5, 0.5), 0, R(-0.5, 0.5))) });
-      if (Math.random() < 0.45) fb('WispySmoke02', _p.copy(g.position).addScaledVector(back, 1.6), 1.5 * s, { bright: 0.9, color: 0x6a5a52, opacity: 0.4, fps: 30, frames: 50, grow: 1.2 });
       if (Math.random() < 0.5) glint('trace_06', _p.copy(g.position).addScaledVector(back, R(0.5, 1.5)), R(0.1, 0.2), 0xffa040, R(0.3, 0.5), { vel: back.clone().multiplyScalar(R(3, 6)).add(V(R(-1, 1), R(-1, 1), R(-1, 1))), velAxis: true, aspect: 3, g: 6, grow: -0.5 });
       if (k >= 1) { scene.remove(g); stopFx(aura); this.impact(tgt, s); return true; }
       return false;
@@ -471,8 +467,6 @@ class Meteor extends Weapon {
   impact(p: THREE.Vector3, s: number) {
     const r = this.rad() * s; const k = r / 2.3;
     fb('Explosion02HD', _p.set(p.x, 1.15 * k, p.z), 4.0 * k, { bright: 1.25, fps: 30, color: 0xffffff });
-    fb('Explosion02HD', _p.set(p.x, 0.9 * k, p.z), 3.2 * k, { fps: 28, add: true, color: 0xff7a20, opacity: 0.35 });
-    fb('DiscSmoke01', _p.set(p.x, 0.35, p.z), 5.0 * k, { bright: 1.4, fps: 40, color: 0xc0b4ac, opacity: 0.38, grow: 0.5 });
     decal(p, 3.2 * k, { ring: true, color: 0xffd8a0, add: true, life: 0.45, alpha: 1.6 });
     decal(p, 7.5 * k, { ring: true, color: 0xff7a30, add: true, life: 0.7, alpha: 0.9 });
     decal(p, 3.6 * k, { color: 0x1a120e, grow: 0.06, life: 3.2, hold: 2, alpha: 0.55 });
@@ -500,13 +494,13 @@ class MagicBook extends Weapon {
     const n = !this.on ? 0 : this.evo ? 5 : 2 + this.L(2) + this.L(5) + this.L(8); this.ensure(n);
     const r = (this.evo ? 2.6 : 1.9 * (1 + 0.15 * this.L(4))) * this.area; const spd = 2.7 * (1 + 0.2 * this.L(6)) * this.ps * (this.evo ? 1.15 : 1);
     const dmg = this.evo ? 28 : 10 + 5 * this.L(3) + 7 * this.L(7); this.ph += dt * spd;
-    this.orbs.forEach((o, k) => {
+    this.orbs.forEach((o, k) => { const flame = Math.random() < dt * 22;
       const ph = this.ph + (k / n) * Math.PI * 2; const y = 1.0 + Math.sin(ph * 2) * 0.12;
       const pos = V(P().x + Math.cos(ph) * r, y, P().z + Math.sin(ph) * r);
       for (const g of [o.core, o.halo]) { g.x = pos.x; g.y = pos.y; g.z = pos.z; }
       // violet magic fire wrapped around a white core, trailing behind the orbit
       const tx = -Math.sin(ph), tz = Math.cos(ph);
-      fb('FireBall01g', _p.set(pos.x + R(-0.06, 0.06), pos.y + R(-0.06, 0.06), pos.z + R(-0.06, 0.06)), R(0.5, 0.7), { add: true, color: 0x7a52ff, opacity: 0.9, fps: 60, frames: 18, start: R(0, 10), vel: V(-tx * 1.2, 0.5, -tz * 1.2) });
+      if (flame) fb('FireBall01g', _p.set(pos.x + R(-0.06, 0.06), pos.y + R(-0.06, 0.06), pos.z + R(-0.06, 0.06)), R(0.85, 1.05), { add: true, color: 0x7a52ff, opacity: 0.9, fps: 60, frames: 18, start: R(0, 10), vel: V(-tx * 1.2, 0.5, -tz * 1.2) });
       if (Math.random() < 0.4) glint('star_07', _p.set(pos.x + R(-0.2, 0.2), pos.y + R(-0.2, 0.2), pos.z + R(-0.2, 0.2)), R(0.1, 0.2), 0xd8c8ff, R(0.3, 0.5), { vel: V(-tx, R(0.2, 0.6), -tz), grow: -0.6 });
       enemies.query(pos.x, pos.z, 0.6, (j) => {
         if (!enemies.gate('book', j, 0.45, G.t)) return;
@@ -543,7 +537,7 @@ class LightBow extends Weapon {
     glint('muzzle_02', _p.set(h.x + G.aim.x * 0.4, 0.95, h.z + G.aim.z * 0.4), 0.9, 0xfff0b0, 0.15, { grow: 0.5 });
     return true;
   }
-  add(a: Arrow) { a.core = glint('trace_02', _p.set(a.x, a.y, a.z), 0.34, 0xfff6c8, 99, { velAxis: true, vel: V(a.vx, a.vy, a.vz), aspect: 4.2, grow: 0, fadeIn: 0.01, bright: 1.4 }); this.arrows.push(a); }
+  add(a: Arrow) { a.core = fb('v_arrow', _p.set(a.x, a.y, a.z), 1.5, { loop: true, life: 99, fps: 30, color: 0xffb020, velAxis: true, vel: V(a.vx, a.vy, a.vz), fade: 0.001 }); this.arrows.push(a); }
   tick(dt: number) {
     if (this.evo) {
       this.rainT -= dt;
@@ -567,7 +561,7 @@ class LightBow extends Weapon {
         enemies.query(a.x, a.z, 0.2, (j) => {
           if (a.hit.has(j)) return; a.hit.add(j);
           hitEnemy(j, this.dmg(), a.x - a.vx, a.z - a.vz, { kb: 3, fx: 0xfff8d0 }, this.s);
-          glint('magic_05', _p.set(a.x, a.y, a.z), 0.8, 0xfff0b0, 0.14, { grow: 0.5 }); sparks(a.x, a.y, a.z, 0xffe0a0, 3, 4); sfx('hit3', { vol: 0.18, gap: 0.05, rate: 1.4 });
+          fbPop('v_ring', _p.set(a.x, a.y, a.z), 1.5, 0xffa020, { fps: 70, frames: 36 }); sparks(a.x, a.y, a.z, 0xffe0a0, 3, 4); sfx('hit3', { vol: 0.18, gap: 0.05, rate: 1.4 });
           if (--a.pierce <= 0) { end = true; return true; }
         });
       }
@@ -624,7 +618,6 @@ class PotionBomb extends Weapon {
     for (let n = 0; n < 12; n++) { const a = R(0, 6.28); debris('glass', _p.set(p.x, 0.25, p.z), V(Math.cos(a) * R(1.5, 4.5), R(1.5, 4.5), Math.sin(a) * R(1.5, 4.5)), V(R(0.5, 1.2), R(1, 2.5), R(0.2, 0.5)), R(0.6, 1.0), { g: 16, bounce: 0.4, spin: 20 }); }
     for (let n = 0; n < 16; n++) { const a = R(0, 6.28), sp = R(1, 4.2) * Math.sqrt(k); debris('drop', _p.set(p.x, 0.25, p.z), V(Math.cos(a) * sp, R(2, 5.5), Math.sin(a) * sp), R(0.6, 1.4), 1.6, { g: 15, stretch: 0.25, bounce: 0, color: 0xffa040, onEnd: (q: THREE.Vector3) => fb('SmallFlame01', q.clone().setY(0.25), R(0.5, 0.8), { add: true, color: 0xffd0a0, fps: 50 }) }); }
     fb('FireBall01', _p.set(p.x, 0.8 * k, p.z), 2.6 * k, { add: true, color: 0xffc080, fps: 50, frames: 40 });
-    fb('Cloud02', _p.set(p.x, 0.9, p.z), 2.0 * k, { bright: 0.9, color: 0x6a5a52, fps: 30, opacity: 0.25, grow: 0.7, vel: V(0, 0.8, 0) });
     glint('f_nova', _p.set(p.x, 0.4, p.z), 1.8 * k, liq, 0.25, { grow: 0.6 });
     decal(p, 3.0 * k, { ring: true, color: 0xffa040, add: true, life: 0.35, alpha: 1.2 });
     flash(_p.set(p.x, 1.0, p.z), 0xff8030, 9, 0.4, 7);
@@ -640,7 +633,6 @@ class PotionBomb extends Weapon {
       // a sea of real flames (Unity VFX flipbook) licking up from the burning puddle
       if (Math.random() < dt * 9 * k * fade) { const a = R(0, 6.28), rr = Math.sqrt(Math.random()) * r * 0.85; const sz = R(0.9, 1.4) * (this.evo ? 1.25 : 1); fb('Flame02', _p.set(p.x + Math.cos(a) * rr, sz * 0.42, p.z + Math.sin(a) * rr), sz, { add: true, color: 0xffe0c0, fps: 44, rot: R(-0.15, 0.15) }); }
       if (Math.random() < dt * 10 * k) glint('trace_06', _p.set(p.x + R(-0.7, 0.7) * r, 0.2, p.z + R(-0.7, 0.7) * r), R(0.08, 0.16), 0xffa040, R(0.6, 1.0), { vel: V(R(-0.5, 0.5), R(1.5, 3), R(-0.5, 0.5)), velAxis: true, aspect: 2.5, grow: -0.5 });
-      if (Math.random() < dt * 1.2 * k) fb('WispySmoke02', _p.set(p.x + R(-0.6, 0.6) * r, 1.2, p.z + R(-0.6, 0.6) * r), R(1.2, 1.8) * k, { bright: 0.8, color: 0x5a4a44, opacity: 0.3, fps: 30, frames: 50, vel: V(0, 1.0, 0), grow: 0.8 });
       if (tick <= 0) { tick = 0.4; hitArea(p.x, p.z, r, this.dmg(), { kb: 0.5, fx: null, slow: 0.5, sound: false }, this.s); }
       return false;
     });
@@ -710,7 +702,7 @@ class Friend extends Weapon {
       const p = V(P().x + Math.cos(a) * r, 1.5 + Math.sin(this.ph * 2.3 + k) * 0.18, P().z + Math.sin(a) * r); this.pos.push(p);
       const w = this.wisps[k]; for (const g of [w.core, w.halo]) { g.x = p.x; g.y = p.y; g.z = p.z; }
       // the spirit itself: blue flame flipbook licking upward from the core
-      if (Math.random() < 0.7) fb('SmallFlame01g', _p.set(p.x + R(-0.05, 0.05), p.y + 0.12, p.z + R(-0.05, 0.05)), R(0.55, 0.75), { add: true, color: 0x3f8cff, fps: 60, frames: 40, vel: V(0, 0.9, 0), bright: 1.2 });
+      if (Math.random() < dt * 14) fb('FireBall01g', _p.set(p.x + R(-0.05, 0.05), p.y + 0.05, p.z + R(-0.05, 0.05)), R(0.85, 1.05), { add: true, color: 0x3f8cff, fps: 60, frames: 26, vel: V(0, 0.9, 0), bright: 1.2 });
       if (Math.random() < 0.2) glint('star_07', _p.set(p.x + R(-0.2, 0.2), p.y + R(-0.2, 0.1), p.z + R(-0.2, 0.2)), R(0.08, 0.16), 0xbfe6ff, R(0.4, 0.7), { vel: V(0, R(0.3, 0.7), 0), grow: -0.5 });
     }
     const sp = 8 * (1 + 0.25 * this.L(5)) * this.ps;

@@ -15,18 +15,15 @@ export type MonName = (typeof MON_NAMES)[number];
 export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
-  Explosion02HD: [5, 5], 'Explosion01-light-nofire': [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4], Cloud02: [8, 8], WispySmoke02: [8, 8],
-  DiscSmoke01: [16, 4], Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
-  SmallFlame01g: [16, 4], FireBall01g: [8, 8], // greyscale copies of the Unity flipbooks so they can be tinted blue / violet
-  v_slash_hit: [8, 8], v_crit: [8, 8], v_energy: [8, 8], v_magic: [8, 8], v_ring: [8, 8], v_arc: [8, 8], v_heavy: [8, 8], v_xcross: [8, 8], v_missile: [8, 8], v_arrow: [8, 8], v_zap: [8, 8], v_strike: [8, 8], // vinish.dev, CC BY 4.0
+  Explosion02HD: [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4],
+  Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
+  FireBall01g: [8, 8], // greyscale copies of the Unity flipbooks so they can be tinted blue / violet
+  v_slash_hit: [8, 8], v_crit: [8, 8], v_energy: [8, 8], v_magic: [8, 8], v_ring: [8, 8], v_arc: [8, 8], v_heavy: [8, 8], v_missile: [8, 8], v_arrow: [8, 8], v_zap: [8, 8], v_strike: [8, 8], // vinish.dev, CC BY 4.0
   slashC: [6, 5], // CC0 "Slash Effect Collection" (OpenGameArt), recoloured to white so it can be tinted
 };
 
-/** DRAFT: ?fx=A|B|C swaps every flipbook for its cel-shaded version. */
-export const FXSTYLE = new URLSearchParams(location.search).get('fx') ?? '';
-if (FXSTYLE === 'B') Object.assign(FLIPBOOKS, { toon_impact_burst: [8, 8], hit_star_flash: [8, 8], toon_sparkle_pop: [8, 8], brawl_cloud_loop: [8, 8] });
-
-export const isToon = (n: string) => /^(toon_|hit_star|brawl)/.test(n);
+/** Flipbooks that also have an outlined version (fx/line), used by the skills drawn in the cel style. */
+export const LINE_FX = ['slashC', 'v_slash_hit', 'impact08', 'v_crit', 'v_heavy'];
 
 export const assets = {
   clips: [] as THREE.AnimationClip[],
@@ -70,7 +67,11 @@ export async function loadAll(progress: (k: number, label: string) => void, firs
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
-  for (const n of [...Object.keys(FLIPBOOKS), 'particles', 'spark_05', 'spark_06', 'spark_07']) jobs.push({ w: 0.5, label: 'エフェクト', fn: async () => { const t = await tex(FXSTYLE && FLIPBOOKS[n] ? `${A}fxdraft/${n.includes('toon_') || n === 'hit_star_flash' || n === 'brawl_cloud_loop' ? '' : FXSTYLE + '/'}${n}.webp` : `${A}fx/${n}.webp`); if (FXSTYLE && FLIPBOOKS[n]) t.colorSpace = isToon(n) ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (FXSTYLE === 'C' && FLIPBOOKS[n]) assets.fx['soft_' + n] = await tex(`${A}fx/${n}.webp`); assets.fx[n] = t; } });
+  // flipbooks are tone maps (cel/, line/) tinted by the shader, plus a small soft copy for the glow; built by tools/fx_cel.py
+  const fxTex = (key: string, file: string, srgb: boolean) => jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => { assets.fx[key] = await tex(`${A}fx/${file}.webp`, srgb); } });
+  for (const n of Object.keys(FLIPBOOKS)) { fxTex(n, 'cel/' + n, false); fxTex('soft_' + n, 'soft/' + n, true); }
+  for (const n of LINE_FX) fxTex('line_' + n, 'line/' + n, false);
+  for (const n of ['particles', 'spark_05', 'spark_06', 'spark_07']) fxTex(n, n, true);
   jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {
     const c = await tex(A + 'fx/ice_Color.webp'); c.wrapS = c.wrapT = THREE.RepeatWrapping; assets.fx.iceCol = c;
     const nr = await tex(A + 'fx/ice_NormalGL.webp', false); nr.wrapS = nr.wrapT = THREE.RepeatWrapping; assets.fx.iceN = nr;

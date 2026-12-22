@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene, camera, hazePass } from '../core/render';
-import { assets, FLIPBOOKS, FXSTYLE, isToon } from '../core/assets';
+import { assets, FLIPBOOKS, LINE_FX } from '../core/assets';
 import { settings } from '../core/save';
 
 /**
@@ -93,10 +93,10 @@ function batch(tex: string, add: boolean, ground = false, extra: { mask?: boolea
   const key = `${tex}|${add ? 'a' : 'n'}|${ground ? 'g' : 'b'}|${extra.mask ? 'm' : ''}|${extra.depth ? 'd' : ''}`;
   let b = batches.get(key);
   if (!b) {
-    const isAtlas = tex === 'particles' || tex === 'digits';
-    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex.replace('soft_', '')] ?? [1, 1]; const cel = !!FXSTYLE && !!FLIPBOOKS[tex] && !isToon(tex);
+    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex.replace(/^(soft|line)_/, '')] ?? [1, 1];
+    const cel = !!FLIPBOOKS[tex.replace('line_', '')];
     const t = tex === 'digits' ? digitsTex : assets.fx[tex];
-    b = new SpriteBatch(t, grid, { add, ground, cel, mask: extra.mask ?? (!FXSTYLE && !isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC' && !tex.startsWith('v_')), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
+    b = new SpriteBatch(t, grid, { add, ground, cel, mask: extra.mask, depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
     batches.set(key, b);
   }
   return b;
@@ -120,22 +120,30 @@ function mkP(b: SpriteBatch, pos: THREE.Vector3, size: number, color: THREE.Colo
   if (p.follow) p.fo = pos.clone().sub(p.follow.position);
   parts.push(p); return p;
 }
-/** Flipbook sprite (Unity VFX/Kenney sheets). Life derived from frames/fps. */
 const _hsl = { h: 0, s: 0, l: 0 };
+/** Effects started inside `f` use the outlined cel sheets instead of the default glow look. */
+let outlined = false;
+export function withOutline(f: () => void) { const was = outlined; outlined = true; try { f(); } finally { outlined = was; } }
+/**
+ * Anime-style flipbook: hard-edged two-tone shape with a white core, held on every 4th frame, tinted by a saturated `color`.
+ * Default look adds a faint soft glow under it; inside withOutline() the shape gets a dark outline and no glow.
+ * Looping sprites (projectiles) get no glow copy of their own; pass `soft` to draw just the glow layer.
+ */
 export function fb(key: string, pos: THREE.Vector3, size: number, o: any = {}): P {
-  if (FXSTYLE && !key.startsWith('soft_')) {
-    if (/nofire|Wispy|DiscSmoke|Cloud/.test(key) || (key === 'Explosion02HD' && o.add)) return null as any; // soft smoke has no place in a cel look
-    const smoke = /Smoke|Cloud|nofire/.test(key); const halo = o.add && o.halo;
-    if (FXSTYLE === 'C' && !smoke && !isToon(key)) fb('soft_' + key, pos, size * 1.12, { ...o, add: true, opacity: (o.opacity ?? 1) * 0.28, rot: o.rot ?? (o = { ...o, rot: R(0, 6.283) }).rot });
+  const [c, r] = FLIPBOOKS[key]; const n = o.frames ?? c * r; const fps = o.fps ?? 30; const rot = o.rot ?? R(0, 6.283);
+  const base = { ...o, frames: n, fps, rot, fadeIn: o.fadeIn ?? 0, fade: o.fade ?? 0.25 }; const life = o.life ?? (n - (o.start ?? 0)) / fps;
+  const glow = (op: number) => mkP(batch('soft_' + key, true, !!o.ground), pos, size * 1.12, o.color ?? 0xffffff, life, { ...base, opacity: (o.opacity ?? 1) * op });
+  if (o.soft) return glow(0.6);
+  const line = outlined && LINE_FX.includes(key);
+  if (!line && !o.loop) glow(0.28);
+  if (key === 'v_arc' || key === 'v_heavy') size *= 0.8; // the brush slashes fill their cell, keep the hero visible
+  if (key === 'v_strike' || key === 'v_zap' || key === 'ElectricRing') col.set(0x2fb4ff);
+  else {
     col.set(o.color ?? 0xffffff); col.getHSL(_hsl);
-    if (_hsl.s > 0.12 && !smoke) col.setHSL(_hsl.h, 1, Math.min(0.58, Math.max(0.5, _hsl.l)));
-    else if (!smoke && !isToon(key)) col.set(/^(Explosion02|Fire|Flame|Small)/.test(key) ? 0xff7a1a : 0x6ab8ff);
-    if (key === 'v_arc' || key === 'v_heavy') size *= 0.8;
-    if (key === 'v_strike' || key === 'v_zap' || key === 'ElectricRing') col.set(0x2fb4ff);
-    o = { ...o, color: col.getHex(), add: false, bright: 1, opacity: smoke ? 0.8 : 1, fade: o.fade === 0.001 ? 0.001 : smoke ? 0.4 : 0.05, step: 4 }; void halo;
+    if (_hsl.s > 0.12) col.setHSL(_hsl.h, 1, Math.min(0.58, Math.max(0.5, _hsl.l)));
+    else col.set(/^(Explosion|Fire|Flame|Small)/.test(key) ? 0xff7a1a : 0x6ab8ff);
   }
-  const [c, r] = FLIPBOOKS[key.replace('soft_', '')]; const n = o.frames ?? c * r; const fps = o.fps ?? 30;
-  return mkP(batch(key, !!o.add, !!o.ground), pos, size, o.color ?? 0xffffff, o.life ?? (n - (o.start ?? 0)) / fps, { ...o, frames: n, fps, fadeIn: o.fadeIn ?? 0, fade: o.fade ?? 0.25, rot: o.rot ?? R(0, 6.283) });
+  return mkP(batch((line ? 'line_' : '') + key, false, !!o.ground), pos, size, col.getHex(), life, { ...base, bright: 1, opacity: 1, fade: o.fade === 0.001 ? 0.001 : 0.05, step: 4 });
 }
 /** Single-cell atlas sprite (glints, sparks, stars, smoke puffs). */
 export function glint(cell: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, life = 0.35, o: any = {}) {
@@ -348,21 +356,13 @@ export function fxCount() { return parts.length; }
 export function initFx() {
   decN = new DecalBatch(false, 1); decA = new DecalBatch(true, 2); initLights(6);
   // pre-create common batches so their shaders compile during loading, not mid-fight
-  for (const k of Object.keys(FLIPBOOKS)) { batch(k, true); batch(k, false); }
+  for (const k of Object.keys(FLIPBOOKS)) { batch(k, false); batch('soft_' + k, true); } for (const k of LINE_FX) batch('line_' + k, false);
   batch('particles', true); batch('particles', false); batch('particles', true, true); batch('particles', false, true);
   for (const k of ['spark_05', 'spark_06', 'spark_07']) batch(k, true, false, { mask: false });
   batch('digits', false, false, { mask: false });
 }
 export { _v as tmpV };
-/**
- * Bright-field friendly flipbook: a saturated normal-blended layer (reads on the pastel ground) plus a
- * smaller additive core on top (the glow). Used for the vinish.dev hit / slash sheets.
- */
+/** Hit / slash flipbook with the usual timing (vinish.dev sheets). */
 export function fbPop(key: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, o: any = {}) {
-  const base = { fps: 60, frames: 44, rot: o.rot ?? R(0, 6.283), ...o };
-  if (FXSTYLE === 'B' && (key === 'v_ring' || key === 'v_crit' || key === 'v_energy')) return fb(key === 'v_crit' ? 'toon_impact_burst' : key === 'v_ring' ? 'hit_star_flash' : 'toon_sparkle_pop', pos, size * (key === 'v_crit' ? 1.5 : 1.2), { fps: 80, frames: 56, rot: R(-0.4, 0.4) });
-  if (FXSTYLE) return fb(key, pos, size * 1.15, { ...base, color });
-  const a = fb(key, pos, size, { ...base, add: false, color, bright: o.tint ?? 1.0, opacity: (o.opacity ?? 1) * 0.95 });
-  fb(key, pos, size * 0.98, { ...base, add: true, color: o.glow ?? 0xffffff, bright: o.bright ?? 1.6, opacity: o.opacity ?? 1 });
-  return a;
+  return fb(key, pos, size * 1.15, { fps: 60, frames: 44, ...o, color });
 }
