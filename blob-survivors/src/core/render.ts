@@ -72,8 +72,12 @@ export function applyQuality() {
   bloom.enabled = q > 0;
   resize();
 }
+/** The game lives in a portrait frame: full screen on phones, a centered 9:16 column on wide screens. */
+export const frame = { x: 0, w: 1, h: 1 };
 export function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const h = window.innerHeight; const w = Math.round(Math.min(window.innerWidth, h * 9 / 16));
+  frame.x = Math.round((window.innerWidth - w) / 2); frame.w = w; frame.h = h;
+  renderer.domElement.style.left = `${frame.x}px`;
   renderer.setSize(w, h);
   composer.setSize(w, h);
   composer.setPixelRatio(renderer.getPixelRatio());

@@ -19,7 +19,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => { keys.clear(); input.pausePressed = true; });
 window.addEventListener('mousemove', (e) => {
-  input.mouse.x = (e.clientX / window.innerWidth) * 2 - 1; input.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; input.mouse.on = true;
+  input.mouse.x = ((e.clientX - (window.innerWidth - Math.min(window.innerWidth, window.innerHeight * 9 / 16)) / 2) / Math.min(window.innerWidth, window.innerHeight * 9 / 16)) * 2 - 1; input.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; input.mouse.on = true;
   input.usingTouch = false;
 });
 document.addEventListener('mouseleave', () => { input.mouse.on = false; });

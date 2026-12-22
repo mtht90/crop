@@ -113,3 +113,21 @@ export const RATES: [Rarity, number][] = [['SSR', 0.04], ['SR', 0.21], ['R', 0.7
 export function rollRarity(minSR = false): Rarity {
   const r = Math.random(); if (r < RATES[0][1]) return 'SSR'; if (r < RATES[0][1] + RATES[1][1] || minSR) return 'SR'; return 'R';
 }
+
+// ---------------------------------------------------------------- missions (one at a time, endless)
+import type { Meta } from '../core/save';
+export interface Mission { text: string; goal: number; cur: (m: Meta) => number; reward: number }
+export function mission(i: number): Mission {
+  const k = Math.floor(i / 5); const reward = Math.min(120, 30 + k * 10);
+  switch (i % 5) {
+    case 0: { const g = 120 * (k + 1) + k * k * 40; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
+    case 1: { const g = 2 + k * 2; return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
+    case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
+    case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }
+    default: { const g = 2 + k; return { text: `そうびを +${g - 1} まで強化`, goal: g, cur: (m) => Math.max(1, ...m.gear.map((x) => x.lv)), reward }; }
+  }
+}
+/** One number for "how strong": stats of the sortie character plus its skills. */
+export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skillStars: number[]) {
+  return Math.round(st.atk * 40 + st.hp * 2 + st.def * 30 + st.cdr * 2000 + skillStars.reduce((a, s) => a + 300 + skillLv(s) * 150, 0));
+}

@@ -61,7 +61,7 @@ export function startRun(n: number) {
   setField(S.theme, S.field, n); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp;
-  for (const id of meta.loadout.slice(0, 3)) {
+  for (const id of meta.loadout.slice(0, 5)) {
     const d = SK[id as WeaponId]; if (!d) continue;
     const slot: WeaponSlot = { id: d.id, lv: skillLv(meta.skills[id]?.star ?? 0), evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
     G.weapons.push(slot); G.skills.push({ id: d.id, slot, cd: 2.5, cdMax: d.cd, dur: d.dur, casts: 0 });
@@ -124,7 +124,7 @@ function onDeath(i: number) {
   splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (enemies.boss[i]) { bossDeath(i); return; }
-  G.kills++; G.gold += (enemies.elite[i] ? 12 : 2) + S.n;
+  G.kills++; meta.kills++; G.gold += (enemies.elite[i] ? 12 : 2) + S.n;
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   if (G.kills % 4 === 0) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.5, 0xffd257, 0.4, { vel: new THREE.Vector3(0, 1.5, 0), grow: -0.3 });
   if (Math.random() < 0.06) G.player.setFace('happy', 0.8, 0.6);

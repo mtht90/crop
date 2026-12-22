@@ -14,13 +14,15 @@ npm run build    # outputs to dist/ (static files; works under any path)
 | | PC | Mobile |
 |---|---|---|
 | Movement & normal attacks | Automatic (walks to the nearest enemy) | Automatic |
-| Skills | Click the buttons or keys 1–3 | Tap the buttons |
+| Skills (5 slots) | Click the buttons or keys 1–5 | Tap the buttons |
 | AUTO (skills fire on their own) / ×2 speed | Buttons at the bottom right (A toggles AUTO) | Buttons |
 | Pause / settings / credits | Esc / P | ⏸ button |
 | Menus | Buttons on the left of the field | Buttons |
 
 ## Game overview
 - **Battle**: the hero walks to the nearest enemy and attacks on her own. Each of the 3 skills has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
+- **Portrait layout** (phones full screen; on PC a centered 9:16 frame): top profile (player name, tap to rename, combat power, gold/stones), stage ribbon with boss gauge, right-side buttons (×2 speed, settings, credits), mission bar, 5 hexagonal skill slots with an auto-skill toggle, and a bottom tab bar (characters / skills / gacha in the center / gear / missions).
+- **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, gear enhancement); tap the bar to claim stones.
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes, or restarts the stage if the party, skills or gear changed.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, misty pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
@@ -59,7 +61,7 @@ public/assets  external assets (converted / optimized)
 
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
-VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) /
+VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) /
 Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).
