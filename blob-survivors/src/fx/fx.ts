@@ -130,6 +130,7 @@ export function fb(key: string, pos: THREE.Vector3, size: number, o: any = {}): 
     col.set(o.color ?? 0xffffff); col.getHSL(_hsl);
     if (_hsl.s > 0.12 && !smoke) col.setHSL(_hsl.h, 1, Math.min(0.58, Math.max(0.5, _hsl.l)));
     else if (!smoke && !isToon(key)) col.set(/^(Explosion02|Fire|Flame|Small)/.test(key) ? 0xff7a1a : 0x6ab8ff);
+    if (key === 'v_arc' || key === 'v_heavy') size *= 0.8;
     if (key === 'v_strike' || key === 'v_zap' || key === 'ElectricRing') col.set(0x2fb4ff);
     o = { ...o, color: col.getHex(), add: false, bright: 1, opacity: smoke ? 0.8 : 1, fade: o.fade === 0.001 ? 0.001 : smoke ? 0.4 : 0.05, step: 4 }; void halo;
   }

@@ -10,7 +10,7 @@ G={'Explosion02HD':(5,5),'Explosion01-light-nofire':(5,5),'SmallFlame01':(16,4),
 for k in 'FireBall01 Cloud02 WispySmoke02 impact04 impact07 impact08 FireBall01g v_slash_hit v_crit v_energy v_magic v_ring v_arc v_heavy v_xcross v_missile v_arrow v_zap v_strike'.split():G[k]=(8,8)
 #      tones            outline shade
 EXTRA={'Explosion02HD':'explosion_big'}
-ST={'A':((.11,.30,.62),5,.62),'B':((.10,.28,.55),13,.70),'C':((.13,.26,.42),0,.86)}
+ST={'A':((.11,.30,.62),5,.62),'B':((.10,.28,.55),13,.70),'C':((.13,.26,.52),0,.86)}
 def go(k):
   c,r=G[k];im=Image.open(R+f'fx/{k}.webp').convert('RGBA');A=np.asarray(im).astype(np.float32)/255;I=A[...,3]*(A[...,:3].max(-1)+A[...,:3].min(-1))/2
   if 'Smoke' in k or 'Cloud' in k or 'nofire' in k:I=A[...,3]*(.35+.65*A[...,:3].mean(-1))

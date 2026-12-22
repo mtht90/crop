@@ -20,7 +20,7 @@ def sheet(style,heavy):
     v=B*(.55+.45*env)*(env>0)*(1-(1-rim)*(.20+.5*t)*(st>.55)) ;v=v*env**.35
     v=np.asarray(Image.fromarray((v.clip(0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.6)))/255.
     m0,m1,m2=v>er,v>er+.13,v>er+(.30 if heavy else .24)
-    if style=='C':m1,m2=v>er+.08,v>er+.18
+    if style=='C':m1,m2=v>er+.08,v>er+.27
     e=np.asarray(Image.fromarray((m0*255).astype('uint8')).filter(ImageFilter.MaxFilter(ol)))>0 if ol else m0
     r=np.where(m1,1,np.where(m0 if ol else True,sh,0));c=np.stack([r,m2*1.,r*0,e*1.],-1)
     o.paste(Image.fromarray((c*255).astype('uint8'),'RGBA').resize((S,S),Image.LANCZOS),(f%8*S,f//8*S))
