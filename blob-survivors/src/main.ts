@@ -2,7 +2,7 @@ import './fonts/fonts.css';
 import * as paint from './game/paint';
 import './style.css';
 import * as THREE from 'three';
-import { renderer, scene, camera, render, applyQuality, resize } from './core/render';
+import { renderer, scene, camera, render, applyQuality, resize, gpuLost, recoverGpu } from './core/render';
 import { loadAll, assets, bakeGeo } from './core/assets';
 import { initTouch } from './core/input';
 import { unlock, resumeMusic } from './core/audio';
@@ -12,7 +12,7 @@ import { initWeaponAssets } from './game/weapons';
 import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
 import { enemies } from './game/enemies';
 import { G } from './game/state';
-import { settings, meta } from './core/save';
+import { settings, meta, save } from './core/save';
 import { ENEMIES } from './game/data';
 import { stage, stageCast } from './game/meta';
 import { buildIcons, icons } from './ui/icons';
@@ -69,8 +69,16 @@ function frame(dt: number) {
   if (!skipRender) render(dt);
 }
 
+function gpuGone() {
+  if (recoverGpu()) { loading.classList.add('show'); fill.style.width = '100%'; lbl.textContent = '画面を立て直しています…'; return; }
+  loading.classList.add('show'); lbl.innerHTML = ''; loading.querySelector('.err')?.remove();
+  const err = document.createElement('div'); err.className = 'err'; err.textContent = 'メモリが足りず、画面を表示できませんでした。\nほかのタブを閉じてから、下のボタンを押してください。';
+  const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'もういちど'; b.onclick = () => location.reload(); loading.append(err, b);
+}
+renderer.domElement.addEventListener('webglcontextlost', () => { save(); renderer.setAnimationLoop(null); gpuGone(); });
 boot().catch((e) => {
   console.error(e);
+  if (gpuLost()) { gpuGone(); return; }
   lbl.innerHTML = '';
   const err = document.createElement('div'); err.className = 'err'; err.textContent = 'よみこみに失敗しました。ページを再読み込みしてください。\n' + String(e?.message ?? e); loading.appendChild(err);
   (window as any).ERR = String(e?.stack ?? e);

@@ -61,8 +61,28 @@ export const hazePass = new ShaderPass({
 composer.addPass(hazePass);
 
 export let usePost = true;
+/** Set when the GPU gave up twice in a row: run without shadows and bloom for this visit. */
+const ss = { get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); return true; } catch { return false; } } };
+export const safeMode = ss.get('gpuSafe') === '1';
+let leaving = false;
+export const gpuLost = () => renderer.getContext().isContextLost();
+/** The browser took the GPU away (memory pressure, long background): start again by itself, lighter the second time. Returns false when it keeps happening. */
+export function recoverGpu(): boolean {
+  if (leaving) return true;
+  const now = Date.now(), last = (ss.get('gpuLost') ?? '').split(',').map(Number).filter((t) => t && now - t < 120000);
+  if (last.length >= 2 || !ss.set('gpuLost', [...last, now].join())) return false;
+  if (last.length) ss.set('gpuSafe', '1');
+  leaving = true;
+  const go = () => setTimeout(() => location.reload(), 600); // give the browser a moment to free the old context
+  if (document.hidden) document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); }); else go();
+  return true;
+}
+// free GPU memory right away when the page is replaced: Safari keeps it until garbage collection otherwise
+window.addEventListener('pagehide', () => { leaving = true; renderer.forceContextLoss(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+
 export function applyQuality() {
-  const q = settings.quality; // 0 low, 1 mid, 2 high
+  const q = safeMode ? 0 : settings.quality; // 0 low, 1 mid, 2 high
   const dprCap = q === 2 ? 2 : q === 1 ? 1.5 : 1;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   sun.shadow.mapSize.set(q === 2 ? 2048 : 1024, q === 2 ? 2048 : 1024);

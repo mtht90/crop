@@ -97,3 +97,6 @@ The CC BY-SA files above, as modified here, stay under the same CC BY-SA license
 - Each stage shows a **recommended power** on the same scale as the player's combat power (yellow while she is below it); the defeat card links straight to the upgrade screens.
 - Readable packs: quota 40 → 90, 26 → 60 on the field, plus a **wave** from one side every 8 s, so there is always a way out. Hemmed-in heroes roll out through the widest gap, and they also roll out of telegraphed boss attacks and bullets. 
 - Hero movement: acceleration-limited velocity, approach hysteresis with arrival easing, low-passed intent and a critically damped heading spring.
+
+### GPU memory on phones and tablets
+Touch devices (and quality "ひくい", or `?lite`) load half-size textures from `public/assets/lite`, built by `tools/make_lite.py` (rerun it after changing effect, nature or avatar textures). Start-up GPU memory: about 380 MB instead of 960 MB. If the browser still drops the WebGL context the page restarts by itself, the second time without shadows and bloom; after a third loss within two minutes it asks the player to close other tabs.

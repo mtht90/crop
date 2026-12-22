@@ -3,12 +3,26 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 import { loadSfx } from './audio';
+import { settings } from './save';
+import { isTouch } from './render';
 
 /** Asset loading. Everything under public/assets is third-party (see CREDITS). */
 const A = 'assets/';
 const gltfL = new GLTFLoader();
 const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
 const texL = new THREE.TextureLoader();
+/** Phones and tablets get half-size textures (tools/make_lite.py): the full set needs about 1 GB of GPU memory, which mobile Safari answers by killing the WebGL context. */
+export const LITE = isTouch || settings.quality === 0 || new URLSearchParams(location.search).has('lite');
+if (LITE) THREE.DefaultLoadingManager.setURLModifier((u) => u.replace(/^assets\/((?:fx\/(?:cel|line)\/|fx\/ice_|nature\/)[^/]*\.webp)$/, 'assets/lite/$1'));
+/** Swap an avatar's embedded images for the half-size set before parsing. */
+function withImages(glb: ArrayBuffer, pack: ArrayBuffer): ArrayBuffer {
+  const d = new DataView(glb), n = d.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, n))), bin = new Uint8Array(glb, 28 + n, d.getUint32(20 + n, true));
+  const hl = new DataView(pack).getUint32(0, true), head: Record<string, [number, number]> = JSON.parse(new TextDecoder().decode(new Uint8Array(pack, 4, hl))), body = new Uint8Array(pack, 4 + hl), b0 = (bin.length + 3) & ~3;
+  for (const [i, [o, l]] of Object.entries(head)) { j.images[+i] = { ...j.images[+i], bufferView: j.bufferViews.length, mimeType: 'image/webp' }; j.bufferViews.push({ buffer: 0, byteOffset: b0 + o, byteLength: l }); }
+  const bl = (b0 + body.length + 3) & ~3; j.buffers[0].byteLength = bl; let js = new TextEncoder().encode(JSON.stringify(j)); const jl = (js.length + 3) & ~3;
+  const out = new Uint8Array(28 + jl + bl), v = new DataView(out.buffer); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, out.length, true); v.setUint32(12, jl, true); v.setUint32(16, 0x4e4f534a, true);
+  out.fill(32, 20, 20 + jl); out.set(js, 20); v.setUint32(20 + jl, bl, true); v.setUint32(24 + jl, 0x004e4942, true); out.set(bin, 28 + jl); out.set(body, 28 + jl + b0); return out.buffer;
+}
 
 export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
@@ -142,7 +156,7 @@ export function loadChar(id: string) {
   let p = charCache.get(id);
   if (!p) {
     p = (async () => {
-      const g: GLTF = await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
+      const g: GLTF = LITE ? await Promise.all([loadBin(`${A}vrm/${id}.vrm`), loadBin(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
       const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;
