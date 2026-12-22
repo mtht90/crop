@@ -1,0 +1,78 @@
+<!DOCTYPE html><body style="margin:0"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@pixiv/three-vrm":"./node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+const FIN=[['thumb','Thumb'],['index','Index'],['middle','Middle'],['ring','Ring'],['pinky','Little']];
+const UAL={pelvis:'hips',spine_01:'spine',spine_02:'chest',spine_03:'upperChest',neck_01:'neck',Head:'head',head:'head'};
+for(const [s,L] of [['l','left'],['r','right']]){Object.assign(UAL,{['clavicle_'+s]:L+'Shoulder',['upperarm_'+s]:L+'UpperArm',['lowerarm_'+s]:L+'LowerArm',['hand_'+s]:L+'Hand',['thigh_'+s]:L+'UpperLeg',['calf_'+s]:L+'LowerLeg',['foot_'+s]:L+'Foot',['ball_'+s]:L+'Toes'});
+ for(const [u,v] of FIN)['Proximal','Intermediate','Distal'].forEach((d,i)=>UAL[u+'_0'+(i+1)+'_'+s]=L+v+(v==='Thumb'?['Metacarpal','Proximal','Distal'][i]:d));}
+// souls rig: palm bones bend all four fingers together
+const SOU={spine:'hips',spine001:'spine',spine002:'chest',spine003:'upperChest',spine004:'neck',spine006:'head'};
+for(const [s,L] of [['L','left'],['R','right']])Object.assign(SOU,{['shoulder'+s]:L+'Shoulder',['upper_arm'+s]:L+'UpperArm',['forearm'+s]:L+'LowerArm',['hand'+s]:L+'Hand',['thigh'+s]:L+'UpperLeg',['shin'+s]:L+'LowerLeg',['foot'+s]:L+'Foot',['toe'+s]:L+'Toes'});
+const PAR={spine:'hips',chest:'spine',upperChest:'chest',neck:'upperChest',head:'neck'};
+for(const L of ['left','right']){Object.assign(PAR,{[L+'Shoulder']:'upperChest',[L+'UpperArm']:L+'Shoulder',[L+'LowerArm']:L+'UpperArm',[L+'Hand']:L+'LowerArm',[L+'UpperLeg']:'hips',[L+'LowerLeg']:L+'UpperLeg',[L+'Foot']:L+'LowerLeg',[L+'Toes']:L+'Foot'});
+ for(const [,v] of FIN){const n=v==='Thumb'?['Metacarpal','Proximal','Distal']:['Proximal','Intermediate','Distal'];n.forEach((d,i)=>PAR[L+v+d]=i?L+v+n[i-1]:L+'Hand')}}
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),fb=new FBXLoader();const vl=new GLTFLoader();vl.register(p=>new VRMLoaderPlugin(p));
+const REST={};const M='/mot/m2m/',F='/mot/souls/StraighSwordAnimationPack/',FI='/mot/fist/FistWeaponAnimationPack/';
+const wq=(o)=>o.getWorldQuaternion(new THREE.Quaternion());
+async function rest(kind){if(REST[kind])return REST[kind];let root;
+ if(kind==='u'){const g=await gl.loadAsync('/viewer/assets/ual/UAL1_Standard.glb');root=g.scene;const m=new THREE.AnimationMixer(root);m.clipAction(g.animations.find(a=>a.name==='A_TPose')).play();m.setTime(0)}
+ else root=yup(await fb.loadAsync(F+'TPose.fbx'));
+ root.updateMatrixWorld(true);const R={};root.traverse(o=>{const h=(kind==='u'?UAL:SOU)[o.name];if(h&&!R[h])R[h]=wq(o)});
+ const hip=root.getObjectByName(kind==='u'?'pelvis':'spine').getWorldPosition(new THREE.Vector3());return REST[kind]={R,hip}}
+const yup=o=>{const g=new THREE.Group();g.add(o);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(-1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1));return g};
+const cache={};
+async function src(file){if(cache[file])return cache[file];const fbx=/fbx$/.test(file);const g=await(fbx?fb:gl).loadAsync(file);return cache[file]={root:fbx?yup(g):g.scene,mroot:fbx?g:g.scene,anims:g.animations,kind:fbx?'s':'u'}}
+const LEG=/^(hips|.*(Leg|Foot|Toes))$/;
+async function sample(file,name,t0,t1,n){const s=await src(file);const a=name?s.anims.find(x=>x.name.split('|').pop()===name):s.anims[0];if(!a)throw Error('no '+name+' in '+s.anims.map(a=>a.name));
+ const r=await rest(s.kind);const map=s.kind==='u'?UAL:SOU;const mx=new THREE.AnimationMixer(s.mroot);mx.clipAction(a).play();
+ const nodes={};let rootN;s.root.traverse(n=>{const h=map[n.name];if(h&&!nodes[h]&&r.R[h])nodes[h]=n;if(n.name==='Root'||n.name==='root')rootN??=n});
+ t0??=0;t1=Math.min(t1??a.duration,a.duration);n??=Math.max(2,Math.round((t1-t0)*30)+1);const sc=vrm.humanoid.normalizedRestPose.hips.position[1]/r.hip.y;const out=[];
+ for(let i=0;i<n;i++){mx.setTime(Math.min(t0+(t1-t0)*i/(n-1),a.duration-1e-4));s.root.updateMatrixWorld(true);const D={};
+  for(const h in nodes)D[h]=wq(nodes[h]).multiply(r.R[h].clone().invert());
+  const v=nodes.hips.getWorldPosition(new THREE.Vector3()),w=rootN?rootN.getWorldPosition(new THREE.Vector3()):new THREE.Vector3();
+  out.push({D,p:[-(v.x-w.x)*sc,v.y*sc,-(v.z-w.z)*sc]})}
+ mx.stopAllAction();mx.uncacheRoot(s.mroot);return{fr:out,dur:t1-t0}}
+let fist;
+/** o: {t0,t1, then:[file,name,t0,t1] (append), legs:[file,name,t0,t1] (splice), still, dy, as} */
+window.clip=async(file,name,o={})=>{const A=await sample(file,name,o.t0,o.t1);let fr=A.fr,dur=A.dur;
+ if(o.then){const B=await sample(...o.then);fr=fr.concat(B.fr.slice(1));dur+=B.dur}
+ if(o.legs){const L=await sample(o.legs[0],o.legs[1],o.legs[2],o.legs[3],fr.length);fr.forEach((f,i)=>{const l=L.fr[i];const twist=0;for(const h in l.D)if(LEG.test(h))f.D[h]=l.D[h];f.p=l.p})}
+ const n=fr.length,times=fr.map((_,i)=>dur*i/(n-1)),Q={},P=[];
+ fr.forEach(({D,p})=>{for(const h in D){let q0=PAR[h];while(q0&&!D[q0])q0=PAR[q0];const q=q0?D[q0].clone().invert().multiply(D[h]):D[h].clone();const A=(Q[h]??=[]);const k=A.length;q.x*=-1;q.z*=-1;
+   if(k&&A[k-4]*q.x+A[k-3]*q.y+A[k-2]*q.z+A[k-1]*q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);A.push(q.x,q.y,q.z,q.w)}
+  P.push(o.still?0:p[0],p[1]+(o.dy||0),o.still?0:p[2])});
+ if(!o.nofist){fist??=(await sample(M+'idle-sword.glb',null,0,.05,2)).fr[0].D;for(const h in fist)if(/Thumb|Index|Middle|Ring|Little/.test(h)){const q=fist[PAR[h]].clone().invert().multiply(fist[h]);q.x*=-1;q.z*=-1;const e=[q.x,q.y,q.z,q.w];if(!Q[h]||o.grip)Q[h]=times.flatMap(()=>e)}}
+ const tr=[new THREE.VectorKeyframeTrack(vrm.humanoid.getNormalizedBoneNode('hips').name+'.position',times,P)];
+ for(const h in Q){const nd=vrm.humanoid.getNormalizedBoneNode(h);if(!nd)continue;const v=Q[h];let c=true;for(let i=4;i<v.length&&c;i++)c=Math.abs(v[i]-v[i%4])<2e-3;tr.push(c?new THREE.QuaternionKeyframeTrack(nd.name+'.quaternion',[0],v.slice(0,4)):new THREE.QuaternionKeyframeTrack(nd.name+'.quaternion',times,v))}
+ return new THREE.AnimationClip(o.as||name||file,dur,tr)};
+const SM=F+'SS_Main.fbx',S3=F+'3rdLightAttacks.fbx',TH=F+'SS_TH.fbx',DW=F+'SS_DW.fbx',FD=FI+'FW_DW.fbx',FM=FI+'FW_Main.fbx',m=n=>M+n+'.glb';
+const bow=(as,legs)=>[as,m('bow-pull'),null,{t0:.05,t1:.7,then:[m('bow-release'),null,0,.35],legs,nofist:0}];
+window.LIST=[
+ ['sw1',SM,'SS_Main_Light_Attack_01',{t0:.1}],['sw2',SM,'SS_Main_Light_Attack_02',{t0:.05}],['sw3',S3,'SS_Main_Light_Attack_03',{t0:.05}],['sw4',m('sword-regular-c'),null,{t0:.05,t1:1.55}],
+ ['mg1',TH,'SS_TH_Light_Attack_01',{t0:.1}],['mg2',TH,'SS_TH_Light_Attack_02',{t0:.05}],['mg3',TH,'SS_TH_Charge01_Heavy',{t0:.15}],
+ bow('bw1',[FM,'FW_Main_LightAttack03',.05,.7]),bow('bw2',[SM,'SS_Main_Light_Attack_01',.15,.72]),bow('bw3',[m('dodge-back'),null,.05,.85]),bow('bw4',[m('jump-attack'),null,.35,1.5]),
+ ['kn1',DW,'SS_DW_Light_Attack_01',{t0:.1}],['kn2',DW,'SS_DW_Light_Attack_02',{t0:.05}],['kn3',S3,'SS_DW_Light_Attack_03',{t0:.05}],['kn4',DW,'SS_DW_Charge02_Heavy',{t0:.25}],
+ ['slam',m('jump-attack'),null,{t0:.3,t1:2.2}],['raise',m('power-burst'),null,{t0:.3,t1:1.9}],['blast',m('power-burst'),null,{t0:1.7,t1:3.6}],['pound',m('attack-ground-pound'),null,{t0:.05,t1:1.2}],
+ ['float',m('levitate-entrance'),null,{t0:0,t1:1.6}],['toss',m('overhandthrow'),null,{t0:.05,t1:1.0}],['claw1',FD,'FW_DW_LightAttack01',{t0:.2}],['claw2',FD,'FW_DW_LightAttack02',{t0:.05}],['claw3',FD,'FW_DW_LightAttack03',{t0:.05}],['dash',SM,'SS_Main_Run_Attack',{t0:.1}],
+ ['run',m('run-anime'),null,{still:1}],['runf',m('run-female'),null,{still:1}],['id_sword',m('idle-sword'),null,{still:1}],['id_staff',m('polearm-idle'),null,{still:1}],['id_fight',m('fighting-idle'),null,{still:1}],['roll2',m('dodge-back'),null,{}],['flip',m('backflip'),null,{t0:.2,t1:2.1}],
+];
+window.bakeAll=async()=>{const out=[];for(const [as,f,n,o] of LIST){const c=await clip(f,n,{...o,as});const j=THREE.AnimationClip.toJSON(c);for(const t of j.tracks){t.values=Array.from(t.values,v=>+v.toFixed(4));t.times=Array.from(t.times,v=>+v.toFixed(3))}delete j.uuid;out.push(j)}return JSON.stringify(out)};
+window.sheetL=async(names,cols,ang)=>sheet(names.map(n=>{const e=LIST.find(x=>x[0]===n);return[e[1],e[2],{...e[3],as:n}]}),cols,ang);
+// ---- scene
+const W=170,H=200;const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setSize(W,H);ren.setClearColor(0xdfe8ee);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x99aa88,2.6));const dl=new THREE.DirectionalLight(0xffffff,1.5);dl.position.set(2,4,4);sc.add(dl);sc.add(new THREE.GridHelper(6,12,0x889988,0xbbccbb));
+const cam=new THREE.PerspectiveCamera(32,W/H,.1,50);
+const g=await vl.loadAsync(new URLSearchParams(location.search).has('bake')?'/viewer/assets/vroid/avatarsample_e/AvatarSample_E.vrm':'/gameassets/vrm/'+(new URLSearchParams(location.search).get('c')||'sora')+'.vrm');const vrm=g.userData.vrm;window.vrm=vrm;VRMUtils.rotateVRM0(vrm);sc.add(vrm.scene);
+const holders={};window.arm=async(prop,left,L=0)=>{for(const k in holders){holders[k].removeFromParent()}if(!prop)return;for(const side of left?(left==='only'?['left']:['right','left']):['right']){const w=(await gl.loadAsync('/gameassets/models/'+prop+'.glb')).scene;const b=new THREE.Box3().setFromObject(w);const z=b.getSize(new THREE.Vector3());
+ const len=L||(prop.includes('sword')?.85:prop.includes('staff')?1.25:prop.includes('bow')?1:.45);const wr=new THREE.Group();wr.add(w);wr.scale.setScalar(len/Math.max(z.x,z.y,z.z));const s=side==='right'?-1:1; // model +Y (blade) -> thumb side, leaning out along the fingers
+ const y=new THREE.Vector3(s*.35,0,-1).normalize(),x=new THREE.Vector3(0,1,0),zz=new THREE.Vector3().crossVectors(x,y);wr.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,zz));
+ const h=new THREE.Group();h.add(wr);h.position.set(s*.075,-.025,-.01);vrm.humanoid.getRawBoneNode(side+'Hand').add(h);holders[side]=h}};
+window.THREE=THREE;window.holders=holders;
+window.sheet=async(list,cols=9,ang=.6)=>{const c=document.createElement('canvas');c.width=cols*W;c.height=list.length*H;const x=c.getContext('2d');x.font='bold 13px sans-serif';let y=0;
+ for(const [f,n,o] of list){let cl;try{cl=await clip(f,n,o)}catch(e){x.fillText(e.message.slice(0,150),4,y*H+20);y++;continue}const mx=new THREE.AnimationMixer(vrm.scene);mx.clipAction(cl).play();
+  for(let k=0;k<cols;k++){mx.setTime(cl.duration*.999*k/(cols-1));vrm.humanoid.update();vrm.scene.updateMatrixWorld(true);cam.position.set(Math.sin(ang)*5,1.7,Math.cos(ang)*5);cam.lookAt(0,.85,0);ren.render(sc,cam);x.drawImage(ren.domElement,k*W,y*H);x.fillStyle='#222';x.fillText((cl.duration*k/(cols-1)).toFixed(2),k*W+4,y*H+H-6)}
+  x.fillStyle='#c00';x.fillText(f.split('/').pop()+' '+(n||'')+' '+cl.duration.toFixed(2),4,y*H+14);mx.stopAllAction();mx.uncacheRoot(vrm.scene);y++}
+ return c.toDataURL('image/jpeg',.9)};
+window.P={M,F,FI};window.READY=1;
+</script></body>

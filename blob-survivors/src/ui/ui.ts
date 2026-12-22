@@ -5,7 +5,7 @@ import { ui, goStage, giveUp, castSkill, useChar, type Rewards } from '../game/g
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, MAX_LV, charStats, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES,
-  gearStats, gearCost, gearName, GEAR_ICON, SLOT_JP, GEAR_MAX, PULL1, PULL10, rollRarity, type Rarity, type Slot, type Gear,
+  gearStats, gearCost, gearName, gearIcon, SLOT_JP, SLOT_COST, MAX_SLOTS, GEAR_MAX, PULL1, PULL10, rollRarity, type Rarity, type Slot, type Gear,
 } from '../game/meta';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
@@ -20,6 +20,7 @@ const h = (html: string) => { const t = document.createElement('template'); t.in
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const img = (k: string, cls = '') => `<img class="${cls}${k.startsWith('w_') ? ' sp' : ''}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
 const port = (id: string, kind: 'b' | 'f' = 'b', cls = '') => `<img class="${cls}" src="assets/chars/${id}_${kind}.webp" alt="" draggable="false">`;
+const lockI = '<img class="lk" src="assets/ui/k_locked.png" alt="" draggable="false">';
 const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 const num = (n: number) => n.toLocaleString();
@@ -84,7 +85,7 @@ function renderChars() {
   const c = CH[selChar]; const own = meta.chars[selChar]; const d = $('.cdet', el);
   const s = totalStats(selChar); const st = STYLES[c.style];
   const eq = meta.equip[selChar] ?? {};
-  const slotHtml = (['weapon', 'armor', 'acc'] as Slot[]).map((sl) => { const g = meta.gear.find((x) => x.uid === eq[sl]); return `<button class="gslot" data-slot="${sl}" ${own ? '' : 'disabled'}>${g ? img(GEAR_ICON[sl]) + `<b>${gearName(g)}</b><small>${rar(g.rar)} +${g.lv - 1}</small>` : `<span class="plus">＋</span><small>${SLOT_JP[sl]}</small>`}</button>`; }).join('');
+  const slotHtml = (['weapon', 'armor', 'acc'] as Slot[]).map((sl) => { const g = meta.gear.find((x) => x.uid === eq[sl]); return `<button class="gslot" data-slot="${sl}" ${own ? '' : 'disabled'}>${g ? img(gearIcon(g)) + `<b>${gearName(g)}</b><small>${rar(g.rar)} +${g.lv - 1}</small>` : `<span class="plus">＋</span><small>${SLOT_JP[sl]}</small>`}</button>`; }).join('');
   d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info">${rar(c.rarity)} ${own ? stars(own.star) : ''}<div class="nm">${c.name}</div><div class="tt">${c.title}</div>
     <div class="style">通常攻撃：${st.name}</div>
     <div class="sts"><div><span>HP</span><b>${num(s.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
@@ -113,7 +114,7 @@ const gearLine = (g: Gear) => { const s = gearStats(g); return [s.atk ? `攻撃+
 function openPicker(cid: string, slot: Slot) {
   const el = screens.picker; (el as any).ctx = { cid, slot }; $('h2', el).textContent = `${SLOT_JP[slot]}をえらぶ`;
   const list = meta.gear.filter((g) => g.slot === slot).sort((a, b) => gearStats(b).atk! - gearStats(a).atk! || (RARITY_MUL as any)[b.rar] - (RARITY_MUL as any)[a.rar] || b.lv - a.lv);
-  $('.glist', el).innerHTML = `<button class="gitem off" data-a="off">はずす</button>` + list.map((g) => { const by = equippedBy(g.uid); return `<button class="gitem rb-${g.rar}" data-u="${g.uid}">${img(GEAR_ICON[slot])}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}</button>`; }).join('');
+  $('.glist', el).innerHTML = `<button class="gitem off" data-a="off">はずす</button>` + list.map((g) => { const by = equippedBy(g.uid); return `<button class="gitem rb-${g.rar}" data-u="${g.uid}">${img(gearIcon(g))}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}</button>`; }).join('');
   if (!list.length) $('.glist', el).innerHTML += '<div class="hint">まだ持っていません。ステージをクリアすると手に入ります。</div>';
   show('picker');
 }
@@ -122,30 +123,45 @@ function openPicker(cid: string, slot: Slot) {
 let selSlot = 0;
 function buildSkills() {
   const el = h(`<div id="skills" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>スキル</h2>
-    <div class="loadout"></div><div class="hint small">スロットをえらんでから、下のスキルをタップしてセット</div><div class="sgrid"></div></div></div>`);
+    <div class="shophead"><span class="chip gem"><i class="stone"></i><span class="hs">0</span></span></div><div class="loadout"></div><div class="hint small slothint"></div><div class="sgrid"></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
-    const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl; if (sl) { click(); selSlot = +sl; renderSkills(); return; }
+    const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl; if (sl) { if (+sl >= meta.slots) return unlockSlot(); click(); buying = false; selSlot = +sl; renderSkills(); return; }
     const id = t.closest<HTMLElement>('[data-s]')?.dataset.s; if (!id) return;
     if (!meta.skills[id]) return nope();
-    const at = meta.loadout.indexOf(id); if (at >= 0) meta.loadout[at] = meta.loadout[selSlot];
-    meta.loadout[selSlot] = id; selSlot = (selSlot + 1) % 5; save(); sfx('select', { vol: 0.5 }); renderSkills();
+    const at = meta.loadout.indexOf(id); if (at === selSlot) return nope(); if (at >= 0) meta.loadout[at] = meta.loadout[selSlot];
+    meta.loadout[selSlot] = id; selSlot = (selSlot + 1) % meta.slots; save(); sfx('select', { vol: 0.5 }); renderSkills();
   });
   bindHover(el); app.appendChild(el); screens.skills = el;
 }
 const skillDesc = (id: WeaponId, star: number) => { const d = SK[id]; return `${W[id].desc}<br><span class="meta">CT ${d.cd}秒・効果 ${d.dur}秒・Lv${skillLv(star)}</span>`; };
 function renderSkills() {
   const el = screens.skills;
-  $('.loadout', el).innerHTML = [0, 1, 2, 3, 4].map((k) => { const id = meta.loadout[k] as WeaponId; const s = meta.skills[id]; return `<button class="lslot ${k === selSlot ? 'sel' : ''}" data-sl="${k}"><span class="k">${k + 1}</span>${id ? img('w_' + id) + `<b>${W[id].name}</b>${stars(s?.star ?? 0)}` : '<span class="plus">+</span><b>からっぽ</b>'}</button>`; }).join('');
+  chips(); const next = SLOT_COST[meta.slots];
+  $('.slothint', el).textContent = meta.slots < MAX_SLOTS ? `スキルをタップでセット・石 ${next} で枠を追加` : 'スロットをえらんでから、下のスキルをタップしてセット';
+  $('.loadout', el).innerHTML = SLOT_COST.map((cost, k) => {
+    if (k >= meta.slots) return `<button class="lslot lock ${k === meta.slots ? 'next' : ''} ${k === meta.slots && meta.stones >= cost ? 'can' : ''}" data-sl="${k}">${lockI}<b>${k === meta.slots ? (buying ? 'もう一度で購入' : '枠を追加') : 'ロック中'}</b><span class="cost"><i class="stone"></i>${num(cost)}</span></button>`;
+    const id = meta.loadout[k] as WeaponId; const s = meta.skills[id];
+    return `<button class="lslot ${k === selSlot ? 'sel' : ''}" data-sl="${k}"><span class="k">${k + 1}</span>${id ? img('w_' + id) + `<b>${W[id].name}</b>${stars(s?.star ?? 0)}` : '<span class="plus">+</span><b>からっぽ</b>'}</button>`;
+  }).join('');
   const order: Rarity[] = ['SSR', 'SR', 'R'];
-  $('.sgrid', el).innerHTML = [...SKILLS].sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((d) => {
+  $('.sgrid', el).innerHTML = [...SKILLS].sort((a, b) => +!!meta.skills[b.id] - +!!meta.skills[a.id] || order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((d) => {
     const s = meta.skills[d.id]; const on = meta.loadout.includes(d.id);
     return `<button class="scard rb-${d.rarity} ${s ? '' : 'locked'} ${on ? 'on' : ''}" data-s="${d.id}">${img('w_' + d.id)}${rar(d.rarity)}<b>${W[d.id].name}</b>${s ? stars(s.star) : '<small>未所持</small>'}<small class="ds">${skillDesc(d.id, s?.star ?? 0)}</small></button>`;
   }).join('');
   bindHover(el);
 }
-function openSkills() { selSlot = 0; renderSkills(); show('skills'); }
+/** Buy the next skill slot with stones (always in order). */
+let buying = false;
+function unlockSlot() {
+  const cost = SLOT_COST[meta.slots]; if (cost == null) return;
+  if (meta.stones < cost) { toast(`石が足りません（あと ${num(cost - meta.stones)}）`); return nope(); }
+  // spending stones takes a second tap
+  if (!buying) { buying = true; click(); renderSkills(); return; }
+  buying = false; meta.stones -= cost; meta.slots++; selSlot = meta.slots - 1; save(); sfx('evolve', { vol: 0.5 }); toast(`スキル枠が ${meta.slots} つになった！`); renderSkills();
+}
+function openSkills() { selSlot = 0; buying = false; renderSkills(); show('skills'); }
 
 // ------------------------------------------------------------------ gacha
 let gTab: 'char' | 'skill' = 'char';
@@ -218,7 +234,7 @@ function renderGear() {
   const el = screens.gear; chips();
   const R: Record<string, number> = { SSR: 3, SR: 2, R: 1, N: 0 };
   const list = [...meta.gear].sort((a, b) => R[b.rar] - R[a.rar] || b.lv - a.lv);
-  $('.glist', el).innerHTML = list.map((g) => { const by = equippedBy(g.uid); const c = gearCost(g); return `<div class="gitem rb-${g.rar}">${img(GEAR_ICON[g.slot])}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${SLOT_JP[g.slot]}・${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}<button class="btn small" data-up="${g.uid}" ${g.lv >= GEAR_MAX || meta.gold < c ? 'disabled' : ''}>${g.lv >= GEAR_MAX ? 'MAX' : `強化 ${img('coin')}${num(c)}`}</button></div>`; }).join('') || '<div class="hint">まだそうびがありません</div>';
+  $('.glist', el).innerHTML = list.map((g) => { const by = equippedBy(g.uid); const c = gearCost(g); return `<div class="gitem rb-${g.rar}">${img(gearIcon(g))}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${SLOT_JP[g.slot]}・${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}<button class="btn small" data-up="${g.uid}" ${g.lv >= GEAR_MAX || meta.gold < c ? 'disabled' : ''}>${g.lv >= GEAR_MAX ? 'MAX' : `強化 ${img('coin')}${num(c)}`}</button></div>`; }).join('') || '<div class="hint">まだそうびがありません</div>';
   bindHover(el);
 }
 function openGear() { renderGear(); show('gear'); }
@@ -278,7 +294,7 @@ function renderProfile() {
 function renderSkillBar() {
   const bar = $('.skillbar', hud);
   const slots: string[] = G.skills.map((s, k) => `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 1}</span></button>`);
-  while (slots.length < 5) slots.push(`<button class="sk empty" data-empty="1"><span class="hex"></span><span class="plus">+</span></button>`);
+  for (let k = slots.length; k < MAX_SLOTS; k++) slots.push(`<button class="sk empty ${k >= meta.slots ? 'lock' : ''}" data-empty="1"><span class="hex"></span>${k >= meta.slots ? lockI : '<span class="plus">+</span>'}</button>`);
   bar.innerHTML = slots.join('');
   $('.sname .sn', hud).textContent = stageLabel(G.stage); $('.sname .st', hud).textContent = stage(G.stage).theme.name;
   renderProfile();
@@ -374,7 +390,7 @@ function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 // ------------------------------------------------------------------ stage result (no screen: a card, then the next stage starts by itself)
 ui.results = (win, r: Rewards) => {
   chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
-  const g = r.gear ? `<div class="gitem rb-${r.gear.rar}">${img(GEAR_ICON[r.gear.slot])}<div><b>${gearName(r.gear)}</b><small>${rar(r.gear.rar)} ${SLOT_JP[r.gear.slot]}</small></div><span class="by">GET!</span></div>` : '';
+  const g = r.gear ? `<div class="gitem rb-${r.gear.rar}">${img(gearIcon(r.gear))}<div><b>${gearName(r.gear)}</b><small>${rar(r.gear.rar)} ${SLOT_JP[r.gear.slot]}</small></div><span class="by">GET!</span></div>` : '';
   const el = h(win
     ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}</div></div>`
     : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cn">キャラやそうびを強化して、もういちど！</div></div>`);
@@ -422,7 +438,9 @@ const CREDITS: [string, string, string][] = [
   ['炎・爆発・けむり VFX Image Sequences', 'Unity Technologies', 'CC0'],
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
-  ['タブの枠とアイコン Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
+  ['攻撃モーション Humanoid SoulsLike Animations', 'Gres（OpenGameArt・VRMへ変換）', 'CC0'],
+  ['攻撃・魔法・弓・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
+  ['そうび・タブのアイコンと枠 Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け・アニメ調に加工）', 'CC BY 4.0'],
   ['しぶきの形 Splat Pack', 'Kenney', 'CC0'],

@@ -14,14 +14,15 @@ npm run build    # outputs to dist/ (static files; works under any path)
 | | PC | Mobile |
 |---|---|---|
 | Movement & normal attacks | Automatic (walks to the nearest enemy) | Automatic |
-| Skills (5 slots) | Click the buttons or keys 1–5 | Tap the buttons |
+| Skills (1–5 slots) | Click the buttons or keys 1–5 | Tap the buttons |
 | AUTO (skills fire on their own) / ×2 speed | Buttons at the bottom right (A toggles AUTO) | Buttons |
 | Pause / settings / credits | Esc / P | ⏸ button |
 | Menus | Buttons on the left of the field | Buttons |
 
 ## Game overview
-- **Battle**: the hero walks to the nearest enemy and attacks on her own. Each of the 3 skills has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
+- **Battle**: the hero walks to the nearest enemy and attacks on her own. Each skill has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
 - **Portrait layout** (phones full screen; on PC a centered 9:16 frame): top profile (player name, tap to rename, combat power, gold/stones), stage ribbon with boss gauge, right-side buttons (×2 speed, settings, credits), mission bar, 5 hexagonal skill slots with an auto-skill toggle, and a bottom tab bar (characters / skills / gacha in the center / gear / missions).
+- **Skill slots**: one slot is free; the others are bought with stones on the skill screen, each dearer than the last (100 / 300 / 800 / 2000).
 - **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, gear enhancement); tap the bar to claim stones.
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes, or restarts the stage if the party, skills or gear changed.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
@@ -34,13 +35,13 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ### Skills
 | Rarity | Skills |
 |---|---|
-| SSR | Thunder Staff, Meteor, Arcane Orbs |
-| SR | Orbit Swords, Whirlwind Slash, Ice Shard, Fire Bottle, Wisps |
-| R | Magic Missile, Throwing Knife, Light Bow, Tomahawk |
+| SSR | Thunder Staff, Meteor, Arcane Orbs, Luminous Ray, Gravity Hole |
+| SR | Orbit Swords, Whirlwind Slash, Ice Shard, Fire Bottle, Wisps, Flash Cut, Ground Impact, Tornado |
+| R | Magic Missile, Throwing Knife, Light Bow, Tomahawk, Beast Claw, Wave Slash, Healing Light |
 
 ## Technical notes
 - Three.js 0.180 + @pixiv/three-vrm, Vite, TypeScript. Everything is plain DOM UI with no framework.
-- **Characters**: nine VRoid Studio sample avatars (VRM, CC0), textures re-encoded to WebP and loaded on demand. Portraits are pre-rendered from the same models. Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Includes upper/lower-body layering (attacks drive only the arms over a stable torso), a subtle lean, head/eye aim tracking, blinking and expressions.
+- **Characters**: nine VRoid Studio sample avatars (VRM, CC0), textures re-encoded to WebP and loaded on demand. Portraits are pre-rendered from the same models. Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Full-body attack combos per weapon style (3–4 steps, each hit timed to its swing), a cast motion per skill, dodge rolls and dashes; the legs blend back to the run cycle while moving. Weapon tips leave a trail ribbon. Also a subtle lean, head/eye aim tracking, blinking and expressions.
 - **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
 - **Effects**: real flipbooks (Unity VFX image sequences, a CC0 slash sheet, greyscale flame copies for blue/violet fire), jagged multi-segment lightning, and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
 - **Splats**: a toroidal 512² grid (0.25 m cells) with a per-cell timestamp, stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
@@ -61,7 +62,7 @@ public/assets  external assets (converted / optimized)
 
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
-VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) / Ravenmore — Fantasy UI Elements and Fantasy Icon Pack (tab bar frame and icons, recoloured and combined, CC-BY 3.0, http://dycha.net) / VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 — slash, hit, magic missile, light arrow and lightning sheets (converted to WebP, two frames sets rotated, tinted) /
+VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / Gres — Humanoid SoulsLike Animations (OpenGameArt, CC0) / Mesh2Motion (attack, magic, bow and run motions, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) / Ravenmore — Fantasy UI Elements and Fantasy Icon Pack (gear icons, tab bar frame and icons, recoloured and combined, CC-BY 3.0, http://dycha.net) / VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 — slash, hit, magic missile, light arrow and lightning sheets (converted to WebP, two frames sets rotated, tinted) /
 Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).
@@ -69,5 +70,5 @@ M PLUS Rounded 1c (SIL OFL 1.1).
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
 - Difficulty compounds: `D(k) = (1 + 0.3k) · 1.035^k` drives monster HP, damage and boss HP.
-- Big, soft hordes: quota 80 → 420, up to 240 on the field, steady spawns plus a ring **wave** every 7 s.
+- Readable packs: quota 40 → 150, 26 → 60 on the field, plus a **wave** from one side every 8 s, so there is always a way out. Hemmed-in heroes roll out through the widest gap, and they also roll out of telegraphed boss attacks and bullets. Tuned so that a level 1 hero with one skill clears the first stages.
 - Hero movement: acceleration-limited velocity, approach hysteresis with arrival easing, low-passed intent and a critically damped heading spring.

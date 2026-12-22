@@ -3,13 +3,14 @@ import { scene } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { sfx } from '../core/audio';
-import { fb, fbPop, withOutline, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx } from '../fx/fx';
+import { fb, fbPop, withOutline, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx, dmgNum } from '../fx/fx';
 import { enemies } from './enemies';
 import { G, hitEnemy, hitArea, type WeaponSlot } from './state';
 import type { WeaponId } from './data';
+import { SK } from './meta';
 
 /**
- * The twelve weapons and their evolutions: swords, lightning, energy slashes, fire and arcane light.
+ * The skills: swords, lightning, energy slashes, fire, arcane light, dashes, tornadoes and gravity.
  * Effects are external sprite sheets (Unity VFX, vinish.dev, Kenney, CC0 slashes) turned into anime-style tone maps by tools/fx_cel.py.
  * Orbit Sword and Spin Slash use the outlined version (withOutline), everything else the glow version.
  */
@@ -122,7 +123,6 @@ class StarWand extends Weapon {
   fire() {
     const n = this.evo ? 4 : 1 + this.L(2) + this.L(4) + this.L(6);
     if (nearestT(P().x, P().z, 16) < 0) return false;
-    G.player.attack('spell', this.ps);
     for (let k = 0; k < n; k++) later(() => this.spawn(), 0.12 + k * 0.07);
     sfx(['spell1', 'spell2'], { vol: 0.35, rate: 1.25, gap: 0.08 });
     return true;
@@ -260,7 +260,6 @@ class Thunder extends Weapon {
       }, s * 0.11 + k * 0.08));
     }
     if (!any) return false;
-    G.player.attack('spell', this.ps);
     if (this.evo) { fb('ElectricRing', V(P().x, 0.5, P().z), 3.4 * this.area, { add: true, fps: 50, color: 0x9cc0ff }); }
     return true;
   }
@@ -299,7 +298,7 @@ class SpinSlash extends Weapon {
   dmg() { return this.evo ? 46 : 15 + 6 * this.L(3) + 8 * this.L(6) + 10 * this.L(8); }
   fire() {
     let any = false; enemies.query(P().x, P().z, this.rad() + 0.5, () => { any = true; return true; }); if (!any) return false;
-    G.player.attack('sword', this.ps);
+    if (G.player.plant <= 0.1 && this.s.active < SK.slash.dur - 0.4) G.player.play('sw4', 1.6, 0.5, true);
     later(() => this.spin(1), 0.16 / this.ps);
     if (this.evo || this.lv >= 7) later(() => this.spin(-1), 0.36 / this.ps);
     return true;
@@ -344,7 +343,6 @@ class BoomerangAxe extends Weapon {
     const dirs: number[] = [];
     if (this.evo) for (let k = 0; k < n; k++) { dirs.push(base + (k - (n - 1) / 2) * 0.35, base + Math.PI + (k - (n - 1) / 2) * 0.35); }
     else for (let k = 0; k < n; k++) dirs.push(base + (k - (n - 1) / 2) * 0.32);
-    G.player.attack('throw', this.ps * 1.3);
     dirs.forEach((a, k) => later(() => { this.axes.push({ x: P().x, z: P().z, y: 1.0, dx: Math.sin(a), dz: Math.cos(a), d: 0, out: true, t: 0, spin: R(0, 6), range, big: this.evo ? 1.5 : 1 }); sfx(['whoosh3', 'whoosh2'], { vol: 0.35, gap: 0.05, rate: 1.2 }); }, 0.2 / this.ps + k * 0.05));
     return true;
   }
@@ -378,7 +376,7 @@ class IceShard extends Weapon {
   fire() {
     const c = P().clone(); const N = this.evo ? 12 : 6 + 2 * this.L(2) + 2 * this.L(5) + 3 * this.L(8); const base = R(0, 6.28);
     const rr0 = 2.2 * this.area * (1 + 0.15 * this.L(4));
-    G.player.attack('spell', this.ps); sfx('magic3', { vol: 0.3, gap: 0.3, rate: 1.1 });
+    sfx('magic3', { vol: 0.3, gap: 0.3, rate: 1.1 });
     const rings = this.evo ? 2 : 1;
     for (let ring = 0; ring < rings; ring++) for (let i = 0; i < N; i++) {
       const a = base + (i / N) * Math.PI * 2 + ring * 0.25, rr = rr0 * (ring ? 1.55 : 1) * R(0.85, 1.1);
@@ -438,7 +436,7 @@ class Meteor extends Weapon {
   fire() {
     const n = this.evo ? 5 : 1 + this.L(4) + this.L(8);
     if (!enemies.count) return false;
-    G.player.attack('spell', this.ps); sfx(['fire1', 'fire3'], { vol: 0.4, gap: 0.2 });
+    sfx(['fire1', 'fire3'], { vol: 0.4, gap: 0.2 });
     for (let k = 0; k < n; k++) later(() => {
       const j = k === 0 ? nearestT(P().x, P().z, 10) : enemies.randomNear(P().x, P().z, 10);
       const tgt = j >= 0 ? V(enemies.x[j], 0, enemies.z[j]) : V(P().x + R(-5, 5), 0, P().z + R(-5, 5));
@@ -528,7 +526,7 @@ class LightBow extends Weapon {
   dmg() { return this.evo ? 22 : 9 + 4 * this.L(3) + 6 * this.L(7); }
   fire() {
     const n = this.evo ? 5 : 3 + this.L(2) + this.L(5) + 2 * this.L(8); const base = Math.atan2(G.aim.x, G.aim.z); const spread = 0.7;
-    G.player.attack('spell', this.ps); sfx(['draw1', 'draw2'], { vol: 0.5, gap: 0.1 });
+    sfx(['draw1', 'draw2'], { vol: 0.5, gap: 0.1 });
     const h = handPos();
     for (let k = 0; k < n; k++) {
       const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread); const sp = 16 * this.ps;
@@ -592,7 +590,6 @@ class PotionBomb extends Weapon {
   fire() {
     const n = this.evo ? 3 : 1 + this.L(2) + this.L(6);
     if (!enemies.count) return false;
-    G.player.attack('throw', this.ps * 1.2);
     for (let k = 0; k < n; k++) later(() => {
       const j = k === 0 ? nearestT(P().x, P().z, 9) : enemies.randomNear(P().x, P().z, 9);
       const tgt = j >= 0 ? V(enemies.x[j], 0, enemies.z[j]) : V(P().x + G.aim.x * 4 + R(-1.5, 1.5), 0, P().z + G.aim.z * 4 + R(-1.5, 1.5));
@@ -642,13 +639,12 @@ class PotionBomb extends Weapon {
 // ============================================================ 11. Throwing Knives
 interface Knife { x: number; z: number; vx: number; vz: number; life: number; pierce: number; hit: Set<number>; trail: any }
 class Knives extends Weapon {
-  pool!: Pool; ks: Knife[] = []; throwT = 0;
+  pool!: Pool; ks: Knife[] = []; 
   init() { const g = geoOf('kk_dagger', 0.55); g.geo.rotateX(Math.PI / 2); this.pool = new Pool(g.geo, g.mat, 120); }
   cd() { return this.evo ? 0.11 : 0.55 * (this.lv >= 8 ? 0.8 : 1); }
   dmg() { return this.evo ? 16 : 7 + 3 * this.L(3) + 5 * this.L(7); }
   fire() {
     const n = this.evo ? 2 : 1 + this.L(2) + this.L(4) + this.L(6);
-    if (G.real - this.throwT > 0.6) { G.player.attack('throw', 1.8); this.throwT = G.real; }
     for (let k = 0; k < n; k++) later(() => {
       const base = Math.atan2(G.aim.x, G.aim.z) + (this.evo ? R(-0.35, 0.35) : (k - (n - 1) / 2) * 0.12 + R(-0.04, 0.04)); const sp = 15 * this.ps; const h = handPos();
       this.ks.push({ x: h.x, z: h.z, vx: Math.sin(base) * sp, vz: Math.cos(base) * sp, life: 0.8, pierce: this.evo ? 3 : 1 + this.L(5), hit: new Set(), trail: null });
@@ -720,8 +716,198 @@ class Friend extends Weapon {
   dispose() { for (const s of this.shots) stopFx(s.core); this.shots.length = 0; for (const w of this.wisps) { stopFx(w.core); stopFx(w.halo); } this.wisps.length = 0; }
 }
 
+// ============================================================ new skills: claws, waves, healing, dashes, quake, tornado, beam, gravity
+const aimA = () => Math.atan2(G.aim.z, G.aim.x);
+/** Drag nearby monsters toward a point (bosses and elites resist). */
+function pull(x: number, z: number, r: number, v: number, dt: number) {
+  enemies.query(x, z, r, (j) => { if (enemies.boss[j]) return; const dx = x - enemies.x[j], dz = z - enemies.z[j], d = Math.hypot(dx, dz); if (d < 0.25) return; const k = Math.min(d, v * dt * (enemies.elite[j] ? 0.4 : 1)); enemies.x[j] += dx / d * k; enemies.z[j] += dz / d * k; });
+}
+/** A steady thick ray made of layered streaks (redrawn every frame). */
+function ray(a: THREE.Vector3, dir: THREE.Vector3, len: number, w: number, color: number) {
+  const vel = V(dir.x * 1e-3, 0, dir.z * 1e-3);
+  for (let s = 0; s < len; s += w * 0.9) { const m = V(a.x + dir.x * s, a.y, a.z + dir.z * s), k = w * R(0.92, 1.08) * Math.min(1, 0.6 + s, (len - s) * 0.6 + 0.3); glint('circle_05', m, k * 2.3, color, 0.05, { velAxis: true, vel, aspect: 1.8, grow: 0, fadeIn: 0.01, opacity: 0.5 }); glint('circle_05', m, k * 1.15, 0xffffff, 0.05, { velAxis: true, vel, aspect: 2.4, grow: 0, fadeIn: 0.01, opacity: 0.8, bright: 1.3 }); }
+}
+
+class Claw extends Weapon {
+  n = 0;
+  cd() { return 0.34 * (this.lv >= 5 ? 0.85 : 1); }
+  dmg() { return 9 + 4 * this.L(2) + 5 * this.L(4) + 6 * this.L(6) + 8 * this.L(8); }
+  fire() {
+    if (nearestT(P().x, P().z, 9) < 0) return false;
+    const k = this.n++ % 3; G.player.play(['claw1', 'claw2', 'claw3'][k], 2.1, 0.3, true);
+    const a = aimA(); G.player.vel.x += Math.cos(a) * 3.2; G.player.vel.z += Math.sin(a) * 3.2;
+    later(() => this.rip(aimA(), k), 0.16); return true;
+  }
+  rip(a: number, k: number) {
+    const r = 2.5 * (1 + 0.15 * this.L(3) + 0.15 * this.L(7)) * this.area, c = P(); const cx = c.x + Math.cos(a) * 1.1, cz = c.z + Math.sin(a) * 1.1;
+    for (let i = -1; i <= 1; i++) fbPop('v_slash_hit', _p.set(cx - Math.sin(a) * i * 0.1, 1.0 + i * 0.34, cz + Math.cos(a) * i * 0.1), 2.5, 0xffa030, { fps: 62, frames: 40, rot: k === 1 ? 0.7 : k === 2 ? Math.PI / 2 : -0.7, delay: (i + 1) * 0.02, glow: 0xfff0c0 });
+    fbPop('v_arc', _p.set(cx, 0.9, cz), r * 1.4, 0xff7a20, { fps: 64, frames: 36, rot: k === 1 ? Math.PI - 0.5 : 0.5 });
+    sfx(['blade1', 'blade2', 'blade3'], { vol: 0.4, gap: 0.05, rate: 1.3 });
+    let n = 0;
+    enemies.query(c.x, c.z, r, (j) => {
+      let d = Math.atan2(enemies.z[j] - c.z, enemies.x[j] - c.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.2) return;
+      hitEnemy(j, this.dmg(), c.x, c.z, { kb: 3, fx: 0xffe0a0, stop: n === 0 ? 0.03 : 0 }, this.s); if (n++ < 5) sparks(enemies.x[j], enemies.scale[j] * 0.55, enemies.z[j], 0xffd080, 4, 5);
+    });
+  }
+}
+
+class Wave extends Weapon {
+  list: { x: number; z: number; dx: number; dz: number; t: number; hit: Set<number>; fx: any[] }[] = []; k = 0;
+  cd() { return 0.55; }
+  dmg() { return 17 + 6 * this.L(2) + 8 * this.L(5) + 12 * this.L(8); }
+  w() { return 1.5 * (1 + 0.2 * this.L(4) + 0.2 * this.L(7)) * this.area; }
+  fire() {
+    const c = ['sw1', 'sw2', 'sw3'][this.k++ % 3]; if (this.k > 1) G.player.play(c, 1.6, 0.4, true);
+    later(() => { const n = 1 + this.L(3) + this.L(6), a0 = aimA(); for (let i = 0; i < n; i++) this.shoot(a0 + (i - (n - 1) / 2) * 0.45); sfx(['blade1', 'blade2', 'blade3'], { vol: 0.5, gap: 0.05, rate: 0.8 }); sfx(['whoosh2', 'whoosh3'], { vol: 0.35, gap: 0.05 }); }, 0.24); return true;
+  }
+  shoot(a: number) {
+    const dx = Math.cos(a), dz = Math.sin(a), x = P().x + dx * 0.6, z = P().z + dz * 0.6; const vel = V(dx * 13, 0, dz * 13); const w = this.w();
+    const fx = [fb('v_arc', _p.set(x, 0.8, z), w * 2.7, { ground: true, color: 0x2fd8c0, fps: 22, start: 8, frames: 30, rot: -a - Math.PI / 2, vel }), fb('v_heavy', _p.set(x, 0.7, z), w * 2.5, { ground: true, color: 0x40b0ff, fps: 24, start: 8, frames: 36, rot: -a, vel })];
+    this.list.push({ x, z, dx, dz, t: 0, hit: new Set(), fx });
+  }
+  tick(dt: number) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const s = this.list[i]; s.t += dt; s.x += s.dx * 13 * dt; s.z += s.dz * 13 * dt; const w = this.w();
+      for (let k = -2; k <= 2; k++) streak(s.x - s.dz * k * w * 0.4 - s.dx * Math.abs(k) * 0.25, 0.75, s.z + s.dx * k * w * 0.4 - s.dz * Math.abs(k) * 0.25, s.dx, 0, s.dz, 0.2, 0x9ffff0, 0.14, 5, 0.7);
+      for (const q of [-0.6, 0, 0.6]) enemies.query(s.x - s.dz * q * w, s.z + s.dx * q * w, w * 0.45, (j) => {
+        if (s.hit.has(j)) return; s.hit.add(j); hitEnemy(j, this.dmg(), s.x - s.dx, s.z - s.dz, { kb: 5, fx: 0xc0fff4, stop: s.hit.size === 1 ? 0.03 : 0 }, this.s);
+        if (s.hit.size < 9) { slashHit(enemies.x[j], enemies.scale[j] * 0.55, enemies.z[j], 0x5fffe0, 1.4); sparks(enemies.x[j], 0.6, enemies.z[j], 0xc0fff0, 3, 4); }
+      });
+      if (s.t > 0.85) { for (const f of s.fx) stopFx(f); this.list.splice(i, 1); }
+    }
+  }
+  dispose() { this.list.length = 0; }
+}
+
+class Heal extends Weapon {
+  cd() { return 0.5; }
+  fire() {
+    const c = P(), pct = (0.18 + 0.03 * this.L(2) + 0.03 * this.L(4) + 0.04 * this.L(6) + 0.05 * this.L(8)) / 3; const v = Math.round(G.stats.maxHp * pct); const r = 2.8 * (1 + 0.2 * this.L(5)) * this.area;
+    const got = Math.min(v, G.stats.maxHp - G.hp); G.hp = Math.min(G.stats.maxHp, G.hp + v); if (got > 0) dmgNum(V(c.x, 1.9, c.z), got, false, 0x5fe08a);
+    flat(_p.set(c.x, 0.06, c.z), 'magic_04', r * 1.7, 0x40e080, 0.7, { spin: 1.6, alpha: 0.5, follow: G.player.root }); decal(c, r * 2, { ring: true, color: 0x50f090, add: true, life: 0.5, alpha: 0.7, follow: G.player.root });
+    fbPop('v_ring', _p.set(c.x, 1, c.z), 2.6, 0x30e080, { fps: 45, frames: 40, follow: G.player.root });
+    for (let k = 0; k < 14; k++) { const a = R(0, 6.28), rr = R(0.3, r * 0.8); glint(Math.random() < 0.5 ? 'f_sparkle' : 'star_07', V(c.x + Math.cos(a) * rr, 0.2, c.z + Math.sin(a) * rr), R(0.15, 0.34), 0xc8ffd8, R(0.7, 1.2), { vel: V(0, R(1, 2.4), 0), grow: -0.4 }); }
+    flash(_p.set(c.x, 1.4, c.z), 0x80ffb0, 2.5, 0.4, 6); sfx('magic4', { vol: 0.4, rate: 1.2 }); G.player.setFace('relaxed', 1, 0.8);
+    hitArea(c.x, c.z, r, 10 + 8 * this.L(3) + 10 * this.L(7), { kb: 9, fx: 0xc0ffd0 }, this.s); return true;
+  }
+}
+
+class DashCut extends Weapon {
+  left = 0; last = new Set<number>();
+  cd() { return 0.36; }
+  dmg() { return 18 + 6 * this.L(2) + 8 * this.L(4) + 10 * this.L(7); }
+  fire() {
+    if (this.s.active > SK.dash.dur - 0.05) { this.left = 3 + this.L(3) + this.L(6) + this.L(8); this.last.clear(); }
+    if (this.left <= 0) return true;
+    let j = nearestT(P().x, P().z, 10, this.last); if (j < 0) { this.last.clear(); j = nearestT(P().x, P().z, 10); } if (j < 0) return false;
+    this.left--; const c = P().clone(); const dx = enemies.x[j] - c.x, dz = enemies.z[j] - c.z, d = Math.hypot(dx, dz) || 1, D = Math.min(8, d + 1.8), T = 0.17; const ux = dx / d, uz = dz / d, a = Math.atan2(uz, ux);
+    G.player.play(this.left % 2 ? 'dash' : 'sw2', 2.4, 0, true); G.player.dash(ux, uz, D, T); G.player.yaw = Math.atan2(ux, uz);
+    sfx(['whoosh1', 'whoosh3'], { vol: 0.45, rate: 1.4, gap: 0.05 }); flat(_p.set(c.x, 0.06, c.z), 'circle_02', 0.8, 0xffd0e8, 0.3, { grow: 2.4, alpha: 0.7 });
+    const w = 1.05 * (1 + 0.2 * this.L(5)) * this.area; let t = 0; const hit = new Set<number>(); const pp = c.clone();
+    every((dt) => {
+      t += dt; const p = P(); const mx = p.x - pp.x, mz = p.z - pp.z, L = Math.hypot(mx, mz), n = Math.max(1, Math.ceil(L / 0.7));
+      for (let k = 0; k < n; k++) {
+        const x = pp.x + mx * k / n, z = pp.z + mz * k / n; streak(x, 0.95, z, ux, 0, uz, 0.42, 0xff5fa8, 0.26, 5, 0.9); streak(x, 0.95, z, ux, 0, uz, 0.16, 0xffffff, 0.2, 9);
+        enemies.query(x, z, w, (i) => { if (hit.has(i)) return; hit.add(i); this.last.add(i); hitEnemy(i, this.dmg(), c.x, c.z, { kb: 2, fx: 0xffd0e8, stop: hit.size === 1 ? 0.03 : 0 }, this.s); slashHit(enemies.x[i], enemies.scale[i] * 0.55, enemies.z[i], 0xff5fa8, 1.7, a); sparks(enemies.x[i], 0.6, enemies.z[i], 0xffd0e8, 4, 5); });
+      }
+      pp.copy(p); if (t < T + 0.03) return false;
+      fbPop('v_arc', _p.set(p.x, 0.9, p.z), 3.0, 0xff4f9a, { fps: 64, frames: 36, rot: R(0, 6.28) }); sfx(['blade1', 'blade2', 'blade3'], { vol: 0.45, gap: 0.05, rate: 1.1 }); return true;
+    });
+    return true;
+  }
+}
+
+class Quake extends Weapon {
+  cd() { return 99; }
+  dmg() { return 46 + 15 * this.L(2) + 20 * this.L(5) + 30 * this.L(8); }
+  fire() {
+    const j = nearestT(P().x, P().z, 7); if (j < 0) return false;
+    const c = P(), dx = enemies.x[j] - c.x, dz = enemies.z[j] - c.z, d = Math.hypot(dx, dz); if (d > 1.4) later(() => G.player.dash(dx, dz, Math.min(4.5, d - 0.8), 0.45), 0.22);
+    G.player.plant = 1.05; G.player.ghost = 0.95; later(() => this.land(), 0.72); return true;
+  }
+  land() {
+    const c = P().clone(); const r = 3.9 * (1 + 0.12 * this.L(3) + 0.12 * this.L(6)) * this.area; const n = 1 + this.L(7);
+    for (let w = 0; w < n; w++) later(() => {
+      const q = w ? 1.25 : 1; decal(c, r * 2.2 * q, { ring: true, color: 0xffc060, add: true, life: 0.55, alpha: 1.8 }); decal(c, r * 1.5 * q, { ring: true, color: 0xffffff, add: true, life: 0.35, alpha: 1.3 });
+      fbPop('v_heavy', _p.set(c.x, 0.4, c.z), r * 2.0 * q, 0xff8a20, { ground: true, fps: 55, frames: 40, glow: 0xffe0a0 }); fb('impact07', _p.set(c.x, 0.8, c.z), r * 1.5, { color: 0xffa040, fps: 55 });
+      for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + R(-0.1, 0.1), rr = r * R(0.45, 0.9); debris('magma', _p.set(c.x + Math.cos(a) * rr * 0.6, 0.15, c.z + Math.sin(a) * rr * 0.6), V(Math.cos(a) * R(1, 3), R(4, 8), Math.sin(a) * R(1, 3)), R(0.1, 0.24), R(0.8, 1.2), { g: 18, spin: 12 }); glint('smoke_04', V(c.x + Math.cos(a) * rr, 0.3, c.z + Math.sin(a) * rr), R(0.9, 1.5), 0xe8d0a8, R(0.4, 0.7), { normal: true, opacity: 0.55, vel: V(Math.cos(a) * 2, 0.8, Math.sin(a) * 2), grow: 0.8 }); }
+      hitArea(c.x, c.z, r * q, this.dmg() * (w ? 0.6 : 1), { kb: 10, fx: 0xffe0a0, stun: 1 + 0.5 * this.L(4), stop: w ? 0 : 0.09 }, this.s);
+      shake(w ? 0.35 : 0.6); sfx('boom', { vol: 0.6, rate: 0.8 }); sfx(['rock1', 'rock2'], { vol: 0.5 });
+    }, w * 0.28);
+    decal(c, r * 1.2, { color: 0x3a2a1a, grow: 0.05, life: 2.4, hold: 1.4, alpha: 0.5 }); flash(_p.set(c.x, 1.5, c.z), 0xffb050, 14, 0.35, 10);
+  }
+}
+
+class Tornado extends Weapon {
+  list: { x: number; z: number; t: number; life: number; ph: number; tick: number }[] = [];
+  cd() { return 99; }
+  dmg() { return 6 + 3 * this.L(2) + 4 * this.L(5) + 6 * this.L(8); }
+  fire() {
+    const n = 1 + this.L(3) + this.L(7), a0 = aimA(); sfx(['whoosh1', 'whoosh2'], { vol: 0.6, rate: 0.6 });
+    for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * 0.9; this.list.push({ x: P().x + Math.cos(a) * 1.6, z: P().z + Math.sin(a) * 1.6, t: 0, life: 4.5 + this.L(6), ph: R(0, 6), tick: 0 }); } return true;
+  }
+  tick(dt: number) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const s = this.list[i]; s.t += dt; s.ph += dt * 9; if (s.t > s.life) { this.list.splice(i, 1); continue; }
+      const k = Math.min(1, s.t * 3, (s.life - s.t) * 2); const j = nearestT(s.x, s.z, 14); if (j >= 0) { const dx = enemies.x[j] - s.x, dz = enemies.z[j] - s.z, d = Math.hypot(dx, dz) || 1, v = Math.min(3.2, d * 2) * dt; s.x += dx / d * v; s.z += dz / d * v; }
+      const r = 2.7 * this.area; pull(s.x, s.z, r, 3.4 * (1 + 0.2 * this.L(4)), dt);
+      // funnel: stacked spinning swirls, wider toward the top, swaying
+      for (let h = 0; h < 7; h++) { const y = 0.15 + h * 0.36, w = (0.8 + h * 0.36) * k; flat(_p.set(s.x + Math.sin(s.ph * 0.5 + h * 0.5) * 0.08 * h, y, s.z + Math.cos(s.ph * 0.5 + h * 0.5) * 0.08 * h), h % 2 ? 'twirl_01' : 'twirl_03', w, h % 3 ? 0x7fd8e8 : 0xffffff, 0.09, { rz: -s.ph * (1.3 - h * 0.08) + h, alpha: 0.7, grow: 0.05 }); }
+      const a = s.ph + R(0, 6), rr = R(0.3, 1.2); streak(s.x + Math.cos(a) * rr, R(0.2, 2.2), s.z + Math.sin(a) * rr, -Math.sin(a), 0.2, Math.cos(a), 0.12, 0xe8ffff, 0.2, 6, 0.8);
+      if (Math.random() < dt * 14) debris('petal', _p.set(s.x + Math.cos(a) * rr, R(0.2, 1.6), s.z + Math.sin(a) * rr), V(-Math.sin(a) * 4, R(2, 5), Math.cos(a) * 4), 1, R(0.6, 1), { g: 3, spin: 9 });
+      s.tick -= dt; if (s.tick <= 0) { s.tick = 0.3; hitArea(s.x, s.z, 1.35 * this.area, this.dmg(), { kb: 0.5, fx: 0xd0ffff, sound: false }, this.s); fbPop('v_ring', _p.set(s.x, 0.9, s.z), 2.0, 0x40c8d8, { fps: 60, frames: 40 }); }
+    }
+  }
+  dispose() { this.list.length = 0; }
+}
+
+class Laser extends Weapon {
+  a = 0; tk = 0; live = false;
+  cd() { return 99; }
+  dmg() { return 9 + 4 * this.L(2) + 5 * this.L(4) + 6 * this.L(6) + 8 * this.L(8); }
+  fire() { this.a = aimA(); this.live = true; this.tk = 0; sfx('magic3', { vol: 0.6, rate: 0.7 }); return true; }
+  tick(dt: number) {
+    if (!this.live) return; if (!this.on) { this.live = false; return; }
+    const el = SK.laser.dur - this.s.active; G.player.plant = Math.max(G.player.plant, 0.15); let d = aimA() - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.a += THREE.MathUtils.clamp(d, -1.6 * dt, 1.6 * dt);
+    const dir = V(Math.cos(this.a), 0, Math.sin(this.a)), o = V(P().x + dir.x * 0.7, 1.0, P().z + dir.z * 0.7);
+    if (el < 0.4) { glint('f_nova', o, 0.6 + el * 3, 0xff8ad8, 0.08, { grow: -0.3 }); const a = R(0, 6.28); streak(o.x + Math.cos(a), o.y + R(-0.5, 0.5), o.z + Math.sin(a), -Math.cos(a), 0, -Math.sin(a), 0.14, 0xffc0f0, 0.14, 5); return; }
+    const k = Math.min(1, (el - 0.4) * 8, this.s.active * 5), len = 11 * (1 + 0.2 * this.L(5)), w = 0.75 * (1 + 0.2 * this.L(3) + 0.2 * this.L(7)) * this.area;
+    ray(o, dir, len, w * k, 0xff50c0); glint('f_flarefour', o, 1.3 * k, 0xffd0f0, 0.06, { grow: 0 });
+    const q = R(0, len), side = R(-0.5, 0.5) * w; streak(o.x + dir.x * q - dir.z * side, 1 + R(-0.3, 0.3), o.z + dir.z * q + dir.x * side, dir.x, 0, dir.z, 0.16, 0xffffff, 0.16, 7);
+    flat(_p.set(o.x + dir.x * q, 0.05, o.z + dir.z * q), 'circle_05', 1.8, 0xff60c0, 0.25, { alpha: 0.5 });
+    this.tk -= dt; if (this.tk > 0) return; this.tk = 0.13; shake(0.16); flash(_p.copy(o).addScaledVector(dir, 2.5), 0xff70d0, 9, 0.16, 9); sfx(['spell1', 'spell2'], { vol: 0.3, rate: 0.6, gap: 0.1 });
+    let n = 0; const seen = new Set<number>();
+    for (let s = 0; s < len; s += 1) enemies.query(o.x + dir.x * s, o.z + dir.z * s, w * 0.75, (j) => { if (seen.has(j)) return; seen.add(j); hitEnemy(j, this.dmg(), P().x, P().z, { kb: 1.6, fx: 0xffc0ec, sound: n === 0 }, this.s); if (n++ < 4) fbPop('v_magic', _p.set(enemies.x[j], enemies.scale[j] * 0.55, enemies.z[j]), 1.7, 0xff3fae, { frames: 40 }); });
+  }
+  dispose() { this.live = false; }
+}
+
+class Hole extends Weapon {
+  cd() { return 99; }
+  dmg() { return 62 + 20 * this.L(2) + 25 * this.L(5) + 30 * this.L(7); }
+  fire() {
+    let bx = P().x + G.aim.x * 4, bz = P().z + G.aim.z * 4, bs = 0; const r = 4.4 * (1 + 0.12 * this.L(3) + 0.12 * this.L(6)) * this.area;
+    enemies.query(P().x, P().z, 7.5, (j) => { let n = enemies.boss[j] ? 6 : 1; enemies.query(enemies.x[j], enemies.z[j], 2.2, () => { n++; }); if (n > bs) { bs = n; bx = enemies.x[j]; bz = enemies.z[j]; } }); if (!bs) return false;
+    let t = 0, tk = 0; const T = 2.3, c = V(bx, 1.1, bz); sfx('magic3', { vol: 0.6, rate: 0.5 }); decal(c, r * 2, { color: 0x3a1070, grow: 0.3, life: T + 0.2, hold: T - 0.2, alpha: 0.5 });
+    every((dt) => {
+      t += dt; const k = Math.min(1, t * 3); pull(bx, bz, r, 4.6 * (1 + 0.2 * this.L(4)), dt);
+      for (let h = 0; h < 3; h++) flat(_p.set(bx, 0.35 + h * 0.3, bz), ['twirl_01', 'twirl_03', 'twirl_02'][h], (3.6 - h * 0.7) * k, [0x9a4cff, 0xd86aff, 0x5a3cff][h], 0.09, { rz: t * (7 + h * 3) + h, alpha: 0.85, grow: 0 });
+      glint('circle_05', c, 2.4 * k, 0x8a3cff, 0.07, { grow: 0, opacity: 0.9 }); glint('circle_05', c, 1.5 * k, 0x12001f, 0.07, { normal: true, grow: 0, bright: 1 }); glint('f_ring', c, 1.0 * k, 0xc060ff, 0.06, { grow: 0, opacity: 0.6 });
+      for (let n = 0; n < 2; n++) { const a = R(0, 6.28), rr = R(1.4, r); streak(bx + Math.cos(a) * rr, R(0.3, 1.6), bz + Math.sin(a) * rr, -Math.cos(a) - Math.sin(a) * 0.8, 0, -Math.sin(a) + Math.cos(a) * 0.8, 0.16, 0xd8a0ff, 0.22, 6); }
+      tk -= dt; if (tk <= 0) { tk = 0.3; hitArea(bx, bz, 1.7, this.dmg() * 0.09, { kb: 0, fx: null, sound: false }, this.s); }
+      if (t < T) return false; this.boom(c, r); if (this.lv >= 8) later(() => this.boom(c, r * 0.9), 0.3); return true;
+    });
+    return true;
+  }
+  boom(c: THREE.Vector3, r: number) {
+    fbPop('v_energy', c, r * 1.9, 0x8a30ff, { fps: 42, glow: 0xf0c8ff }); fbPop('v_magic', c, r * 1.6, 0xd040ff, { fps: 48 }); fbPop('v_ring', c, r * 2.0, 0x6a4cff, { fps: 45 }); glint('f_nova', c, r, 0xe0a0ff, 0.3, { grow: 0.8 });
+    decal(c, r * 2.3, { ring: true, color: 0xc070ff, add: true, life: 0.6, alpha: 1.8 }); flash(_p.set(c.x, 1.6, c.z), 0xb060ff, 18, 0.4, 12); sparks(c.x, 1, c.z, 0xf0d0ff, 18, 9, 1.5);
+    hitArea(c.x, c.z, r * 0.85, this.dmg(), { kb: 11, fx: 0xe8c0ff, stop: 0.08 }, this.s); shake(0.55); juice.dim = Math.max(juice.dim, 0.3); sfx('boom', { vol: 0.65, rate: 0.7 });
+  }
+}
+
 // ============================================================ registry
-const CLS: Record<WeaponId, new (s: WeaponSlot) => Weapon> = { star: StarWand, heart: HeartOrbit, thunder: Thunder, slash: SpinSlash, axe: BoomerangAxe, ice: IceShard, meteor: Meteor, book: MagicBook, bow: LightBow, potion: PotionBomb, knife: Knives, friend: Friend };
+const CLS: Record<WeaponId, new (s: WeaponSlot) => Weapon> = { star: StarWand, heart: HeartOrbit, thunder: Thunder, slash: SpinSlash, axe: BoomerangAxe, ice: IceShard, meteor: Meteor, book: MagicBook, bow: LightBow, potion: PotionBomb, knife: Knives, friend: Friend, dash: DashCut, claw: Claw, wave: Wave, heal: Heal, quake: Quake, tornado: Tornado, laser: Laser, hole: Hole };
 const protoCache = new Map<WeaponId, Weapon>();
 export function makeWeapon(s: WeaponSlot): Weapon {
   // weapon pools/meshes are created once per id and reused across runs

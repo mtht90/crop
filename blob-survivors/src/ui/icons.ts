@@ -52,7 +52,9 @@ export function buildIcons() {
   };
   const rotFor: Record<string, [number, number, number]> = { thunder: [0.2, 0.4, -0.7], slash: [0.2, 0.4, -0.75], axe: [0.2, 0.5, -0.5], bow: [0.2, 0.6, -0.4], knife: [0.2, 0.4, -0.75], friend: [0.25, 0.5, 0], heart: [0.2, 0.4, 0.75], star: [0.2, 0.4, -0.7], book: [0.6, 0.3, 0], meteor: [0.4, 0.6, 0] };
   // skill icons: painted spell art (Painterly Spell Icons, J. W. Bjerk, CC-BY 3.0); the 3D shot is only a fallback
-  for (const w of WEAPONS) { shot('w_' + w.id, W[w.id], rotFor[w.id]); icons['w_' + w.id] = `assets/ui/skills/${w.id}.jpg`; }
+  for (const w of WEAPONS) { if (W[w.id]) shot('w_' + w.id, W[w.id], rotFor[w.id]); icons['w_' + w.id] = `assets/ui/skills/${w.id}.jpg`; }
+  // gear: painted item icons per slot and rarity (Fantasy Icon Pack, Ravenmore, CC-BY 3.0)
+  for (const s of ['weapon', 'armor', 'acc']) for (const r of ['N', 'R', 'SR', 'SSR']) icons[`g_${s}_${r}`] = `assets/ui/gear/${s}_${r}.webp`;
   for (const p of PASSIVES) shot('p_' + p.id, model(p.icon), p.icon === 'Glove' ? [0.3, 0.5, 0] : undefined);
   for (const m of META) if (!icons['m_' + m.icon]) shot('m_' + m.icon, model(m.icon));
   shot('heal', model('Heart', 0xff8fb0, 0.3), [0.2, 0.25, 0]);

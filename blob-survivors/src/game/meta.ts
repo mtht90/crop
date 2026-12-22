@@ -25,13 +25,13 @@ export const CHARS: CharDef[] = [
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
-/** Normal attack per style. dps-equalised: melee hits a cone, ranged hits one (or pierces) from afar. */
-export interface StyleDef { name: string; range: number; interval: number; mul: number; anim: 'sword' | 'spell' | 'throw'; prop: string }
+/** Normal attack per style; the motions, timing and damage per hit are in moves.ts (equal damage per second). */
+export interface StyleDef { name: string; range: number }
 export const STYLES: Record<Style, StyleDef> = {
-  sword: { name: '剣（近接・範囲）', range: 1.9, interval: 0.8, mul: 1.0, anim: 'sword', prop: 'kk_sword_1handed' },
-  magic: { name: '魔法（遠距離・追尾）', range: 7.0, interval: 0.95, mul: 1.15, anim: 'spell', prop: 'kk_wand' },
-  bow: { name: '弓（遠距離・貫通）', range: 8.5, interval: 0.75, mul: 0.9, anim: 'spell', prop: 'kk_arrow_bow' },
-  throw: { name: 'ナイフ（中距離・連射）', range: 5.5, interval: 0.5, mul: 0.62, anim: 'throw', prop: 'kk_dagger' },
+  sword: { name: '剣（近接・範囲）', range: 1.9 },
+  magic: { name: '魔法（遠距離・追尾）', range: 7.0 },
+  bow: { name: '弓（遠距離・貫通）', range: 8.5 },
+  throw: { name: 'ナイフ（中距離・連射）', range: 5.5 },
 };
 
 export interface CharStats { hp: number; atk: number; def: number; cdr: number; crit: number }
@@ -49,15 +49,25 @@ export const SKILLS: SkillDef[] = [
   { id: 'knife', rarity: 'R', cd: 8, dur: 2.5, burst: 0.4, kind: '連射' },
   { id: 'bow', rarity: 'R', cd: 9, dur: 3, burst: 0.4, kind: '扇状射撃' },
   { id: 'axe', rarity: 'R', cd: 10, dur: 3, burst: 0.45, kind: '貫通' },
+  { id: 'claw', rarity: 'R', cd: 8, dur: 1.9, burst: 1, kind: '連撃' },
+  { id: 'wave', rarity: 'R', cd: 9, dur: 1.6, burst: 1, kind: '飛ぶ斬撃' },
+  { id: 'heal', rarity: 'R', cd: 18, dur: 1.5, burst: 1, kind: '回復' },
   { id: 'heart', rarity: 'SR', cd: 15, dur: 7, burst: 1, kind: '周回' },
   { id: 'slash', rarity: 'SR', cd: 9, dur: 2.4, burst: 0.4, kind: '周囲斬撃' },
   { id: 'ice', rarity: 'SR', cd: 11, dur: 3.5, burst: 0.4, kind: '氷結' },
   { id: 'potion', rarity: 'SR', cd: 12, dur: 3, burst: 0.4, kind: '炎上' },
   { id: 'friend', rarity: 'SR', cd: 16, dur: 8, burst: 0.6, kind: '召喚' },
+  { id: 'dash', rarity: 'SR', cd: 11, dur: 1.7, burst: 1, kind: '突進' },
+  { id: 'quake', rarity: 'SR', cd: 12, dur: 1.2, burst: 1, kind: '大衝撃' },
+  { id: 'tornado', rarity: 'SR', cd: 13, dur: 1, burst: 1, kind: '吸引' },
   { id: 'thunder', rarity: 'SSR', cd: 12, dur: 3, burst: 0.35, kind: '連鎖雷' },
   { id: 'meteor', rarity: 'SSR', cd: 15, dur: 3.2, burst: 0.35, kind: '大爆発' },
   { id: 'book', rarity: 'SSR', cd: 15, dur: 8, burst: 1, kind: '周回' },
+  { id: 'laser', rarity: 'SSR', cd: 14, dur: 2.2, burst: 1, kind: '極太光線' },
+  { id: 'hole', rarity: 'SSR', cd: 16, dur: 1, burst: 1, kind: '吸引・爆発' },
 ];
+/** Skill slots: the first is free, the rest are bought with stones, each dearer than the last. */
+export const SLOT_COST = [0, 100, 300, 800, 2000], MAX_SLOTS = SLOT_COST.length;
 export const SK = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as Record<WeaponId, SkillDef>;
 /** Skill (weapon) level from duplicates: 0凸 = Lv1 … 5凸 = Lv8. */
 export const skillLv = (star: number) => [1, 3, 4, 5, 7, 8][Math.min(5, star)];
@@ -67,11 +77,12 @@ export type Slot = 'weapon' | 'armor' | 'acc';
 export type GearRarity = 'N' | Rarity;
 export const GEAR_MUL: Record<GearRarity, number> = { N: 1, R: 1.5, SR: 2.2, SSR: 3.2 };
 export const GEAR_NAMES: Record<Slot, Record<GearRarity, string>> = {
-  weapon: { N: 'どうのつるぎ', R: 'はがねのつるぎ', SR: 'ミスリルブレード', SSR: '星詠みの聖剣' },
-  armor: { N: 'かわのたて', R: 'てつのたて', SR: 'まもりの大盾', SSR: '天空の守護盾' },
-  acc: { N: 'ガラスの指輪', R: 'ぎんの指輪', SR: 'ルビーのネックレス', SSR: '女神の首かざり' },
+  weapon: { N: 'きのつるぎ', R: 'はがねのつるぎ', SR: 'ミスリルブレード', SSR: '蒼晶の聖槍' },
+  armor: { N: 'てつの小盾', R: 'はがねの大盾', SR: '黄金の大盾', SSR: '天空のよろい' },
+  acc: { N: 'みどりの宝石', R: 'あおの宝石', SR: 'ルビーの宝石', SSR: '叡智の魔導書' },
 };
-export const GEAR_ICON: Record<Slot, string> = { weapon: 'w_slash', armor: 'p_shield', acc: 'p_necklace' };
+/** Painted item icon per slot and rarity (Fantasy Icon Pack by Ravenmore, CC-BY 3.0). */
+export const gearIcon = (g: { slot: Slot; rar: GearRarity }) => `g_${g.slot}_${g.rar}`;
 export const SLOT_JP: Record<Slot, string> = { weapon: 'ぶき', armor: 'ぼうぐ', acc: 'アクセ' };
 export const GEAR_MAX = 20;
 export interface Gear { uid: number; slot: Slot; rar: GearRarity; lv: number }
@@ -103,7 +114,7 @@ export const difficulty = (k: number) => (1 + 0.3 * k) * Math.pow(1.035, k);
 const LOOP = ['', ' II', ' III', ' IV', ' V'];
 /**
  * Endless stages, 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
- * chapter; stage x-10 is the chapter boss. Hordes are big and individually soft: lots of one-hit kills.
+ * chapter; stage x-10 is the chapter boss. Packs stay small enough that she can always move and fight.
  */
 export function stage(n: number): StageDef {
   const k = n - 1, c = Math.floor(k / 10), s = k % 10, D = difficulty(k);
@@ -116,9 +127,9 @@ export function stage(n: number): StageDef {
   const bossTotal = 2600 * D * (chapterBoss ? 2.2 : 1);
   return {
     n, chapter: c + 1, theme, types, boss, chapterBoss,
-    quota: Math.min(420, 80 + k * 7), cap: Math.min(240, 80 + k * 4), rate: Math.min(16, 7 + k * 0.15), wave: Math.min(36, 14 + k * 0.5),
-    hpMul: 1.6 * D, dmgMul: 1.4 * (1 + 0.22 * k) * Math.pow(1.02, k), elite: Math.min(0.05, 0.012 + k * 0.001),
-    bossHp: bossTotal / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.2 : boss === 'YellowDragon' ? 1 : 0.9,
+    quota: Math.min(150, 40 + k * 2), cap: Math.min(60, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
+    hpMul: 1.6 * D, dmgMul: 1.4 * (1 + 0.22 * k) * Math.pow(1.02, k) * Math.min(1, 0.6 + k * 0.012), elite: Math.min(0.05, 0.012 + k * 0.001),
+    bossHp: bossTotal * Math.min(1, 0.45 + k * 0.012) / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.2 : boss === 'YellowDragon' ? 1 : 0.9,
     gold: Math.round(100 + k * 45 + (chapterBoss ? 400 + c * 150 : 0)), stones: chapterBoss ? 200 : 60, field: 24,
   };
 }
@@ -136,7 +147,7 @@ export interface Mission { text: string; goal: number; cur: (m: Meta) => number;
 export function mission(i: number): Mission {
   const k = Math.floor(i / 5); const reward = Math.min(120, 30 + k * 10);
   switch (i % 5) {
-    case 0: { const g = 300 * (k + 1) + k * k * 100; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
+    case 0: { const g = 150 * (k + 1) + k * k * 50; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
     case 1: { const g = 2 + k * 2; return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
     case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }

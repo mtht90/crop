@@ -2,7 +2,7 @@
 export const RUN_TIME = 300; // 5 minutes
 export const MAX_WEAPONS = 6, MAX_PASSIVES = 6, WEAPON_MAX = 8, PASSIVE_MAX = 5;
 
-export type WeaponId = 'star' | 'heart' | 'thunder' | 'slash' | 'axe' | 'ice' | 'meteor' | 'book' | 'bow' | 'potion' | 'knife' | 'friend';
+export type WeaponId = 'star' | 'heart' | 'thunder' | 'slash' | 'axe' | 'ice' | 'meteor' | 'book' | 'bow' | 'potion' | 'knife' | 'friend' | 'dash' | 'claw' | 'wave' | 'heal' | 'quake' | 'tornado' | 'laser' | 'hole';
 export type PassiveId = 'ring' | 'necklace' | 'crown' | 'glove' | 'tome' | 'chalice' | 'pouch' | 'heartp' | 'key' | 'coin' | 'shield';
 
 export interface WeaponDef { id: WeaponId; name: string; evo: string; with: PassiveId; icon: string; tint?: number; desc: string; evoDesc: string; lv: string[] }
@@ -31,6 +31,22 @@ export const WEAPONS: WeaponDef[] = [
     lv: ['ナイフ +1', 'ダメージ +3', 'ナイフ +1', '貫通 +1', 'ナイフ +1', 'ダメージ +5', 'クールダウン -20%'] },
   { id: 'friend', name: 'ウィスプ', evo: 'ウィスプの群れ', with: 'coin', icon: 'crystal', desc: '青い炎の精霊がそばを飛び、魔弾で援護する。', evoDesc: 'ウィスプが四体に増え、魔弾を連射する。',
     lv: ['連射 +1', 'ダメージ +4', 'ウィスプ +1', '弾速 +25%', 'ダメージ +6', 'クールダウン -20%', 'ウィスプ +1'] },
+  { id: 'claw', name: 'ビーストクロー', evo: '獣王乱舞', with: 'glove', icon: 'kk_dagger', desc: '踏みこみながら、前方を爪で連続で切りさく。', evoDesc: '',
+    lv: ['ダメージ +4', '範囲 +15%', 'ダメージ +5', '連撃速度 +15%', 'ダメージ +6', '範囲 +15%', 'ダメージ +8'] },
+  { id: 'wave', name: '斬空波', evo: '斬空波・極', with: 'ring', icon: 'kk_sword_1handed', desc: '敵を貫いて飛ぶ、大きな三日月の斬撃を放つ。', evoDesc: '',
+    lv: ['ダメージ +6', '斬撃 +1', '大きさ +20%', 'ダメージ +8', '斬撃 +1', '大きさ +20%', 'ダメージ +12'] },
+  { id: 'heal', name: 'いやしの光', evo: '聖域', with: 'chalice', icon: 'Heart', desc: 'HPを回復し、光の輪でまわりの敵を押しかえす。', evoDesc: '',
+    lv: ['回復 +3%', 'ダメージ +8', '回復 +3%', '範囲 +20%', '回復 +4%', 'ダメージ +10', '回復 +5%'] },
+  { id: 'dash', name: '瞬迅斬', evo: '瞬迅斬・乱', with: 'glove', icon: 'kk_sword_1handed', desc: '目にもとまらぬ速さで敵の間をかけぬけて斬る。', evoDesc: '',
+    lv: ['ダメージ +6', '斬りぬけ +1', 'ダメージ +8', '範囲 +20%', '斬りぬけ +1', 'ダメージ +10', '斬りぬけ +1'] },
+  { id: 'quake', name: 'グランドインパクト', evo: '天地鳴動', with: 'shield', icon: 'Rock_Medium_1', desc: '高く跳んで地面をたたき、衝撃波で気絶させる。', evoDesc: '',
+    lv: ['ダメージ +15', '範囲 +12%', '気絶 +0.5秒', 'ダメージ +20', '範囲 +12%', '衝撃波 +1', 'ダメージ +30'] },
+  { id: 'tornado', name: 'トルネード', evo: '大竜巻', with: 'crown', icon: 'crystal', desc: '敵を吸いよせながら進む竜巻を呼ぶ。', evoDesc: '',
+    lv: ['ダメージ +3', '竜巻 +1', '吸引 +20%', 'ダメージ +4', '持続 +1秒', '竜巻 +1', 'ダメージ +6'] },
+  { id: 'laser', name: 'ルミナスレイ', evo: '極光', with: 'tome', icon: 'kk_staff', desc: '前方の敵をまとめて焼く、極太の光線を放つ。', evoDesc: '',
+    lv: ['ダメージ +4', '太さ +20%', 'ダメージ +5', '長さ +20%', 'ダメージ +6', '太さ +20%', 'ダメージ +8'] },
+  { id: 'hole', name: 'グラビティホール', evo: '虚空', with: 'pouch', icon: 'crystal', desc: '重力の渦が敵を一点に集め、大爆発を起こす。', evoDesc: '',
+    lv: ['ダメージ +20', '範囲 +12%', '吸引 +20%', 'ダメージ +25', '範囲 +12%', 'ダメージ +30', '爆発 二連'] },
 ];
 export const W = Object.fromEntries(WEAPONS.map((w) => [w.id, w])) as Record<WeaponId, WeaponDef>;
 

@@ -42,7 +42,7 @@ async function boot() {
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
   (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, fx: { fb, glint, fbPop } };
   (window as any).READY = true;
-  if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30) => { for (let i = 0; i < n; i++) { skipRender = i < n - 1; frame(dt); } skipRender = false; }; return; }
+  if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 1 / 20)));
 }

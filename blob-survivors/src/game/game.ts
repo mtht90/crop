@@ -10,7 +10,8 @@ import { G, refreshStats, hitArea, type WeaponSlot } from './state';
 import { ENEMIES, BOSS_JP, type WeaponId } from './data';
 import { CH, STYLES, SK, skillLv, stage, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
-import { initBoss, addBoss, updateBoss, resetBoss } from './boss';
+import { initBoss, addBoss, updateBoss, resetBoss, threat } from './boss';
+import { CAST } from './moves';
 import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
 import { collideObstacles, resetWorld, setWorldMode, setFadeFocus, setField } from '../world/world';
@@ -39,7 +40,7 @@ const players = new Map<string, Player>();
 export async function useChar(id: string) {
   const { vrm, scale } = await loadChar(id);
   let p = players.get(id);
-  if (!p) { p = new Player(vrm, clipsFor(vrm), STYLES[CH[id].style].prop, scale); players.set(id, p); }
+  if (!p) { p = new Player(vrm, clipsFor(vrm), CH[id].style, scale, CH[id].color); players.set(id, p); }
   if (G.player && G.player !== p) { scene.remove(G.player.root); scene.remove(G.player.aimPoint); }
   scene.add(p.root); scene.add(p.aimPoint);
   const pos = G.player ? G.player.pos.clone() : new THREE.Vector3();
@@ -61,13 +62,13 @@ export function startRun(n: number) {
   setField(S.theme, S.field, n); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp;
-  for (const id of meta.loadout.slice(0, 5)) {
+  for (const id of meta.loadout.slice(0, meta.slots)) {
     const d = SK[id as WeaponId]; if (!d) continue;
     const slot: WeaponSlot = { id: d.id, lv: skillLv(meta.skills[id]?.star ?? 0), evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
     G.weapons.push(slot); G.skills.push({ id: d.id, slot, cd: 2.5, cdMax: d.cd, dur: d.dur, casts: 0 });
   }
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
-  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
+  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
   // the field starts populated: monsters mill about until she comes near
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
@@ -112,14 +113,15 @@ function director(dt: number) {
   const thin = enemies.count < cap * 0.5 ? 2 : 1;
   spawnAcc += dt * (G.bossOut ? S.rate * 0.25 : S.rate * thin);
   while (spawnAcc >= 1) { spawnAcc -= 1; if (enemies.count < cap) spawnOne(); }
-  // waves: a ring of monsters closes in from all sides
+  // waves: a pack charges in from one side, so there is always an open way out
   waveT -= dt;
   if (waveT <= 0 && !G.bossOut) {
-    waveT = 7;
-    const p = G.player.pos, n = Math.round(S.wave), F = S.field - 1.2, name = S.types[(Math.random() * S.types.length) | 0];
-    for (let w = 0; w < n && enemies.count < cap + 40; w++) {
-      const a = (w / n) * 6.283 + R(-0.1, 0.1), r = R(10, 12.5); let x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+    waveT = 8;
+    const p = G.player.pos, n = S.wave, F = S.field - 1.2, name = S.types[(Math.random() * S.types.length) | 0]; const a0 = R(0, 6.283);
+    for (let w = 0; w < n && enemies.count < cap + 8; w++) {
+      const a = a0 + ((w + 0.5) / n - 0.5) * 1.6 + R(-0.1, 0.1), r = R(10, 13); let x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
       const d = Math.hypot(x, z); if (d > F) { x *= F / d; z *= F / d; }
+      if (Math.hypot(x - p.x, z - p.z) < 6) continue;
       const i = enemies.spawn(Math.random() < 0.7 ? name : S.types[(Math.random() * S.types.length) | 0], x, z, S.hpMul);
       if (i >= 0) { enemies.dmg[i] *= S.dmgMul; enemies.agg[i] = 1; }
     }
@@ -138,7 +140,7 @@ function onDeath(i: number) {
   splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (enemies.boss[i]) { bossDeath(i); return; }
-  G.kills++; meta.kills++; G.gold += (enemies.elite[i] ? 12 : 2) + S.n;
+  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * 0.008); G.gold += ((enemies.elite[i] ? 12 : 2) + S.n) * 2;
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   if (G.kills % 4 === 0) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.5, 0xffd257, 0.4, { vel: new THREE.Vector3(0, 1.5, 0), grow: -0.3 });
   if (Math.random() < 0.06) G.player.setFace('happy', 0.8, 0.6);
@@ -161,7 +163,7 @@ function bossDeath(i: number) {
 }
 let lastHurt = 0;
 export function damagePlayer(d: number, fx: number, fz: number) {
-  if (G.state !== 'play' || G.player.inv > 0 || G.hp <= 0) return;
+  if (G.state !== 'play' || G.player.inv > 0 || G.player.ghost > 0 || G.hp <= 0) return;
   const dmg = Math.max(1, Math.round(d * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
   G.player.inv = 0.5; G.player.hurt(); juice.hurt = Math.min(1, 0.4 + dmg / G.stats.maxHp * 6); shake(0.18); hitstop(0.04);
   const p = G.player.pos; dmgNum(new THREE.Vector3(p.x, 1.8, p.z), dmg, false, 0xff5a7a);
@@ -172,7 +174,7 @@ export function damagePlayer(d: number, fx: number, fz: number) {
     G.hp = 0; G.state = 'dead'; deathT = 0; G.player.playFull('death', 0.15); G.player.setFace('sad', 1, 9); musicDuck(0.25); sfx('gameover', { vol: 0.7 }); clearSticks(); input.enabled = false;
   }
 }
-export function giveUp() { G.state = 'play'; G.player.inv = 0; G.hp = 1; damagePlayer(1e6, G.player.pos.x, G.player.pos.z); }
+export function giveUp() { G.state = 'play'; G.player.inv = G.player.ghost = 0; G.hp = 1; damagePlayer(1e6, G.player.pos.x, G.player.pos.z); }
 
 // tiny game-time scheduler (pauses with the game)
 const gtimers: { fn: () => void; t: number }[] = [];
@@ -188,6 +190,7 @@ export function castSkill(k: number) {
   decal(p, 5, { ring: true, color: col, add: true, life: 0.5, alpha: 1.3, follow: G.player.root });
   glint('f_sparkle', new THREE.Vector3(p.x, 1.3, p.z), 1.6, 0xfff0ff, 0.35, { grow: 0.6 });
   flash(new THREE.Vector3(p.x, 1.5, p.z), 0xffc0f0, 5, 0.35, 7);
+  const mv = CAST[s.id]; G.player.play(mv.clip, mv.sp, 0.55, true); atkT = Math.max(atkT, 0.6);
   G.player.setFace('happy', 1, 0.8); sfx('magic3', { vol: 0.45, rate: 1.1 });
   ui.skillCast(k);
   return true;
@@ -217,7 +220,21 @@ function chooseTarget() {
   }
   return near;
 }
-const _raw = new THREE.Vector3(); let chasing = true;
+const _raw = new THREE.Vector3(); let chasing = true, dodgeT = 0, bossDodgeT = 0, circle = 1;
+/** Dodge roll: along `way` if given, else toward the least crowded direction. */
+function dodge(p: THREE.Vector3, way?: { x: number; z: number }) {
+  let best = 0, bs = 1e9;
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * 6.283, dx = Math.cos(a), dz = Math.sin(a); let s = 0;
+    for (const r of [1.5, 3, 4.5]) enemies.query(p.x + dx * r, p.z + dz * r, 0.7, () => { s++; });
+    const e = Math.hypot(p.x + dx * 4, p.z + dz * 4); if (e > S.field - 3) s += (e - S.field + 3) * 4;
+    if (s < bs) { bs = s; best = a; }
+  }
+  if (way && Math.hypot(p.x + way.x * 3.8, p.z + way.z * 3.8) < S.field) best = Math.atan2(way.z, way.x);
+  const dx = Math.cos(best), dz = Math.sin(best);
+  G.player.play('Roll:all', 1.7, 0, true); G.player.dash(dx, dz, 3.8, 0.42); atkT = Math.max(atkT, 0.5); chasing = false;
+  sfx(['whoosh1', 'whoosh2'], { vol: 0.4, rate: 1.1 }); flat(new THREE.Vector3(p.x, 0.06, p.z), 'circle_02', 0.8, 0xffffff, 0.3, { grow: 2, alpha: 0.6 });
+}
 /**
  * Movement intent, kept smooth: approach with hysteresis (start chasing past 95% of reach, settle inside
  * 70%) and ease off on arrival; ranged styles back away gradually; crowd pressure is a continuous push.
@@ -225,7 +242,7 @@ const _raw = new THREE.Vector3(); let chasing = true;
  */
 function heroAI(dt: number) {
   const p = G.player.pos; const st = STYLES[CH[G.char].style];
-  target = chooseTarget(); G.aimTarget = target; _raw.set(0, 0, 0);
+  target = chooseTarget(); G.aimTarget = target; if (target < 0) chasing = true; _raw.set(0, 0, 0);
   if (target >= 0) {
     const dx = enemies.x[target] - p.x, dz = enemies.z[target] - p.z; const d = Math.hypot(dx, dz) || 1;
     const reach = st.range + enemies.rad[target] * 0.8;
@@ -233,15 +250,24 @@ function heroAI(dt: number) {
     if (chasing ? d < reach * 0.7 : d > reach * 0.95) chasing = !chasing;
     if (chasing) { const m = THREE.MathUtils.clamp((d - reach * 0.6) / 1.6, 0.3, 1); _raw.set(dx / d * m, 0, dz / d * m); }
     else if (d < reach * keep) { const m = THREE.MathUtils.clamp((reach * keep - d) / 1.2, 0.25, 0.85); _raw.set(-dx / d * m, 0, -dz / d * m); }
+    // after a combo: circle the target, on whichever side is emptier and inside the field
+    if (G.reposition > 0) {
+      if (G.reposition >= 0.75) { const side = (q: number) => { let n = 0; const x = p.x - dz / d * q * 2.5, z = p.z + dx / d * q * 2.5; enemies.query(x, z, 1.8, () => { n++; }); return n + Math.max(0, Math.hypot(x, z) - S.field + 3) * 3; }; const a = side(1), b = side(-1); if (a !== b) circle = a < b ? 1 : -1; }
+      G.reposition -= dt; const m = G.player.plant > 0 ? 0 : 0.95, back = d < reach * 0.6 ? 0.45 : 0; _raw.set((-dz / d * circle - dx / d * back) * m, 0, (dx / d * circle - dz / d * back) * m);
+    }
     atkT -= dt;
-    if (d <= reach && atkT <= 0 && G.player.fullAct == null) { basicAttack(target); atkT = st.interval; }
+    if (d <= reach && atkT <= 0 && G.player.fullAct == null && G.player.dashT <= 0) atkT = basicAttack(target);
   } else {
     // nothing left in sight: drift back toward the middle of the field
     const d = Math.hypot(p.x, p.z); if (d > 3) _raw.set(-p.x / d * 0.5, 0, -p.z / d * 0.5);
   }
-  // crowd pressure: lean away from the densest side so she isn't buried (grows with the crowd)
-  let cx = 0, cz = 0, cn = 0; enemies.query(p.x, p.z, 1.4, (j) => { cx += enemies.x[j] - p.x; cz += enemies.z[j] - p.z; cn++; });
+  // crowd pressure: lean away from the densest side (grows with the crowd)
+  let cx = 0, cz = 0, cn = 0; enemies.query(p.x, p.z, 1.4, (j) => { if (!enemies.agg[j]) return; cx += enemies.x[j] - p.x; cz += enemies.z[j] - p.z; cn++; });
   if (cn >= 2) { const L = Math.hypot(cx, cz) || 1, w = Math.min(0.8, (cn - 1) * 0.12); _raw.x -= cx / L * w; _raw.z -= cz / L * w; }
+  // hemmed in: roll out through the widest gap, untouchable while rolling, then turn and fight again
+  dodgeT -= dt; bossDodgeT -= dt;
+  if (bossDodgeT <= 0 && G.bossOut && G.player.dashT <= 0) { const w = threat(p.x, p.z); if (w) { dodge(p, w); bossDodgeT = 1.5; dodgeT = Math.max(dodgeT, 1.5); } }
+  if (dodgeT <= 0 && cn >= (st.range > 3 ? 3 : 5) && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) { dodge(p); dodgeT = 3.2; }
   if (_raw.lengthSq() > 1) _raw.normalize();
   _wish.lerp(_raw, 1 - Math.exp(-dt * 7));
   return _wish;

@@ -13,7 +13,7 @@ export interface SkillState { id: WeaponId; slot: WeaponSlot; cd: number; cdMax:
 
 export const G = {
   state: 'title' as 'title' | 'play' | 'pause' | 'dead' | 'win' | 'intro',
-  t: 0, real: 0, hp: 100, kills: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
+  t: 0, real: 0, hp: 100, kills: 0, reposition: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
   weapons: [] as WeaponSlot[], skills: [] as SkillState[], basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,

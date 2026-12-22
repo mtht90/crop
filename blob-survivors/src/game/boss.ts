@@ -25,6 +25,25 @@ export function removeBoss(i: number) { const k = bosses.findIndex((b) => b.i ==
 export function resetBoss() { bosses.length = 0; for (const b of bullets) stopFx(b.core); bullets.length = 0; }
 export function bossList() { return bosses; }
 
+const _th = { x: 0, z: 0 };
+/** The way out of an attack that is about to land on (px, pz), or null when nothing threatens that spot. */
+export function threat(px: number, pz: number): { x: number; z: number } | null {
+  const out = (x: number, z: number) => { const L = Math.hypot(x, z) || 1; _th.x = x / L; _th.z = z / L; return _th; };
+  for (const b of bosses) {
+    const i = b.i, vx = px - enemies.x[i], vz = pz - enemies.z[i], L = Math.hypot(vx, vz);
+    if (b.atk === 'slam') { if (b.mode === 'windup' && b.t > 0.55 && L < 3.75 * (enemies.scale[i] / 2.6) + 0.2) return out(vx, vz); continue; }
+    if (b.atk !== 'charge' && b.atk !== 'breath') continue;
+    if (!(b.mode === 'charge' || (b.mode === 'windup' && b.t > 0.65))) continue;
+    const f = vx * b.dx + vz * b.dz, s = vx * -b.dz + vz * b.dx; // distance along / across the line of attack
+    if (b.atk === 'charge' ? f > 0 && f < 5 && Math.abs(s) < enemies.rad[i] + 0.7 : L < 8 && f > L * 0.82) return s >= 0 ? out(-b.dz, b.dx) : out(b.dz, -b.dx);
+  }
+  for (const b of bullets) {
+    const vx = px - b.x, vz = pz - b.z, sp = Math.hypot(b.vx, b.vz) || 1, f = (vx * b.vx + vz * b.vz) / sp, s = (vx * -b.vz + vz * b.vx) / sp;
+    if (f > 0 && f < 1.5 && Math.abs(s) < 0.65) return s >= 0 ? out(-b.vz, b.vx) : out(b.vz, -b.vx);
+  }
+  return null;
+}
+
 function think(b: B, dt: number) {
   const i = b.i; const px = G.player.pos.x, pz = G.player.pos.z;
   const dx = px - enemies.x[i], dz = pz - enemies.z[i]; const d = Math.hypot(dx, dz) || 1;

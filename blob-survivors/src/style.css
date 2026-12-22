@@ -538,3 +538,12 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 .tabbar .on img { transform: scale(1.22); } .tabbar .center.on img { transform: scale(1.08); }
 .tabbar .on b { color: #fff; -webkit-text-stroke: 3.5px #a8350e; }
 .tabbar .dot::after { content: ''; position: absolute; top: 12px; right: 8px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a9a, #e01e48); box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(90,0,20,.6); }
+
+/* skill slots bought with stones */
+.lk { display: block; width: 26px; height: 26px; opacity: .9; }
+.lslot.lock { background: #e9dfe8; box-shadow: 0 4px 0 #cdbccb; justify-content: center; color: #8a7088; }
+.lslot.lock .lk { width: 30px; height: 30px; filter: brightness(.55) sepia(.3) hue-rotate(260deg); }
+.lslot.lock b { font-size: 12px; } .lslot .cost { display: inline-flex; align-items: center; gap: 3px; font-weight: 900; font-size: 13px; }
+.lslot.next { background: #fff7df; box-shadow: 0 4px 0 #ecc979; color: #7a4a1a; } .lslot.next.can { animation: readyPulse 1.4s ease-in-out infinite; }
+#hud .sk img.lk { position: relative; width: 20px; height: 20px; opacity: .75; }
+.gitem img, .gslot img { object-fit: contain; }

@@ -12,7 +12,7 @@ const texL = new THREE.TextureLoader();
 
 export const MON_NAMES = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Yeti', 'Cyclops', 'Demon', 'Cthulhu', 'Tree', 'YellowDragon'] as const;
 export type MonName = (typeof MON_NAMES)[number];
-export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
+export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4],
@@ -52,7 +52,7 @@ export async function loadAll(progress: (k: number, label: string) => void, firs
   const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
   jobs.push({ w: 8, label: 'キャラクター', fn: async () => { await loadChar(firstChar); } });
   jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
-    const j = await (await fetch(A + 'anim/vrm_e_clips.json')).json();
+    const j = (await Promise.all(['vrm_e_clips', 'moves'].map(async (f) => (await fetch(`${A}anim/${f}.json`)).json()))).flat();
     assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
   } });
   const info = { json: null as any };
@@ -138,8 +138,9 @@ export function bakeGeo(root: THREE.Object3D, h = 1, center: 'base' | 'mid' = 'b
 }
 
 /** Clone a model as a fresh object scaled to height h and centered. */
-export function modelClone(name: string, h = 1, center: 'base' | 'mid' = 'mid') {
+export function modelClone(name: string, h = 1, center: 'base' | 'mid' | 'raw' = 'mid') {
   const src = assets.models[name]; const g = new THREE.Group();
+  if (center === 'raw') { src.updateMatrixWorld(true); src.traverse((o: any) => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material); m.castShadow = true; g.add(m); } }); return g; }
   for (const { geo, mat } of bakeGeo(src, h, center)) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
   return g;
 }
