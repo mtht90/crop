@@ -18,7 +18,7 @@ import { setWorldMode } from '../world/world';
 const app = document.getElementById('app')!;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
-const img = (k: string, cls = '') => `<img class="${cls}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
+const img = (k: string, cls = '') => `<img class="${cls}${k.startsWith('w_') ? ' sp' : ''}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
 const port = (id: string, kind: 'b' | 'f' = 'b', cls = '') => `<img class="${cls}" src="assets/chars/${id}_${kind}.webp" alt="" draggable="false">`;
 const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
@@ -427,6 +427,7 @@ const CREDITS: [string, string, string][] = [
   ['炎・爆発・けむり VFX Image Sequences', 'Unity Technologies', 'CC0'],
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
+  ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['しぶきの形 Splat Pack', 'Kenney', 'CC0'],
   ['斬撃エフェクト Slash Effect Collection', 'OpenGameArt', 'CC0'],
   ['パーティクル Particle textures', 'Picster', 'CC0'],

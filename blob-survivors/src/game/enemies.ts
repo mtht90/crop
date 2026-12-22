@@ -37,7 +37,7 @@ export class Enemies {
   init() {
     for (const [name, def] of Object.entries(ENEMIES)) {
       const m = assets.mon[name]; if (!m) continue;
-      const cap = def.boss ? 3 : name === 'Bat' || name === 'Bee' ? 160 : 140;
+      const cap = def.boss ? 3 : 320;
       const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.3 });
       const fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); fx.setUsage(THREE.DynamicDrawUsage);
       mat.onBeforeCompile = (sh) => {

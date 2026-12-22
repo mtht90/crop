@@ -1,3 +1,4 @@
+import { ENEMIES } from './data';
 import type { WeaponId } from './data';
 
 /**
@@ -94,16 +95,31 @@ export const THEMES: Theme[] = [
 ];
 const NORMAL = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Demon'];
 const BOSSES = ['Yeti', 'Tree', 'Cyclops', 'Cthulhu', 'YellowDragon'];
-export interface StageDef { n: number; theme: Theme; quota: number; cap: number; hpMul: number; dmgMul: number; types: string[]; boss: string; bossHp: number; gold: number; stones: number; field: number }
+export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; gold: number; stones: number; field: number }
 /** "1-2" style label: 10 stages per chapter. */
 export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) + 1}`;
+/** Difficulty curve: linear early, compounding later, so every chapter asks for more upgrades. */
+export const difficulty = (k: number) => (1 + 0.3 * k) * Math.pow(1.035, k);
+const LOOP = ['', ' II', ' III', ' IV', ' V'];
+/**
+ * Endless stages, 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
+ * chapter; stage x-10 is the chapter boss. Hordes are big and individually soft: lots of one-hit kills.
+ */
 export function stage(n: number): StageDef {
-  const theme = THEMES[(n - 1) % THEMES.length];
-  const k = n - 1; const start = Math.min(k * 1, NORMAL.length - 4);
-  const types = NORMAL.slice(start, start + 4 + Math.min(2, Math.floor(k / 3)));
+  const k = n - 1, c = Math.floor(k / 10), s = k % 10, D = difficulty(k);
+  const base = THEMES[c % THEMES.length], loop = Math.floor(c / THEMES.length);
+  const theme = loop ? { ...base, name: base.name + (LOOP[loop] ?? ` ${loop + 1}`) } : base;
+  const start = Math.min(c * 2 + Math.floor(s / 5), NORMAL.length - 6);
+  const types = NORMAL.slice(start, start + 3 + Math.min(3, Math.floor(s / 3)));
+  const chapterBoss = s === 9;
+  const boss = chapterBoss ? ['Cyclops', 'Cthulhu', 'YellowDragon'][c % 3] : ['Yeti', 'Tree', 'Yeti', 'Cyclops', 'Tree', 'Cthulhu', 'Yeti', 'Tree', 'Cyclops'][(s + c) % 9];
+  const bossTotal = 2600 * D * (chapterBoss ? 2.2 : 1);
   return {
-    n, theme, quota: 30 + k * 6, cap: Math.min(90, 28 + k * 5), hpMul: 3 * (1 + k * 0.5 + Math.max(0, k - 6) * 0.35), dmgMul: 1.7 * (1 + k * 0.32),
-    types, boss: BOSSES[k % BOSSES.length], bossHp: 3.6 * (1 + k * 0.6) * (k >= 5 ? 1.3 : 1), gold: 120 + k * 60, stones: 60, field: 24,
+    n, chapter: c + 1, theme, types, boss, chapterBoss,
+    quota: Math.min(420, 80 + k * 7), cap: Math.min(240, 80 + k * 4), rate: Math.min(16, 7 + k * 0.15), wave: Math.min(36, 14 + k * 0.5),
+    hpMul: 1.6 * D, dmgMul: 1.4 * (1 + 0.22 * k) * Math.pow(1.02, k), elite: Math.min(0.05, 0.012 + k * 0.001),
+    bossHp: bossTotal / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.2 : boss === 'YellowDragon' ? 1 : 0.9,
+    gold: Math.round(100 + k * 45 + (chapterBoss ? 400 + c * 150 : 0)), stones: chapterBoss ? 200 : 60, field: 24,
   };
 }
 
@@ -120,7 +136,7 @@ export interface Mission { text: string; goal: number; cur: (m: Meta) => number;
 export function mission(i: number): Mission {
   const k = Math.floor(i / 5); const reward = Math.min(120, 30 + k * 10);
   switch (i % 5) {
-    case 0: { const g = 120 * (k + 1) + k * k * 40; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
+    case 0: { const g = 300 * (k + 1) + k * k * 100; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
     case 1: { const g = 2 + k * 2; return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
     case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }

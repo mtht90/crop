@@ -29,7 +29,7 @@ export interface Rewards { gold: number; stones: number; first: boolean; gear: G
 
 const _v = new THREE.Vector3();
 let S: StageDef = stage(1);
-let spawnAcc = 0, deathT = 0, winT = 0, introT = 0, atkT = 0, autoGap = 0, target = -1;
+let waveT = 4, spawnAcc = 0, deathT = 0, winT = 0, introT = 0, atkT = 0, autoGap = 0, target = -1;
 const camPos = new THREE.Vector3(0, 9, 9), camLook = new THREE.Vector3();
 let camFocus: { x: number; z: number; t: number } | null = null;
 
@@ -67,7 +67,7 @@ export function startRun(n: number) {
     G.weapons.push(slot); G.skills.push({ id: d.id, slot, cd: 2.5, cdMax: d.cd, dur: d.dur, casts: 0 });
   }
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
-  spawnAcc = 0; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
+  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
   // the field starts populated: monsters mill about until she comes near
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
@@ -87,7 +87,7 @@ function spawnOne(initial = false) {
     const a = R(0, 6.283), r = Math.sqrt(Math.random()) * F; const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.hypot(x - p.x, z - p.z) < (initial ? 11 : 13)) continue;
     const name = S.types[(Math.random() * S.types.length) | 0];
-    const i = enemies.spawn(name, x, z, S.hpMul, { elite: S.n >= 2 && Math.random() < 0.025 });
+    const i = enemies.spawn(name, x, z, S.hpMul, { elite: S.n >= 2 && Math.random() < S.elite });
     if (i >= 0) enemies.dmg[i] *= S.dmgMul;
     return i;
   }
@@ -95,10 +95,10 @@ function spawnOne(initial = false) {
 }
 function spawnBoss() {
   G.bossOut = true;
-  const i = enemies.spawn(S.boss, 0, 0, S.bossHp, { boss: true }); if (i < 0) return;
+  const i = enemies.spawn(S.boss, 0, 0, S.bossHp, { boss: true, scale: S.bossScale }); if (i < 0) return;
   enemies.dmg[i] *= S.dmgMul * 0.7; enemies.agg[i] = 1;
   addBoss(i, S.boss, S.boss === 'YellowDragon'); G.bossAlive++;
-  ui.banner('ボス出現！', BOSS_JP[S.boss], 'boss'); ui.bossBar(S.boss);
+  ui.banner(S.chapterBoss ? 'チャプターボス出現！' : 'ボス出現！', BOSS_JP[S.boss], 'boss'); ui.bossBar(S.boss);
   sfx('gong', { vol: 0.6 }); setTimeoutGame(() => sfx(['roar1', 'roar3'], { vol: 0.7, rate: 0.9 }), 0.5);
   music('bgm_boss');
   camFocus = { x: 0, z: 0, t: 1.6 }; juice.slowmo = 0.35;
@@ -107,9 +107,23 @@ function spawnBoss() {
 }
 function director(dt: number) {
   if (!G.bossOut && G.kills >= G.quota) spawnBoss();
-  const cap = G.bossOut ? Math.round(S.cap * 0.35) : S.cap;
-  spawnAcc += dt * (G.bossOut ? 0.8 : 2.6);
+  const cap = G.bossOut ? Math.round(S.cap * 0.4) : S.cap;
+  // steady trickle, faster when the field thins out, so there is always a crowd to mow down
+  const thin = enemies.count < cap * 0.5 ? 2 : 1;
+  spawnAcc += dt * (G.bossOut ? S.rate * 0.25 : S.rate * thin);
   while (spawnAcc >= 1) { spawnAcc -= 1; if (enemies.count < cap) spawnOne(); }
+  // waves: a ring of monsters closes in from all sides
+  waveT -= dt;
+  if (waveT <= 0 && !G.bossOut) {
+    waveT = 7;
+    const p = G.player.pos, n = Math.round(S.wave), F = S.field - 1.2, name = S.types[(Math.random() * S.types.length) | 0];
+    for (let w = 0; w < n && enemies.count < cap + 40; w++) {
+      const a = (w / n) * 6.283 + R(-0.1, 0.1), r = R(10, 12.5); let x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      const d = Math.hypot(x, z); if (d > F) { x *= F / d; z *= F / d; }
+      const i = enemies.spawn(Math.random() < 0.7 ? name : S.types[(Math.random() * S.types.length) | 0], x, z, S.hpMul);
+      if (i >= 0) { enemies.dmg[i] *= S.dmgMul; enemies.agg[i] = 1; }
+    }
+  }
   // keep everything inside the field
   const F = S.field;
   for (let i = 0; i < enemies.n; i++) {
@@ -204,25 +218,33 @@ function chooseTarget() {
   }
   return near;
 }
+const _raw = new THREE.Vector3(); let chasing = true;
+/**
+ * Movement intent, kept smooth: approach with hysteresis (start chasing past 95% of reach, settle inside
+ * 70%) and ease off on arrival; ranged styles back away gradually; crowd pressure is a continuous push.
+ * The raw intent is then low-passed so target switches and crowd shifts never snap her heading.
+ */
 function heroAI(dt: number) {
   const p = G.player.pos; const st = STYLES[CH[G.char].style];
-  target = chooseTarget(); G.aimTarget = target; _wish.set(0, 0, 0);
+  target = chooseTarget(); G.aimTarget = target; _raw.set(0, 0, 0);
   if (target >= 0) {
     const dx = enemies.x[target] - p.x, dz = enemies.z[target] - p.z; const d = Math.hypot(dx, dz) || 1;
     const reach = st.range + enemies.rad[target] * 0.8;
     const isBoss = enemies.boss[target] === 1; const keep = st.range > 3 ? (isBoss ? 0.6 : 0.35) : 0;
-    if (d > reach * 0.85) _wish.set(dx / d, 0, dz / d);
-    else if (d < reach * keep) _wish.set(-dx / d * 0.85, 0, -dz / d * 0.85); // ranged: step back
+    if (chasing ? d < reach * 0.7 : d > reach * 0.95) chasing = !chasing;
+    if (chasing) { const m = THREE.MathUtils.clamp((d - reach * 0.6) / 1.6, 0.3, 1); _raw.set(dx / d * m, 0, dz / d * m); }
+    else if (d < reach * keep) { const m = THREE.MathUtils.clamp((reach * keep - d) / 1.2, 0.25, 0.85); _raw.set(-dx / d * m, 0, -dz / d * m); }
     atkT -= dt;
     if (d <= reach && atkT <= 0 && G.player.fullAct == null) { basicAttack(target); atkT = st.interval; }
   } else {
     // nothing left in sight: drift back toward the middle of the field
-    const d = Math.hypot(p.x, p.z); if (d > 3) _wish.set(-p.x / d * 0.5, 0, -p.z / d * 0.5);
+    const d = Math.hypot(p.x, p.z); if (d > 3) _raw.set(-p.x / d * 0.5, 0, -p.z / d * 0.5);
   }
-  // crowd pressure: lean away from the densest side so she isn't buried
-  let cx = 0, cz = 0, cn = 0; enemies.query(p.x, p.z, 1.3, (j) => { cx += enemies.x[j] - p.x; cz += enemies.z[j] - p.z; cn++; });
-  if (cn >= 4) { const L = Math.hypot(cx, cz) || 1; _wish.x -= cx / L * 0.6; _wish.z -= cz / L * 0.6; }
-  if (_wish.lengthSq() > 1) _wish.normalize();
+  // crowd pressure: lean away from the densest side so she isn't buried (grows with the crowd)
+  let cx = 0, cz = 0, cn = 0; enemies.query(p.x, p.z, 1.4, (j) => { cx += enemies.x[j] - p.x; cz += enemies.z[j] - p.z; cn++; });
+  if (cn >= 2) { const L = Math.hypot(cx, cz) || 1, w = Math.min(0.8, (cn - 1) * 0.12); _raw.x -= cx / L * w; _raw.z -= cz / L * w; }
+  if (_raw.lengthSq() > 1) _raw.normalize();
+  _wish.lerp(_raw, 1 - Math.exp(-dt * 7));
   return _wish;
 }
 export function updateAim(dt = 1 / 60) {
@@ -236,7 +258,7 @@ export function updateAim(dt = 1 / 60) {
   if (G.aim.lengthSq() < 1e-4) G.aim.set(wx, 0, wz); G.aim.normalize();
   G.player.hasAim = true; G.player.aimPoint.position.set(p.x + G.aim.x * 4, 1.0, p.z + G.aim.z * 4);
   // standing still while attacking: turn to face the target
-  if (G.player.speed < 0.6 && target >= 0) { const want = Math.atan2(G.aim.x, G.aim.z); let d = want - G.player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); G.player.yaw += d * (1 - Math.exp(-dt * 10)); G.player.root.rotation.y = G.player.yaw; }
+  G.player.faceYaw = target >= 0 ? Math.atan2(G.aim.x, G.aim.z) : null;
 }
 
 // ---------------------------------------------------------------- per-frame
@@ -251,7 +273,7 @@ export function updateRun(rawDt: number) {
   if (juice.slowmo < 1) { dt *= juice.slowmo; juice.slowmo = Math.min(1, juice.slowmo + rawDt * 0.6); }
   G.real += rawDt;
   pollInput();
-  let wish = _v.set(0, 0, 0);
+  let wish = _v.set(0, 0, 0); if (G.state !== 'play') _wish.multiplyScalar(0.8);
   if (G.state === 'intro') {
     introT -= rawDt;
     if (introT <= 0) { G.state = 'play'; G.player.stopFull(); ui.banner(`STAGE ${stageLabel(S.n)}`, S.theme.name, 'start'); }

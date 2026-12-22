@@ -61,7 +61,13 @@ public/assets  external assets (converted / optimized)
 
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
-VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) /
+VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) /
 Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).
+
+### Stages & hordes (update)
+- Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
+- Difficulty compounds: `D(k) = (1 + 0.3k) · 1.035^k` drives monster HP, damage and boss HP.
+- Big, soft hordes: quota 80 → 420, up to 240 on the field, steady spawns plus a ring **wave** every 7 s.
+- Hero movement: acceleration-limited velocity, approach hysteresis with arrival easing, low-passed intent and a critically damped heading spring.

@@ -9,7 +9,7 @@ import { scene } from '../core/render';
  * head + eyes follow the aim, blinking and timed expressions, softer hair/skirt springs, stride sync.
  */
 type AtkKind = 'spell' | 'sword' | 'throw';
-const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const TORSO = /_C_(Spine|Chest|UpperChest|Neck|Head)\./;
 /** keep only (or drop) the torso tracks of an upper-body clip */
 function part(c: THREE.AnimationClip, torso: boolean, tag: string) {
@@ -23,7 +23,7 @@ export class Player {
   moveW = 0; vel = new THREE.Vector3(); prevVel = new THREE.Vector3(); speed = 0; yaw = 0; lean = 0; side = 0; turnRate = 0;
   atkW = 0; curAtk: THREE.AnimationAction | null = null; hitT = 0; blinkT = 2; blink = 0; face: Record<string, { v: number; t: number }> = {};
   aimPoint = new THREE.Object3D(); hasAim = false; fullAct: THREE.AnimationAction | null = null; fullW = 0; inv = 0; wand: THREE.Object3D | null = null;
-  maxSpeed = 3.2;
+  maxSpeed = 3.2; yawVel = 0; faceYaw: number | null = null;
 
   constructor(vrm: VRM, clips: THREE.AnimationClip[], prop = 'kk_wand', scale = 1) {
     this.vrm = vrm; vrm.scene.scale.setScalar(scale); this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
@@ -56,7 +56,7 @@ export class Player {
   /** Remove from the scene (when switching characters). */
   dispose() { this.mx.stopAllAction(); scene.remove(this.root); scene.remove(this.aimPoint); }
   reset() {
-    this.root.position.set(0, 0, 0); this.vel.set(0, 0, 0); this.yaw = 0; this.root.rotation.y = 0; this.face = {}; this.inv = 0; this.hitT = 0;
+    this.root.position.set(0, 0, 0); this.vel.set(0, 0, 0); this.yawVel = 0; this.faceYaw = null; this.yaw = 0; this.root.rotation.y = 0; this.face = {}; this.inv = 0; this.hitT = 0;
     this.stopFull(); this.root.visible = true; this.curAtk?.stop(); this.curAtk = null; this.atkW = 0;
     this.mx.update(0.016); this.vrm.update(0.016);
   }
@@ -80,13 +80,21 @@ export class Player {
   update(dt: number, wish: THREE.Vector3, moveScale = 1) {
     const target = _v.copy(wish).multiplyScalar(this.maxSpeed * moveScale);
     this.prevVel.copy(this.vel);
-    this.vel.lerp(target, 1 - Math.exp(-dt * 10));
+    // acceleration-limited velocity: quick to start, a short glide to stop, no instant reversals
+    const dv = _v2.copy(target).sub(this.vel); const maxDv = (target.lengthSq() > this.vel.lengthSq() ? 14 : 10) * dt;
+    dv.multiplyScalar(1 - Math.exp(-dt * 9)); if (dv.length() > maxDv) dv.setLength(maxDv);
+    this.vel.add(dv);
     this.root.position.addScaledVector(this.vel, dt);
     this.speed = this.vel.length();
-    if (this.speed > 0.2) {
-      const want = Math.atan2(this.vel.x, this.vel.z); let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.turnRate = d; this.yaw += d * (1 - Math.exp(-dt * 12));
-    } else this.turnRate *= 0.8;
+    // heading: a critically damped spring toward the run direction, blending to the aim while slow
+    const run = THREE.MathUtils.smoothstep(this.speed, 0.4, 1.6);
+    let want = this.yaw;
+    if (this.speed > 0.15) want = Math.atan2(this.vel.x, this.vel.z);
+    if (this.faceYaw != null && run < 1) { let a = this.faceYaw - want; a = Math.atan2(Math.sin(a), Math.cos(a)); want += a * (1 - run); }
+    let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const w = 13; this.yawVel += (w * w * d - 2 * w * this.yawVel) * Math.min(dt, 0.05);
+    this.yaw += this.yawVel * dt; this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    this.turnRate += (THREE.MathUtils.clamp(this.yawVel * 0.12, -1, 1) - this.turnRate) * (1 - Math.exp(-dt * 8));
     this.root.rotation.y = this.yaw;
     const s = this.speed / this.maxSpeed * 3.2;
     const wIdle = THREE.MathUtils.clamp(1 - s / 1.6, 0, 1), wSprint = THREE.MathUtils.clamp((s - 3.0) / 0.6, 0, 1), wJog = Math.max(0, 1 - wIdle - wSprint);

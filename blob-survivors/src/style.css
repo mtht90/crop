@@ -510,3 +510,10 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 #hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 30px); }
 .tabbar .center .ti { bottom: 26px; }
 .stone { width: 22px; height: 22px; border-radius: 0; transform: none; box-shadow: none; background: var(--stone-img) center / contain no-repeat; }
+
+/* painted skill art: square paintings, framed */
+img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 0 3px 8px rgba(60,20,60,.35); background: #1a1424; }
+#hud .sk img.sp { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#hud .sk .ring { z-index: 1; } #hud .sk .cdn, #hud .sk .key { z-index: 2; }
+.gc img.sp { border-radius: 12px; }
+.castname img.sp { border-radius: 8px; }
