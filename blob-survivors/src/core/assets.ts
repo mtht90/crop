@@ -80,7 +80,10 @@ export async function loadAll(progress: (k: number, label: string) => void, firs
   await Promise.all(Array.from({ length: N }, async () => {
     while (queue.length) {
       const j = queue.shift()!;
-      try { await j.fn(); } catch (e) { console.error('asset failed', j.label, e); if (j.label === 'キャラクター' || j.label === 'アニメーション') throw e; }
+      // retry transient network/parse failures before giving up on an asset
+      let err: unknown = null;
+      for (let t = 0; t < 3; t++) { try { await j.fn(); err = null; break; } catch (e) { err = e; await new Promise((r) => setTimeout(r, 400 * (t + 1))); } }
+      if (err) { console.error('asset failed', j.label, err); if (j.label === 'キャラクター' || j.label === 'アニメーション') throw err; }
       done += j.w; progress(done / total, j.label);
     }
   }));
@@ -117,6 +120,7 @@ export function clipsFor(vrm: VRM) {
 /** Extract one mesh's geometry from a model, baked to its world transform, centered on x/z with base at y=0, scaled to height h. */
 export function bakeGeo(root: THREE.Object3D, h = 1, center: 'base' | 'mid' = 'base') {
   const out: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[] }[] = [];
+  if (!root) return out; // asset failed to load: draw nothing rather than crash
   root.updateMatrixWorld(true);
   root.traverse((m: any) => { if (m.isMesh) out.push({ geo: m.geometry.clone().applyMatrix4(m.matrixWorld), mat: m.material }); });
   const box = new THREE.Box3(); for (const o of out) { o.geo.computeBoundingBox(); box.union(o.geo.boundingBox!); }

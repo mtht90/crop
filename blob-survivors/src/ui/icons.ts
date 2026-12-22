@@ -19,7 +19,8 @@ export function buildIcons() {
   const prevTM = renderer.toneMapping;
 
   const shot = (name: string, build: () => THREE.Object3D, rot: [number, number, number] = [0.35, -0.6, 0]) => {
-    const o = build(); const pivot = new THREE.Group(); pivot.add(o); sc.add(pivot);
+    let o: THREE.Object3D; try { o = build(); } catch (e) { console.warn('icon failed', name, e); return; }
+    if (!o) return; const pivot = new THREE.Group(); pivot.add(o); sc.add(pivot);
     const box = new THREE.Box3().setFromObject(o); const c = box.getCenter(new THREE.Vector3()); o.position.sub(c);
     pivot.rotation.set(...rot); pivot.updateMatrixWorld(true);
     const sph = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
