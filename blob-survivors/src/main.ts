@@ -6,7 +6,7 @@ import { renderer, scene, camera, render, applyQuality, resize } from './core/re
 import { loadAll, assets, bakeGeo } from './core/assets';
 import { initTouch } from './core/input';
 import { unlock, resumeMusic } from './core/audio';
-import { initFx, updateFx, makeDigits, juice } from './fx/fx';
+import { initFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
 import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
@@ -40,7 +40,7 @@ async function boot() {
   enterField();
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui };
+  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, fx: { fb, glint, fbPop } };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30) => { for (let i = 0; i < n; i++) { skipRender = i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();

@@ -1,0 +1,5 @@
+VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Files: v_slash_hit ("Slash Hit Cross"), v_crit ("Critical Hit Burst"), v_energy ("Energy Hit Splash"), v_magic ("Magic Hit"),
+v_ring ("Hit Flash and Impact Ring"), v_arc (Sword Slash Arc), v_heavy (Heavy Slash), v_xcross (X Cross Slash),
+v_missile (Magic Missile loop), v_arrow (Light Arrow loop), v_zap (Shock Zap Hit), v_strike (Sky Strike Impact).
+Changes: converted to WebP; v_missile and v_arrow frames rotated 90 degrees; tinted at runtime.

@@ -90,7 +90,7 @@ function batch(tex: string, add: boolean, ground = false, extra: { mask?: boolea
     const isAtlas = tex === 'particles' || tex === 'digits';
     const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex] ?? [1, 1];
     const t = tex === 'digits' ? digitsTex : assets.fx[tex];
-    b = new SpriteBatch(t, grid, { add, ground, mask: extra.mask ?? (!isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC'), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
+    b = new SpriteBatch(t, grid, { add, ground, mask: extra.mask ?? (!isAtlas && !!FLIPBOOKS[tex] && tex !== 'slashC' && !tex.startsWith('v_')), depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
     batches.set(key, b);
   }
   return b;
@@ -101,7 +101,7 @@ interface P {
   b: SpriteBatch; bAlt?: SpriteBatch[]; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number;
   size: number; sy: number; grow: number; rot: number; spin: number; r: number; gg: number; bb: number; a0: number;
   t: number; life: number; f0: number; nf: number; fps: number; fadeIn: number; fade: number; follow?: { position: THREE.Vector3 } | null; fo?: THREE.Vector3;
-  axis?: THREE.Vector3 | null; velAxis?: boolean; flick?: number; ft?: number; curve: number; ground: boolean; delay: number;
+  axis?: THREE.Vector3 | null; velAxis?: boolean; flick?: number; ft?: number; curve: number; ground: boolean; delay: number; loop?: boolean;
 }
 const parts: P[] = [];
 const col = new THREE.Color();
@@ -110,14 +110,14 @@ function mkP(b: SpriteBatch, pos: THREE.Vector3, size: number, color: THREE.Colo
   const p: P = { b, x: pos.x, y: pos.y, z: pos.z, vx: o.vel?.x ?? 0, vy: o.vel?.y ?? 0, vz: o.vel?.z ?? 0, g: o.g ?? 0, drag: o.drag ?? 0,
     size, sy: o.aspect ?? 1, grow: o.grow ?? 0, rot: o.rot ?? R(0, 6.283), spin: o.spin ?? 0, r: col.r * br, gg: col.g * br, bb: col.b * br, a0: o.opacity ?? 1,
     t: 0, life, f0: o.start ?? 0, nf: o.frames ?? 1, fps: o.fps ?? 0, fadeIn: o.fadeIn ?? 0.12, fade: o.fade ?? 0.85, follow: o.follow ?? null,
-    axis: o.axis ?? null, velAxis: !!o.velAxis, curve: o.curve ?? 0, ground: !!o.ground, delay: o.delay ?? 0 };
+    axis: o.axis ?? null, velAxis: !!o.velAxis, curve: o.curve ?? 0, ground: !!o.ground, delay: o.delay ?? 0, loop: !!o.loop };
   if (p.follow) p.fo = pos.clone().sub(p.follow.position);
   parts.push(p); return p;
 }
 /** Flipbook sprite (Unity VFX/Kenney sheets). Life derived from frames/fps. */
 export function fb(key: string, pos: THREE.Vector3, size: number, o: any = {}) {
   const [c, r] = FLIPBOOKS[key]; const n = o.frames ?? c * r; const fps = o.fps ?? 30;
-  return mkP(batch(key, !!o.add, !!o.ground), pos, size, o.color ?? 0xffffff, (n - (o.start ?? 0)) / fps, { ...o, frames: n, fps, fadeIn: o.fadeIn ?? 0, fade: o.fade ?? 0.25, rot: o.rot ?? R(0, 6.283) });
+  return mkP(batch(key, !!o.add, !!o.ground), pos, size, o.color ?? 0xffffff, o.life ?? (n - (o.start ?? 0)) / fps, { ...o, frames: n, fps, fadeIn: o.fadeIn ?? 0, fade: o.fade ?? 0.25, rot: o.rot ?? R(0, 6.283) });
 }
 /** Single-cell atlas sprite (glints, sparks, stars, smoke puffs). */
 export function glint(cell: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, life = 0.35, o: any = {}) {
@@ -309,7 +309,7 @@ export function updateFx(dt: number) {
     else { a = p.a0 * (k < p.fadeIn ? k / p.fadeIn : 1 - (k - p.fadeIn) / (1 - p.fadeIn)); }
     const ge = p.curve ? 1 - Math.pow(1 - k, 2) : k;
     const s = p.size * Math.max(0.01, 1 + p.grow * ge);
-    const frame = p.fps ? Math.min(p.nf - 1, p.f0 + p.t * p.fps) : p.f0;
+    const frame = p.fps ? (p.loop ? p.f0 + ((p.t * p.fps) % (p.nf - p.f0)) : Math.min(p.nf - 1, p.f0 + p.t * p.fps)) : p.f0;
     let b = p.b;
     if (p.bAlt) { p.ft! -= dt; if (p.ft! <= 0) { p.ft = p.flick!; p.f0 = Math.floor(Math.random() * p.bAlt.length); p.rot = Math.random() < 0.5 ? 0 : 1; } b = p.bAlt[p.f0 | 0] ?? p.b; a *= 0.75 + 0.25 * Math.random(); }
     if (p.axis) { const mir = p.bAlt && p.rot > 0.5 ? -1 : 1; b.push(p.x, p.y, p.z, s * mir, s * p.sy, 0, p.r, p.gg, p.bb, a, 0, p.axis.x, p.axis.y, p.axis.z); }
@@ -336,3 +336,13 @@ export function initFx() {
   batch('digits', false, false, { mask: false });
 }
 export { _v as tmpV };
+/**
+ * Bright-field friendly flipbook: a saturated normal-blended layer (reads on the pastel ground) plus a
+ * smaller additive core on top (the glow). Used for the vinish.dev hit / slash sheets.
+ */
+export function fbPop(key: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, o: any = {}) {
+  const base = { fps: 60, frames: 44, rot: o.rot ?? R(0, 6.283), ...o };
+  const a = fb(key, pos, size, { ...base, add: false, color, bright: o.tint ?? 1.0, opacity: (o.opacity ?? 1) * 0.95 });
+  fb(key, pos, size * 0.98, { ...base, add: true, color: o.glow ?? 0xffffff, bright: o.bright ?? 1.6, opacity: o.opacity ?? 1 });
+  return a;
+}

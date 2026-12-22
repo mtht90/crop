@@ -428,6 +428,7 @@ const CREDITS: [string, string, string][] = [
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
+  ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け）', 'CC BY 4.0'],
   ['しぶきの形 Splat Pack', 'Kenney', 'CC0'],
   ['斬撃エフェクト Slash Effect Collection', 'OpenGameArt', 'CC0'],
   ['パーティクル Particle textures', 'Picster', 'CC0'],

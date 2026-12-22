@@ -61,7 +61,7 @@ public/assets  external assets (converted / optimized)
 
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
-VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) /
+VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) / VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 — slash, hit, magic missile, light arrow and lightning sheets (converted to WebP, two frames sets rotated, tinted) /
 Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack and audio, CC0) / OpenGameArt Slash Effect Collection (CC0) / Poly Haven, ambientCG (CC0) /
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).

@@ -18,6 +18,7 @@ export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], 'Explosion01-light-nofire': [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4], Cloud02: [8, 8], WispySmoke02: [8, 8],
   DiscSmoke01: [16, 4], Flame02: [16, 4], ElectricRing: [6, 5], impact04: [8, 8], impact07: [8, 8], impact08: [8, 8],
   SmallFlame01g: [16, 4], FireBall01g: [8, 8], // greyscale copies of the Unity flipbooks so they can be tinted blue / violet
+  v_slash_hit: [8, 8], v_crit: [8, 8], v_energy: [8, 8], v_magic: [8, 8], v_ring: [8, 8], v_arc: [8, 8], v_heavy: [8, 8], v_xcross: [8, 8], v_missile: [8, 8], v_arrow: [8, 8], v_zap: [8, 8], v_strike: [8, 8], // vinish.dev, CC BY 4.0
   slashC: [6, 5], // CC0 "Slash Effect Collection" (OpenGameArt), recoloured to white so it can be tinted
 };
 

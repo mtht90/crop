@@ -517,3 +517,56 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 #hud .sk .ring { z-index: 1; } #hud .sk .cdn, #hud .sk .key { z-index: 2; }
 .gc img.sp { border-radius: 12px; }
 .castname img.sp { border-radius: 8px; }
+
+/* ---------- HUD v3: slim mission, compact skills, ornate tab bar ---------- */
+/* mission: one slim line */
+#hud .mission { width: min(360px, 96%); height: 30px; padding: 0 10px 0 4px; gap: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(40,14,44,.82), rgba(70,28,72,.72) 70%, rgba(40,14,44,.82));
+  box-shadow: inset 0 0 0 1px rgba(243,207,122,.55), 0 2px 8px rgba(30,8,30,.35); }
+#hud .mission .mi img { width: 24px; height: 24px; }
+#hud .mission .mt { flex-direction: row; align-items: baseline; gap: 6px; }
+#hud .mission small { display: none; }
+#hud .mission b { font-size: 12px; } #hud .mission em { font-size: 11px; flex: none; }
+#hud .mission .mr { flex-direction: row; gap: 1px; font-size: 12px; } #hud .mission .mr img { width: 18px; height: 18px; }
+/* skills: smaller hexes */
+#hud .sk { width: 50px; height: 57px; }
+#hud .bottom .skillbar { gap: 5px; }
+#hud .sk .plus { font-size: 20px; } #hud .sk .cdn { font-size: 18px; }
+#hud .bottom { gap: 6px; }
+
+/* tab bar: dark lacquer panel with gold trim, glowing active plate, medallion gacha */
+:root { --tabh: 66px; }
+.tabbar { align-items: stretch; padding: 0 6px var(--sab); border-radius: 18px 18px 0 0;
+  background:
+    radial-gradient(120% 140% at 50% 120%, rgba(255,140,200,.18), transparent 60%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #3d1a40 0%, #26102a 60%, #1c0b1f 100%);
+  box-shadow: 0 -1px 0 #f3cf7a, 0 -3px 0 #7a4a24, 0 -10px 24px rgba(20,4,20,.45), inset 0 1px 0 rgba(255,255,255,.12); }
+.tabbar::before { content: ''; position: absolute; left: 10%; right: 10%; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, #fff6d0, transparent); opacity: .9; }
+.tabbar button { height: var(--tabh); justify-content: center; padding: 6px 0 4px; gap: 2px; color: #c9a9c6; font-size: 10px; letter-spacing: .04em; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.tabbar button + button { box-shadow: -1px 0 0 rgba(243,207,122,.12); }
+.tabbar .ti { width: 40px; height: 40px; border-radius: 12px; transition: transform .18s, background .18s, box-shadow .18s; }
+.tabbar .ti img { width: 36px; height: 36px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.tabbar .ti .tface { width: 34px; height: 34px; box-shadow: 0 0 0 2px #f3cf7a, 0 2px 4px rgba(0,0,0,.5); }
+.tabbar button.on { color: #ffe9a8; }
+.tabbar button.on .ti { transform: translateY(-3px); background: radial-gradient(circle at 50% 35%, rgba(255,214,140,.55), rgba(255,120,190,.25) 60%, transparent 72%); box-shadow: 0 0 14px rgba(255,190,120,.45); }
+.tabbar button.on::after { left: 26%; right: 26%; bottom: 3px; height: 2px; background: linear-gradient(90deg, transparent, #ffe27a, transparent); box-shadow: 0 0 8px #ffcf6a; }
+.tabbar .center { color: #ffe9a8; }
+.tabbar .center .ti { bottom: 20px; width: 70px; height: 70px; border-radius: 50%; left: 50%; margin-left: -35px;
+  background: radial-gradient(circle at 50% 38%, #fff6fb, #ffb3d6 50%, #8a3a8a 100%);
+  box-shadow: 0 0 0 2px #fff1c4, 0 0 0 4px #b07a2a, 0 0 0 7px #26102a, 0 6px 18px rgba(20,4,20,.6), 0 0 22px rgba(255,160,210,.55); }
+.tabbar .center .ti::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, rgba(255,226,140,.9) 25%, transparent 30% 70%, rgba(255,160,220,.9) 75%, transparent 80%); -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%); animation: tabspin 6s linear infinite; pointer-events: none; }
+.tabbar .center .ti img { width: 58px; height: 58px; }
+.tabbar .center.on .ti { transform: translateY(-3px) scale(1.04); }
+.tabbar button.dot::before { top: 8px; right: 24%; width: 9px; height: 9px; background: radial-gradient(circle at 35% 35%, #ff8a9a, #e01e48); box-shadow: 0 0 0 1.5px #fff, 0 0 6px #ff3d5a; }
+@keyframes tabspin { to { transform: rotate(360deg); } }
+#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 24px); }
+.tabbar .center .ti { bottom: 22px; }
+.tabbar .ti { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.18)); box-shadow: inset 0 0 0 1px rgba(243,207,122,.22); }
+.tabbar .center { justify-content: flex-end; padding-bottom: 5px; }
+.tabbar .center .ti { width: 62px; height: 62px; margin-left: -31px; bottom: 19px; }
+.tabbar .center .ti img { width: 52px; height: 52px; }
+#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 32px); }
+.tabbar .center { padding-bottom: 3px; }
+.tabbar .center .ti { bottom: 27px; }
+#hud .bottom { bottom: calc(var(--tabh) + var(--sab) + 36px); }

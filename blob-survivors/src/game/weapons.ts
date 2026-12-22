@@ -3,7 +3,7 @@ import { scene } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { sfx } from '../core/audio';
-import { fb, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx } from '../fx/fx';
+import { fb, fbPop, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx } from '../fx/fx';
 import { enemies } from './enemies';
 import { G, hitEnemy, hitArea, type WeaponSlot } from './state';
 import type { WeaponId } from './data';
@@ -66,6 +66,7 @@ const handPos = () => V(P().x + Math.sin(G.player.yaw) * 0.3, 1.15, P().z + Math
 /** Diagonal energy slash from the CC0 slash sheet (row 5), camera-facing. */
 export function slashHit(x: number, y: number, z: number, color: number, size = 1.1, ang = R(0, 6.28)) {
   fb('slashC', _p.set(x, y, z), size, { add: true, color, fps: 42, start: 24, frames: 30, rot: ang, bright: 1.15 });
+  if (fxCount() < 1400) fbPop('v_slash_hit', _p.set(x, y + 0.05, z), size * 1.6, color, { fps: 75, frames: 40, rot: ang + 0.8 });
 }
 /** Hot sparks that streak along their velocity and fall. */
 export function sparks(x: number, y: number, z: number, color: number, n = 4, sp = 5, size = 1) {
@@ -268,6 +269,8 @@ class Thunder extends Weapon {
     beam(top, p.clone().setY(0), ['spark_05', 'spark_06'], 2.6, 0x5a7cff, 0.16, { flick: 0.05, opacity: 0.35 });
     juice.dim = Math.max(juice.dim, 0.16);
     fb('impact08', _p.set(p.x, 0.6, p.z), 2.4, { add: true, color: 0xcfe0ff, fps: 60, frames: 40 });
+    fbPop('v_strike', _p.set(p.x, 2.2, p.z), 5.2, 0x3a6aff, { fps: 45, frames: 34, rot: 0, glow: 0xe0ecff });
+    fbPop('v_zap', _p.set(p.x, 0.7, p.z), 2.6, 0x4a6aff, { fps: 50, frames: 40, glow: 0xe0ecff });
     glint('magic_05', _p.set(p.x, 0.4, p.z), 3.0, 0xbfd8ff, 0.18, { grow: 0.3 });
     glint('spotlight_04', _p.set(p.x, 0.3, p.z), 1.4, 0x7aa8ff, 0.25);
     fb('ElectricRing', _p.set(p.x, 0.4, p.z), 1.6, { add: true, fps: 60, color: 0x9cc0ff });
@@ -282,6 +285,7 @@ class Thunder extends Weapon {
   }
   zap(p: THREE.Vector3, j: number, dmg: number) {
     glint('magic_05', _p.set(p.x, 0.6, p.z), 1.4, 0xa8c8ff, 0.15, { grow: 0.3 }); sparks(p.x, 0.6, p.z, 0xdff0ff, 4, 4);
+    fbPop('v_zap', _p.set(p.x, 0.6, p.z), 1.7, 0x4a6aff, { fps: 60, frames: 36, glow: 0xe0ecff });
     hitEnemy(j, dmg, p.x, p.z, { kb: 1, fx: 0xcfe6ff, stun: 0.2 }, this.s);
   }
   arc(a: THREE.Vector3, b: THREE.Vector3) { bolt(a, b, 5, 0.3, 0.2, 0.22); }

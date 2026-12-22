@@ -46,7 +46,10 @@ export class Player {
       const hand = vrm.humanoid.getRawBoneNode('rightHand');
       if (hand && assets.models[prop]) {
         const len = prop === 'kk_sword_1handed' ? 0.62 : prop === 'kk_arrow_bow' ? 0.6 : prop === 'kk_dagger' ? 0.32 : 0.42;
-        const w = modelClone(prop, len / scale, 'mid'); const holder = new THREE.Group(); holder.add(w);
+        const w = modelClone(prop, 1, 'mid');
+        // size by the longest side (height-normalising a model that lies flat, like the bow, blows it up)
+        const sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.setScalar(len / scale / Math.max(sz.x, sz.y, sz.z, 1e-4));
+        const holder = new THREE.Group(); holder.add(w);
         w.rotation.set(0, 0, Math.PI / 2); holder.position.set(-0.07, -0.01, 0.02); holder.rotation.set(0.2, 0, -0.25);
         hand.add(holder); this.wand = holder;
       }
