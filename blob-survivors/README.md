@@ -67,6 +67,29 @@ Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack an
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).
 
+### Monsters from OpenGameArt (`public/assets/mon2`)
+Baked by `tools/mon_bake` (Blender): converted, simplified, walk/attack clips sampled to vertex frames, textures resized or re-baked. Slime, SpiderQueen, UndeadMage and BoneGolem came without usable clips; their motion is procedural (`configs.py`). Page = opengameart.org/content/...
+
+| Files | Page | Authors | License |
+|---|---|---|---|
+| Orc, Triton, Scorpion, Stalker | orc-3d, triton-3d, scorpion-3d, stalker-3d | Guillaume "GuieA_7" Englert | CC BY-SA 4.0 |
+| GobShaman | goblin-shaman-and-high-shaman | Amstrad, Clint Bellanger, Danimal | CC BY-SA 4.0 |
+| WolfRider | goblin-wolf-rider | Micket, Poss, Clint Bellanger, Danimal | CC BY-SA 4.0 |
+| Boar, ArmorBoar, BoarRider | boar-enemies | Myname, Clint Bellanger, Danimal | CC BY-SA 4.0 |
+| Ogre | sinbad-the-ogre | Zi Ye | CC BY-SA 3.0 |
+| Minotaur | charging-minotaur | Danimal, Clint Bellanger | CC BY 4.0 |
+| GobThief | goblin-animated-by-motion-capture | Danimal, xGhostx7, Wind astella | CC BY 3.0 |
+| Mimic | treasure-chest-mimic | Arrangemonk | CC BY 4.0 |
+| GolemStone, GolemFire, GolemIce | fireicestone-golem | umask007, textures yughues | CC BY 3.0 |
+| BoneGolem, Slime | bone-golem, oozey-the-slime | Mophs (bone golem concept: Nubux) | CC BY 3.0 |
+| Cerberus | animated-cerberus | Clement Wu, Nikolaus & Botanic | CC BY 3.0 |
+| UndeadMage | undead-mage | Dmitry Porotnikov | CC BY 3.0 |
+| SpiderQueen, Beetle | spider-boss-practice-hand-paint, escarabajo-3d | esbxp | CC BY 4.0 |
+| SkeletonBow, BoneLord, Wolf, MineCrab, Rat | animated-crossbowman-skeleton, animated-boss, animated-wolf, animated-crab, animated-rat-0 | CoinCoin | CC BY 4.0 |
+| Outlaw | skeleton-outlaw-3d-character | KevDev | CC0 |
+
+The CC BY-SA files above, as modified here, stay under the same CC BY-SA license.
+
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
 - **Strength comes from upgrades only.** Levels multiply HP and ATK by 1.08 (no cap, cost ×1.1 per level), gear adds a percentage, 凸 and skills come from the gacha. Clearing stages by itself gives no stats; upgrades bought during a fight apply at once.

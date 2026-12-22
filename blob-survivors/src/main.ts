@@ -13,6 +13,8 @@ import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui }
 import { enemies } from './game/enemies';
 import { G } from './game/state';
 import { settings, meta } from './core/save';
+import { ENEMIES } from './game/data';
+import { stage, stageCast } from './game/meta';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, enterField, pollPause, isOnTitle } from './ui/ui';
 
@@ -25,7 +27,7 @@ const QS = new URLSearchParams(location.search);
 
 async function boot() {
   await document.fonts.load('800 52px "M PLUS Rounded 1c"').catch(() => {});
-  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party);
+  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party, ['Skull', ...stageCast(stage(Math.max(1, meta.cleared + 1)))].map((n) => [n, !!ENEMIES[n]?.m2]));
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
   makeDigits(); initFx(); initWorld(); initWeaponAssets(); initGame(); await useChar(meta.party);

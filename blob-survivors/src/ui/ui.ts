@@ -1,3 +1,4 @@
+import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
 import { G, refreshStats } from '../game/state';
@@ -24,8 +25,6 @@ const lockI = '<img class="lk" src="assets/ui/k_locked.png" alt="" draggable="fa
 const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 /** 12,345 → 12.3万 → 4.56億, so big numbers stay readable. */
-const num = (n: number): string => (n < 1e5 ? Math.round(n).toLocaleString() : n < 1e8 ? big(n / 1e4) + '万' : n < 1e12 ? big(n / 1e8) + '億' : big(n / 1e12) + '兆');
-const big = (v: number) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.floor(v).toLocaleString());
 const screens: Record<string, HTMLElement> = {};
 function show(id: string) { for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
@@ -434,6 +433,19 @@ const CREDITS: [string, string, string][] = [
   ['キャラクター VRoid Studio サンプルモデル（AvatarSample D/E/F/G, D_Darkness, HairSample, 桜田/千駄ヶ谷）', 'VRoid Project（pixiv）', 'CC0'],
   ['アニメーション Universal Animation Library', 'Quaternius', 'CC0'],
   ['モンスター Cute Animated Monsters / Animated Monster Pack', 'Quaternius', 'CC0'],
+  ['モンスター オーク / トリトン / サソリ / 目玉 — Orc, Triton, Scorpion, Stalker (3D)', 'Guillaume "GuieA_7" Englert（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],
+  ['モンスター ゴブリンの術師 / 狼の乗り手 / イノシシと乗り手 — Goblin Shaman, Goblin wolf rider, Boar enemies', 'Danimal, Clint Bellanger, Amstrad, Micket, Poss, Myname（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],
+  ['モンスター ミノタウロス Charging Minotaur', 'Danimal, Clint Bellanger（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
+  ['モンスター ゴブリンの盗賊 Goblin animated by Motion capture', 'Danimal, xGhostx7, Wind astella（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
+  ['モンスター ミミック Treasure Chest / Mimic', 'Arrangemonk（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
+  ['モンスター ゴーレム Fire/Ice/Stone Golem', 'umask007, yughues（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
+  ['モンスター ほねのゴーレム Bone Golem / スライム Oozey the Slime', 'Mophs（原案 Nubux, Surt）（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
+  ['モンスター ケルベロス Animated Cerberus', 'Clement Wu, Nikolaus & Botanic（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
+  ['モンスター オーガ Sinbad the Ogre', 'Zi Ye（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 3.0'],
+  ['モンスター しりょう術師 Undead Mage', 'Dmitry Porotnikov（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
+  ['モンスター 大グモ Spider-Boss / 甲虫 Escarabajo 3D', 'esbxp（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
+  ['モンスター 骨の弓兵 / がいこつ将軍 / オオカミ / カニ / ネズミ — [Animated] Crossbowman Skeleton, Boss, Wolf, Crab, Rat', 'CoinCoin（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
+  ['モンスター がいこつ戦士 Skeleton Outlaw 3D Character', 'KevDev（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC0'],
   ['自然 Stylized Nature MegaKit', 'Quaternius', 'CC0'],
   ['アイテム・UIアイコン Ultimate RPG Items Pack', 'Quaternius', 'CC0'],
   ['武器 KayKit Adventurers', 'Kay Lousberg', 'CC0'],
@@ -465,7 +477,7 @@ const CREDITS: [string, string, string][] = [
 ];
 function buildCredits() {
   const el = h(`<div id="credits" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>クレジット</h2><div class="credits"><table>${CREDITS.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</table>
-    <p style="text-align:center">すべての素材は外部の配布物です。キャラクター名はゲーム内オリジナルです。</p></div></div></div>`);
+    <p style="text-align:center">すべての素材は外部の配布物です。CC BY-SA のモンスターは、加工後のデータも同じライセンスです（creativecommons.org/licenses）。キャラクター名はゲーム内オリジナルです。</p></div></div></div>`);
   el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) { if (creditsFromPause) { sfx('back', { vol: 0.5 }); show('pause'); } else closeMenu(); } });
   app.appendChild(el); screens.credits = el;
 }

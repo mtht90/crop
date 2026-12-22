@@ -67,7 +67,9 @@ export const PASSIVES: PassiveDef[] = [
 export const PS = Object.fromEntries(PASSIVES.map((p) => [p.id, p])) as Record<PassiveId, PassiveDef>;
 
 // ---------------------------------------------------------------- enemies
-export interface EnemyDef { name: string; hp: number; spd: number; dmg: number; h: number; xp: number; fly?: boolean; hop?: number; boss?: boolean; tint?: number }
+export interface EnemyDef { name: string; hp: number; spd: number; dmg: number; h: number; xp: number; fly?: boolean; hop?: number; boss?: boolean; tint?: number;
+  /** baked model (public/assets/mon2) with its own attack clip; stride = ground covered by one walk cycle, in body heights; hit = when the blow lands in the attack clip (0..1) */
+  m2?: boolean; stride?: number; hit?: number }
 export const ENEMIES: Record<string, EnemyDef> = {
   Mushroom: { name: 'Mushroom', hp: 9, spd: 1.25, dmg: 6, h: 0.72, xp: 1, hop: 1 },
   Chicken: { name: 'Chicken', hp: 7, spd: 1.65, dmg: 5, h: 0.62, xp: 1, hop: 1 },
@@ -85,6 +87,35 @@ export const ENEMIES: Record<string, EnemyDef> = {
   GreenDemon: { name: 'GreenDemon', hp: 70, spd: 1.5, dmg: 15, h: 1.05, xp: 5 },
   Alien_Tall: { name: 'Alien_Tall', hp: 62, spd: 1.85, dmg: 14, h: 1.25, xp: 5 },
   Demon: { name: 'Demon', hp: 110, spd: 1.6, dmg: 18, h: 1.25, xp: 8 },
+  // OpenGameArt monsters (HP and damage are relative: stage() scales every line-up to the same average)
+  Slime: { name: 'Slime', hp: 11, spd: 1.2, dmg: 6, h: 0.75, xp: 1, m2: true, stride: 0.9 },
+  Rat: { name: 'Rat', hp: 7, spd: 2.1, dmg: 5, h: 0.5, xp: 1, m2: true, stride: 2.2 },
+  Beetle: { name: 'Beetle', hp: 10, spd: 1.8, dmg: 6, h: 0.34, xp: 1, m2: true, stride: 2.6 },
+  Boar: { name: 'Boar', hp: 18, spd: 1.7, dmg: 8, h: 0.8, xp: 1, m2: true, stride: 1.7 },
+  Wolf: { name: 'Wolf', hp: 14, spd: 2.4, dmg: 7, h: 0.8, xp: 1, m2: true, stride: 2.6 },
+  GobThief: { name: 'GobThief', hp: 13, spd: 1.9, dmg: 7, h: 1.1, xp: 1, m2: true, stride: 1.5 },
+  GobShaman: { name: 'GobShaman', hp: 16, spd: 1.5, dmg: 9, h: 1.15, xp: 2, m2: true, stride: 1.1 },
+  WolfRider: { name: 'WolfRider', hp: 24, spd: 2.2, dmg: 10, h: 1.35, xp: 2, m2: true, stride: 1.6 },
+  ArmorBoar: { name: 'ArmorBoar', hp: 32, spd: 1.5, dmg: 11, h: 1.05, xp: 3, m2: true, stride: 1.4 },
+  Stalker: { name: 'Stalker', hp: 12, spd: 2.3, dmg: 7, h: 0.8, xp: 2, fly: true, m2: true },
+  Scorpion: { name: 'Scorpion', hp: 24, spd: 1.6, dmg: 10, h: 1.0, xp: 2, m2: true, stride: 1 },
+  MineCrab: { name: 'MineCrab', hp: 34, spd: 1.35, dmg: 9, h: 0.7, xp: 3, m2: true, stride: 1.3 },
+  Triton: { name: 'Triton', hp: 24, spd: 1.6, dmg: 10, h: 1.3, xp: 2, m2: true, stride: 0.9 },
+  Cerberus: { name: 'Cerberus', hp: 28, spd: 2.2, dmg: 11, h: 1.0, xp: 3, m2: true, stride: 1.7 },
+  Outlaw: { name: 'Outlaw', hp: 24, spd: 1.7, dmg: 10, h: 1.4, xp: 2, m2: true, stride: 0.9 },
+  SkeletonBow: { name: 'SkeletonBow', hp: 18, spd: 1.6, dmg: 9, h: 1.2, xp: 2, m2: true, stride: 0.9 },
+  Orc: { name: 'Orc', hp: 44, spd: 1.3, dmg: 13, h: 1.5, xp: 4, m2: true, stride: 0.9 },
+  Mimic: { name: 'Mimic', hp: 90, spd: 1.5, dmg: 10, h: 0.75, xp: 8, hop: 1, m2: true },
+  BoarRider: { name: 'BoarRider', hp: 1500, spd: 1.75, dmg: 20, h: 2.6, xp: 60, boss: true, m2: true, stride: 1.1, hit: 0.5 },
+  Ogre: { name: 'Ogre', hp: 1700, spd: 1.55, dmg: 22, h: 2.8, xp: 60, boss: true, m2: true, stride: 1, hit: 0.7 },
+  Minotaur: { name: 'Minotaur', hp: 2800, spd: 1.65, dmg: 24, h: 3.0, xp: 80, boss: true, m2: true, stride: 1, hit: 0.45 },
+  SpiderQueen: { name: 'SpiderQueen', hp: 4200, spd: 1.6, dmg: 25, h: 1.7, xp: 80, boss: true, m2: true, stride: 1.2, hit: 0.55 },
+  UndeadMage: { name: 'UndeadMage', hp: 1700, spd: 1.4, dmg: 22, h: 3.0, xp: 60, boss: true, fly: true, m2: true, hit: 0.55 },
+  BoneGolem: { name: 'BoneGolem', hp: 1700, spd: 1.4, dmg: 23, h: 3.1, xp: 60, boss: true, m2: true, stride: 0.75, hit: 0.55 },
+  GolemStone: { name: 'GolemStone', hp: 2800, spd: 1.4, dmg: 24, h: 2.9, xp: 80, boss: true, m2: true, stride: 0.9, hit: 0.5 },
+  GolemFire: { name: 'GolemFire', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.5 },
+  GolemIce: { name: 'GolemIce', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.5 },
+  BoneLord: { name: 'BoneLord', hp: 4200, spd: 1.55, dmg: 27, h: 3.3, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.52 },
   // bosses
   Yeti: { name: 'Yeti', hp: 900, spd: 1.55, dmg: 18, h: 2.6, xp: 40, boss: true },
   Tree: { name: 'Tree', hp: 1700, spd: 1.35, dmg: 22, h: 3.0, xp: 60, boss: true },
@@ -92,7 +123,16 @@ export const ENEMIES: Record<string, EnemyDef> = {
   Cthulhu: { name: 'Cthulhu', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, fly: true },
   YellowDragon: { name: 'YellowDragon', hp: 14000, spd: 1.45, dmg: 30, h: 4.2, xp: 0, boss: true, fly: true },
 };
-export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン' };
+export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン',
+  BoarRider: 'いのしし乗りの長', Ogre: 'あばれオーガ', Minotaur: '大おののミノタウロス', SpiderQueen: 'どくぐもの女王', UndeadMage: 'しりょう術師', BoneGolem: 'ほねのゴーレム', GolemStone: '岩のゴーレム', GolemFire: 'ほのおのゴーレム', GolemIce: 'こおりのゴーレム', BoneLord: 'がいこつ将軍' };
+/** What each boss does, and who answers its call (default: the stage's own monsters). */
+export const BOSS_KIT: Record<string, { atk: string[]; call?: string[] }> = {
+  Yeti: { atk: ['slam', 'charge', 'slam'] }, Tree: { atk: ['slam', 'summon', 'ring'], call: ['Mushroom', 'Cactus'] }, Cyclops: { atk: ['charge', 'ring', 'slam'] },
+  Cthulhu: { atk: ['ring', 'summon', 'charge', 'ring'], call: ['Bat', 'Ghost'] }, YellowDragon: { atk: ['slam', 'charge', 'ring', 'breath', 'summon', 'breath'], call: ['Demon', 'GreenDemon'] },
+  BoarRider: { atk: ['charge', 'summon', 'charge', 'slam'], call: ['Boar'] }, Ogre: { atk: ['slam', 'charge', 'slam'] }, Minotaur: { atk: ['charge', 'ring', 'slam'] },
+  SpiderQueen: { atk: ['ring', 'summon', 'charge', 'slam'], call: ['Beetle'] }, UndeadMage: { atk: ['ring', 'summon', 'ring'], call: ['Outlaw', 'SkeletonBow'] }, BoneGolem: { atk: ['slam', 'slam', 'charge'] },
+  GolemStone: { atk: ['slam', 'ring', 'slam'] }, GolemFire: { atk: ['slam', 'breath', 'ring', 'slam'] }, GolemIce: { atk: ['slam', 'ring', 'charge', 'ring'] }, BoneLord: { atk: ['slam', 'summon', 'charge', 'ring', 'slam'], call: ['Outlaw', 'SkeletonBow'] },
+};
 /** Spawn table: [startSec, endSec, name, weight] */
 export const SPAWNS: [number, number, string, number][] = [
   [0, 75, 'Mushroom', 5], [0, 90, 'Chicken', 4], [10, 110, 'Pig', 3], [30, 150, 'Bee', 3],

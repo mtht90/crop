@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { enemies } from './enemies';
+import { BOSS_KIT, ENEMIES } from './data';
 import { G } from './state';
 import { fb, fbPop, glint, flat, decal, flash, shake, juice, R, stopFx } from '../fx/fx';
 import { sfx } from '../core/audio';
@@ -11,7 +12,7 @@ const bosses: B[] = [];
 interface Bullet { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; core: any; r: number }
 const bullets: Bullet[] = [];
 let damagePlayer: (d: number, fx: number, fz: number) => void = () => {};
-let summon: (name: string, x: number, z: number) => void = () => {};
+let summon: (k: number, x: number, z: number) => void = () => {};
 const _p = new THREE.Vector3(); const RAGE_AT = 45;
 
 let onRage = () => {};
@@ -55,13 +56,14 @@ function think(b: B, dt: number) {
   if (!b.phase2 && hpK < 0.5) { b.phase2 = true; b.next = 0.5; enemies.flash[i] = 1; sfx(['roar1', 'roar2', 'roar3'], { vol: 0.6 }); shake(0.4); glint('f_nova', _p.set(enemies.x[i], 1.5, enemies.z[i]), 6, 0xff6090, 0.4, { grow: 0.8 }); }
   const sp = enemies.spd[i] * (b.phase2 ? 1.2 : 1) * (1 - Math.min(0.6, enemies.frost[i] * 0.5));
   const face = (tx: number, tz: number, k = 6) => { const ty = Math.atan2(tx, tz); let dy = ty - enemies.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); enemies.yaw[i] += dy * Math.min(1, dt * k); };
+  const hit = ENEMIES[b.name].hit ?? 0.5;
   switch (b.mode) {
     case 'chase': {
       if (d > 1.2) { enemies.x[i] += (dx / d) * sp * dt; enemies.z[i] += (dz / d) * sp * dt; enemies.phase[i] += sp * dt; }
       face(dx, dz);
       b.next -= dt;
       if (b.next <= 0) {
-        const pool = b.final ? ['slam', 'charge', 'ring', 'breath', 'summon', 'breath'] : b.name === 'Yeti' ? ['slam', 'charge', 'slam'] : b.name === 'Tree' ? ['slam', 'summon', 'ring'] : b.name === 'Cyclops' ? ['charge', 'ring', 'slam'] : ['ring', 'summon', 'charge', 'ring'];
+        const pool = BOSS_KIT[b.name]?.atk ?? ['slam', 'charge'];
         b.atk = pool[(Math.random() * pool.length) | 0];
         if (b.atk === 'charge' && d < 2.5) b.atk = 'slam';
         b.mode = 'windup'; b.t = 0; b.dx = dx / d; b.dz = dz / d; enemies.squash[i] = 0;
@@ -77,6 +79,7 @@ function think(b: B, dt: number) {
       const wt = b.atk === 'ring' || b.atk === 'summon' ? 0.6 : 0.9;
       face(b.atk === 'charge' || b.atk === 'breath' ? b.dx : dx, b.atk === 'charge' || b.atk === 'breath' ? b.dz : dz, 10);
       enemies.flash[i] = Math.max(enemies.flash[i], 0.25 + 0.25 * Math.sin(b.t * 30));
+      if (b.atk !== 'charge') enemies.atk[i] = Math.max(0.001, Math.min(1, b.t / wt) * hit); // the blow of the clip lands with the attack
       if (b.atk === 'slam') enemies.y[i] = Math.sin(Math.min(1, b.t / wt) * Math.PI * 0.5) * 1.2;
       if (b.t >= wt) { b.mode = b.atk === 'charge' || b.atk === 'breath' ? 'charge' : 'recover'; b.t = 0; execute(b); }
       return true;
@@ -87,6 +90,7 @@ function think(b: B, dt: number) {
         if (Math.hypot(px - enemies.x[i], pz - enemies.z[i]) < enemies.rad[i] + 0.4) damagePlayer(enemies.dmg[i] * 1.2, enemies.x[i], enemies.z[i]);
         if (b.t > 1.2) { b.mode = 'recover'; b.t = 0; }
       } else { // breath
+        enemies.atk[i] = hit + 0.04 * Math.sin(b.t * 25);
         const ex = enemies.x[i] + b.dx * 1.2, ez = enemies.z[i] + b.dz * 1.2;
         for (let k = 0; k < 2; k++) { const a = Math.atan2(b.dx, b.dz) + R(-0.35, 0.35); const v = R(6, 9); fb('FireBall01', _p.set(ex, 1.6, ez), R(1.2, 1.8), { add: true, color: 0xffa040, fps: 50, frames: 40, start: R(0, 6), vel: new THREE.Vector3(Math.sin(a) * v, -1.2, Math.cos(a) * v), grow: 1.4, opacity: 0.85 }); }
         flash(_p.set(ex, 1.5, ez), 0xff8a30, 6, 0.1, 9);
@@ -99,6 +103,7 @@ function think(b: B, dt: number) {
     }
     case 'recover': {
       enemies.y[i] = Math.max(0, enemies.y[i] - dt * 8);
+      enemies.atk[i] = b.atk === 'charge' || b.t > 0.6 ? 0 : hit + (1 - hit) * (b.t / 0.6);
       if (b.t > 0.6) { b.mode = 'chase'; b.t = 0; b.next = ((b.phase2 ? 2.2 : 3.2) + Math.random() * 1.5) / b.haste; }
       return true;
     }
@@ -120,8 +125,7 @@ function execute(b: B) {
   }
   if (b.atk === 'ring') ring(b, b.final ? 22 : b.phase2 ? 18 : 14, 0);
   if (b.atk === 'summon') {
-    const kinds = b.name === 'Tree' ? ['Mushroom', 'Cactus'] : b.final ? ['Demon', 'GreenDemon'] : ['Bat', 'Ghost'];
-    for (let k = 0; k < (b.final ? 6 : 8); k++) { const a = (k / 8) * Math.PI * 2; summon(kinds[k % kinds.length], x + Math.cos(a) * 2.5, z + Math.sin(a) * 2.5); }
+    for (let k = 0; k < (b.final ? 6 : 8); k++) { const a = (k / 8) * Math.PI * 2; summon(k, x + Math.cos(a) * 2.5, z + Math.sin(a) * 2.5); }
     glint('f_nova', _p.set(x, 1.5, z), 5, 0xc080ff, 0.5, { grow: 0.6 }); sfx('magic4', { vol: 0.5 });
   }
   if (b.atk === 'breath') sfx(['fire2', 'fire3'], { vol: 0.6 });

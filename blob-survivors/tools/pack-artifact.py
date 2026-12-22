@@ -23,6 +23,6 @@ for root, _, files in os.walk(dst):
             data = open(bp, 'rb').read(); buf['byteLength'] = len(data)
             pack(p, glb(js, data)); os.remove(p)
             if os.path.exists(bp): os.remove(bp)
-        elif n.endswith(('.glb', '.vrm')):
+        elif n.endswith(('.glb', '.vrm')) or (n.endswith('.bin') and os.path.basename(root) == 'mon2'):
             pack(p, open(p, 'rb').read()); os.remove(p)
 print('ok')

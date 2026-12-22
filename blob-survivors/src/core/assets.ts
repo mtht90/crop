@@ -10,8 +10,6 @@ const gltfL = new GLTFLoader();
 const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
 const texL = new THREE.TextureLoader();
 
-export const MON_NAMES = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Yeti', 'Cyclops', 'Demon', 'Cthulhu', 'Tree', 'YellowDragon'] as const;
-export type MonName = (typeof MON_NAMES)[number];
 export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
@@ -25,9 +23,17 @@ export const FLIPBOOKS: Record<string, [number, number]> = {
 /** Flipbooks that also have an outlined version (fx/line), used by the skills drawn in the cel style. */
 export const LINE_FX = ['slashC', 'v_slash_hit', 'impact08', 'v_crit', 'v_heavy'];
 
+/** A monster: static attributes + one float texture holding position and normal of every vertex in every baked frame. */
+export interface Mon { geo: THREE.BufferGeometry; map: THREE.Texture; frames: THREE.DataTexture; nv: number; walk: [number, number, number]; attack: [number, number, number] | null; aspect: [number, number] }
+const FW = 1024;
+function frameTex(nv: number, nf: number, at: (f: number, v: number, o: Float32Array) => void) {
+  const h = Math.ceil(nv * nf / FW), d = new Float32Array(FW * h * 4), o = new Float32Array(6), q = (x: number) => Math.round(Math.min(1, Math.max(-1, x)) * 127 + 127);
+  for (let f = 0; f < nf; f++) for (let v = 0; v < nv; v++) { at(f, v, o); const i = (f * nv + v) * 4; d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; d[i + 3] = q(o[3]) + q(o[4]) * 256 + q(o[5]) * 65536; }
+  const t = new THREE.DataTexture(d, FW, h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+}
 export const assets = {
   clips: [] as THREE.AnimationClip[],
-  mon: {} as Record<string, { geo: THREE.BufferGeometry; map: THREE.Texture; dur: number; aspect: [number, number] }>,
+  mon: {} as Record<string, Mon>,
   models: {} as Record<string, THREE.Object3D>,
   nature: {} as Record<string, THREE.Object3D>,
   fx: {} as Record<string, THREE.Texture>,
@@ -43,26 +49,57 @@ const PACKED = import.meta.env.VITE_PACKED === '1';
 async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
   if (!PACKED) return loader.loadAsync(url);
   const b64: string = await (await fetch(url + '.json')).json();
-  const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  return loader.parseAsync(u8.buffer, url.slice(0, url.lastIndexOf('/') + 1));
+  return loader.parseAsync(b64buf(b64), url.slice(0, url.lastIndexOf('/') + 1));
 }
+function b64buf(b64: string) { const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8.buffer; }
 const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-export async function loadAll(progress: (k: number, label: string) => void, firstChar = 'mint') {
+const monCache = new Map<string, Promise<void>>(); let monInfo: Promise<any> | null = null;
+/** Loads one monster (once). `baked` = OpenGameArt set made by tools/mon_bake, otherwise the Quaternius .glb with morph targets. */
+export function loadMon(n: string, baked: boolean): Promise<void> {
+  let p = monCache.get(n);
+  if (!p) {
+    p = (async () => {
+      for (let t = 0; ; t++) try { assets.mon[n] = baked ? await monBaked(n) : await monGlb(n); return; } catch (e) { if (t >= 2) throw e; await new Promise((r) => setTimeout(r, 400 * (t + 1))); }
+    })();
+    monCache.set(n, p); p.catch(() => monCache.delete(n));
+  }
+  return p;
+}
+async function monGlb(n: string): Promise<Mon> {
+  monInfo ??= fetch(A + 'mon/info.json').then((r) => r.json()); const i = (await monInfo.catch((e) => { monInfo = null; throw e; }))[n];
+  const [g, map] = await Promise.all([loadGltf(gltfL, `${A}mon/${n}.glb`), tex(`${A}mon/tex/${n}.webp`)]);
+  let mesh: THREE.Mesh | null = null; g.scene.traverse((o: any) => { if (o.isMesh && !mesh) mesh = o; });
+  const geo = (mesh as unknown as THREE.Mesh).geometry, P = geo.attributes.position, N = geo.attributes.normal, mp = geo.morphAttributes.position ?? [], mn = geo.morphAttributes.normal ?? [], nv = P.count, nf = Math.max(1, mp.length), rel = geo.morphTargetsRelative;
+  const frames = frameTex(nv, nf, (f, v, o) => {
+    const a = mp[f], b = mn[f]; o[0] = P.getX(v); o[1] = P.getY(v); o[2] = P.getZ(v); o[3] = N.getX(v); o[4] = N.getY(v); o[5] = N.getZ(v);
+    if (a) { o[0] = a.getX(v) + (rel ? o[0] : 0); o[1] = a.getY(v) + (rel ? o[1] : 0); o[2] = a.getZ(v) + (rel ? o[2] : 0); }
+    if (b) { o[3] = b.getX(v) + (rel ? o[3] : 0); o[4] = b.getY(v) + (rel ? o[4] : 0); o[5] = b.getZ(v) + (rel ? o[5] : 0); }
+  });
+  geo.morphAttributes = {}; return { geo, map, frames, nv, walk: [0, nf, i?.dur ?? 1], attack: null, aspect: i?.aspect ?? [1, 1] };
+}
+async function monBaked(n: string): Promise<Mon> {
+  const [b, map] = await Promise.all([loadBin(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const hl = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), nv: number = h.nv; let o = 4 + hl; const al = (x: number) => (x + 3) & ~3;
+  const uv = new Float32Array(b, o, nv * 2); o += nv * 8; const P = new Int16Array(b, o, nv * 3 * h.nf); o = al(o + P.byteLength); const ix = new Uint16Array(b, o, h.ni); o = al(o + ix.byteLength); const N = new Int8Array(b, o, nv * 3 * h.nf), k = h.scale / 32767;
+  const frames = frameTex(nv, h.nf, (f, v, q) => { const i = (f * nv + v) * 3; for (let c = 0; c < 3; c++) { q[c] = P[i + c] * k; q[3 + c] = N[i + c] / 127; } });
+  const geo = new THREE.BufferGeometry(), p0 = new Float32Array(nv * 3), n0 = new Float32Array(nv * 3); for (let i = 0; i < nv * 3; i++) { p0[i] = P[i] * k; n0[i] = N[i] / 127; }
+  geo.setAttribute('position', new THREE.BufferAttribute(p0, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n0, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
+  return { geo, map, frames, nv, walk: h.clips.walk, attack: h.clips.attack, aspect: h.aspect };
+}
+async function loadBin(url: string): Promise<ArrayBuffer> {
+  if (!PACKED) { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.arrayBuffer(); }
+  return b64buf(await (await fetch(url + '.json')).json());
+}
+
+export async function loadAll(progress: (k: number, label: string) => void, firstChar = 'mint', mons: [string, boolean][] = []) {
   const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
   jobs.push({ w: 8, label: 'キャラクター', fn: async () => { await loadChar(firstChar); } });
   jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
     const j = (await Promise.all(['vrm_e_clips', 'moves'].map(async (f) => (await fetch(`${A}anim/${f}.json`)).json()))).flat();
     assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
   } });
-  const info = { json: null as any };
-  jobs.push({ w: 0.2, label: 'モンスター', fn: async () => { info.json = await (await fetch(A + 'mon/info.json')).json(); } });
-  for (const n of MON_NAMES) jobs.push({ w: 0.4, label: 'モンスター', fn: async () => {
-    const g = await loadGltf(gltfL, `${A}mon/${n}.glb`); let mesh: THREE.Mesh | null = null; g.scene.traverse((o: any) => { if (o.isMesh && !mesh) mesh = o; });
-    const map = await tex(`${A}mon/tex/${n}.webp`);
-    const i = info.json?.[n];
-    assets.mon[n] = { geo: (mesh as unknown as THREE.Mesh).geometry, map, dur: i?.dur ?? 1, aspect: i?.aspect ?? [1, 1] };
-  } });
+  for (const [n, baked] of mons) jobs.push({ w: 0.8, label: 'モンスター', fn: () => loadMon(n, baked) });
   for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });

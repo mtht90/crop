@@ -1,4 +1,4 @@
-import { ENEMIES } from './data';
+import { BOSS_KIT, ENEMIES } from './data';
 import type { WeaponId } from './data';
 
 /**
@@ -116,10 +116,21 @@ export const THEMES: Theme[] = [
   { name: '夕やけの丘', ground: ['#c9cf86', '#e0d890', '#a8b070'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk' },
   { name: '霧の針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine' },
 ];
-const NORMAL = ['Mushroom', 'Chicken', 'Pig', 'Bee', 'Penguin', 'Crab', 'Cactus', 'Ghost', 'Bat', 'Panda', 'Alien', 'Skull', 'Deer', 'GreenDemon', 'Alien_Tall', 'Demon'];
-const BOSSES = ['Yeti', 'Tree', 'Cyclops', 'Cthulhu', 'YellowDragon'];
-export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
+/** HP and damage of the monsters the difficulty curve was tuned with; every line-up is scaled to match them on average. */
+const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], REF_DMG = [6, 5, 8, 5, 8, 9, 10, 8, 6, 12, 11, 12, 12, 15, 14, 18];
+/** Per theme: monsters in order of appearance, ordinary bosses, x-5 boss, x-10 boss. */
+const CAST: { mobs: string[]; boss: string[]; mid: string; chapter: string }[] = [
+  { mobs: ['Slime', 'Rat', 'Boar', 'GobThief', 'Beetle', 'Wolf', 'Mushroom'], boss: ['BoarRider', 'Tree', 'Yeti'], mid: 'Ogre', chapter: 'Minotaur' },
+  { mobs: ['Wolf', 'GobThief', 'Beetle', 'GobShaman', 'Stalker', 'WolfRider', 'ArmorBoar'], boss: ['Tree', 'BoarRider', 'Ogre'], mid: 'GolemStone', chapter: 'SpiderQueen' },
+  { mobs: ['Scorpion', 'Rat', 'MineCrab', 'ArmorBoar', 'Beetle', 'Orc', 'WolfRider'], boss: ['Ogre', 'Cyclops', 'GolemStone'], mid: 'Minotaur', chapter: 'GolemFire' },
+  { mobs: ['Outlaw', 'Stalker', 'SkeletonBow', 'Ghost', 'Cerberus', 'Skull', 'GobShaman'], boss: ['BoneGolem', 'Cthulhu', 'SpiderQueen'], mid: 'UndeadMage', chapter: 'BoneLord' },
+  { mobs: ['Triton', 'Wolf', 'WolfRider', 'Orc', 'Cerberus', 'ArmorBoar', 'Slime'], boss: ['Yeti', 'BoneGolem', 'UndeadMage'], mid: 'Cyclops', chapter: 'GolemIce' },
+];
+const LATE = ['YellowDragon', 'GolemFire', 'BoneLord', 'Cthulhu', 'Minotaur', 'GolemIce', 'SpiderQueen'];
+export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; /** multipliers for this line-up */ mobHp: number; mobDmg: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
 /** "1-2" style label: 10 stages per chapter. */
+/** Every model a stage can put on the field. */
+export const stageCast = (S: StageDef) => [...new Set([...S.types, S.boss, 'Mimic', ...(BOSS_KIT[S.boss]?.call ?? [])])];
 export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) + 1}`;
 /**
  * Difficulty curve. Monsters, gold and upgrade costs all compound, so the pressure stays the same however far
@@ -136,12 +147,15 @@ export function stage(n: number): StageDef {
   const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = s === 9 ? 1.6 : s === 4 ? 1.4 : 1;
   const base = THEMES[c % THEMES.length], loop = Math.floor(c / THEMES.length);
   const theme = loop ? { ...base, name: base.name + (LOOP[loop] ?? ` ${loop + 1}`) } : base;
-  const start = Math.min(c * 2 + Math.floor(s / 5), NORMAL.length - 6);
-  const types = NORMAL.slice(start, start + 3 + Math.min(3, Math.floor(s / 3)));
+  const cast = CAST[c % CAST.length], from = Math.floor(s / 4), size = 3 + Math.min(2, Math.floor(s / 3));
+  const types = cast.mobs.slice(from, from + size);
+  if (loop) types.push(CAST[(c + 2) % CAST.length].mobs[3 + (s % 4)]); // later rounds borrow from another field
   const chapterBoss = s === 9;
-  const boss = chapterBoss ? ['Cyclops', 'Cthulhu', 'YellowDragon'][c % 3] : ['Yeti', 'Tree', 'Yeti', 'Cyclops', 'Tree', 'Cthulhu', 'Yeti', 'Tree', 'Cyclops'][(s + c) % 9];
+  const boss = chapterBoss ? (loop ? LATE[(c - CAST.length) % LATE.length] : cast.chapter) : s === 4 ? cast.mid : cast.boss[(s + loop) % 3];
   const hpMul = 1.6 * difficulty(k) * tough, dmgMul = 0.84 * difficulty(k, 0.2) * tough;
+  const r0 = Math.min(c * 2 + Math.floor(s / 5), REF_HP.length - 6), avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, ref = (a: number[]) => avg(a.slice(r0, r0 + 3 + Math.min(3, Math.floor(s / 3))));
   return {
+    mobHp: hpMul * ref(REF_HP) / avg(types.map((t) => ENEMIES[t].hp)), mobDmg: dmgMul * ref(REF_DMG) / avg(types.map((t) => ENEMIES[t].dmg)),
     n, chapter: c + 1, theme, types, boss, chapterBoss,
     quota: Math.min(90, 40 + k * 2), cap: Math.min(60, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
     hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.8, 1 + k * 0.02), power: recPower(hpMul, dmgMul), elite: Math.min(0.05, 0.012 + k * 0.001),

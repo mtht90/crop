@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { scene } from '../core/render';
-import { assets } from '../core/assets';
+import { assets, loadMon } from '../core/assets';
 import { ENEMIES, type EnemyDef } from './data';
 import { collideObstacles } from '../world/world';
 
 /**
- * Horde simulation. Struct-of-arrays sim + one InstancedMesh per monster type. Each instance blends
- * two frames of the baked walk cycle (per-instance morph weights) and adds procedural hop/squash,
+ * Horde simulation. Struct-of-arrays sim + one InstancedMesh per monster type. Each instance blends two
+ * baked frames (walk or attack), read from a texture in the vertex shader (cost does not grow with the number of frames), and adds procedural hop/squash,
  * hit flash, frost tint and knockback. A uniform grid answers radius queries and separation.
  */
 export const CAP = 900;
 const CELL = 2.0;
 
-interface TypeR { def: EnemyDef; mesh: THREE.InstancedMesh; fx: THREE.InstancedBufferAttribute; dummy: THREE.Mesh; dur: number; aspect: number; idx: number }
+interface TypeR { def: EnemyDef; mesh: THREE.InstancedMesh; fx: THREE.InstancedBufferAttribute; frm: THREE.InstancedBufferAttribute; walk: [number, number, number]; attack: [number, number, number] | null; aspect: number; idx: number }
 
 export class Enemies {
   n = 0; // high-water mark
@@ -26,6 +26,8 @@ export class Enemies {
   burn = new Float32Array(CAP); stun = new Float32Array(CAP); xpv = new Float32Array(CAP);
   /** aggro: idle enemies mill about until the hero comes within aggroR (or hits them) */
   agg = new Uint8Array(CAP); aggroR = 1e9;
+  /** attack clip: progress 0..1 (0 = not attacking), time to the next one, and whether the boss brain drives it */
+  atk = new Float32Array(CAP); atkCd = new Float32Array(CAP);
   free: number[] = []; count = 0;
   types: TypeR[] = []; byName: Record<string, TypeR> = {};
   hitCd = new Map<string, Float32Array>();
@@ -34,14 +36,26 @@ export class Enemies {
   onDeath: (i: number) => void = () => {};
   ctrl: ((i: number, dt: number) => boolean) | null = null; // boss override: return true if handled movement
 
-  init() {
-    for (const [name, def] of Object.entries(ENEMIES)) {
-      const m = assets.mon[name]; if (!m) continue;
-      const cap = def.boss ? 3 : 320;
+  /** Load these monsters if needed and make them spawnable. */
+  ensure(names: string[]) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n, !!ENEMIES[n].m2); this.build1(n); })); }
+  private build1(name: string) {
+    {
+      const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
+      const cap = def.boss ? 3 : 130;
       const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.3 });
       const fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); fx.setUsage(THREE.DynamicDrawUsage);
+      const uni = { tFrm: { value: m.frames }, uNv: { value: m.nv } };
+      const HEAD = `attribute vec3 aFrm;\nuniform highp sampler2D tFrm; uniform int uNv;
+        vec4 frm(float f) { int i = int(f) * uNv + gl_VertexID; return texelFetch(tFrm, ivec2(i & 1023, i >> 10), 0); }
+        vec3 frmN(float w) { return (vec3(mod(w, 256.0), mod(floor(w / 256.0), 256.0), floor(w / 65536.0)) - 127.0) / 127.0; }\n`;
+      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = mix(frm(aFrm.x).xyz, frm(aFrm.y).xyz, aFrm.z);'); };
+      depth.customProgramCacheKey = () => 'enemydepth';
       mat.onBeforeCompile = (sh) => {
-        sh.vertexShader = 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;');
+        Object.assign(sh.uniforms, uni);
+        sh.vertexShader = HEAD + 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + sh.vertexShader
+          .replace('#include <beginnormal_vertex>', 'vec4 fA = frm(aFrm.x), fB = frm(aFrm.y); vec3 objectNormal = mix(frmN(fA.w), frmN(fB.w), aFrm.z);')
+          .replace('#include <begin_vertex>', 'vec3 transformed = mix(fA.xyz, fB.xyz, aFrm.z);\nvFx = aFx;');
         sh.fragmentShader = 'varying vec3 vFx;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.25, 0.6, 1.0) * (0.2 + vFx.y * 0.35), min(0.7, vFx.y * 1.2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.78, 1.0), vFx.y * 0.5); }
           if (vFx.z > 0.02) { totalEmissiveRadiance += vec3(1.0, 0.45, 0.85) * vFx.z * (0.35 + 0.25 * sin(vFx.z * 40.0)); }
@@ -49,12 +63,12 @@ export class Enemies {
       };
       mat.customProgramCacheKey = () => 'enemyfx';
       const geo = m.geo.clone(); geo.setAttribute('aFx', fx);
-      const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
-      const dummy = new THREE.Mesh(geo); dummy.morphTargetInfluences = new Array(geo.morphAttributes.position?.length ?? 0).fill(0);
-      // initialise morph texture
-      mesh.setMorphAt(0, dummy as any); mesh.count = 0; // morph texture is sized from count
+      const frm = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); frm.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aFrm', frm);
+      const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.customDepthMaterial = depth; mesh.receiveShadow = false; mesh.frustumCulled = false;
+      mesh.count = 0;
       scene.add(mesh);
-      const t: TypeR = { def, mesh, fx, dummy, dur: m.dur, aspect: (m.aspect[0] + m.aspect[1]) / 2, idx: this.types.length };
+      const t: TypeR = { def, mesh, fx, frm, walk: m.walk, attack: m.attack, aspect: Math.min((m.aspect[0] + m.aspect[1]) / 2, def.boss && def.m2 && name !== 'SpiderQueen' ? 0.75 : 9), // long weapons are not part of the body
+        idx: this.types.length };
       this.types.push(t); this.byName[name] = t;
     }
   }
@@ -72,7 +86,7 @@ export class Enemies {
     this.maxHp[i] = this.hp[i] = d.hp * hpMul * (o.elite ? 6 : 1); this.spd[i] = d.spd * (0.9 + Math.random() * 0.2) * (o.elite ? 0.85 : 1); this.dmg[i] = d.dmg * (o.elite ? 1.5 : 1);
     this.scale[i] = d.h * sc; this.rad[i] = d.h * sc * t.aspect * 0.42; this.phase[i] = Math.random() * 10;
     this.flash[i] = 0; this.frost[i] = 0; this.squash[i] = 0; this.dying[i] = 0; this.slow[i] = 0; this.elite[i] = o.elite ? 1 : 0; this.boss[i] = d.boss ? 1 : 0;
-    this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
+    this.atk[i] = 0; this.atkCd[i] = Math.random() * 0.5; this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
     for (const a of this.hitCd.values()) a[i] = 0;
     this.count++;
     return i;
@@ -146,6 +160,9 @@ export class Enemies {
         if (!this.agg[i]) { const a = now * 0.25 + i * 1.7; mx = Math.cos(a); mz = Math.sin(a); md = 1; sp2 = sp * 0.22; }
         if (md > 0.3) { this.x[i] += (mx / md) * sp2 * dt; this.z[i] += (mz / md) * sp2 * dt; }
         let ty = Math.atan2(mx, mz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
+        // swing at her when close: the clip starts a little before contact and repeats while she stays in reach
+        if (this.atk[i] > 0) { this.atk[i] += dt / 0.62; if (this.atk[i] >= 1) { this.atk[i] = 0; this.atkCd[i] = 0.35 + Math.random() * 0.4; } }
+        else if ((this.atkCd[i] -= dt) <= 0 && this.agg[i] && this.stun[i] <= 0 && d < this.rad[i] + 0.95) this.atk[i] = 0.001;
         this.phase[i] += dt * sp2 * (1 - Math.min(0.8, this.frost[i] * 0.8));
       }
       this.x[i] += this.kx[i] * dt; this.z[i] += this.kz[i] * dt; const kd = Math.exp(-dt * 7); this.kx[i] *= kd; this.kz[i] *= kd;
@@ -186,17 +203,17 @@ export class Enemies {
       q.setFromAxisAngle(up, this.yaw[i]); s.set(sc * sxz, sc * sy, sc * sxz); m4.compose(p.set(this.x[i], yOff + this.y[i], this.z[i]), q, s);
       t.mesh.setMatrixAt(k, m4);
       // walk cycle: two neighbouring baked frames
-      const nf = t.dummy.morphTargetInfluences!.length;
-      if (nf) {
-        const cyc = def.fly || def.hop ? (now + i * 0.37) / t.dur * (this.frost[i] > 0.05 ? 0.3 : 1) : this.phase[i] / (0.8 * this.scale[i]);
-        const f = ((cyc % 1) + 1) % 1 * nf; const a = Math.floor(f) % nf, b = (a + 1) % nf, w = f - Math.floor(f);
-        const inf = t.dummy.morphTargetInfluences!; inf.fill(0); inf[a] = 1 - w; inf[b] += w; t.mesh.setMorphAt(k, t.dummy as any);
+      const swing = t.attack && this.atk[i] > 0, c = swing ? t.attack! : t.walk, nf = c[1];
+      if (swing) { const f = Math.min(1, this.atk[i]) * (nf - 1), a = Math.min(nf - 1, Math.floor(f)); t.frm.setXYZ(k, c[0] + a, c[0] + Math.min(nf - 1, a + 1), f - a); }
+      else {
+        const cyc = def.fly || def.hop ? (now + i * 0.37) / c[2] * (this.frost[i] > 0.05 ? 0.3 : 1) : this.phase[i] / ((def.stride ?? 0.8) * this.scale[i]);
+        const f = ((cyc % 1) + 1) % 1 * nf, a = Math.floor(f) % nf; t.frm.setXYZ(k, c[0] + a, c[0] + (a + 1) % nf, f - Math.floor(f));
       }
       const ex = this.elite[i] ? 0.6 + 0.4 * Math.sin(now * 6 + i) : this.burn[i] > 0 ? 0.5 : 0;
       t.fx.setXYZ(k, this.dying[i] > 0 ? 1 : this.flash[i], this.frost[i], ex);
       t.mesh.count++;
     }
-    for (const t of this.types) { if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; if (t.mesh.morphTexture) t.mesh.morphTexture.needsUpdate = true; }
+    for (const t of this.types) { if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; t.frm.needsUpdate = true; }
   }
 }
 export const enemies = new Enemies();
