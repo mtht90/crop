@@ -62,12 +62,15 @@ export function modPower(o: Mods): [number, number] {
 }
 const ORDER: ItemRarity[] = ['N', 'R', 'SR', 'SSR'];
 export interface Drop { id: string; dup: boolean; gold: number }
-/** A drop from a cleared stage. Later stages drop rarer items; clearing a chapter for the first time always brings something new. */
-export function rollItem(m: Meta, n: number, sure: boolean, goldUnit: number): Drop {
+/** How often a cleared stage drops something: rarely, a bit more often on the tenth stage of a chapter. */
+export const DROP = 0.08, DROP_CHAPTER = 0.25;
+/** The drop of a cleared stage, or null. Later stages drop rarer items. The very first chapter boss always leaves one behind. */
+export function rollItem(m: Meta, n: number, first: boolean, goldUnit: number): Drop | null {
+  const sure = first && n === 10; if (!sure && Math.random() >= (n % 10 ? DROP : DROP_CHAPTER)) return null;
   const k = Math.min(1, (n - 1) / 30), r = Math.random(), left = (q: ItemRarity) => ITEMS.filter((i) => i.rar === q && !m.bag.includes(i.id));
   let rar: ItemRarity = r < 0.02 + k * 0.05 ? 'SSR' : r < 0.12 + k * 0.2 ? 'SR' : r < 0.5 + k * 0.2 ? 'R' : 'N';
   if (sure) { if (ORDER.indexOf(rar) < 2) rar = 'SR'; if (!left(rar).length) rar = [...ORDER].reverse().find((q) => left(q).length) ?? rar; }
-  const fresh = left(rar), all = ITEMS.filter((i) => i.rar === rar), from = fresh.length && (sure || Math.random() < 0.6) ? fresh : all;
+  const fresh = left(rar), all = ITEMS.filter((i) => i.rar === rar), from = fresh.length && (sure || Math.random() < 0.85) ? fresh : all;
   const id = from[(Math.random() * from.length) | 0].id, dup = m.bag.includes(id);
   return { id, dup, gold: dup ? Math.round(goldUnit * [30, 60, 150, 400][ORDER.indexOf(rar)]) : 0 };
 }

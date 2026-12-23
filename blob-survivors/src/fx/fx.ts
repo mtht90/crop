@@ -163,7 +163,7 @@ export function beam(a: THREE.Vector3, b: THREE.Vector3, keys: string[], width: 
   const p = mkP(bs[0], mid, width, color, life, { ...o, axis: ax.normalize(), aspect: L / width, rot: 0, fadeIn: 0.0, fade: 0.9, grow: 0 });
   p.bAlt = bs; p.flick = o.flick ?? 0.035; p.ft = 0; return p;
 }
-export function stopFx(p: P | null | undefined) { if (p) p.life = Math.min(p.life, p.t); }
+export function stopFx(p: { t: number; life: number } | null | undefined) { if (p) p.life = Math.min(p.life, p.t); }
 
 // ------------------------------------------------------------------ digits (damage numbers)
 let digitsTex: THREE.Texture;
@@ -320,6 +320,7 @@ export function hitstop(v: number) { juice.hitstop = Math.max(juice.hitstop, v);
 
 // ------------------------------------------------------------------ frame update
 export function updateFx(dt: number) {
+  updateBalls(dt);
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
     if (p.delay > 0) { p.delay -= dt; continue; }
@@ -350,13 +351,52 @@ export function updateFx(dt: number) {
   juice.dim = Math.max(0, juice.dim - dt); juice.hurt = Math.max(0, juice.hurt - dt * 2.2); juice.white = Math.max(0, juice.white - dt * 1.5);
   hazePass.uniforms.dim.value = Math.min(1, juice.dim / 0.08) * 0.6; hazePass.uniforms.hurt.value = juice.hurt; hazePass.uniforms.white.value = juice.white; hazePass.uniforms.sat.value = juice.sat;
 }
+// ------------------------------------------------------------------ solid energy balls (missiles and enemy bullets)
+/** A real sphere, toon shaded, with a spinning swirl from the particle atlas. `foe`: white-hot core, crimson body, dark outline, so enemy shots never look like the hero's. */
+export interface Ball { x: number; y: number; z: number; r: number; t: number; life: number; vx: number; vy: number; vz: number }
+interface BallI extends Ball { cr: number; cg: number; cb: number; foe: boolean; ax: number }
+const balls: BallI[] = []; let ballMesh: THREE.InstancedMesh[] = []; const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _ba = new THREE.Vector3(), _bp = new THREE.Vector3(), _bs = new THREE.Vector3();
+function initBalls() {
+  const sw = assets.cells.twirl_01 ?? 4, geo = new THREE.IcosahedronGeometry(1, 4);
+  ballMesh = [false, true].map((foe) => {
+    const m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({
+      uniforms: { map: { value: assets.fx.particles }, cell: { value: new THREE.Vector2(sw % 8, 7 - Math.floor(sw / 8)) } }, defines: foe ? { FOE: 1 } : {},
+      vertexShader: `varying vec3 vN, vV, vP, vC; void main(){ mat4 w = modelMatrix * instanceMatrix; vec4 p = w * vec4(position, 1.0); vN = normalize(mat3(w) * normal); vV = cameraPosition - p.xyz; vP = position; vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      fragmentShader: `varying vec3 vN, vV, vP, vC; uniform sampler2D map; uniform vec2 cell;
+        void main(){ vec3 n = normalize(vN); float f = 1.0 - max(0.0, dot(n, normalize(vV))), l = dot(n, normalize(vec3(-0.45, 0.8, 0.4)));
+          vec4 s = texture2D(map, (cell + 0.5 + vP.xy * 0.44) / 8.0); float sw = smoothstep(0.25, 0.7, s.a * max(s.r, max(s.g, s.b)));
+          #ifdef FOE
+          vec3 c = mix(vec3(1.0, 0.97, 0.8), vC, smoothstep(0.07, 0.13, f)); c = mix(c, vC * 0.6, smoothstep(0.02, -0.08, l) * step(0.13, f)); c = mix(c, vec3(1.0, 0.75, 0.7), sw * 0.5 * step(0.13, f)); c = mix(c, vec3(0.2, 0.0, 0.05), smoothstep(0.58, 0.63, f));
+          #else
+          vec3 c = mix(vC * 0.6, vC, smoothstep(-0.2, -0.1, l)); c = mix(c, mix(vC, vec3(1.0), 0.32), smoothstep(0.4, 0.5, l)); c = mix(c, vec3(1.0), sw * 0.6);
+          c = mix(c, vec3(1.0), smoothstep(0.88, 0.93, l)); c = mix(c, vC * 0.34, smoothstep(0.62, 0.68, f));
+          #endif
+          gl_FragColor = vec4(c, 1.0); }`,
+    }), 128);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(128 * 3), 3); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.renderOrder = 7; scene.add(m); return m;
+  });
+}
+/** Starts a ball; move it by writing x, y, z, end it with stopFx. */
+export function ball(pos: THREE.Vector3, r: number, color: THREE.ColorRepresentation, foe = false): Ball {
+  col.set(color as any); const b: BallI = { x: pos.x, y: pos.y, z: pos.z, r, t: 0, life: 99, vx: 0, vy: 0, vz: 0, cr: col.r, cg: col.g, cb: col.b, foe, ax: R(0, 6.283) }; balls.push(b); return b;
+}
+function updateBalls(dt: number) {
+  const n = [0, 0];
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i]; b.t += dt; if (b.t >= b.life) { balls[i] = balls[balls.length - 1]; balls.pop(); continue; }
+    const k = +b.foe, m = ballMesh[k]; if (n[k] >= 128) continue;
+    const s = b.r * Math.min(1, 0.4 + b.t * 7) * (1 + 0.06 * Math.sin(b.t * 22)); _bq.setFromAxisAngle(_ba.set(Math.cos(b.ax), 0.5, Math.sin(b.ax)).normalize(), b.t * 9);
+    m.setMatrixAt(n[k], _bm.compose(_bp.set(b.x, b.y, b.z), _bq, _bs.setScalar(s))); m.instanceColor!.setXYZ(n[k]++, b.cr, b.cg, b.cb);
+  }
+  ballMesh.forEach((m, k) => { m.count = n[k]; if (n[k]) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; } });
+}
 export function clearFx() {
-  parts.length = 0; decals.length = 0; nums.length = 0; for (const P of pools.values()) P.list.length = 0; for (const L of lights) L.t = L.life;
+  parts.length = 0; balls.length = 0; decals.length = 0; nums.length = 0; for (const P of pools.values()) P.list.length = 0; for (const L of lights) L.t = L.life;
   juice.shake = juice.hitstop = juice.dim = juice.hurt = juice.white = 0; juice.sat = 1;
 }
 export function fxCount() { return parts.length; }
 export function initFx() {
-  decN = new DecalBatch(false, 1); decA = new DecalBatch(true, 2); initLights(6);
+  initBalls(); decN = new DecalBatch(false, 1); decA = new DecalBatch(true, 2); initLights(6);
   // pre-create common batches so their shaders compile during loading, not mid-fight
   for (const k of Object.keys(FLIPBOOKS)) { batch(k, false); batch('soft_' + k, true); } for (const k of LINE_FX) batch('line_' + k, false);
   batch('particles', true); batch('particles', false); batch('particles', true, true); batch('particles', false, true);
@@ -371,5 +411,6 @@ export function fbPop(key: string, pos: THREE.Vector3, size: number, color: THRE
 /** Draw each of these once, very small: creates the sprite batches, compiles their shaders and uploads the sheets. */
 export function warmFx(names: string[], at: THREE.Vector3) {
   for (const n of names) { fbPop(n, at, 0.02, 0xff8040); fbPop(n, at, 0.02, 0xff8040, { ground: true }); if (LINE_FX.includes(n)) withOutline(() => fb(n, at, 0.02)); }
+  for (const foe of [false, true]) ball(at, 0.01, 0xffffff, foe).life = 0.1;
   glint('f_sparkle', at, 0.02, 0xffffff); glint('f_sparkle', at, 0.02, 0xffffff, 0.3, { normal: true }); flat(at, 'circle_05', 0.02, 0xffffff, 0.3); decal(at, 0.02, { add: true, ring: true }); decal(at, 0.02); dmgNum(at, 1); flash(at, 0xffffff, 0.01, 0.1);
 }

@@ -60,6 +60,8 @@ export class Enemies {
   // grid
   private head = new Int32Array(4096).fill(-1); private next = new Int32Array(CAP).fill(-1); private gx0 = 0; private gz0 = 0; private gw = 64;
   onDeath: (i: number) => void = () => {};
+  /** A small enemy raises its weapon (`t` seconds until the blow) / the blow lands. */
+  onWind: (i: number, t: number) => void = () => {}; onSwing: (i: number) => void = () => {};
   ctrl: ((i: number, dt: number) => boolean) | null = null; // boss override: return true if handled movement
 
   /** Load these monsters if needed and make them spawnable. */
@@ -204,8 +206,8 @@ export class Enemies {
         if (md > 0.3) { this.x[i] += (mx / md) * sp2 * dt; this.z[i] += (mz / md) * sp2 * dt; }
         let ty = Math.atan2(mx, mz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
         // swing at her when close: the clip starts a little before contact and repeats while she stays in reach
-        if (this.atk[i] > 0) { this.atk[i] += dt / Math.min(1.15, Math.max(0.6, this.clipOf(i, this.act[i])?.dur ?? 0.7)); if (this.atk[i] >= 1) { this.atk[i] = 0; this.atkCd[i] = 0.35 + Math.random() * 0.4; } }
-        else if ((this.atkCd[i] -= dt) <= 0 && this.agg[i] && this.stun[i] <= 0 && d < this.rad[i] + 0.95) { const sw = this.types[this.type[i]].swings; this.act[i] = sw[(Math.random() * sw.length) | 0] ?? 'attack'; this.atk[i] = 0.001; }
+        if (this.atk[i] > 0) { const h = this.hitAt(i), was = this.atk[i]; this.atk[i] += dt / this.swingT(i); if (was < h && this.atk[i] >= h && this.stun[i] <= 0) this.onSwing(i); if (this.atk[i] >= 1) { this.atk[i] = 0; this.atkCd[i] = 0.35 + Math.random() * 0.4; } }
+        else if ((this.atkCd[i] -= dt) <= 0 && this.agg[i] && this.stun[i] <= 0 && d < this.rad[i] + 0.95) { const sw = this.types[this.type[i]].swings; this.act[i] = sw[(Math.random() * sw.length) | 0] ?? 'attack'; this.atk[i] = 0.001; this.onWind(i, this.hitAt(i) * this.swingT(i)); }
         this.phase[i] += dt * sp2 * (1 - Math.min(0.8, this.frost[i] * 0.8));
       }
       this.x[i] += this.kx[i] * dt; this.z[i] += this.kz[i] * dt; const kd = Math.exp(-dt * 7); this.kx[i] *= kd; this.kz[i] *= kd;
@@ -229,6 +231,8 @@ export class Enemies {
     for (let gz = Math.max(0, gz0); gz <= Math.min(this.gw - 1, gz1); gz++) for (let gx = Math.max(0, gx0); gx <= Math.min(this.gw - 1, gx1); gx++)
       for (let j = this.head[gz * this.gw + gx]; j >= 0; j = this.next[j]) if (cb(j)) return;
   }
+  private swingT(i: number) { return Math.min(1.15, Math.max(0.6, this.clipOf(i, this.act[i])?.dur ?? 0.7)); }
+  private hitAt(i: number) { return Math.min(0.8, Math.max(0.3, this.clipOf(i, this.act[i])?.hit ?? 0.5)); }
   /** How long the fall takes. */
   private deathDur(i: number) { return Math.min(this.boss[i] ? 1.6 : 0.62, this.clipOf(i, 'death')?.dur ?? 0.5); }
   private render(now: number, dt: number) {

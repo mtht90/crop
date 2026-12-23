@@ -59,7 +59,7 @@ export class Player {
     // the models are authored with the grip at the origin, so keep it (no recentering)
     const w = modelClone(prop, 1, 'raw'); const sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.multiplyScalar((len[prop] ?? 0.5) / scale / Math.max(sz.x, sz.y, sz.z, 1e-4));
     const s = side === 'right' ? -1 : 1; const g = new THREE.Group(); g.add(w);
-    if (prop === 'kk_bow') g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(s, 0, 0), new THREE.Vector3(0, -s, 0), new THREE.Vector3(0, 0, -1)));
+    if (prop === 'kk_bow') g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-s, 0, 0), new THREE.Vector3(0, s, 0), new THREE.Vector3(0, 0, -1)));
     else { const y = new THREE.Vector3(s * 0.35, 0, -1).normalize(), x = new THREE.Vector3(0, 1, 0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); }
     const holder = new THREE.Group(); holder.add(g); holder.position.set(s * 0.075, -0.025, -0.01); hand.add(holder);
 if (prop === 'kk_bow') return;

@@ -23,7 +23,7 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Battle**: the hero walks to the nearest enemy and attacks on her own. Each skill has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
 - **Portrait layout** (phones full screen; on PC a centered 9:16 frame): top profile (player name, tap to rename, combat power, gold/stones), stage ribbon with boss gauge, right-side buttons (×2 speed, settings, credits), mission bar, 5 hexagonal skill slots with an auto-skill toggle, and a bottom tab bar (characters / skills / gacha in the center / gear / missions).
 - **Skill slots**: one slot is free; the others are bought with stones on the skill screen, each dearer than the last (100 / 300 / 800 / 2000).
-- **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, kinds of gear collected); tap the bar to claim stones.
+- **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, battles fought); tap the bar to claim stones.
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
@@ -132,6 +132,8 @@ Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/
 
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
+- **Gear drops rarely**, only when a stage is cleared: 8%, or 25% on the tenth stage of a chapter. The first clear of 1-10 always gives one.
+- **Enemy attacks are always red**: ground markings (white line, dark outline, blinking just before the blow), solid red bullets, and a red mark and slash for small enemies. Small enemies hurt with their swing, not by touch.
 - **Strength comes from upgrades only.** Levels multiply HP and ATK by 1.08 (no cap, cost ×1.1 per level), gear adds a percentage, 凸 and skills come from the gacha. Clearing stages by itself gives no stats; upgrades bought during a fight apply at once.
 - Difficulty compounds: `D(k) = (1 + 0.25k) · 1.118^k` drives monster HP, damage and boss HP; gold grows by 1.135 per stage. x-5 (mid boss, ×1.4) and x-10 (chapter boss, ×1.6) are walls that need upgrades. Monsters also get faster and bosses attack more often. After 45 s a boss gets furious (damage and speed rise every 10 s).
 - Each stage shows a **recommended power** on the same scale as the player's combat power (yellow while she is below it); the defeat card links straight to the upgrade screens.

@@ -3,7 +3,7 @@ import { scene } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { sfx } from '../core/audio';
-import { fb, fbPop, withOutline, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx, dmgNum } from '../fx/fx';
+import { ball, fb, fbPop, withOutline, fxCount, glint, flat, beam, decal, debris, debrisPool, flash, juice, shake, hitstop, R, stopFx, dmgNum } from '../fx/fx';
 import { enemies } from './enemies';
 import { G, hitEnemy, hitArea, type WeaponSlot } from './state';
 import type { WeaponId } from './data';
@@ -137,8 +137,7 @@ class StarWand extends Weapon {
       st = { x: sx, y: sy, z: sz, vx: d.x, vy: d.y, vz: d.z, tgt: -1, life: 2, pierce: 99, hit: new Set(), core: null, halo: null, big: true, fall: true, tx, tz };
     } else st = { x: h.x, y: h.y, z: h.z, vx: Math.sin(a) * sp, vy: 1.5, vz: Math.cos(a) * sp, tgt: -1, life: 2.6, pierce: 1 + this.L(8) + (this.evo ? 2 : 0), hit: new Set(), core: null, halo: null, big: this.evo };
     const s = st.big ? 1.4 : 1;
-    const m = { loop: true, life: 99, fps: 30, color: 0x3f86ff, velAxis: true, vel: V(st.vx, st.vy, st.vz), fade: 0.001 }; _p.set(st.x, st.y, st.z);
-    st.core = fb('v_missile', _p, 1.5 * s, m); st.halo = fb('v_missile', _p, 1.5 * s, { ...m, soft: true });
+    _p.set(st.x, st.y, st.z); st.core = ball(_p, 0.25 * s, 0x2f7bff); st.halo = glint('light_02', _p, 1.1 * s, 0x3f86ff, 99, { grow: 0, fadeIn: 0.001, opacity: 0.35 });
     this.stars.push(st);
   }
   tick(dt: number) {
@@ -154,10 +153,9 @@ class StarWand extends Weapon {
       }
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       s.core.x = s.halo.x = s.x; s.core.y = s.halo.y = s.y; s.core.z = s.halo.z = s.z;
-      for (const g of [s.core, s.halo]) { g.vx = s.vx; g.vy = s.vy; g.vz = s.vz; }
       // energy trail: a velocity streak plus drifting motes
       const bs = s.big ? 1.5 : 1;
-      streak(s.x - s.vx * 0.025, s.y - s.vy * 0.025, s.z - s.vz * 0.025, s.vx, s.vy, s.vz, 0.26 * bs, 0x7fc4ff, 0.12, 4.5);
+      streak(s.x - s.vx * 0.025, s.y - s.vy * 0.025, s.z - s.vz * 0.025, s.vx, s.vy, s.vz, 0.4 * bs, 0x4f9cff, 0.14, 4.5);
       if (Math.random() < 0.6) glint('star_07', _p.set(s.x + R(-0.1, 0.1), s.y + R(-0.1, 0.1), s.z + R(-0.1, 0.1)), R(0.1, 0.2) * bs, 0xbfe6ff, R(0.2, 0.4), { vel: V(R(-0.4, 0.4), R(-0.2, 0.4), R(-0.4, 0.4)), grow: -0.6 });
       let end = s.life <= 0 || s.y < -0.2;
       if (s.fall) {

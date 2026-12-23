@@ -8,7 +8,7 @@ import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, rollRarity, type Rarity, MAX_STAGE,
 } from '../game/meta';
-import { ITEMS, IT, WEAR_AT, wearSlots } from '../game/items';
+import { ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
 import { yieldNet } from '../core/files';
@@ -242,7 +242,7 @@ function buildGear() {
 function renderGear() {
   const el = screens.gear; chips(); const open = wearSlots(meta.cleared);
   $('.wear', el).innerHTML = WEAR_AT.map((at, k) => { const d = IT[meta.worn[k]]; return k >= open ? `<button class="wslot lock" data-w="${k}">${lockI}<small>${stageLabel(at)} クリア</small></button>` : `<button class="wslot ${d ? 'rb-' + d.rar : ''} ${k === selWear ? 'sel' : ''}" data-w="${k}">${d ? `${img('i_' + d.id)}<small>${k === selWear ? 'タップで外す' : d.name}</small>` : '<span class="plus">＋</span><small>あき</small>'}</button>`; }).join('');
-  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `つけた効果は どのキャラでも ずっと有効です（${meta.bag.length}/${ITEMS.length} 種類）`;
+  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）　${meta.bag.length}/${ITEMS.length} 種類`;
   $('.igrid', el).innerHTML = [...ITEMS].sort((a, b) => +meta.bag.includes(b.id) - +meta.bag.includes(a.id) || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
     const own = meta.bag.includes(d.id), on = meta.worn.includes(d.id);
     return `<button class="icard rb-${d.rar} ${own ? '' : 'locked'} ${on ? 'on' : ''}" data-i="${d.id}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span>${on ? '<i class="wn">装備中</i>' : own ? '' : '<i class="no">未入手</i>'}</button>`;
@@ -405,12 +405,12 @@ function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 // ------------------------------------------------------------------ stage result (no screen: a card, then the next stage starts by itself)
 ui.results = (win, r: Rewards) => {
   chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
-const it = r.item && IT[r.item.id], g = it ? `<div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
+const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロップ！</div><div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
   const el = h(win
     ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">${r.stage >= MAX_STAGE ? 'さいごのステージを クリア！ おめでとう！' : `つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}`}</div></div>`
     : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="chars">キャラを強化</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
   el.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (m) { el.remove(); click(); openTab(m); } });
-  app.appendChild(el); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
+  app.appendChild(el); if (it) sfx('levelup', { vol: 0.5 }); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
 };
 ui.stageStart = () => { renderSkillBar(); syncToggles(); };
 

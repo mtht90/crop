@@ -1,6 +1,6 @@
 import { BOSS_KIT, ENEMIES } from './data';
 import type { WeaponId } from './data';
-import { ITEMS, modPower, modsOf } from './items';
+import { modPower, modsOf } from './items';
 
 /**
  * Out-of-battle data: characters, skills (gacha), equipment, stages and their formulas.
@@ -178,7 +178,7 @@ export function mission(i: number): Mission {
     case 1: { const g = Math.min(MAX_STAGE, 2 + k * 2); return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
     case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }
-default: { const g = Math.min(ITEMS.length, 3 + k * 2); return { text: `そうびを ${g} 種類 集める`, goal: g, cur: (m) => m.bag.length, reward }; }
+    default: { const g = 10 + k * 12; return { text: `バトルを合計 ${g} 回する`, goal: g, cur: (m) => m.runs, reward }; }
   }
 }
 /** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character at Lv1 is about 1,000. */

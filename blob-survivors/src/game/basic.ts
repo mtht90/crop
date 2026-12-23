@@ -3,7 +3,7 @@ import { enemies } from './enemies';
 import { G, hitEnemy } from './state';
 import { STYLES, type Style } from './meta';
 import { COMBO } from './moves';
-import { fb, fbPop, glint, flat, flash, decal, shake, R, stopFx } from '../fx/fx';
+import { ball, fb, fbPop, glint, flat, flash, decal, shake, R, stopFx } from '../fx/fx';
 import { sfx } from '../core/audio';
 import { slashHit, sparks, streak } from './weapons';
 
@@ -24,8 +24,8 @@ let style: Style = 'magic';
 const track = (i: number, base: number, o: any) => { const hp0 = enemies.hp[i]; hitEnemy(i, base, G.player.pos.x, G.player.pos.z, o); G.basicDmg += Math.max(0, hp0 - Math.max(0, enemies.hp[i])); };
 
 /** `sat`: the character colour pushed to full saturation, for the normal-blended layer (pale tints vanish on the bright field). */
-let sat = 0xffffff;
-export function setBasic(s: Style, col: string) { style = s; const c = new THREE.Color(col); color = c.getHex(); const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); sat = new THREE.Color().setHSL(hsl.h, 1, 0.5).getHex(); }
+let sat = 0xffffff, deep = 0xffffff;
+export function setBasic(s: Style, col: string) { style = s; const c = new THREE.Color(col); color = c.getHex(); const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); sat = new THREE.Color().setHSL(hsl.h, 1, 0.5).getHex(); deep = new THREE.Color().setHSL(hsl.h, 1, hsl.h > 0.12 && hsl.h < 0.52 ? 0.33 : 0.46).getHex(); }
 export function resetBasic() { for (const s of shots) { stopFx(s.core); stopFx(s.halo); } shots.length = 0; pending.length = 0; step = 0; }
 
 let step = 0, lastAt = -9;
@@ -59,27 +59,27 @@ export function basicAttack(tgt: number) {
 function slashFx(a: number, r: number, k: number, last: boolean) {
   const c = G.player.pos; const fx = last ? 1.35 : 1;
   // big swept arc on the ground + a bright arc at chest height (vinish.dev slash sheets)
-  fbPop('v_heavy', _p.set(c.x, 0.55, c.z), r * 2.5, 0xff7a1a, { ground: true, fps: 70, frames: 40, rot: -a + R(-0.2, 0.2), glow: 0xffe0a0 });
-  fbPop('v_arc', _p.set(c.x + Math.cos(a) * 0.5, 1.0, c.z + Math.sin(a) * 0.5), r * 1.35 * fx, 0xff9a40, { fps: 70, frames: 36, rot: k === 1 ? Math.PI - 0.5 : k === 2 ? 1.6 : 0.5 });
-  flash(_p.set(c.x + Math.cos(a), 1.2, c.z + Math.sin(a)), 0xffc070, 5 * fx, 0.12, 5);
+  fbPop('v_heavy', _p.set(c.x, 0.55, c.z), r * 2.05, 0x1f8bff, { ground: true, fps: 70, frames: 40, rot: -a + R(-0.2, 0.2), glow: 0xa8dcff });
+  fbPop('v_arc', _p.set(c.x + Math.cos(a) * 0.5, 1.0, c.z + Math.sin(a) * 0.5), r * 1.15 * fx, 0x3fa4ff, { fps: 70, frames: 36, rot: k === 1 ? Math.PI - 0.5 : k === 2 ? 1.6 : 0.5 });
+  flash(_p.set(c.x + Math.cos(a), 1.2, c.z + Math.sin(a)), 0x8fd0ff, 5 * fx, 0.12, 5);
   sfx(['blade1', 'blade2', 'blade3'], { vol: last ? 0.5 : 0.35, gap: 0.06, rate: last ? 0.85 : R(1.0, 1.2) });
 }
 function slash(a: number, r: number, mul: number, last: boolean) {
   const c = G.player.pos; const fx = last ? 1.35 : 1;
-  if (last) { decal(_p.set(c.x + Math.cos(a) * 0.8, 0, c.z + Math.sin(a) * 0.8), r * 2, { ring: true, color: 0xffb060, add: true, life: 0.4, alpha: 1.2 }); shake(0.18); }
+  if (last) { decal(_p.set(c.x + Math.cos(a) * 0.8, 0, c.z + Math.sin(a) * 0.8), r * 2, { ring: true, color: 0x6fc0ff, add: true, life: 0.4, alpha: 1.2 }); shake(0.18); }
   let n = 0;
   enemies.query(c.x, c.z, r, (j) => {
     const dx = enemies.x[j] - c.x, dz = enemies.z[j] - c.z; let d = Math.atan2(dz, dx) - a; d = Math.atan2(Math.sin(d), Math.cos(d));
     if (!last && Math.abs(d) > 1.25) return;
-    track(j, dmg(mul), { kb: last ? 9 : 5, fx: 0xffe2b0, stop: n === 0 ? (last ? 0.06 : 0.03) : 0 });
-    if (n++ < 6) { const y = enemies.scale[j] * 0.55; slashHit(enemies.x[j], y, enemies.z[j], 0xffb860, 1.3 * fx, a + 1.2); sparks(enemies.x[j], y, enemies.z[j], 0xffe2a8, 4, 5); }
-    if (n === 1) fbPop('v_ring', _p.set(enemies.x[j], enemies.scale[j] * 0.55, enemies.z[j]), 1.9 * fx, 0xff6a20, { fps: 70, frames: 40, glow: 0xffd8a0 });
+    track(j, dmg(mul), { kb: last ? 9 : 5, fx: 0xb8e0ff, stop: n === 0 ? (last ? 0.06 : 0.03) : 0 });
+    if (n++ < 6) { const y = enemies.scale[j] * 0.55; slashHit(enemies.x[j], y, enemies.z[j], 0x6fbcff, 1.3 * fx, a + 1.2); sparks(enemies.x[j], y, enemies.z[j], 0xd8f0ff, 4, 5); }
+    if (n === 1) fbPop('v_ring', _p.set(enemies.x[j], enemies.scale[j] * 0.55, enemies.z[j]), 1.7 * fx, 0x2f8fff, { fps: 70, frames: 40, glow: 0xa8dcff });
   });
 }
 function orb(h: THREE.Vector3, a: number, tgt: number, mul: number) {
   const sp = 10, vel = V(Math.cos(a), 0, Math.sin(a));
   shots.push({ x: h.x, y: h.y, z: h.z, vx: vel.x * sp, vz: vel.z * sp, tgt, life: 1.6, pierce: 1, hit: new Set(), kind: 'magic', mul,
-    core: fb('v_missile', h, 1.4, { loop: true, life: 99, color: sat, fps: 30, velAxis: true, vel, fade: 0.001 }), halo: fb('v_missile', h, 1.35, { soft: true, loop: true, life: 99, color: 0xffffff, fps: 30, velAxis: true, vel, bright: 1.6, fade: 0.001 }) });
+    core: ball(h, 0.21, deep), halo: glint('light_02', h, 0.95, sat, 99, { grow: 0, fadeIn: 0.001, opacity: 0.3 }) });
   sfx(['spell1', 'spell2'], { vol: 0.22, rate: 1.4, gap: 0.06 });
 }
 function arrow(h: THREE.Vector3, a: number, mul: number, y: number) {
@@ -101,7 +101,7 @@ export function updateBasic(dt: number) {
     if (s.kind === 'magic') {
       if (s.tgt < 0 || !enemies.alive[s.tgt] || enemies.dying[s.tgt] > 0) s.tgt = enemies.nearest(s.x, s.z, 6);
       if (s.tgt >= 0) { const dx = enemies.x[s.tgt] - s.x, dz = enemies.z[s.tgt] - s.z, L = Math.hypot(dx, dz) || 1; s.vx += (dx / L * 11 - s.vx) * Math.min(1, dt * 9); s.vz += (dz / L * 11 - s.vz) * Math.min(1, dt * 9); s.y += (enemies.scale[s.tgt] * 0.5 + 0.1 - s.y) * Math.min(1, dt * 5); }
-      streak(s.x - s.vx * 0.02, s.y, s.z - s.vz * 0.02, s.vx, 0, s.vz, 0.22, color, 0.12, 4);
+      streak(s.x - s.vx * 0.02, s.y, s.z - s.vz * 0.02, s.vx, 0, s.vz, 0.34, sat, 0.13, 4);
       if (Math.random() < 0.5) glint('star_07', _p.set(s.x + R(-0.1, 0.1), s.y + R(-0.1, 0.1), s.z + R(-0.1, 0.1)), R(0.08, 0.15), color, R(0.25, 0.4), { grow: -0.5 });
     } else if (Math.random() < 0.7) streak(s.x - s.vx * 0.02, s.y, s.z - s.vz * 0.02, s.vx, 0, s.vz, s.kind === 'bow' ? 0.16 : 0.12, s.kind === 'bow' ? color : 0xdfe8ff, 0.1, 5, 0.8);
     s.x += s.vx * dt; s.z += s.vz * dt;

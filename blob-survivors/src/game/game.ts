@@ -58,6 +58,13 @@ export async function useChar(id: string) {
 
 export function initGame() {
   enemies.onDeath = onDeath;
+  // small enemies hurt with their swing, not by touch: red mark while it winds up, red slash when it lands
+  enemies.onWind = (i, t) => { const r = enemies.rad[i] + 1.05; flat(_v.set(enemies.x[i], 0.07, enemies.z[i]), 'circle_05', r * 2.3, 0xff1f3d, t + 0.1, { normal: true, grow: 0, curve: 0, fadeIn: 0.15, fade: 0.15, opacity: 0.8 }); };
+  enemies.onSwing = (i) => {
+    const p = G.player.pos, dx = p.x - enemies.x[i], dz = p.z - enemies.z[i], d = Math.hypot(dx, dz) || 1, r = enemies.rad[i], y = Math.min(1.3, enemies.scale[i] * 0.6);
+    glint('slash_03', _v.set(enemies.x[i] + dx / d * (r + 0.45), y, enemies.z[i] + dz / d * (r + 0.45)), 1.7, 0xff1030, 0.28, { normal: true, grow: 0.5, fadeIn: 0.05 });
+    if (d < r + 1.2) damagePlayer(enemies.dmg[i] * 1.8, enemies.x[i], enemies.z[i]);
+  };
   initBoss(damagePlayer, (k, x, z) => { const call = BOSS_KIT[S.boss]?.call ?? S.types; const i = enemies.spawn(call[k % call.length], x, z, S.mobHp); if (i >= 0) { toughen(i); enemies.agg[i] = 1; } }, () => ui.banner('ボスが怒りだした！', 'はやく たおそう', 'boss'));
 }
 
@@ -377,7 +384,7 @@ export function updateRun(rawDt: number) {
   updateAim(dt);
   if (active || G.state === 'intro' || G.state === 'win') { updateWeapons(dt); updateBasic(dt); }
   enemies.update(G.state === 'dead' || G.state === 'win' ? dt * 0.3 : dt, G.player.pos.x, G.player.pos.z, G.real);
-  if (active) enemies.query(G.player.pos.x, G.player.pos.z, 0.3, (i) => { if (!enemies.agg[i]) return; damagePlayer(enemies.dmg[i], enemies.x[i], enemies.z[i]); return true; });
+  if (active) enemies.query(G.player.pos.x, G.player.pos.z, 0.3, (i) => { if (!enemies.boss[i]) return; damagePlayer(enemies.dmg[i], enemies.x[i], enemies.z[i]); return true; });
   updateBoss(dt);
   updateCamera(rawDt);
   ui.hud();
@@ -386,7 +393,7 @@ export function updateRun(rawDt: number) {
 // ---------------------------------------------------------------- rewards
 function finishRun(win: boolean) {
   const first = win && S.n > meta.cleared;
-  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first && S.chapterBoss, goldScale(S.n - 1)) : null, stage: S.n };
+  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first, goldScale(S.n - 1)) : null, stage: S.n };
   meta.gold += rw.gold; meta.stones += rw.stones; if (rw.item) {
     if (rw.item.dup) meta.gold += rw.item.gold; else { meta.bag.push(rw.item.id); const k = meta.worn.indexOf(''); if (k >= 0 && k < wearSlots(Math.max(meta.cleared, S.n))) meta.worn[k] = rw.item.id; } // free slots fill themselves
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { enemies } from './enemies';
 import { BOSS_KIT } from './data';
 import { G } from './state';
-import { fb, fbPop, glint, flat, decal, flash, shake, juice, debris, R, stopFx } from '../fx/fx';
+import { ball, fb, fbPop, glint, flat, decal, flash, shake, juice, debris, R, stopFx } from '../fx/fx';
 import { sfx } from '../core/audio';
 import { scene } from '../core/render';
 
@@ -14,11 +14,11 @@ import { scene } from '../core/render';
 type Mode = 'chase' | 'windup' | 'act' | 'recover';
 interface B {
   i: number; name: string; final: boolean; haste: number; age: number; rage: number; phase2: boolean; rank: number; color: number;
-  mode: Mode; t: number; next: number; atk: string; prev: string; clip: string; hit: number; wt: number; rest: number; dx: number; dz: number; sx: number; sz: number; tx: number; tz: number; n: number; rep: number; tick: number; seq: Step[];
+  mode: Mode; t: number; next: number; atk: string; prev: string; clip: string; hit: number; wt: number; rest: number; dx: number; dz: number; sx: number; sz: number; tx: number; tz: number; n: number; rep: number; tick: number; seq: Step[]; live: THREE.Mesh | null;
 }
 interface Step { t: number; fn: () => void }
 const bosses: B[] = [];
-interface Bullet { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; core: any; r: number; turn: number; color: number }
+interface Bullet { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; core: any; r: number; turn: number; color: number; puff: number }
 const bullets: Bullet[] = [];
 let damagePlayer: (d: number, fx: number, fz: number) => void = () => {};
 let summon: (k: number, x: number, z: number) => void = () => {};
@@ -28,32 +28,40 @@ const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // ------------------------------------------------------------------ ground markings
 type Shape = 'circle' | 'line' | 'cone' | 'donut';
 const SHAPES: Record<Shape, number> = { circle: 0, line: 1, cone: 2, donut: 3 };
-interface Hazard { shape: Shape; x: number; z: number; r: number; dx: number; dz: number; w: number; t: number; wait: number; dmg: number; mesh: THREE.Mesh | null; hit?: () => void; bi: number }
+interface Hazard { shape: Shape; x: number; z: number; r: number; dx: number; dz: number; w: number; t: number; wait: number; dmg: number; mesh: THREE.Mesh | null; hit?: () => void; bi: number; struck?: number }
 const hazards: Hazard[] = []; const pool: THREE.Mesh[] = [];
 const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function mark(): THREE.Mesh {
   const m = pool.pop() ?? new THREE.Mesh(quad, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-    uniforms: { k: { value: 0 }, a: { value: 1 }, sh: { value: 0 }, w: { value: 0.5 }, asp: { value: 1 }, col: { value: new THREE.Color() } },
+    uniforms: { k: { value: 0 }, a: { value: 1 }, sh: { value: 0 }, hot: { value: 0 }, w: { value: 0.5 }, asp: { value: 1 }, col: { value: new THREE.Color() } },
     vertexShader: 'varying vec2 q; void main(){ q = vec2(position.x, position.z) * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     // q: -1..1; lines run along +z (from -1 to 1), cones open toward +z
-    fragmentShader: `varying vec2 q; uniform float k, a, w, asp; uniform int sh; uniform vec3 col;
+    fragmentShader: `varying vec2 q; uniform float k, a, w, asp, hot; uniform int sh; uniform vec3 col;
       void main(){ float d = length(q), e, f; 
         if (sh == 0) { e = 1.0 - d; f = step(d, k); }
         else if (sh == 1) { vec2 p = 1.0 - abs(q); e = min(p.x, p.y * asp); f = step(q.y * 0.5 + 0.5, k); }
         else if (sh == 2) { float an = abs(atan(q.x, q.y)); e = min(1.0 - d, (w - an) * max(d, 0.15)); f = step(d, k); }
         else { e = min(1.0 - d, d - w); f = step(d, w + (1.0 - w) * k); }
         if (e < 0.0) discard;
-        float px = fwidth(e) * 1.5, rim = 1.0 - smoothstep(px * 1.2, px * 2.8, e), soft = 1.0 - smoothstep(0.0, 0.22, e);
-        float al = 0.13 + 0.24 * f + 0.22 * soft + 0.75 * rim; gl_FragColor = vec4(col * (1.0 + 0.5 * rim), clamp(al, 0.0, 0.95) * a); }`,
+        float px = fwidth(e) * 1.5, edge = 1.0 - smoothstep(px * 1.0, px * 1.8, e), rim = (1.0 - smoothstep(px * 3.2, px * 4.6, e)) * (1.0 - edge), soft = 1.0 - smoothstep(0.0, 0.22, e);
+        // dark outline, white line, then red that fills up; hot whitens it just before the blow
+        float al = 0.5 + 0.24 * f + 0.14 * soft; vec3 c = mix(col, vec3(1.0, 0.5, 0.42), hot * 0.8); al = mix(al, 0.92, hot * 0.7);
+        c = mix(c, vec3(1.0), rim); al = mix(al, 1.0, rim); c = mix(c, vec3(0.3, 0.0, 0.06), edge); al = mix(al, 0.85, edge); gl_FragColor = vec4(c, al * a); }`,
   }));
-  m.renderOrder = 1; scene.add(m); return m;
+  m.renderOrder = 5; scene.add(m); return m;
 }
+/** The reach of an attack that goes on for a while (whirlwind, breath): a marking that moves with the boss until the attack ends. */
+function live(b: B, sh: Shape, r: number, w: number) {
+  const m = (b.live ??= mark()), u = (m.material as THREE.ShaderMaterial).uniforms; u.sh.value = SHAPES[sh]; u.w.value = w; u.asp.value = 1; u.k.value = 1; u.hot.value = 0; u.a.value = 0.85; u.col.value.set(0xe8102e);
+  m.rotation.y = Math.atan2(b.dx, b.dz); m.position.set(enemies.x[b.i], 0.05, enemies.z[b.i]); m.scale.set(r * 2, 1, r * 2);
+}
+function unlive(b: B) { if (b.live) { scene.remove(b.live); pool.push(b.live); b.live = null; } }
 function drop(h: Hazard) { if (h.mesh) { scene.remove(h.mesh); pool.push(h.mesh); h.mesh = null; } }
 /** Something will hit this area in `wait` seconds. Lines: from (x,z) along (dx,dz), length r, half width w. Cones: half angle w. Donuts: safe inside w (share of r). */
 function hazard(b: B, o: Partial<Hazard> & { shape: Shape; x: number; z: number; r: number; wait: number; dmg: number }): Hazard {
   const h: Hazard = { dx: 0, dz: 1, w: 0.5, t: 0, mesh: mark(), bi: b.i, ...o };
-  const m = h.mesh!, u = (m.material as THREE.ShaderMaterial).uniforms; u.sh.value = SHAPES[h.shape]; u.w.value = h.w; u.asp.value = h.shape === 'line' ? h.r / (h.w * 2) : 1; u.k.value = 0; u.col.value.set(0xff2f4a);
+  const m = h.mesh!, u = (m.material as THREE.ShaderMaterial).uniforms; u.sh.value = SHAPES[h.shape]; u.w.value = h.w; u.asp.value = h.shape === 'line' ? h.r / (h.w * 2) : 1; u.k.value = 0; u.hot.value = 0; u.col.value.set(0xe8102e);
   m.rotation.y = Math.atan2(h.dx, h.dz); m.position.set(h.x, 0.035 + hazards.length % 8 * 0.002, h.z);
   if (h.shape === 'line') { m.scale.set(h.w * 2, 1, h.r); m.position.x += h.dx * h.r / 2; m.position.z += h.dz * h.r / 2; } else m.scale.set(h.r * 2, 1, h.r * 2);
   hazards.push(h); return h;
@@ -69,6 +77,8 @@ function inside(h: Hazard, px: number, pz: number, m = 0): number {
   return Math.min(h.r + m - L, (h.w - Math.atan2(Math.abs(s), f)) * L + m);
 }
 const _w = { x: 0, z: 0 };
+/** The area lights up this long after the blow. */
+const STRUCK = 0.2;
 
 let onRage = () => {};
 export function initBoss(dmg: typeof damagePlayer, sum: typeof summon, rage: () => void) {
@@ -76,10 +86,10 @@ export function initBoss(dmg: typeof damagePlayer, sum: typeof summon, rage: () 
   enemies.ctrl = (i, dt) => { const b = bosses.find((x) => x.i === i); if (!b) return false; return think(b, dt); };
 }
 export function addBoss(i: number, name: string, final: boolean, haste = 1, rank = 0) {
-  const b: B = { i, name, final, haste, age: 0, rage: 0, phase2: false, rank, color: BOSS_KIT[name]?.color ?? 0xff5a7a, mode: 'act', t: 0, next: 1.4, atk: 'roar', prev: '', clip: 'attack', hit: 0.5, wt: 0, rest: 0.5, dx: 0, dz: 1, sx: 0, sz: 0, tx: 0, tz: 0, n: 0, rep: 0, tick: 0, seq: [] };
+  const b: B = { i, name, final, haste, age: 0, rage: 0, phase2: false, rank, color: BOSS_KIT[name]?.color ?? 0xff5a7a, mode: 'act', t: 0, next: 1.4, atk: 'roar', prev: '', clip: 'attack', hit: 0.5, wt: 0, rest: 0.5, dx: 0, dz: 1, sx: 0, sz: 0, tx: 0, tz: 0, n: 0, rep: 0, tick: 0, seq: [], live: null };
   bosses.push(b); start(b, 'roar', enemies.has(i, 'roar', 'atk3', 'attack')); b.mode = 'act'; // the entrance
 }
-export function resetBoss() { bosses.length = 0; for (const b of bullets) stopFx(b.core); bullets.length = 0; for (const h of hazards) drop(h); hazards.length = 0; }
+export function resetBoss() { for (const b of bosses) unlive(b); bosses.length = 0; for (const b of bullets) stopFx(b.core); bullets.length = 0; for (const h of hazards) drop(h); hazards.length = 0; }
 export function bossList() { return bosses; }
 /** For the test tools: make the boss use one attack right away. */
 export function forceAttack(atk: string) { const b = bosses[0]; if (b) start(b, atk); }
@@ -88,7 +98,7 @@ const _th = { x: 0, z: 0 };
 /** The way out of something about to land on (px, pz) within `soon` seconds, or null when nothing threatens that spot. */
 export function threat(px: number, pz: number, soon = 0.34): { x: number; z: number } | null {
   const out = (x: number, z: number) => { const L = Math.hypot(x, z) || 1; _th.x = x / L; _th.z = z / L; return _th; };
-  for (const h of hazards) if (h.wait - h.t < soon && inside(h, px, pz, 0.15) > 0) return out(_w.x, _w.z);
+  for (const h of hazards) if (h.struck == null && h.wait - h.t < soon && inside(h, px, pz, 0.15) > 0) return out(_w.x, _w.z);
   for (const b of bosses) {
     if (b.mode !== 'act') continue; const i = b.i, vx = px - enemies.x[i], vz = pz - enemies.z[i], L = Math.hypot(vx, vz) || 1;
     if (b.atk === 'charge') { const f = vx * b.dx + vz * b.dz, s = vx * -b.dz + vz * b.dx; if (f > -0.5 && f < 5.5 * soon / 0.34 && Math.abs(s) < enemies.rad[i] + 0.7) return s >= 0 ? out(-b.dz, b.dx) : out(b.dz, -b.dx); }
@@ -163,7 +173,7 @@ function ray(b: B, w: number) {
   flash(_p.set(x + b.dx * 3, 1.5, z + b.dz * 3), b.color, 14, 0.35, 12); shake(0.5); sfx('thunder', { vol: 0.45, rate: 0.8 }); sfx('spell2', { vol: 0.5, rate: 0.7 });
 }
 function shoot(b: B, a: number, sp: number, x = enemies.x[b.i], z = enemies.z[b.i], turn = 0) {
-  if (bullets.length > 90) return; bullets.push({ x, y: 1.0, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4.2, dmg: enemies.dmg[b.i] * 0.55, r: 0.32, turn, color: b.color, core: glint('f_pearl', _p.set(x, 1, z), 0.75, b.color, 99, { grow: 0, fadeIn: 0.01 }) });
+  if (bullets.length > 90) return; bullets.push({ x, y: 1.0, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4.2, dmg: enemies.dmg[b.i] * 0.55, r: 0.32, turn, color: b.color, puff: 0, core: ball(_p.set(x, 1, z), 0.27, 0xff1f3d, true) });
 }
 function ring(b: B, n: number, off = 0, x = enemies.x[b.i], z = enemies.z[b.i]) {
   const base = Math.random() * 6.28; for (let k = 0; k < n; k++) shoot(b, base + k / n * 6.283 + off, b.final ? 5.2 : 4.4, x, z);
@@ -183,7 +193,7 @@ function think(b: B, dt: number) {
   // a fight that drags on makes the boss furious: more damage and speed every 10 s after RAGE_AT, so weak attack cannot win by patience
   b.age += dt; const rage = Math.max(0, Math.floor((b.age - RAGE_AT) / 10) + 1);
   if (rage > b.rage) { b.rage = rage; enemies.dmg[i] *= 1.35; enemies.spd[i] *= 1.12; b.haste *= 1.15; enemies.flash[i] = 1; glint('f_nova', _p.set(enemies.x[i], 1.5, enemies.z[i]), 5, 0xff4040, 0.4, { grow: 0.8 }); if (rage === 1) { onRage(); sfx('roar1', { vol: 0.7 }); } }
-  b.t += dt;
+  b.t += dt; if (b.live && (b.mode !== 'act' || (b.atk !== 'spin' && b.atk !== 'breath'))) unlive(b);
   const slow = 1 - Math.min(0.6, enemies.frost[i] * 0.5), sp = enemies.spd[i] * (b.phase2 ? 1.2 : 1) * slow;
   const face = (tx: number, tz: number, k = 6) => { let dy = Math.atan2(tx, tz) - enemies.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); enemies.yaw[i] += dy * Math.min(1, dt * k); };
   const clip = enemies.clipOf(i, b.clip)!;
@@ -218,7 +228,7 @@ function think(b: B, dt: number) {
       if ((b.tick -= dt) <= 0) { b.tick = 0.05; glint('dirt_0' + (1 + ((Math.random() * 3) | 0)), _p.set(enemies.x[i] - b.dx * 0.6, 0.3, enemies.z[i] - b.dz * 0.6), R(0.9, 1.5), 0xe0d0c8, 0.5, { normal: true, vel: v3(R(-1, 1), R(1, 2), R(-1, 1)), opacity: 0.6 }); }
       if (d < enemies.rad[i] + 0.5) damagePlayer(enemies.dmg[i] * 1.2, enemies.x[i], enemies.z[i]);
       if (b.t > 1.0 || Math.hypot(enemies.x[i], enemies.z[i]) > 23.3) { // later on it turns and comes again
-        if (b.rep < (b.phase2 ? 2 : b.rank > 1 ? 1 : 0)) { const n = b.rep + 1; start(b, 'charge', b.clip); b.wt = 0.5; for (const h of hazards) if (h.bi === i) h.wait = Math.min(h.wait, 0.5); b.rep = n; return true; }
+        if (b.rep < (b.phase2 ? 2 : b.rank > 1 ? 1 : 0)) { const n = b.rep + 1; start(b, 'charge', b.clip); b.wt = 0.5; for (const h of hazards) if (h.bi === i && h.struck == null) h.wait = Math.min(h.wait, 0.5); b.rep = n; return true; }
         enemies.act[i] = b.clip; enemies.atk[i] = clip.hit; done();
       }
       return true;
@@ -227,11 +237,11 @@ function think(b: B, dt: number) {
       const T = b.phase2 ? 3.4 : 2.6, loops = b.clip === 'spin'; enemies.atk[i] = loops ? 0.001 + (b.t / clip.dur) % 0.998 : clip.hit; if (!loops) enemies.yaw[i] += dt * 15; else face(dx, dz, 3);
       const v = sp * 1.55; if (d > 0.5) { enemies.x[i] += dx / d * v * dt; enemies.z[i] += dz / d * v * dt; }
       if ((b.tick -= dt) <= 0) { b.tick = 0.13; fbPop('v_arc', _p.set(enemies.x[i], 0.8, enemies.z[i]), (enemies.rad[i] + 1.4) * 2, b.color, { ground: true, fps: 90, rot: b.t * 14 }); sfx(['whoosh1', 'whoosh2'], { vol: 0.35, rate: 0.75, gap: 0.12 }); glint('dirt_01', _p.set(enemies.x[i], 0.3, enemies.z[i]), 1.2, 0xe0d0c8, 0.4, { normal: true, vel: v3(R(-4, 4), 2, R(-4, 4)), opacity: 0.5 }); }
-      if (d < enemies.rad[i] + 1.4) damagePlayer(enemies.dmg[i] * 0.95, enemies.x[i], enemies.z[i]);
+      live(b, 'circle', enemies.rad[i] + 1.4, 0); if (d < enemies.rad[i] + 1.4) damagePlayer(enemies.dmg[i] * 0.95, enemies.x[i], enemies.z[i]);
       if (b.t > T) { if (loops && enemies.clipOf(i, 'atk3')) { b.clip = enemies.act[i] = 'atk3'; enemies.atk[i] = 0.05; } done(); } return true;
     }
     if (b.atk === 'breath') {
-      const sw = Math.sin(b.t * 2.2) * 0.75, a = Math.atan2(b.dx, b.dz) + dt * (sw > 0 ? 0.9 : -0.9); b.dx = Math.sin(a); b.dz = Math.cos(a); face(b.dx, b.dz, 9);
+      const sw = Math.sin(b.t * 2.2) * 0.75, a = Math.atan2(b.dx, b.dz) + dt * (sw > 0 ? 0.9 : -0.9); b.dx = Math.sin(a); b.dz = Math.cos(a); face(b.dx, b.dz, 9); live(b, 'cone', 8, 0.5);
       enemies.atk[i] = b.clip === 'breath' ? clip.hit + (0.84 - clip.hit) * Math.min(1, b.t / 1.7) : clip.hit + 0.03 * Math.sin(b.t * 30);
       const s = enemies.scale[i], ex = enemies.x[i] + b.dx * s * 0.55, ez = enemies.z[i] + b.dz * s * 0.55; b.tick += dt;
       while (b.tick > 0.028) { b.tick -= 0.028; const q = a + R(-0.33, 0.33), v = R(7, 10); fb(b.color === 0xff7a20 ? 'FireBall01' : 'FireBall01g', v3(ex, s * 0.5, ez), R(1.2, 1.9), { add: true, color: b.color, fps: 50, frames: 40, start: R(0, 6), vel: v3(Math.sin(q) * v, -1.3, Math.cos(q) * v), grow: 1.4, opacity: 0.85 }); }
@@ -273,16 +283,18 @@ function begin(b: B) {
 }
 
 export function updateBoss(dt: number) {
-  for (let k = bosses.length - 1; k >= 0; k--) if (!enemies.alive[bosses[k].i] || enemies.dying[bosses[k].i] > 0) { for (let j = hazards.length - 1; j >= 0; j--) if (hazards[j].bi === bosses[k].i) { drop(hazards[j]); hazards.splice(j, 1); } bosses.splice(k, 1); }
+  for (let k = bosses.length - 1; k >= 0; k--) if (!enemies.alive[bosses[k].i] || enemies.dying[bosses[k].i] > 0) { for (let j = hazards.length - 1; j >= 0; j--) if (hazards[j].bi === bosses[k].i) { drop(hazards[j]); hazards.splice(j, 1); } unlive(bosses[k]); bosses.splice(k, 1); }
   const px = G.player.pos.x, pz = G.player.pos.z;
   for (let k = hazards.length - 1; k >= 0; k--) {
     const h = hazards[k]; h.t += dt; const u = (h.mesh!.material as THREE.ShaderMaterial).uniforms; u.k.value = Math.min(1, h.t / h.wait); u.a.value = Math.min(1, h.t / 0.12);
+    if (h.struck != null) { h.struck -= dt; u.hot.value = 1; u.a.value = Math.max(0, h.struck / STRUCK); if (h.struck <= 0) { hazards.splice(k, 1); drop(h); } continue; }
+    const left = h.wait - h.t; u.hot.value = left < 0.24 ? 0.35 + 0.35 * Math.sin(left * 52) : 0;
     if (h.t < h.wait) continue;
-    const hurt = h.dmg > 0 && inside(h, px, pz) > 0; hazards.splice(k, 1); drop(h); h.hit?.(); if (hurt) damagePlayer(h.dmg, h.x, h.z);
+    const hurt = h.dmg > 0 && inside(h, px, pz) > 0; h.struck = h.shape === 'line' && !h.dmg ? 0.6 : STRUCK; h.hit?.(); if (hurt) damagePlayer(h.dmg, h.x, h.z);
   }
   for (let k = bullets.length - 1; k >= 0; k--) {
     const b = bullets[k]; b.life -= dt; b.x += b.vx * dt; b.z += b.vz * dt; b.core.x = b.x; b.core.y = b.y + Math.sin(b.life * 10) * 0.05; b.core.z = b.z;
-    if (Math.random() < 0.3) glint('f_sparkle', _p.set(b.x, b.y, b.z), 0.3, b.color, 0.3, { grow: -0.5 });
+    if ((b.puff -= dt) <= 0) { b.puff = 0.06; glint('light_02', _p.set(b.x, b.y, b.z), 0.55, 0xff2440, 0.28, { normal: true, grow: -0.6, opacity: 0.55 }); }
     let end = b.life <= 0;
     if (Math.hypot(px - b.x, pz - b.z) < b.r + 0.3) { damagePlayer(b.dmg, b.x, b.z); end = true; glint('f_ring', _p.set(b.x, b.y, b.z), 1, b.color, 0.25, { grow: 1 }); }
     if (end) { stopFx(b.core); bullets.splice(k, 1); }
