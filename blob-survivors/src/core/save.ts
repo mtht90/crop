@@ -14,7 +14,7 @@ export interface Meta {
   skills: Record<string, { star: number }>;
   party: string; loadout: string[]; slots: number; v: number; gift: number; // sortie character, skills per slot ('' = empty), slots unlocked
   bag: string[]; worn: string[]; // equipment owned (one of each) and worn by the whole account
-  arms: Record<string, OwnArm>; arm: Record<Style, string>; // weapons owned, the one in use per fighting style
+  arms: Record<string, OwnArm>; arm: string; // weapons owned, the one in use
   pulls: number; runs: number;
   back: [number, number] | null; // stones and gold paid back for a hero who left, told once
   note: string | null; // other news to tell once
@@ -29,9 +29,9 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 7, gift: 0, back: null,
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 8, gift: 0, back: null,
   bag: ['buckler'], worn: ['buckler', '', '', '', '', ''],
-  arms: Object.fromEntries(Object.values(FIRST_ARM).map((id) => [id, { star: 0, n: 0 }])), arm: { ...FIRST_ARM },
+  arms: Object.fromEntries(Object.values(FIRST_ARM).map((id) => [id, { star: 0, n: 0 }])), arm: FIRST_ARM.sword,
   pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
@@ -75,11 +75,15 @@ if (meta.v < 6) {
   const lv = all[0]?.lv ?? 1, g = all.slice(1).reduce((s, c) => s + sum(c.lv ?? 1), 0); meta.up = { ...noUps(), atk: 4 * (lv - 1), hp: 4 * (lv - 1) }; meta.gold += g;
   for (const c of all) delete (c as { lv?: number }).lv; if (lv > 1) meta.note = `強化が 全キャラ共通に！${g ? ` ほかのキャラのぶん ゴールド +${num(g)}` : ''}`;
 }
+// v8: one weapon for everybody instead of one per fighting style; the hero who is out keeps what she holds
+const oldArm = meta.v < 8;
+if (oldArm) { const a = meta.arm as unknown, st = CH[meta.party]?.style ?? 'sword', id = a && typeof a === 'object' ? (a as Record<Style, string>)[st] : ''; meta.arm = meta.arms[id] ? id : FIRST_ARM[st]; }
 // v7: weapons are a thing of their own. Pieces of equipment that were weapons turn into real ones; the best spare pieces take their places
 if (meta.v < 7) {
   meta.v = 7; if (swapArms(meta, CH[meta.party]?.style ?? 'sword')) meta.note = [meta.note, '武器が<br>新しくなりました！'].filter(Boolean).join('<br>');
   const spare = meta.bag.filter((id) => !meta.worn.includes(id)).sort((a, b) => itemRank(b) - itemRank(a)), n = wearSlots(meta.cleared); for (let k = 0; k < n; k++) if (!meta.worn[k]) meta.worn[k] = spare.shift() ?? '';
 }
+if (oldArm) meta.v = 8;
 meta.up = { ...noUps(), ...meta.up };
 while (meta.worn.length < 6) meta.worn.push('');
 export function save() {

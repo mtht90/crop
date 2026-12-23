@@ -11,7 +11,7 @@ import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor
 import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, type Style, MAX_STAGE,
+  CHARS, CH, SKILLS, SK, RARITY_MUL, MAX_STAR, fullStats, goldScale, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, type Style, MAX_STAGE,
 } from '../game/meta';
 import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
 import { ARMS, ARM, ARM_COPIES, ARM_STARS, addStar, armMods, armOf, armSay, canStar, gainArm, type GotArm } from '../game/arms';
@@ -91,17 +91,16 @@ const totalStats = (id: string) => fullStats(meta, id);
 function renderChars() {
   const el = screens.chars; const grid = $('.cgrid', el); grid.innerHTML = '';
   const order: Rarity[] = ['SSR', 'SR', 'R'];
-  for (const c of [...CHARS].sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity))) {
+  for (const c of CHARS.filter((x) => meta.chars[x.id]).sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity))) {
     const own = meta.chars[c.id];
-    grid.appendChild(h(`<button class="ccard ${own ? '' : 'locked'} ${c.id === selChar ? 'sel' : ''} rb-${c.rarity}" data-c="${c.id}">${port(c.id)}${rar(c.rarity)}${c.id === meta.party ? '<span class="party">出撃中</span>' : ''}<b>${c.name}</b><small>${own ? stars(own.star) : '未所持'}</small></button>`));
+    grid.appendChild(h(`<button class="ccard ${c.id === selChar ? 'sel' : ''} rb-${c.rarity}" data-c="${c.id}">${port(c.id)}${rar(c.rarity)}${c.id === meta.party ? '<span class="party">出撃中</span>' : ''}<b>${c.name}</b><small>${stars(own.star)}</small></button>`));
   }
-  const c = CH[selChar]; const own = meta.chars[selChar]; const d = $('.cdet', el);
-  const s = totalStats(selChar), st = STYLES[c.style];
-  d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info">${rar(c.rarity)} ${own ? stars(own.star) : ''}<div class="nm">${c.name}</div><div class="tt">${c.title}</div>
-    <div class="style">通常攻撃：${st.name}</div>
+  const c = CH[selChar], own = meta.chars[selChar]; const d = $('.cdet', el);
+  const s = totalStats(selChar);
+  d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info">${rar(c.rarity)} ${stars(own?.star ?? 0)}<div class="nm">${c.name}</div><div class="tt">${c.title}</div>
     <div class="sts"><div><span>HP</span><b>${num(s.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
-    ${own ? `<button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>` : `<div class="hint">ガチャで仲間にしよう！</div>`}
-    <div class="note">レア度が高いほど基礎能力が高い（R ×1.0／SR ×${RARITY_MUL.SR}／SSR ×${RARITY_MUL.SSR}）。同じレア度なら攻撃方法がちがっても強さは同じです。</div></div></div>`;
+    <button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>
+    <div class="note">レア度が高いほど強い（R ×1.0／SR ×${RARITY_MUL.SR}／SSR ×${RARITY_MUL.SSR}）。武器は どのキャラでも使えます。</div></div></div>`;
   bindHover(el); chips();
 }
 function openChars() { selChar = meta.party; renderChars(); show('chars'); }
@@ -177,28 +176,23 @@ function setSkill() {
   const free = meta.loadout.findIndex((x, k) => !x && k < meta.slots); if (free >= 0) selSlot = free;
   renderSkills();
 }
-/** A skill picture in its frame; the name shrinks to stay on one line. */
-const skPic = (id: string, n = 0) => `<span class="skf">${img('w_' + id)}${n ? `<i class="skn">${n}</i>` : ''}</span>`;
-const skName = (id: WeaponId) => `<b style="--n:${W[id].name.length}">${W[id].name}</b>`;
+/** A skill as a card: picture, gem in the colour of its rarity, name and stars on the picture. The name shrinks to stay on one line. */
+const skCard = (id: WeaponId, text: boolean) => `<span class="skf">${img('w_' + id)}<i class="gem"></i>${text ? `<span class="skt"><b style="--n:${W[id].name.length}">${W[id].name}</b>${stars(meta.skills[id]?.star ?? 0)}</span>` : ''}</span>`;
 function renderSkills(all = true) {
   const el = screens.skills;
   chips();
   $('.loadout', el).innerHTML = SLOT_COST.map((cost, k) => {
     const next = k === meta.slots;
-    if (k >= meta.slots) return `<button class="ski lock ${next ? 'next' : ''} ${next && meta.stones >= cost ? 'can' : ''}" data-sl="${k}" aria-label="スキル枠を追加 石${cost}"><span class="skf"><span class="ske">${lockI}<span class="cost"><i class="stone"></i>${num(cost)}</span></span></span>${next && buying ? '<b class="buy" style="--n:7">もう一度で追加</b>' : ''}</button>`;
+    if (k >= meta.slots) return `<button class="ski lock ${next ? 'next' : ''} ${next && meta.stones >= cost ? 'can' : ''}" data-sl="${k}" aria-label="スキル枠を追加 石${cost}"><span class="skf"><span class="ske">${next && buying ? '<b>もう一度<br>で追加</b>' : lockI}<span class="cost"><i class="stone"></i>${num(cost)}</span></span></span></button>`;
     const id = meta.loadout[k] as WeaponId; const sel = k === selSlot ? 'sel' : '';
-    return id ? `<button class="ski ${sel}" data-sl="${k}">${skPic(id, k + 1)}${skName(id)}${stars(meta.skills[id]?.star ?? 0)}</button>`
-      : `<button class="ski none ${sel}" data-sl="${k}" aria-label="スキル枠${k + 1} からっぽ"><span class="skf"><span class="ske"><span class="plus">+</span></span><i class="skn">${k + 1}</i></span></button>`;
+    return id ? `<button class="ski rb-${SK[id].rarity} ${sel}" data-sl="${k}" aria-label="${W[id].name}">${skCard(id, false)}</button>`
+      : `<button class="ski none ${sel}" data-sl="${k}" aria-label="スキル枠${k + 1} からっぽ"><span class="skf"><span class="ske"><span class="plus">+</span></span></span></button>`;
   }).join('');
-  const own = meta.skills[pick], d = SK[pick], at = meta.loadout.indexOf(pick);
-  $('.skd', el).innerHTML = `${skPic(pick).replace('</span>', `${rar(d.rarity)}</span>`)}<p><strong>${W[pick].name}</strong><span>${W[pick].desc}</span><em>CT ${d.cd}秒・効果 ${d.dur}秒・Lv${skillLv(own?.star ?? 0)}</em></p>${own ? `<button class="skset ${at === selSlot ? 'off' : ''}" data-a="set">${at === selSlot ? 'セット中' : 'セット'}</button>` : '<small>未所持</small>'}`;
-  $('.skd', el).classList.toggle('no', !own);
+  const d = SK[pick], at = meta.loadout.indexOf(pick);
+  $('.skd', el).innerHTML = `<p><strong>${rar(d.rarity)}${W[pick].name}</strong><span>${W[pick].desc}</span><em>CT ${d.cd}秒・効果 ${d.dur}秒・Lv${skillLv(meta.skills[pick]?.star ?? 0)}</em></p><button class="skset ${at === selSlot ? 'off' : ''}" data-a="set">${at === selSlot ? 'セット中' : at >= 0 ? '入れかえ' : 'セット'}</button>`;
   if (all) {
     const order: Rarity[] = ['SSR', 'SR', 'R'];
-    $('.sgrid', el).innerHTML = [...SKILLS].sort((a, b) => +!!meta.skills[b.id] - +!!meta.skills[a.id] || order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((k) => {
-      const s = meta.skills[k.id];
-      return `<button class="ski rb-${k.rarity} ${s ? '' : 'no'}" data-s="${k.id}">${skPic(k.id, meta.loadout.indexOf(k.id) + 1)}${skName(k.id)}${s ? stars(s.star) : ''}</button>`;
-    }).join('');
+    $('.sgrid', el).innerHTML = SKILLS.filter((k) => meta.skills[k.id]).sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((k) => `<button class="ski rb-${k.rarity}" data-s="${k.id}">${skCard(k.id, true)}</button>`).join('');
   }
   for (const b of el.querySelectorAll<HTMLElement>('.sgrid .ski')) b.classList.toggle('sel', b.dataset.s === pick);
   bindHover(el);
@@ -288,7 +282,7 @@ const spare = (g: GotArm) => (g.gold ? `+${num(g.gold)}G` : meta.arms[g.id].star
 function present(out: Got[], trial = false) {
   const B = BAN[gTab], el = screens.gacha, res = $('.gres', el), n = out.length;
   const note = (o: Got) => (trial ? 'おためし' : o.note ? o.note : o.gold ? `+${num(o.gold)}G` : `${o.star}凸！`);
-  const card = (o: Got): Card => (gTab === 'arm' ? { r: o.r, name: ARM[o.id].name, sub: ANAME[ARM[o.id].style], line: armSay(o.id, 0).join('　'), img: icons['a_' + o.id], skill: false, arm: true, isNew: o.isNew, note: note(o) } : gTab === 'char' ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
+  const card = (o: Got): Card => (gTab === 'arm' ? { r: o.r, name: ARM[o.id].name, sub: '武器', line: armSay(o.id, 0).join('　'), img: icons['a_' + o.id], skill: false, arm: true, isNew: o.isNew, note: note(o) } : gTab === 'char' ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
   const seen = new Set<string>(), cuts = n === 1 ? out : out.filter((o) => (o.isNew || o.r === 'SSR') && !seen.has(o.id) && seen.add(o.id)).sort((a, b) => RAR.indexOf(b.r) - RAR.indexOf(a.r));
   playGacha(out.map((o) => o.r), cuts.map(card), () => {
     const best = out.some((o) => o.r === 'SSR') ? 'SSR' : out.some((o) => o.r === 'SR') ? 'SR' : 'R';
@@ -309,18 +303,16 @@ function openGacha() { gachaNeeds(); armPics(1).catch(() => {}); renderGacha(); 
 const RORD = ['SSR', 'SR', 'R', 'N'];
 let selWear = -1;
 /** The screen has two halves: weapons and worn equipment. */
-let gearTab: 'arm' | 'item' = 'arm', aStyle: Style = 'sword', selArm = '';
-const ASTYLES: Style[] = ['sword', 'magic', 'bow', 'throw'], ANAME: Record<Style, string> = { sword: '剣', magic: '杖', bow: '弓', throw: '投げ' };
+let gearTab: 'arm' | 'item' = 'arm', selArm = '';
 function buildGear() {
   const el = h(`<div id="gear" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><div class="seg"><button data-g="arm">武器</button><button data-g="item">そうび</button></div>
-    <div class="garms"><div class="atabs"></div><div class="adet"></div><button class="btn small aall" data-a="all">まとめて ★アップ</button><div class="agrid"></div></div>
+    <div class="garms"><div class="adet"></div><button class="btn small aall" data-a="all">まとめて ★アップ</button><div class="agrid"></div></div>
     <div class="gitems"><div class="wear"></div><div class="hint small wearhint"></div><div class="igrid"></div></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement, a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'back') { closeMenu(); return; }
     const g = t.closest<HTMLElement>('[data-g]')?.dataset.g; if (g) { click(); gearTab = g as typeof gearTab; renderGear(); return; }
-    const y = t.closest<HTMLElement>('[data-y]')?.dataset.y as Style | undefined; if (y) { click(); aStyle = y; selArm = armOf(meta, y); renderGear(); $('.panel', el).scrollTop = 0; return; }
     const r = t.closest<HTMLElement>('[data-r]')?.dataset.r; if (r) { click(); selArm = r; renderGear(); return; }
-    if (a === 'take') { meta.arm[aStyle] = selArm; save(); takeArm(); sfx('select', { vol: 0.5 }); renderGear(); return; }
+    if (a === 'take') { meta.arm = selArm; save(); takeArm(); sfx('select', { vol: 0.5 }); renderGear(); return; }
     if (a === 'star' || a === 'all') {
       const ids = a === 'star' ? [selArm] : ARMS.map((d) => d.id); let up = 0; for (const id of ids) while (addStar(meta, id)) { up++; if (a === 'star') break; }
       if (!up) return nope(); save(); sfx('levelup', { vol: 0.5 }); renderGear(); const d = $('.adet', el); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); return;
@@ -340,14 +332,13 @@ function buildGear() {
   bindHover(el); app.appendChild(el); screens.gear = el;
 }
 function renderArms() {
-  const el = screens.gear, mine = CH[meta.party].style, use = armOf(meta, aStyle), d = ARM[selArm], o = meta.arms[selArm], full = !!o && o.star >= ARM_STARS;
-  $('.atabs', el).innerHTML = ASTYLES.map((y) => `<button class="${y === aStyle ? 'on' : ''}" data-y="${y}">${aimg(armOf(meta, y))}<b>${ANAME[y]}</b>${y === mine ? port(meta.party) : ''}${ARMS.some((a) => a.style === y && canStar(meta, a.id)) ? '<i class="dot"></i>' : ''}</button>`).join('');
-  $('.adet', el).innerHTML = `<div class="ap rb-${d.rar} ${o ? '' : 'no'}">${aimg(selArm)}</div><div class="ai"><div>${rar(d.rar)}${o ? stars(o.star, ARM_STARS) : ''}</div><b>${d.name}</b><p>${[`攻撃 +${+(armMods(selArm, o?.star ?? 0).atk! * 100).toFixed(1)}%`, ...armSay(selArm, o?.star ?? 0)].map((t) => `<span>${t}</span>`).join('')}</p>
-    <div class="ab">${!o ? '<em>未入手</em>' : `<button class="btn small ${selArm === use ? '' : 'primary'}" data-a="take" ${selArm === use ? 'disabled' : ''}>${selArm === use ? '装備中' : '装備する'}</button>${full ? '<em>★MAX</em>' : `<button class="btn small up" data-a="star" ${canStar(meta, selArm) ? '' : 'disabled'}>★アップ <small>${o.n}/${ARM_COPIES}</small></button>`}`}</div></div>`;
+  const el = screens.gear, use = armOf(meta), d = ARM[selArm], o = meta.arms[selArm], full = o.star >= ARM_STARS;
+  $('.adet', el).innerHTML = `<div class="ap rb-${d.rar}">${aimg(selArm)}</div><div class="ai"><div>${rar(d.rar)}${stars(o.star, ARM_STARS)}</div><b>${d.name}</b><p>${[`攻撃 +${+(armMods(selArm, o.star).atk! * 100).toFixed(1)}%`, ...armSay(selArm, o.star)].map((t) => `<span>${t}</span>`).join('')}</p>
+    <div class="ab"><button class="btn small ${selArm === use ? '' : 'primary'}" data-a="take" ${selArm === use ? 'disabled' : ''}>${selArm === use ? '装備中' : '装備する'}</button>${full ? '<em>★MAX</em>' : `<button class="btn small up" data-a="star" ${canStar(meta, selArm) ? '' : 'disabled'}>★アップ <small>${o.n}/${ARM_COPIES}</small></button>`}</div></div>`;
   $('.aall', el).style.display = ARMS.some((a) => canStar(meta, a.id)) ? '' : 'none';
-  $('.agrid', el).innerHTML = ARMS.filter((a) => a.style === aStyle).sort((a, b) => +!!meta.arms[b.id] - +!!meta.arms[a.id] || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((a) => {
-    const w = meta.arms[a.id], mx = w && w.star >= ARM_STARS;
-    return `<button class="acard rb-${a.rar} ${w ? '' : 'no'} ${a.id === selArm ? 'sel' : ''}" data-r="${a.id}" aria-label="${a.name}">${aimg(a.id)}${rar(a.rar)}${a.id === use ? '<i class="wn">装備中</i>' : ''}${w ? `${stars(w.star, ARM_STARS)}<span class="cnt ${canStar(meta, a.id) ? 'go' : ''}"><i style="width:${mx ? 100 : Math.min(100, w.n / ARM_COPIES * 100)}%"></i><b>${mx ? 'MAX' : `${w.n}/${ARM_COPIES}`}</b></span>` : ''}</button>`;
+  $('.agrid', el).innerHTML = ARMS.filter((a) => meta.arms[a.id]).sort((a, b) => RORD.indexOf(a.rar) - RORD.indexOf(b.rar) || meta.arms[b.id].star - meta.arms[a.id].star).map((a) => {
+    const w = meta.arms[a.id], mx = w.star >= ARM_STARS;
+    return `<button class="acard rb-${a.rar} ${a.id === selArm ? 'sel' : ''}" data-r="${a.id}" aria-label="${a.name}">${aimg(a.id)}${rar(a.rar)}${a.id === use ? '<i class="wn">装備中</i>' : ''}${stars(w.star, ARM_STARS)}<span class="cnt ${canStar(meta, a.id) ? 'go' : ''}"><i style="width:${mx ? 100 : Math.min(100, w.n / ARM_COPIES * 100)}%"></i><b>${mx ? 'MAX' : `${w.n}/${ARM_COPIES}`}</b></span></button>`;
   }).join('');
 }
 function renderGear() {
@@ -355,14 +346,14 @@ function renderGear() {
   if (gearTab === 'arm') { renderArms(); bindHover(el); return; }
   const open = wearSlots(meta.cleared);
   $('.wear', el).innerHTML = WEAR_AT.map((at, k) => { const d = IT[meta.worn[k]]; return k >= open ? `<button class="wslot lock" data-w="${k}">${lockI}<small>${stageLabel(at)} クリア</small></button>` : `<button class="wslot ${d ? 'rb-' + d.rar : ''} ${k === selWear ? 'sel' : ''}" data-w="${k}">${d ? `${img('i_' + d.id)}<small>${k === selWear ? 'タップで外す' : d.name}</small>` : '<span class="plus">＋</span><small>あき</small>'}</button>`; }).join('');
-  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）　${meta.bag.length}/${ITEMS.length} 種類`;
-  $('.igrid', el).innerHTML = [...ITEMS].sort((a, b) => +meta.bag.includes(b.id) - +meta.bag.includes(a.id) || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
-    const own = meta.bag.includes(d.id), on = meta.worn.includes(d.id);
-    return `<button class="icard rb-${d.rar} ${own ? '' : 'locked'} ${on ? 'on' : ''}" data-i="${d.id}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span>${on ? '<i class="wn">装備中</i>' : own ? '' : '<i class="no">未入手</i>'}</button>`;
+  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）`;
+  $('.igrid', el).innerHTML = ITEMS.filter((d) => meta.bag.includes(d.id)).sort((a, b) => RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
+    const on = meta.worn.includes(d.id);
+    return `<button class="icard rb-${d.rar} ${on ? 'on' : ''}" data-i="${d.id}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span>${on ? '<i class="wn">装備中</i>' : ''}</button>`;
   }).join('');
   bindHover(el);
 }
-function openGear() { armPics().catch(() => {}); selWear = -1; aStyle = CH[meta.party].style; selArm = armOf(meta, aStyle); renderGear(); show('gear'); }
+function openGear() { armPics().catch(() => {}); selWear = -1; selArm = armOf(meta); renderGear(); show('gear'); }
 
 // ------------------------------------------------------------------ battle HUD (portrait layout)
 let hud: HTMLElement; let tabbar: HTMLElement;
@@ -694,7 +685,7 @@ const CREDITS: [string, string, string][] = [
   ['攻撃モーション Humanoid SoulsLike Animations', 'Gres（OpenGameArt・VRMへ変換）', 'CC0'],
   ['攻撃・魔法・弓・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
   ['強化のアイコン game-icons.net（broadsword / hearts / on-target / pointy-sword / saber-slash / wingfoot / cash）', 'Lorc, Skoll — game-icons.net（背景を外して使用）', 'CC-BY 3.0'],
-  ['スキルタブの金枠 Ruby & Gold UI Pack', 'JellyCat — OpenGameArt（銀枠は色変え）', 'CC0'],
+  ['スキルタブの枠と宝石 Ruby & Gold UI Pack', 'JellyCat — OpenGameArt（一部 色変え）', 'CC0'],
   ['そうび・タブのアイコンと枠 Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け・アニメ調に加工）', 'CC BY 4.0'],

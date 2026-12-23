@@ -25,7 +25,7 @@ const track = (i: number, base: number, o: any) => { const hp0 = enemies.hp[i]; 
 
 /** `sat`: the character colour pushed to full saturation, for the normal-blended layer (pale tints vanish on the bright field). */
 let sat = 0xffffff, deep = 0xffffff;
-export function setBasic(s: Style, col: string) { style = s; const c = new THREE.Color(col); color = c.getHex(); const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); sat = new THREE.Color().setHSL(hsl.h, 1, 0.5).getHex(); deep = new THREE.Color().setHSL(hsl.h, 1, hsl.h > 0.12 && hsl.h < 0.52 ? 0.33 : 0.46).getHex(); }
+export function setBasic(s: Style, col: string) { if (s !== style) step = 0; style = s; const c = new THREE.Color(col); color = c.getHex(); const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); sat = new THREE.Color().setHSL(hsl.h, 1, 0.5).getHex(); deep = new THREE.Color().setHSL(hsl.h, 1, hsl.h > 0.12 && hsl.h < 0.52 ? 0.33 : 0.46).getHex(); }
 export function resetBasic() { for (const s of shots) { stopFx(s.core); stopFx(s.halo); } shots.length = 0; pending.length = 0; step = 0; }
 
 let step = 0, lastAt = -9;

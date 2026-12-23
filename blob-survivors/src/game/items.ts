@@ -1,7 +1,6 @@
 import type { Meta } from '../core/save';
 import { upVal } from './upgrades';
 import { armMods, armOf } from './arms';
-import { CH } from './meta';
 
 /**
  * Equipment: worn by the whole account in shared slots, never upgraded. Every item has its own effect;
@@ -41,10 +40,10 @@ export const IT = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<stri
 /** Stages that must be cleared for each slot. */
 export const WEAR_AT = [0, 0, 0, 10, 20, 30];
 export const wearSlots = (cleared: number) => WEAR_AT.filter((n) => cleared >= n).length;
-/** Everything that works for a hero: worn items, the weapon of her style, the upgrades. */
-export function modsOf(m: Meta, who = m.party): Mods {
+/** Everything that works for a hero: worn items, the weapon, the upgrades. */
+export function modsOf(m: Meta): Mods {
   const o = noMods(), add = (q: Partial<Mods>) => { for (const k in q) o[k as keyof Mods] += q[k as keyof Mods]!; }; for (const id of m.worn) if (IT[id]) add(IT[id].mods);
-  const arm = armOf(m, CH[who].style); add(armMods(arm, m.arms[arm]?.star ?? 0));
+  const arm = armOf(m); add(armMods(arm, m.arms[arm]?.star ?? 0));
   o.crit += upVal(m, 'crit'); o.critDmg += upVal(m, 'critd'); o.gold += upVal(m, 'gold'); o.aspd += upVal(m, 'aspd'); o.move += upVal(m, 'move'); return o;
 }
 /** What the worn items and the upgrades of the same kind are worth in the "combat power" number: [damage factor, staying factor]. */

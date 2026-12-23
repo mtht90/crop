@@ -15,7 +15,7 @@ import { enemies } from './game/enemies';
 import { COMBO } from './game/moves';
 import { G } from './game/state';
 import { settings, meta, save } from './core/save';
-import { armOf } from './game/arms';
+import { armOf, styleOf } from './game/arms';
 import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } from './game/meta';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
@@ -37,7 +37,7 @@ function waiting() {
 async function boot() {
   // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
-  let top = 0; const S0 = stage(Math.min(MAX_STAGE, meta.cleared + 1)), FX0 = fxFor(CH[meta.party].style, meta.loadout.slice(0, meta.slots)), { nice: view } = await loadFirst((k) => { top = Math.max(top, k); fill.style.width = `${Math.round(top * 94)}%`; lbl.textContent = `よみこみ中… ${Math.round(top * 100)}%`; }, meta.party, armOf(meta, CH[meta.party].style), FX0, S0.theme.set, S0.n > 1 ? [...S0.types, treasure(S0.n)] : S0.types);
+  let top = 0; const S0 = stage(Math.min(MAX_STAGE, meta.cleared + 1)), FX0 = fxFor(styleOf(meta), meta.loadout.slice(0, meta.slots)), { nice: view } = await loadFirst((k) => { top = Math.max(top, k); fill.style.width = `${Math.round(top * 94)}%`; lbl.textContent = `よみこみ中… ${Math.round(top * 100)}%`; }, meta.party, armOf(meta), FX0, S0.theme.set, S0.n > 1 ? [...S0.types, treasure(S0.n)] : S0.types);
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
   makeDigits(); initFx(); initWorld(); growWorld(); initWeaponAssets(); initGame(); await enemies.ensure(Object.keys(assets.mon)); await useChar(meta.party);
@@ -46,7 +46,7 @@ async function boot() {
   // warm up shaders: render a few frames with everything visible
   G.player.reset(); updateWorld(0.016, G.player.pos, 0); setCameraTitle(0);
   // her attacks and their effects once behind the curtain, so that the first real swing does not stutter
-  for (const m of COMBO[CH[meta.party].style]) { G.player.play(m.clip, m.sp, 0.1); G.player.update(0.05, new THREE.Vector3(), 1); }
+  for (const m of COMBO[G.player.style]) { G.player.play(m.clip, m.sp, 0.1); G.player.update(0.05, new THREE.Vector3(), 1); }
   warmFx(FX0.filter((n) => FLIPBOOKS[n]), new THREE.Vector3(0, 1, 0)); updateFx(0.016);
   renderer.compile(scene, camera); render(0.016); clearFx(); G.player.reset();
   fill.style.width = '100%';

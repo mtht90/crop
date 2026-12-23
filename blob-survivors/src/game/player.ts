@@ -32,20 +32,20 @@ export class Player {
   plant = 0; ghost = 0; dashT = 0; dashV = new THREE.Vector3(); blades: { tip: THREE.Object3D; inner: THREE.Object3D; trail: Trail }[] = []; private clean = new Map<string, THREE.Quaternion>();
 
   private held: THREE.Object3D[] = []; /** weapon in hand */ arm = '';
-  constructor(vrm: VRM, clips: THREE.AnimationClip[], private style: Style = 'magic', private scale = 1, color = '#8fc8ff') {
+  constructor(vrm: VRM, clips: THREE.AnimationClip[], public style: Style = 'magic', private scale = 1, color = '#8fc8ff') {
     const hsl = { h: 0, s: 0, l: 0 }; new THREE.Color(color).getHSL(hsl); this.trailColor.setHSL(hsl.h, 1, 0.55);
     this.vrm = vrm; vrm.scene.scale.setScalar(scale); this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
     this.mx = new THREE.AnimationMixer(vrm.scene);
     const clip = (n: string) => { const c = clips.find((x) => x.name === n); if (!c) throw new Error('clip ' + n); return c; };
     const A = (n: string, loop = true) => { const a = this.mx.clipAction(clip(n)); if (!loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } return a; };
-    const M = (n: string, loop = false): Move => {
+    const M = this.mk = (n: string, loop = false): Move => {
       const c = clip(n); const lo = this.mx.clipAction(layer(c, true)), up = this.mx.clipAction(layer(c, false));
       if (!loop) for (const a of [lo, up]) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       return { name: n, lo, up, dur: c.duration, w: 0, full: false, sp: 1, end: c.duration };
     };
     const st = STANCE[style];
-    this.idle = M(st.idle, true); this.run = M('run', true);
-    for (const m of [this.idle, this.run]) for (const a of [m.lo, m.up]) { a.play(); a.setEffectiveWeight(0); }
+    this.idle = this.stand(style); this.run = M('run', true);
+    for (const a of [this.run.lo, this.run.up]) { a.play(); a.setEffectiveWeight(0); }
     const names = new Set([...COMBO[style].map((s) => s.clip), ...Object.values(CAST).map((c) => c.clip), 'claw2', 'claw3', 'Roll:all']);
     for (const n of names) this.moves[n] = M(n);
     this.hit = A('Hit_Knockback:upper', false);
@@ -54,9 +54,22 @@ export class Player {
     for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(0.85, j.settings.dragForce * 2 + 0.2); j.settings.stiffness *= 2.2; j.settings.gravityPower *= 0.6; }
     for (const side of ['right', 'left'] as const) if (st[side]) this.hold(st[side]!, side, scale);
   }
+  private mk!: (n: string, loop?: boolean) => Move; private stands = new Map<string, Move>();
+  /** The standing pose of a way of fighting (made once). */
+  private stand(s: Style) {
+    const n = STANCE[s].idle; let m = this.stands.get(n); if (!m) { m = this.mk(n, true); this.stands.set(n, m); }
+    for (const a of [m.lo, m.up]) { a.play(); a.setEffectiveWeight(0); } return m;
+  }
+  /** Fight the way another kind of weapon asks for: its pose and its motions. */
+  setStyle(s: Style) {
+    if (s === this.style) return; this.style = s;
+    for (const { clip } of COMBO[s]) this.moves[clip] ??= this.mk(clip);
+    const old = this.idle; this.idle = this.stand(s); if (old !== this.idle) { this.idle.w = old.w; old.lo.stop(); old.up.stop(); }
+    if (this.cur) { this.cur.lo.stop(); this.cur.up.stop(); this.cur.w = 0; this.cur = null; this.plant = 0; }
+  }
   /** Take another weapon in hand (both hands for throwers). `model`: from loadArm. */
   wield(id: string, model: THREE.Object3D) {
-    if (this.arm === id) return; this.arm = id; for (const o of this.held) o.removeFromParent(); for (const b of this.blades) b.trail.dispose(); this.held = []; this.blades = [];
+    if (this.arm === id) return; this.arm = id; this.setStyle(ARM[id].style); for (const o of this.held) o.removeFromParent(); for (const b of this.blades) b.trail.dispose(); this.held = []; this.blades = [];
     const st = STANCE[this.style], len = { sword: 0.985, magic: 1.31, bow: 1.155, throw: 0.55 }[this.style] * ARM[id].len / this.scale;
     for (const side of ['right', 'left'] as const) if (st[side]) { const w = new THREE.Group(); w.add(model.clone()); w.scale.setScalar(len); if (this.style === 'bow') w.rotation.x = Math.PI / 2; this.fist(w, side, this.style === 'bow', new THREE.Box3().setFromObject(model).max.y * len * 0.95); }
   }

@@ -3,7 +3,7 @@ import type { Rarity, Style } from './meta';
 import type { Mods } from './items';
 
 /**
- * Weapons: owned by the whole account, one in use per fighting style, shown in the hero's hands. Copies of a weapon raise its
+ * Weapons: owned by the whole account, one in use, whoever goes out: every hero can hold every weapon and fights the way it asks for (`style`). Copies of a weapon raise its
  * stars; there is nothing to pay. Strength = attack by rarity plus the weapon's own effect, both growing with the stars.
  */
 export interface ArmDef { id: string; style: Style; rar: Rarity; name: string; mods: Partial<Mods>; /** length compared with the usual weapon of the style */ len: number }
@@ -103,16 +103,19 @@ const SAY: Partial<Record<keyof Mods, (v: number) => string>> = {
 /** The effects as short lines, without attack. */
 export const armSay = (id: string, star: number) => { const m = armMods(id, star); return (Object.keys(ARM[id].mods) as (keyof Mods)[]).map((k) => SAY[k]!(m[k]!)); };
 
-export const armOf = (m: Meta, style: Style) => (m.arms[m.arm[style]] && ARM[m.arm[style]]?.style === style ? m.arm[style] : FIRST_ARM[style]);
+/** The weapon in use, and the way of fighting that comes with it. */
+export const armOf = (m: Meta) => (m.arms[m.arm] && ARM[m.arm] ? m.arm : FIRST_ARM.sword);
+export const styleOf = (m: Meta): Style => ARM[armOf(m)].style;
 export const canStar = (m: Meta, id: string) => { const o = m.arms[id]; return !!o && o.star < ARM_STARS && o.n >= ARM_COPIES; };
 export function addStar(m: Meta, id: string) { if (!canStar(m, id)) return false; const o = m.arms[id]; o.n -= ARM_COPIES; o.star++; return true; }
 /** Copies that can still be used; what comes on top turns into gold. */
 const room = (o: OwnArm) => (ARM_STARS - o.star) * ARM_COPIES - o.n;
 export interface GotArm { id: string; isNew: boolean; gold: number }
-/** Add one weapon. The first of its style that is better than the starting one is taken in hand. */
+const RANK: Record<Rarity, number> = { R: 0, SR: 1, SSR: 2 };
+/** Add one weapon. A starting weapon in hand gives way to the first one of a higher rarity. */
 export function gainArm(m: Meta, id: string, goldUnit: number): GotArm {
   const d = ARM[id], o = m.arms[id];
-  if (!o) { m.arms[id] = { star: 0, n: 0 }; if (armOf(m, d.style) === FIRST_ARM[d.style]) m.arm[d.style] = id; return { id, isNew: true, gold: 0 }; }
+  if (!o) { m.arms[id] = { star: 0, n: 0 }; const now = armOf(m); if (Object.values(FIRST_ARM).includes(now) && RANK[d.rar] > RANK[ARM[now].rar]) m.arm = id; return { id, isNew: true, gold: 0 }; }
   if (room(o) > 0) { o.n++; return { id, isNew: false, gold: 0 }; }
   const gold = Math.round({ R: 60, SR: 250, SSR: 1600 }[d.rar] * goldUnit); m.gold += gold; return { id, isNew: false, gold };
 }
@@ -126,7 +129,7 @@ export function dropArm(m: Meta, n: number, goldUnit: number): GotArm | null {
 /** Pieces of equipment that were weapons: each turns into a weapon of the same rarity, the hero's own style first. */
 export const WAS_ARM: Record<string, Rarity> = { woodsword: 'R', dagger: 'R', sword: 'R', wand: 'R', bow: 'R', axe: 'R', venom: 'SR', goldbow: 'SR', hammer: 'SR', king: 'SSR', blast: 'SSR', storm: 'SSR', sage: 'SSR', berserk: 'SSR' };
 export function swapArms(m: Meta, mine: Style): number {
-  const all: Style[] = [mine, ...(['sword', 'magic', 'bow', 'throw'] as Style[]).filter((s) => s !== mine)], rank = { R: 0, SR: 1, SSR: 2 }, old = m.bag.filter((id) => WAS_ARM[id]).sort((a, b) => rank[WAS_ARM[b]] - rank[WAS_ARM[a]]);
+  const all: Style[] = [mine, ...(['sword', 'magic', 'bow', 'throw'] as Style[]).filter((s) => s !== mine)], old = m.bag.filter((id) => WAS_ARM[id]).sort((a, b) => RANK[WAS_ARM[b]] - RANK[WAS_ARM[a]]);
   old.forEach((id, i) => { const a = Array.from({ length: 4 }, (_, k) => ARMS.find((d) => d.rar === WAS_ARM[id] && d.style === all[(i + k) % 4] && !m.arms[d.id])).find(Boolean); if (a) gainArm(m, a.id, 0); });
   m.bag = m.bag.filter((id) => !WAS_ARM[id]); m.worn = m.worn.map((id) => (WAS_ARM[id] ? '' : id)); return old.length;
 }

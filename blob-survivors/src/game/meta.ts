@@ -95,7 +95,7 @@ export const skillLv = (star: number) => [1, 3, 4, 5, 7, 8][Math.min(5, star)];
 
 /** Final stats of a character: upgrades and 凸, then the account's equipment and weapon. */
 export function fullStats(m: Meta, id: string, up: Ups = m.up): CharStats {
-  const s = charStats(id, up, m.chars[id]?.star ?? 0), o = modsOf(m, id);
+  const s = charStats(id, up, m.chars[id]?.star ?? 0), o = modsOf(m);
   s.atk *= 1 + o.atk; s.hp = Math.round(s.hp * (1 + o.hp)); s.def = Math.round(s.def); s.cdr += o.cdr; s.crit += o.crit; return s;
 }
 

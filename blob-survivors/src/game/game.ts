@@ -5,7 +5,7 @@ import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
 import { loadChar, loadArm, clipsFor, fxFor, needFx } from '../core/assets';
-import { armOf, dropArm, type GotArm } from './arms';
+import { armOf, styleOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
@@ -44,26 +44,26 @@ const players = new Map<string, Player>();
 /** Load (once) and show the given character; the previous one leaves the scene. */
 let wanted = '';
 export async function useChar(id: string) {
-  wanted = id; const arm = armOf(meta, CH[id].style);
-  const [{ vrm, scale }, model] = await Promise.all([loadChar(id), loadArm(arm).catch(() => null), needFx(fxFor(CH[id].style, [])).catch(() => {})]);
+  wanted = id; const arm = armOf(meta), style = styleOf(meta);
+  const [{ vrm, scale }, model] = await Promise.all([loadChar(id), loadArm(arm).catch(() => null), needFx(fxFor(style, [])).catch(() => {})]);
   if (wanted !== id) return G.player; // someone else was picked while this one was loading
   let p = players.get(id);
-  if (!p) { p = new Player(vrm, clipsFor(vrm), CH[id].style, scale, CH[id].color); players.set(id, p); }
-  if (model) p.wield(arm, model);
+  if (!p) { p = new Player(vrm, clipsFor(vrm), style, scale, CH[id].color); players.set(id, p); }
+  if (model) p.wield(arm, model); else p.setStyle(style);
   if (G.player && G.player !== p) { scene.remove(G.player.root); scene.remove(G.player.aimPoint); }
   scene.add(p.root); scene.add(p.aimPoint);
   if (G.player && G.player !== p) { // steps in where the other one stood, free of any pose left from last time
     const o = G.player; p.reset(); p.pos.copy(o.pos); p.yaw = p.root.rotation.y = o.yaw;
   }
   const share = G.stats ? G.hp / G.stats.maxHp : 1; G.player = p; G.char = id; refreshStats(); if (G.stats) G.hp = share * G.stats.maxHp;
-  setBasic(CH[id].style, CH[id].color);
+  setBasic(p.style, CH[id].color);
   return p;
 }
 
 /** Put the chosen weapon in her hands; the old one stays until the new one is here. */
 export function takeArm() {
-  const p = G.player, id = p && armOf(meta, CH[G.char].style); if (!p || p.arm === id) return;
-  loadArm(id).then((m) => { if (armOf(meta, CH[G.char].style) === id && G.player === p) p.wield(id, m); }).catch((e) => console.warn('weapon', e));
+  const p = G.player, id = p && armOf(meta); if (!p || p.arm === id) return;
+  Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(([m]) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style, CH[G.char].color); }).catch((e) => console.warn('weapon', e));
 }
 
 export function initGame() {
@@ -219,7 +219,7 @@ export function damagePlayer(d: number, fx: number, fz: number) {
   if (G.barrier) { // guardian helmet: this hit does nothing
     G.barrier = 0; barrierT = 0; G.player.inv = 0.6; const q = G.player.pos; glint('f_ring', new THREE.Vector3(q.x, 1, q.z), 2.4, 0x9fe8ff, 0.4, { grow: 1 }); sfx('glass1', { vol: 0.4 }); return;
   }
-  const dmg = Math.max(1, Math.round(d * (1 - Math.min(0.5, G.mods.guard)) * STYLES[CH[G.char].style].guard * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
+  const dmg = Math.max(1, Math.round(d * (1 - Math.min(0.5, G.mods.guard)) * STYLES[G.player.style].guard * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
   G.player.inv = 0.5; G.player.hurt(); juice.hurt = Math.min(1, 0.4 + dmg / G.stats.maxHp * 6); shake(0.18); hitstop(0.04);
   const p = G.player.pos; dmgNum(new THREE.Vector3(p.x, 1.8, p.z), dmg, false, 0xff5a7a);
   fb('impact08', new THREE.Vector3(p.x, 1, p.z), 1.4, { add: true, color: 0xff8fb8, fps: 60, frames: 40, opacity: 0.6 });
@@ -303,7 +303,7 @@ function dodge(p: THREE.Vector3, way?: { x: number; z: number }) {
  * The raw intent is then low-passed so target switches and crowd shifts never snap her heading.
  */
 function heroAI(dt: number) {
-  const p = G.player.pos; const st = STYLES[CH[G.char].style];
+  const p = G.player.pos; const st = STYLES[G.player.style];
   target = chooseTarget(); G.aimTarget = target; if (target < 0) chasing = true; _raw.set(0, 0, 0);
   if (target >= 0) {
     const dx = enemies.x[target] - p.x, dz = enemies.z[target] - p.z; const d = Math.hypot(dx, dz) || 1;
