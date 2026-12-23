@@ -28,7 +28,7 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
 - **Characters (18)**: R ×5, SR ×7, SSR ×6; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
-- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. Three presentations (`src/ui/gacha.ts`: falling stars, treasure chest, slimes) can be switched and previewed for free on the gacha screen until one is chosen.
+- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. The show (`src/ui/gacha.ts`) opens a treasure chest, then a cut-in presents each new or SSR result: painted sky per rarity, a gold halo and ornaments (`src/ui/cut`).
 - **Growth**: character level (gold, no cap; ×1 / ×10 / MAX per tap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 31 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
 - **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 3 s cooldown (thin bar under the HP bar).
 - **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
@@ -119,6 +119,16 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 | CrabEarth, CrabFire, CrabWater | stylized-fantasy-elemental-crab-973d95cc00f041df84fc46ff87ffdbd1 | jia0 |
 | SandGolem | sand-golem-41346d6cff3646809ee8af11da9882ef | Yury Misiyuk |
 | ChestMimic | mimic-c9e7bcd82b5a4c17a12a31768d991b9c | glenatron |
+
+### Gacha cut-in art (`src/ui/cut`)
+| Files | Source | Author | License |
+|---|---|---|---|
+| sky_R, sky_SSR | opengameart.org/content/three-sky-backgrounds-day-sunsetsunrise-night (cropped, recoloured) | infitek | CC BY 4.0 |
+| sky_SR, sky_0 | opengameart.org/content/perfectly-seamless-night-sky (cropped, recoloured) | Snabisch | CC0 |
+| halo, ring, vine, crest, corner | openclipart.org 222493, 310869, 308076, 294542, 280584 (filled with gold) | GDJ | CC0 |
+| Kaisei Decol (`src/fonts`) | github.com/Font-Kai/Kaisei | The Kaisei Project Authors | SIL OFL 1.1 |
+
+Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/game/enemies.ts`), so new dark models fit in without repainting.
 
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).

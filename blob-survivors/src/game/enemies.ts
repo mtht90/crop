@@ -26,6 +26,15 @@ const MAXB = 48;
 
 interface TypeR { def: EnemyDef; name: string; mesh: THREE.InstancedMesh; fx: THREE.InstancedBufferAttribute; at: THREE.InstancedBufferAttribute; mats: Float32Array; nb: number; clips: Record<string, MonClip>; swings: string[]; aspect: number; idx: number }
 
+/** The monsters come from many artists and most are painted dark: lift each to the same soft, pale key.
+ *  Returns [gamma, share of white] for the shader, from the mean brightness of the painted colours the mesh really uses. */
+const PALE: Record<string, [number, number]> = { Slime: [0.72, 0.18] };
+function paleOf(name: string, geo: THREE.BufferGeometry, map: THREE.Texture) {
+  const [key, white] = PALE[name] ?? [0.64, 0.12], N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(map.image as CanvasImageSource, 0, 0, N, N);
+  const d = g.getImageData(0, 0, N, N).data, uv = geo.attributes.uv; let s = 0; const px = (v: number) => Math.min(N - 1, Math.floor((v - Math.floor(v)) * N));
+  for (let i = 0; i < uv.count; i++) { const y = px(uv.getY(i)), o = ((map.flipY ? N - 1 - y : y) * N + px(uv.getX(i))) * 4; s += d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11; }
+  const mean = Math.min(0.95, Math.max(0.03, s / uv.count / 255)); return new THREE.Vector2(Math.min(1, Math.max(0.38, Math.log(key) / Math.log(mean))), white);
+}
 export class Enemies {
   n = 0; // high-water mark
   alive = new Uint8Array(CAP); type = new Uint8Array(CAP);
@@ -58,7 +67,7 @@ export class Enemies {
   private build1(name: string) {
     const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
     const cap = def.boss ? 3 : 130;
-    const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.3 });
+    const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveIntensity: 0.3 }), pale = { value: paleOf(name, m.geo, m.map) };
     const fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); fx.setUsage(THREE.DynamicDrawUsage);
     const at = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); at.setUsage(THREE.DynamicDrawUsage);
     const uni = { tPose: { value: poseTex }, uTime: this.time };
@@ -70,12 +79,14 @@ export class Enemies {
     depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', MOVE + ' vec3 transformed = vec3(dot(r0, rp), dot(r1, rp), dot(r2, rp));'); };
     depth.customProgramCacheKey = () => 'enemydepth';
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, uni);
+      Object.assign(sh.uniforms, uni, { uPale: pale });
       sh.vertexShader = HEAD + 'attribute vec4 aFx;\nvarying vec4 vFx; varying vec3 vVN; varying vec3 vVP;\n' + sh.vertexShader
         .replace('#include <beginnormal_vertex>', MOVE + ' vec3 objectNormal = normalize(vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)));')
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(dot(r0, rp), dot(r1, rp), dot(r2, rp));\nvFx = aFx;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvVN = transformedNormal; vVP = -mvPosition.xyz;');
-      sh.fragmentShader = 'varying vec4 vFx; varying vec3 vVN; varying vec3 vVP; uniform float uTime;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'varying vec4 vFx; varying vec3 vVN; varying vec3 vVP; uniform float uTime; uniform vec2 uPale;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 c = pow(diffuseColor.rgb, vec3(1.0 / 2.2)); float l = max(dot(c, vec3(0.3, 0.59, 0.11)), 0.02), m = pow(l, uPale.x); diffuseColor.rgb = pow(clamp(mix(vec3(m) + (c - l) * min(m / l, 2.8), vec3(1.0), uPale.y), 0.0, 1.0), vec3(2.2)); }')
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance = emissive * diffuseColor.rgb;
         if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.25, 0.6, 1.0) * (0.2 + vFx.y * 0.35), min(0.7, vFx.y * 1.2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.78, 1.0), vFx.y * 0.5); }
         if (vFx.z > 0.02) { totalEmissiveRadiance += vec3(1.0, 0.45, 0.85) * vFx.z * (0.35 + 0.25 * sin(vFx.z * 40.0)); }
         if (vFx.w > 0.5) { // powered-up bosses: a burning rim, hotter and stranger with every rank

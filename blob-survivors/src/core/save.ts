@@ -2,7 +2,7 @@
 import { convertGear, itemRank, wearSlots } from '../game/items';
 const KEY = 'puni-semiauto.v1';
 
-export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; show: 'A' | 'B' | 'C' }
+export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number }
 export interface Meta {
   gold: number; stones: number; cleared: number; // highest stage cleared
   chars: Record<string, { lv: number; star: number }>;
@@ -14,7 +14,7 @@ export interface Meta {
 }
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1, show: 'A' });
+const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1 });
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },

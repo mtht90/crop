@@ -1,4 +1,4 @@
-import { playGacha, gachaNeeds, SHOWS, type Show, type Card } from './gacha';
+import { playGacha, gachaNeeds, type Card } from './gacha';
 import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
@@ -156,14 +156,13 @@ function buildGacha() {
     <div class="gtabs"><button data-t="char">キャラガチャ</button><button data-t="skill">スキルガチャ</button></div>
     <div class="gban"></div>
     <div class="row"><button class="btn primary" data-a="p1">1回 <i class="stone"></i>${PULL1}</button><button class="btn primary" data-a="p10">10回 <i class="stone"></i>${PULL10}</button></div>
-    <div class="gdraft"><span>演出の案</span>${SHOWS.map(([k, n]) => `<button data-sh="${k}"><b>${k}</b>${n}</button>`).join('')}<div class="gtry"><button data-a="try1">1回をためす</button><button data-a="try10">10回をためす</button><small>ためすだけなら石は減りません</small></div></div>
+    <button class="gtry" data-a="try1">▶ 演出を見てみる（石は減りません）</button>
     <div class="rates">提供割合　SSR 4%・SR 21%・R 75%（10回目はSR以上確定）／ 同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、以降はゴールドに変換）</div></div><div class="gres"></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
     const tb = t.closest<HTMLElement>('[data-t]')?.dataset.t as any; if (tb) { click(); gTab = tb; renderGacha(); return; }
-    const sh = t.closest<HTMLElement>('[data-sh]')?.dataset.sh as Show | undefined; if (sh) { click(); settings.show = sh; save(); renderGacha(); return; }
-    if (a === 'try1' || a === 'try10') { tryShow(a === 'try1' ? 1 : 10); return; }
+    if (a === 'try1') { tryShow(); return; }
     if (a === 'p1' || a === 'p10') pull(a === 'p1' ? 1 : 10);
     if (a === 'ok') { $('.gres', el).innerHTML = ''; renderGacha(); }
   });
@@ -172,7 +171,6 @@ function buildGacha() {
 function renderGacha() {
   const el = screens.gacha; chips();
   el.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === gTab));
-  el.querySelectorAll<HTMLElement>('[data-sh]').forEach((b) => b.classList.toggle('on', b.dataset.sh === settings.show));
   const feat = gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => port(c.id, 'f', 'fc')).join('') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => img('w_' + s.id, 'fs')).join('');
   $('.gban', el).innerHTML = `<div class="ban ${gTab}"><div class="bt">${gTab === 'char' ? 'なかまをさがそう！' : 'スキルを手に入れよう！'}</div><div class="feat">${feat}</div><div class="bs">SSR ${gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => c.name).join('・') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => W[s.id].name).join('・')} ほか</div></div>`;
   $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10);
@@ -204,19 +202,18 @@ function present(out: Got[], trial = false) {
   const note = (o: Got) => (trial ? 'おためし' : o.gold ? `+${num(o.gold)}G` : `${o.star}凸！`);
   const card = (o: Got): Card => (ch ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
   const seen = new Set<string>(), cuts = n === 1 ? out : out.filter((o) => (o.isNew || o.r === 'SSR') && !seen.has(o.id) && seen.add(o.id)).sort((a, b) => RAR.indexOf(b.r) - RAR.indexOf(a.r));
-  playGacha(settings.show, out.map((o) => o.r), cuts.map(card), () => {
+  playGacha(out.map((o) => o.r), cuts.map(card), () => {
     const best = out.some((o) => o.r === 'SSR') ? 'SSR' : out.some((o) => o.r === 'SR') ? 'SR' : 'R';
-    res.innerHTML = `<div class="gpop rb-${best}"><div class="rays"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${i * 0.05}s">${ch ? port(o.id) : img('w_' + o.id)}${rar(o.r)}<b>${ch ? CH[o.id].name : W[o.id as WeaponId].name}</b><small>${o.isNew ? '<em>NEW!</em>' : note(o)}</small></div>`).join('')}</div>${trial ? '<div class="gnote">これは演出のおためしです（もらえません）</div>' : ''}<button class="btn primary" data-a="ok" style="animation-delay:${0.2 + n * 0.05}s">OK</button></div>`;
+    res.innerHTML = `<div class="gpop rb-${best}"><div class="ghalo"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${i * 0.05}s">${ch ? port(o.id) : img('w_' + o.id)}${rar(o.r)}<b>${ch ? CH[o.id].name : W[o.id as WeaponId].name}</b><small>${o.isNew ? '<em>NEW!</em>' : note(o)}</small></div>`).join('')}</div>${trial ? '<div class="gnote">これは演出のおためしです（もらえません）</div>' : ''}<button class="btn primary" data-a="ok" style="animation-delay:${0.2 + n * 0.05}s">OK</button></div>`;
     sfx('select', { vol: 0.4 });
   });
 }
 const RAR: Rarity[] = ['SSR', 'SR', 'R'];
 /** Free preview of the chosen show with made-up results. */
 let tries = 0;
-function tryShow(n: number) {
-  const src: { id: string; rarity: Rarity }[] = gTab === 'char' ? CHARS : SKILLS, pick = (r: Rarity) => { const p = src.filter((c) => c.rarity === r); return p[(Math.random() * p.length) | 0].id; };
-  const got = (r: Rarity): Got => ({ id: pick(r), r, isNew: false, star: 0, gold: 0 });
-  present(n === 1 ? [got(RAR[tries++ % 3])] : [...(['R', 'R', 'SR', 'R', 'R', 'R', 'SR', 'R', 'R', 'SSR'] as Rarity[])].map(got), true);
+function tryShow() {
+  const r = RAR[tries++ % 3], p = (gTab === 'char' ? CHARS : SKILLS).filter((c) => c.rarity === r);
+  present([{ id: p[(Math.random() * p.length) | 0].id, r, isNew: false, star: 0, gold: 0 }], true);
 }
 function openGacha() { gachaNeeds(); renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
 
@@ -500,6 +497,10 @@ const CREDITS: [string, string, string][] = [
   ['BGM Happy Adventure', 'TinyWorlds', 'CC0'],
   ['BGM Apple Cider', 'Zane Little Music', 'CC0'],
   ['BGM Happy Lullaby / Battle Theme A', 'cynicmusic', 'CC0'],
+  ['ガチャの空の背景（昼・夜明け）Three sky backgrounds', 'infitek（OpenGameArt）— 切り抜き・色調整', 'CC BY 4.0'],
+  ['ガチャの星空 Perfectly Seamless Night Sky', 'Snabisch（OpenGameArt）', 'CC0'],
+  ['ガチャの金の飾り Flourish / Ornamental Circle', 'GDJ（Openclipart）', 'CC0'],
+  ['フォント Kaisei Decol（解星デコール）', 'The Kaisei Project Authors', 'SIL OFL 1.1'],
   ['フォント M PLUS Rounded 1c', 'M+ FONTS Project', 'SIL OFL 1.1'],
   ['three.js / three-vrm', 'three.js authors / pixiv', 'MIT'],
 ];
