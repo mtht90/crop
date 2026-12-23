@@ -3,8 +3,10 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
 import { G } from '../game/state';
+import gateUrl from './cut/gate.webp';
+import { loadDungeon } from '../world/dungeon';
 import { EXP_OPEN, floorDef, haul, startFloor, type Haul } from '../game/expedition';
-import { ui, startExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { ui, runSpeed, startExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
@@ -34,7 +36,7 @@ const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
 const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);
 new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n instanceof HTMLElement) for (const i of n.matches('img') ? [n as HTMLImageElement] : n.querySelectorAll('img')) if (!i.complete) i.classList.add('ld'); makeWay(); }).observe(app, { childList: true, subtree: true });
 /** When everything else is through: fetch the menus' small pictures too, so that they open complete. */
-export function preloadPics() { for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
+export function preloadPics() { new Image().src = gateUrl; loadDungeon(6).catch(() => {}); for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
 const click = () => sfx('click', { vol: 0.5 });
 const nope = () => sfx('back', { vol: 0.4 });
@@ -295,7 +297,7 @@ function buildHud() {
     if (t.closest('[data-empty]')) { e.preventDefault(); click(); openTab('skills'); return; }
     const a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; unlock(); resumeMusic();
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
-    if (a === 'spd') { settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
+    if (a === 'spd') { if (G.exp) settings.expSpeed = ({ 1: 2, 2: 5 } as Record<number, number>)[runSpeed()] ?? 1; else settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
     if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else openMenu(openExpe); }
     if (a === 'credits') { e.preventDefault(); click(); creditsFromPause = false; openMenu(() => show('credits')); }
@@ -313,7 +315,7 @@ let curTab = ''; let creditsFromPause = false;
 const TAB_OPEN: Record<string, () => void> = { chars: () => openChars(), skills: () => openSkills(), gacha: () => openGacha(), gear: () => openGear(), mission: () => openMissions() };
 function openTab(m: string) { openMenu(TAB_OPEN[m]); curTab = m; syncTabs(); }
 function syncTabs() { tabbar.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === curTab)); }
-function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto); const s = $('.rb.spd', hud); $('span', s).textContent = `×${settings.speed}`; s.classList.toggle('on', settings.speed > 1); }
+function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto); const s = $('.rb.spd', hud); const v = runSpeed(); $('span', s).textContent = `×${v}`; s.classList.toggle('on', v > 1); s.classList.toggle('max', v > 2); }
 const partyPower = () => combatPower(totalStats(meta.party), (meta.loadout as WeaponId[]).filter((id) => id && meta.skills[id]).map((id) => ({ id, star: meta.skills[id].star })), meta);
 function renderProfile() {
   ($('.face', hud) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`;
@@ -436,35 +438,35 @@ function renderExb() {
   const r = G.exp && meta.exp ? haul(meta, meta.exp.from, meta.exp.at, meta.expBest) : null;
   $('.exr', hud).innerHTML = r ? `<span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span>` : '';
 }
-const loot = (r: Haul) => `<div class="exl"><span>${img('coin')}<b>${num(r.gold)}</b><small>コイン</small></span><span><i class="stone"></i><b>${num(r.stones)}</b><small>石</small></span><span><img src="assets/chars/${meta.party}_b.webp" alt=""><b>+${r.lv}</b><small>キャラレベル</small></span></div>`;
+const it2 = (k: string) => `<img src="assets/ui/items/${k}.webp" alt="" draggable="false">`;
+/** What the trip brings: coins, stones, levels for the hero. The pictures say it, so there are no captions. */
+const loot = (r: Haul) => `<div class="exl"><span>${it2('coin')}<b>${num(r.gold)}</b></span><span>${it2('gemBlue')}<b>${num(r.stones)}</b></span><span><img class="fc" src="assets/chars/${meta.party}_b.webp" alt=""><b><em>Lv</em>+${r.lv}</b></span></div>`;
+const medal = (floor: number, top = '') => `<div class="exm">${top}<div><b>${floor}</b><i>層</i></div></div>`;
+const gate = (inner: string, cls = '') => `<div class="ex ${cls}"><i class="fl a"></i><i class="fl b"></i><img class="exh" src="assets/chars/${meta.party}_c.webp" alt="">${inner}</div>`;
 function buildExpe() {
   const el = h('<div id="expe" class="screen"></div>'); let sure = false;
   el.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = t?.dataset.a; if (!a) return;
     if (a === 'back') { sure = false; closeMenu(); return; }
     if (a === 'go') { sfx('evolve', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); startExpedition(); }
-    if (a === 'home') { if (!sure) { sure = true; click(); t!.innerHTML = '<b>もう一度おすと帰ります</b>'; return; } sure = false; click(); show(''); musicDuck(1); endExpedition(); }
+    if (a === 'home') { if (!sure) { sure = true; click(); t!.classList.add('sure'); t!.innerHTML = '<b>帰る？</b>'; return; } sure = false; click(); show(''); musicDuck(1); endExpedition(); }
   });
   app.appendChild(el); screens.expe = el;
 }
 function openExpe() {
-  const el = screens.expe, e = meta.exp; let body: string;
-  if (G.exp && e) {
-    body = `<p>いま</p><div class="exn">第${G.exp.floor}層</div><div class="exc"><h3>ここまでの報酬</h3>${loot(haul(meta, e.from, e.at, meta.expBest))}<small>帰っても、たおれても、報酬はぜんぶもらえます。</small></div>
-      <div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div>`;
-  } else {
-    const f = startFloor(meta), row = (n: number) => { const r = haul(meta, f, f + n - 1, meta.expBest); return `<li><b>第${r.at}層まで</b><span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span>Lv +${r.lv}</span></li>`; };
-    body = `<p>最高記録</p><div class="exn">${meta.expBest ? `第${meta.expBest}層` : 'まだなし'}</div><div class="exc"><h3>たおれるまで進んで、着いた層で報酬がきまる</h3><ul>${row(10)}${row(20)}${row(30)}</ul>
-      <small>HPは回復しきらず、敵は1層ごとに強くなります。5層ごとにボスが出て、10層ごとの大ボスをたおすと キャラのレベルが1上がり、そうびを落とすこともあります。記録を更新すると 1層ごとに石 +5。</small></div>
-      <div class="gv-buy"><button class="ten" data-a="go"><b>第${f}層から出発</b><span>推奨 ${num(floorDef(f).power)}</span></button></div>`;
+  const e = meta.exp, x = '<button class="close" data-a="back">×</button>'; loadDungeon(0).catch(() => {});
+  if (G.exp && e) screens.expe.innerHTML = gate(`${x}${medal(G.exp.floor)}<div class="exc">${loot(haul(meta, e.from, e.at, meta.expBest))}</div><div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div>`);
+  else { // a map: the way down with what waits at the next three big bosses
+    const f = startFloor(meta), stop = (n: number, k: number) => { const r = haul(meta, f, f + n - 1, meta.expBest); return `<li style="--k:${k}"><b class="nd">${r.at}</b><span>${it2('coin')}${num(r.gold)}</span><span>${it2('gemBlue')}${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span></li>`; };
+    screens.expe.innerHTML = gate(`${x}${meta.expBest ? medal(meta.expBest, '<small>最高</small>') : ''}<div class="exc map"><svg viewBox="0 0 320 60" preserveAspectRatio="none"><path d="M14 42 C40 8 60 8 82 26 S140 58 172 32 S230 6 262 28 S306 44 330 30"/></svg><b class="st">${f}</b><ul>${stop(10, 0)}${stop(20, 1)}${stop(30, 2)}</ul></div><div class="gv-buy"><button class="ten" data-a="go"><b>出発</b></button></div>`);
   }
-  el.innerHTML = `<div class="ex"><button class="close" data-a="back">×</button><h2>無限遠征</h2><img class="exh" src="assets/chars/${meta.party}_f.webp" alt="">${body}</div>`; show('expe');
+  show('expe');
 }
 ui.expResult = (r, dead) => {
   if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); renderProfile(); return; }
-  const it = r.items.map((d) => { const i = IT[d.id]; return `<div class="gitem rb-${i.rar}">${img('i_' + i.id)}<div><b>${i.name}</b><small>${rar(i.rar)} ${d.dup ? `もっているので ゴールド +${num(d.gold)}` : i.text}</small></div>${d.dup ? '' : '<span class="by">NEW!</span>'}</div>`; }).join('');
+  const it = r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
   openMenu(() => {
-    screens.expe.innerHTML = `<div class="ex res"><h2>${dead ? '遠征おわり' : '遠征から帰ってきた'}</h2><img class="exh" src="assets/chars/${meta.party}_f.webp" alt=""><p>${r.record ? '<em>新記録！</em>' : `最高記録 第${meta.expBest}層`}</p><div class="exn">第${r.at}層 突破</div><div class="exc"><h3>もらった報酬</h3>${loot(r)}${it}${r.record ? `<small>新記録ボーナスの石 +${r.record * 5} をふくみます</small>` : ''}</div><div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div>`;
+    screens.expe.innerHTML = gate(`${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exc">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}</div><div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div>`, dead ? 'res dead' : 'res');
     show('expe'); sfx('evolve', { vol: 0.5 });
   });
 };
@@ -538,6 +540,7 @@ const CREDITS: [string, string, string][] = [
   ['自然 Stylized Nature MegaKit', 'Quaternius', 'CC0'],
   ['アイテム・UIアイコン Ultimate RPG Items Pack', 'Quaternius', 'CC0'],
   ['武器 KayKit Adventurers', 'Kay Lousberg', 'CC0'],
+  ['ダンジョン・遠征の背景 KayKit Dungeon Pack 1.0', 'Kay Lousberg（www.kaylousberg.com・軽量化して色を変更）', 'CC0'],
   ['クリスタル Large Crystal', 'AnyRPG（OpenGameArt）', 'CC0'],
   ['ポーション Potion_1', 'OwlishMedia（OpenGameArt）', 'CC0'],
   ['氷の質感 Ice003', 'ambientCG', 'CC0'],

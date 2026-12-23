@@ -19,6 +19,7 @@ import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNu
 import { collideObstacles, resetWorld, setFadeFocus, setField } from '../world/world';
 import { splat, updatePaint, resetPaint } from './paint';
 import { areaCast, floorDef, settle, startFloor, type FloorDef, type Haul } from './expedition';
+import { loadDungeon } from '../world/dungeon';
 
 /**
  * Semi-auto battle. The hero walks to the nearest enemy and attacks on her own; the player picks
@@ -93,7 +94,7 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   nextRun = 0; if (!fd) G.exp = null;
   S = fd ?? stage(n);
   resetWeapons(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
-  setField(S.theme, S.field, fd ? 5000 + fd.floor : n); resetWorld(); enemies.aggroR = 9.5;
+  setField(S.theme, S.field, fd ? 5000 + fd.floor : n, fd ? fd.hall : -1); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp * share;
   equipSkills(G.mods.ready ? 0 : 2.5); G.barrier = G.mods.barrier ? 1 : 0; barrierT = 0; revived = used; regenT = 0;
@@ -348,8 +349,10 @@ let nextRun = 0, nextStage = 0;
 export function goStage(n: number) { nextRun = 0; startRun(n); ui.stageStart(); }
 /** The defeat card is up and the same stage is about to start again. */
 export const retryPending = () => nextRun > 0;
-export function updateRun(rawDt: number) {
-  rawDt *= settings.speed;
+/** How fast the fight runs; ×5 is for expeditions only, and her fall is never rushed. */
+export const runSpeed = () => G.exp ? (G.state === 'dead' ? Math.min(2, settings.expSpeed || settings.speed) : settings.expSpeed || settings.speed) : settings.speed;
+/** One step of the fight; `rawDt` is already multiplied by the speed. */
+export function updateRun(rawDt: number, last = true) {
   if (nextRun > 0) { nextRun -= rawDt; if (nextRun <= 0) { goStage(nextStage); return; } }
   let dt = rawDt;
   if (juice.hitstop > 0) { juice.hitstop -= rawDt; dt *= 0.08; }
@@ -393,11 +396,12 @@ export function updateRun(rawDt: number) {
   if (active) enemies.query(G.player.pos.x, G.player.pos.z, 0.3, (i) => { if (!enemies.boss[i]) return; damagePlayer(enemies.dmg[i], enemies.x[i], enemies.z[i]); return true; });
   updateBoss(dt);
   updateCamera(rawDt);
-  ui.hud();
+  if (last) ui.hud();
 }
 
 // ---------------------------------------------------------------- endless expedition
-export function startExpedition() {
+export async function startExpedition() {
+  await loadDungeon(0).catch((e) => console.warn('dungeon', e)); // without it she goes through the fields
   const f = startFloor(meta); meta.exp = { from: f, at: f - 1 }; G.exp = { from: f, floor: f }; save();
   startRun(G.stage, floorDef(f)); ui.stageStart();
 }

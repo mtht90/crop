@@ -4,6 +4,7 @@ import type { Theme } from '../game/meta';
 import { assets, bakeGeo, loadNature, NATURE } from '../core/assets';
 import { settings } from '../core/save';
 import { patchGroundForPaint } from '../game/paint';
+import { buildDungeon, clearDungeon, floorTexture, HALLS, kitReady, updateDungeon, type Hall } from './dungeon';
 const sunDir = { value: new THREE.Vector3(6, 12, 8).normalize() };
 
 /** Infinite meadow: tiled soft ground, chunk-scattered instanced nature, falling petals. */
@@ -122,9 +123,16 @@ function initPetals() {
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 /** Current stage field: theme decides the prop mix; outside the field radius a wall of trees (or rocks) closes it in. */
-let theme: Theme | null = null; let fieldR = 1e9; let seed = 0;
-export function setField(t: Theme | null, radius = 1e9, sd = 0) {
-  theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9;
+let theme: Theme | null = null; let fieldR = 1e9; let seed = 0; let hall: Hall | null = null;
+const GRASS_LIGHT = hemi.groundColor.getHex();
+export function setField(t: Theme | null, radius = 1e9, sd = 0, inside = -1) {
+  theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9; hall = inside >= 0 && kitReady() ? HALLS[inside % HALLS.length] : null;
+  hemi.intensity = hall ? 2.05 : 2; hemi.groundColor.setHex(hall ? 0x9a90b8 : GRASS_LIGHT); sun.intensity = hall ? 1.95 : 2.2;
+  if (hall) {
+    const tex = floorTexture(hall); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
+    setSky(hall.sky[0], hall.sky[1]); fog.color.set(hall.sky[1]); hemi.color.setHex(0xf0eeff); sun.color.setHex(0xfff0dc); hazePass.uniforms.tint.value.set(hall.sky[1]); buildDungeon(hall, radius, sd, obstacles); return;
+  }
+  clearDungeon();
   if (t && NATURE[t.set].some((n) => !kinds.some((k) => k.name === n))) loadNature(t.set).then(growWorld, (e) => console.warn('nature', e));
   const tex = groundTexture(t?.ground); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
   const sky = t?.set === 'dusk' ? ['#ffb79a', '#ffe9cc'] : t?.set === 'rocky' ? ['#7fc4f5', '#fff0d2'] : t?.set === 'pine' ? ['#86b6e6', '#e8f2fb'] : ['#8fcdfb', '#e4f4ff'];
@@ -135,6 +143,7 @@ export function setField(t: Theme | null, radius = 1e9, sd = 0) {
 }
 function rebuild(cx: number, cz: number) {
   for (const k of kinds) for (const m of k.meshes) m.count = 0;
+  if (hall) return; // the hall is built once, with its own obstacles
   obstacles.length = 0;
   const trees = NATURE[theme?.set ?? 'meadow'];
   for (let gx = cx - RAD; gx <= cx + RAD; gx++) for (let gz = cz - RAD; gz <= cz + RAD; gz++) {
@@ -174,14 +183,14 @@ let fadeOverride: THREE.Vector3 | null = null;
 /** Point the camera looks at: trees between it and the camera dissolve. */
 export function setFadeFocus(v: THREE.Vector3 | null) { fadeOverride = v; }
 export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
-  wind.value = t; uFocus.value.copy(fadeOverride ?? focus);
+  wind.value = t; if (hall) updateDungeon(t, focus); uFocus.value.copy(fadeOverride ?? focus);
   const cx = Math.floor(focus.x / CH), cz = Math.floor(focus.z / CH);
   if (cx !== lastCx || cz !== lastCz) { lastCx = cx; lastCz = cz; rebuild(cx, cz); }
   // ground follows in whole texture tiles so the pattern never swims
   const tile = 9; ground.position.set(Math.round(focus.x / tile) * tile, 0, Math.round(focus.z / tile) * tile);
   sun.position.copy(focus).add(_p.set(6, 12, 8)); sun.target.position.copy(focus);
   if (petals) {
-    const show = settings.quality > 0; petals.visible = show;
+    const show = settings.quality > 0 && !hall; petals.visible = show;
     if (show) {
       for (let i = 0; i < petalData.length; i++) {
         const p = petalData[i]; p.ph += dt * 2.2; p.x += (p.vx + Math.sin(p.ph) * 0.4) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.cos(p.ph * 0.7) * 0.3) * dt;

@@ -34,7 +34,7 @@ for f in sorted(glob.glob('assets/vrm/*.vrm')):
 shutil.rmtree('assets/lite/vrm')
 for f in glob.glob('assets/lite/**/*.webp', recursive=True): os.replace(f, f.replace('assets/lite/', 'assets/'))
 shutil.rmtree('assets/lite')
-for f in glob.glob('assets/mon2/*.bin'):
+for f in glob.glob('assets/mon2/*.bin') + ['assets/dungeon/kit.bin']:
     w = f[:-4] + '.webp'; single[f[:-4]] = put(f[:-4], {'bin': b64(gz(rd(f))), 'img': b64(rd(w))}); os.remove(f); os.remove(w)
 
 core = {}  # path the game asks for -> bytes

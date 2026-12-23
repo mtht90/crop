@@ -10,7 +10,7 @@ import { unlock, resumeMusic } from './core/audio';
 import { initFx, warmFx, clearFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
-import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
+import { initGame, updateRun, runSpeed, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
 import { enemies } from './game/enemies';
 import { COMBO } from './game/moves';
 import { G } from './game/state';
@@ -74,13 +74,15 @@ function frame(dt: number) {
     G.player.update(dt, new THREE.Vector3(), 1);
     setCameraTitle(tt);
   } else if (G.state === 'play' || G.state === 'intro' || G.state === 'dead' || G.state === 'win') {
-    updateRun(dt);
+    // several short steps when it runs fast, so that nothing jumps through anything
+    const t = dt * runSpeed(), n = Math.max(1, Math.min(8, Math.ceil(t / 0.045)));
+    for (let i = 0; i < n && (G.state as string) !== 'pause'; i++) updateRun(t / n, i === n - 1);
   } else {
     // paused: keep the world breathing but frozen in time
     G.player.vrm.update(dt);
   }
   const frozen = G.state === 'pause';
-  const k = isOnTitle() ? 1 : settings.speed; updateFx(frozen ? 0 : juice.hitstop > 0 ? dt * 0.08 * k : dt * k);
+  const k = isOnTitle() ? 1 : runSpeed(); updateFx(frozen ? 0 : juice.hitstop > 0 ? dt * 0.08 * k : dt * k);
   updateWorld(frozen ? 0 : dt, G.player.pos, tt);
   if (!skipRender) render(dt);
 }

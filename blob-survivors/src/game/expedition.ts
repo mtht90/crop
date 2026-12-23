@@ -6,10 +6,11 @@
 import type { Meta } from '../core/save';
 import { bossTier, difficulty, goldScale, mobScale, recPower, stage, type StageDef } from './meta';
 import { BOSS_KIT, ENEMIES } from './data';
+import { HALLS } from '../world/dungeon';
 import { modsOf, rollItem, type Drop } from './items';
 
 export const EXP_OPEN = 5; // stage that opens it (1-5)
-export interface FloorDef extends StageDef { floor: number; bossFloor: boolean }
+export interface FloorDef extends StageDef { floor: number; /** which of the five halls */ hall: number; bossFloor: boolean }
 /** Strength of a floor on the stage scale, as a stage index. */
 const depth = (f: number) => (f - 1) / 2;
 
@@ -18,7 +19,7 @@ export function floorDef(f: number): FloorDef {
   const like = stage(c * 10 + (late ? 7 : 3)), big = i === 9, boss = stage(c * 10 + (big ? (late ? 10 : 5) : late ? 9 : 3)).boss;
   const hpMul = 1.6 * difficulty(k), dmgMul = 0.84 * difficulty(k, 0.2), ch = Math.floor(k / 10), tier = bossTier(ch);
   return {
-    ...like, ...mobScale(like.types, ch, Math.floor(k % 10), hpMul, dmgMul), n: Math.floor(k) + 1, floor: f, bossFloor: i === 4 || big, boss, tier, chapterBoss: false, midBoss: false, hpMul, dmgMul,
+    ...like, ...mobScale(like.types, ch, Math.floor(k % 10), hpMul, dmgMul), n: Math.floor(k) + 1, floor: f, hall: area % HALLS.length, theme: { ...like.theme, name: HALLS[area % HALLS.length].name }, bossFloor: i === 4 || big, boss, tier, chapterBoss: false, midBoss: false, hpMul, dmgMul,
     quota: Math.min(22, 12 + Math.floor(f / 10)), cap: Math.min(44, 26 + Math.floor(k * 0.5)), rate: 5, wave: Math.min(12, 7 + Math.floor(k * 0.1)),
     spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.55, 1 + k * 0.015), power: recPower(hpMul, dmgMul, k), elite: Math.min(0.05, 0.012 + k * 0.001),
     bossHp: (big ? 520 : 340) * hpMul / ENEMIES[boss].hp, bossScale: (big ? 1.05 : 0.9) * (1 + Math.min(0.3, ch * 0.02 + tier * 0.04)),
