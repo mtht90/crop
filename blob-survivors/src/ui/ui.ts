@@ -156,7 +156,7 @@ const pct = (x: number) => `${+(x * 100).toFixed(2)}%`;
 /** Everything in the banner with its odds. */
 function rateSheet() {
   const ch = gTab === 'char', list: { id: string; rarity: Rarity }[] = ch ? CHARS : SKILLS;
-  $('.gv-sheet', screens.gacha).innerHTML = `<div class="gv-rates"><h3>提供割合・一覧</h3><div class="in">${RATES.map(([r, p]) => { const l = list.filter((x) => x.rarity === r); return `<section><p>${rar(r)}<b>${pct(p)}</b><small>1つあたり ${pct(p / l.length)}</small></p><div>${l.map((x) => `<span>${ch ? port(x.id) : img('w_' + x.id)}<small>${ch ? CH[x.id].name : W[x.id as WeaponId].name}</small></span>`).join('')}</div></section>`; }).join('')}<small class="nt">10回ガチャは、SR以上が1つも出なかったとき 10回目がSR以上になります。同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、そのあとはゴールドに変わります）。</small></div><button data-a="shut">とじる</button></div>`;
+  $('.gv-sheet', screens.gacha).innerHTML = `<div class="gv-rates"><h3>提供割合・一覧</h3><div class="in">${RATES.map(([r, p]) => { const l = list.filter((x) => x.rarity === r); return `<section><p>${rar(r)}<b>${pct(p)}</b><small>1つあたり ${pct(p / l.length)}</small></p><div>${l.map((x) => `<span>${ch ? port(x.id) : img('w_' + x.id)}<small>${ch ? CH[x.id].name : W[x.id as WeaponId].name}</small></span>`).join('')}</div></section>`; }).join('')}<small class="nt">1回ずつ引いても 10回まとめて引いても、確率は同じです。同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、そのあとはゴールドに変わります）。</small></div><button data-a="shut">とじる</button></div>`;
 }
 function buildGacha() {
   const el = h(`<div id="gacha" class="screen"><div class="gv">
@@ -164,7 +164,7 @@ function buildGacha() {
     <div class="gv-top"><span class="gv-st"><i class="stone"></i><span class="hs">0</span></span><button class="close" data-a="back">×</button></div>
     <div class="gtabs"><button data-t="char">${port(TOP.char[0].id)}<b>キャラ</b></button><button data-t="skill">${img('w_' + TOP.skill[0].id)}<b>スキル</b></button></div>
     <div class="gv-low"><div class="gban"></div>
-      <div class="gv-buy"><button data-a="p1"><b>1回</b><span><i class="stone"></i>${num(PULL1)}</span></button><button class="ten" data-a="p10"><em>SR以上 1つ確定</em><b>10回</b><span><i class="stone"></i>${num(PULL10)}</span></button></div>
+      <div class="gv-buy"><button data-a="p1"><b>1回</b><span><i class="stone"></i>${num(PULL1)}</span></button><button class="ten" data-a="p10"><b>10回</b><span><i class="stone"></i>${num(PULL10)}</span></button></div>
       <div class="gv-foot"><button data-a="list">提供割合・一覧</button><button data-a="try1">演出を見る（無料）</button></div></div>
     </div><div class="gv-sheet"></div><div class="gres"></div></div>`);
   el.addEventListener('click', (e) => {
@@ -193,7 +193,7 @@ function pull(n: number) {
   meta.stones -= cost; meta.pulls += n;
   const out: Got[] = [];
   for (let k = 0; k < n; k++) {
-    const r = rollRarity(n === 10 && k === 9 && !out.some((o) => o.r !== 'R'));
+    const r = rollRarity();
     if (gTab === 'char') {
       const pool = CHARS.filter((c) => c.rarity === r); const c = pool[(Math.random() * pool.length) | 0];
       const o = meta.chars[c.id]; let gold = 0;
