@@ -1,4 +1,5 @@
 import { settings } from './save';
+import { bytes } from './files';
 
 /** WebAudio sound: decoded SFX buffers with voice limiting + crossfading music. */
 const BASE = 'assets/audio/';
@@ -32,7 +33,7 @@ export function unlock() { const c = ensure(); if (c.state === 'suspended') c.re
 
 async function fetchBuf(name: string): Promise<AudioBuffer | null> {
   const c = ensure();
-  try { const r = await fetch(BASE + name + '.mp3'); const ab = await r.arrayBuffer(); return await c.decodeAudioData(ab); } catch { return null; }
+  try { return await c.decodeAudioData(await bytes(BASE + name + '.mp3')); } catch { return null; }
 }
 export async function loadSfx(onProgress?: (k: number) => void) {
   let n = 0;

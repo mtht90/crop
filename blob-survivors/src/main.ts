@@ -27,6 +27,8 @@ resize();
 const QS = new URLSearchParams(location.search);
 
 async function boot() {
+  // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
+  if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
   await document.fonts.load('800 52px "M PLUS Rounded 1c"').catch(() => {});
   await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party, stageCast(stage(Math.max(1, meta.cleared + 1))));
   lbl.textContent = 'じゅんび中…';

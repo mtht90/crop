@@ -5,6 +5,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 import { loadSfx } from './audio';
 import { settings } from './save';
 import { isTouch } from './render';
+import { PACKED, bytes, json, urlOf, loadPacks, dropPacks, b64buf, gunzip } from './files';
 
 /** Asset loading. Everything under public/assets is third-party (see CREDITS). */
 const A = 'assets/';
@@ -13,7 +14,8 @@ const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
 const texL = new THREE.TextureLoader();
 /** Phones and tablets get half-size textures (tools/make_lite.py): the full set needs about 1 GB of GPU memory, which mobile Safari answers by killing the WebGL context. */
 export const LITE = isTouch || settings.quality === 0 || new URLSearchParams(location.search).has('lite');
-if (LITE) THREE.DefaultLoadingManager.setURLModifier((u) => u.replace(/^assets\/((?:fx\/(?:cel|line)\/|fx\/ice_|nature\/)[^/]*\.webp)$/, 'assets/lite/$1'));
+// (artifact builds hold only the half-size set, to keep the download small)
+THREE.DefaultLoadingManager.setURLModifier((u) => (PACKED ? urlOf(u) : LITE ? u.replace(/^assets\/((?:fx\/(?:cel|line)\/|fx\/ice_|nature\/)[^/]*\.webp)$/, 'assets/lite/$1') : u));
 /** Swap an avatar's embedded images for the half-size set before parsing. */
 function withImages(glb: ArrayBuffer, pack: ArrayBuffer): ArrayBuffer {
   const d = new DataView(glb), n = d.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, n))), bin = new Uint8Array(glb, 28 + n, d.getUint32(20 + n, true));
@@ -53,14 +55,9 @@ export const assets = {
 
 /** Some exporters write opacity 0 on opaque materials: harmless on screen, but it zeroes alpha in render targets. */
 function fixOpacity(root: THREE.Object3D) { root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.opacity < 1) m.opacity = 1; }); }
-/** Artifact builds (VITE_PACKED=1) ship models as base64 JSON, since the host serves no .glb/.gltf/.vrm. */
-const PACKED = import.meta.env.VITE_PACKED === '1';
 async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
-  if (!PACKED) return loader.loadAsync(url);
-  const b64: string = await (await fetch(url + '.json')).json();
-  return loader.parseAsync(b64buf(b64), url.slice(0, url.lastIndexOf('/') + 1));
+  return PACKED ? loader.parseAsync(await bytes(url), url.slice(0, url.lastIndexOf('/') + 1)) : loader.loadAsync(url);
 }
-function b64buf(b64: string) { const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8.buffer; }
 const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 const monCache = new Map<string, Promise<void>>();
@@ -89,27 +86,26 @@ async function monBaked(n: string): Promise<Mon> {
 }
 /** Mesh and picture; artifact builds keep both in one file, since a page may hold 512 files at most. */
 async function monFiles(n: string): Promise<[ArrayBuffer, THREE.Texture]> {
-  if (!PACKED) return Promise.all([loadBin(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]);
-  const j: { bin: string; img: string } = await (await fetch(`${A}mon2/${n}.bin.json`)).json(), u = URL.createObjectURL(new Blob([b64buf(j.img)], { type: 'image/webp' }));
-  try { return [b64buf(j.bin), await tex(u)]; } finally { URL.revokeObjectURL(u); }
-}
-async function loadBin(url: string): Promise<ArrayBuffer> {
-  if (!PACKED) { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.arrayBuffer(); }
-  return b64buf(await (await fetch(url + '.json')).json());
+  if (!PACKED) return Promise.all([bytes(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]);
+  const j: { bin: string; img: string } = JSON.parse(new TextDecoder().decode(await bytes(`${A}mon2/${n}.json`))), u = URL.createObjectURL(new Blob([b64buf(j.img)], { type: 'image/webp' }));
+  try { return [await gunzip(b64buf(j.bin)), await tex(u)]; } finally { URL.revokeObjectURL(u); }
 }
 
 export async function loadAll(progress: (k: number, label: string) => void, firstChar = 'mint', mons: string[] = []) {
+  const D = PACKED ? 0.6 : 0, show = progress, mb = (n: number) => (n / 1e6).toFixed(1); progress = (k, l) => show(D + k * (1 - D), l);
+  loadChar(firstChar).catch(() => {}); // the biggest single file starts together with the packs
+  await loadPacks((n, all) => show(D * Math.min(1, n / all), `${mb(n)} / ${mb(all)} MB`));
   const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
   jobs.push({ w: 8, label: 'キャラクター', fn: async () => { await loadChar(firstChar); } });
   jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
-    const j = (await Promise.all(['vrm_e_clips', 'moves'].map(async (f) => (await fetch(`${A}anim/${f}.json`)).json()))).flat();
+    const j = (await Promise.all(['vrm_e_clips', 'moves'].map(async (f) => json(`${A}anim/${f}.json`)))).flat();
     assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
   } });
   for (const n of mons) jobs.push({ w: 0.8, label: 'モンスター', fn: () => loadMon(n) });
   for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
   for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
   jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
-  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await (await fetch(A + 'fx/particles.json')).json()).cells; } });
+  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await json(A + 'fx/particles.json')).cells; } });
   // flipbooks are tone maps (cel/, line/) tinted by the shader, plus a small soft copy for the glow; built by tools/fx_cel.py
   const fxTex = (key: string, file: string, srgb: boolean) => jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => { assets.fx[key] = await tex(`${A}fx/${file}.webp`, srgb); } });
   for (const n of Object.keys(FLIPBOOKS)) { fxTex(n, 'cel/' + n, false); fxTex('soft_' + n, 'soft/' + n, true); }
@@ -138,6 +134,7 @@ export async function loadAll(progress: (k: number, label: string) => void, firs
       done += j.w; progress(done / total, j.label);
     }
   }));
+  dropPacks();
 }
 
 // ------------------------------------------------------------------ characters (VRoid CC0 avatars), loaded on demand
@@ -148,7 +145,7 @@ export function loadChar(id: string) {
   let p = charCache.get(id);
   if (!p) {
     p = (async () => {
-      const g: GLTF = LITE ? await Promise.all([loadBin(`${A}vrm/${id}.vrm`), loadBin(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
+      const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
       const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;

@@ -130,3 +130,5 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 
 ### GPU memory on phones and tablets
 Touch devices (and quality "ひくい", or `?lite`) load half-size textures from `public/assets/lite`, built by `tools/make_lite.py` (rerun it after changing effect, nature or avatar textures). Start-up GPU memory: about 380 MB instead of 960 MB. If the browser still drops the WebGL context the page restarts by itself, the second time without shadows and bloom; after a third loss within two minutes it asks the player to close other tabs.
+
+Avatars in `public/assets/vrm` have been through `tools/slim_vrm.py` (unused expressions dropped, vertex data rounded); run it on every new avatar before `make_lite.py`. `npm run build:artifact` joins the start-up files into a few gzipped packs (`tools/pack-artifact.py`, read by `src/core/files.ts`), so the page is about 50 MB in 220 files and a phone downloads about 17 MB before the game starts. The host allows 512 files per page.

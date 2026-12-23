@@ -1,3 +1,4 @@
+import { bytes } from '../core/files';
 import * as THREE from 'three';
 
 /**
@@ -18,7 +19,7 @@ export const paintUniforms = { uPaint: { value: paintTex }, uPaintScale: { value
 // splat masks (12 × 64²) read out of the atlas once
 const MS = 64; let masks: Uint8Array[] = [];
 export async function loadSplats(url: string) {
-  const img = await createImageBitmap(await (await fetch(url)).blob());
+  const img = await createImageBitmap(new Blob([await bytes(url)], { type: 'image/webp' }));
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data; masks = [];
   for (let k = 0; k < 12; k++) {
