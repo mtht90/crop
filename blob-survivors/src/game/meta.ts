@@ -120,17 +120,19 @@ export const THEMES: Theme[] = [
 const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], REF_DMG = [6, 5, 8, 5, 8, 9, 10, 8, 6, 12, 11, 12, 12, 15, 14, 18];
 /** Per theme: monsters in order of appearance, ordinary bosses, x-5 boss, x-10 boss. */
 const CAST: { mobs: string[]; boss: string[]; mid: string; chapter: string }[] = [
-  { mobs: ['Slime', 'Rat', 'Boar', 'GobThief', 'Beetle', 'Wolf', 'Mushroom'], boss: ['BoarRider', 'Tree', 'Yeti'], mid: 'Ogre', chapter: 'Minotaur' },
-  { mobs: ['Wolf', 'GobThief', 'Beetle', 'GobShaman', 'Stalker', 'WolfRider', 'ArmorBoar'], boss: ['Tree', 'BoarRider', 'Ogre'], mid: 'GolemStone', chapter: 'SpiderQueen' },
-  { mobs: ['Scorpion', 'Rat', 'MineCrab', 'ArmorBoar', 'Beetle', 'Orc', 'WolfRider'], boss: ['Ogre', 'Cyclops', 'GolemStone'], mid: 'Minotaur', chapter: 'GolemFire' },
-  { mobs: ['Outlaw', 'Stalker', 'SkeletonBow', 'Ghost', 'Cerberus', 'Skull', 'GobShaman'], boss: ['BoneGolem', 'Cthulhu', 'SpiderQueen'], mid: 'UndeadMage', chapter: 'BoneLord' },
-  { mobs: ['Triton', 'Wolf', 'WolfRider', 'Orc', 'Cerberus', 'ArmorBoar', 'Slime'], boss: ['Yeti', 'BoneGolem', 'UndeadMage'], mid: 'Cyclops', chapter: 'GolemIce' },
+  { mobs: ['PotPlant', 'Slime', 'Backstabber', 'Rat', 'GobBandit', 'Boar', 'CrabEarth'], boss: ['GobKnight', 'MushBoss', 'BoarRider'], mid: 'GobCommander', chapter: 'GobKing' },
+  { mobs: ['Wolf', 'GobBandit', 'Beetle', 'GobShaman', 'PotPlant', 'WolfRider', 'Stalker'], boss: ['Tree', 'MushBoss', 'Ogre'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
+  { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'MineCrab', 'Orc', 'WolfRider'], boss: ['RockGolem', 'SandGolem', 'Cyclops'], mid: 'BullKnight', chapter: 'FireDrake' },
+  { mobs: ['SkelSoldier', 'Stalker', 'SkelMage', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'DarkGolem', 'UndeadMage'], mid: 'SkelGeneral', chapter: 'RedDragon' },
+  { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['Yeti', 'BoneGolem', 'Cthulhu'], mid: 'Minotaur', chapter: 'GolemIce' },
 ];
-const LATE = ['YellowDragon', 'GolemFire', 'BoneLord', 'Cthulhu', 'Minotaur', 'GolemIce', 'SpiderQueen'];
+const LATE = ['BoneLord', 'BullKnight', 'YellowDragon', 'RedDragon', 'GobKing', 'GolemFire', 'DarkGolem', 'SpiderQueen', 'FireDrake', 'GolemStone', 'Cthulhu', 'OrcBerserk'];
 export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; /** multipliers for this line-up */ mobHp: number; mobDmg: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
 /** "1-2" style label: 10 stages per chapter. */
+/** The treasure monster of a stage: the two chests take turns. */
+export const treasure = (n: number) => n % 2 ? 'Mimic' : 'ChestMimic';
 /** Every model a stage can put on the field. */
-export const stageCast = (S: StageDef) => [...new Set([...S.types, S.boss, 'Mimic', ...(BOSS_KIT[S.boss]?.call ?? [])])];
+export const stageCast = (S: StageDef) => [...new Set([...S.types, S.boss, treasure(S.n), ...(BOSS_KIT[S.boss]?.call ?? [])])];
 export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) + 1}`;
 /**
  * Difficulty curve. Monsters, gold and upgrade costs all compound, so the pressure stays the same however far

@@ -116,6 +116,28 @@ export const ENEMIES: Record<string, EnemyDef> = {
   GolemFire: { name: 'GolemFire', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.5 },
   GolemIce: { name: 'GolemIce', hp: 4200, spd: 1.5, dmg: 26, h: 3.0, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.5 },
   BoneLord: { name: 'BoneLord', hp: 4200, spd: 1.55, dmg: 27, h: 3.3, xp: 100, boss: true, m2: true, stride: 0.9, hit: 0.52 },
+  PotPlant: { name: 'PotPlant', hp: 14, spd: 1.2, dmg: 7, h: 1.2, xp: 1, m2: true, stride: 1 },
+  Backstabber: { name: 'Backstabber', hp: 12, spd: 2.1, dmg: 7, h: 1.15, xp: 1, m2: true, stride: 1.4 },
+  GobBandit: { name: 'GobBandit', hp: 17, spd: 1.7, dmg: 8, h: 1.2, xp: 1, m2: true, stride: 1.2 },
+  CrabEarth: { name: 'CrabEarth', hp: 20, spd: 1.5, dmg: 8, h: 0.85, xp: 2, m2: true, stride: 1.3 },
+  CrabFire: { name: 'CrabFire', hp: 26, spd: 1.6, dmg: 10, h: 0.9, xp: 2, m2: true, stride: 1.3 },
+  CrabWater: { name: 'CrabWater', hp: 24, spd: 1.55, dmg: 9, h: 0.9, xp: 2, m2: true, stride: 1.3 },
+  SkelSoldier: { name: 'SkelSoldier', hp: 18, spd: 1.75, dmg: 9, h: 1.35, xp: 2, m2: true, stride: 1.1 },
+  SkelMage: { name: 'SkelMage', hp: 20, spd: 1.45, dmg: 10, h: 1.45, xp: 2, m2: true, stride: 0.9 },
+  SkelCaptain: { name: 'SkelCaptain', hp: 32, spd: 1.6, dmg: 11, h: 1.5, xp: 3, m2: true, stride: 1 },
+  ChestMimic: { name: 'ChestMimic', hp: 90, spd: 1.5, dmg: 10, h: 1.1, xp: 8, m2: true, stride: 1 },
+  GobKnight: { name: 'GobKnight', hp: 1500, spd: 1.75, dmg: 20, h: 2.4, xp: 60, boss: true, m2: true, stride: 1.1, hit: 0.38 },
+  MushBoss: { name: 'MushBoss', hp: 1500, spd: 1.45, dmg: 20, h: 3, xp: 60, boss: true, m2: true, stride: 0.55, hit: 0.4 },
+  GobCommander: { name: 'GobCommander', hp: 1700, spd: 1.55, dmg: 22, h: 2.7, xp: 60, boss: true, m2: true, stride: 1, hit: 0.45 },
+  GobKing: { name: 'GobKing', hp: 2800, spd: 1.6, dmg: 24, h: 2.9, xp: 80, boss: true, m2: true, stride: 1, hit: 0.42 },
+  OrcBerserk: { name: 'OrcBerserk', hp: 2800, spd: 1.75, dmg: 24, h: 2.9, xp: 80, boss: true, m2: true, stride: 1.1, hit: 0.4 },
+  RockGolem: { name: 'RockGolem', hp: 1700, spd: 1.4, dmg: 23, h: 2.8, xp: 60, boss: true, m2: true, stride: 0.8, hit: 0.42 },
+  SandGolem: { name: 'SandGolem', hp: 1700, spd: 1.45, dmg: 23, h: 3, xp: 60, boss: true, m2: true, stride: 0.9, hit: 0.42 },
+  BullKnight: { name: 'BullKnight', hp: 2800, spd: 1.6, dmg: 25, h: 2.9, xp: 80, boss: true, m2: true, stride: 1, hit: 0.42 },
+  SkelGeneral: { name: 'SkelGeneral', hp: 1700, spd: 1.55, dmg: 23, h: 2.9, xp: 60, boss: true, m2: true, stride: 1, hit: 0.42 },
+  DarkGolem: { name: 'DarkGolem', hp: 1700, spd: 1.5, dmg: 23, h: 2.9, xp: 60, boss: true, m2: true, stride: 0.95, hit: 0.45 },
+  FireDrake: { name: 'FireDrake', hp: 4200, spd: 1.5, dmg: 19, h: 2.9, xp: 100, boss: true, m2: true, stride: 1.1, hit: 0.42 },
+  RedDragon: { name: 'RedDragon', hp: 4200, spd: 1.5, dmg: 27, h: 2.9, xp: 100, boss: true, m2: true, stride: 0.8, hit: 0.55 },
   // bosses
   Yeti: { name: 'Yeti', hp: 900, spd: 1.55, dmg: 18, h: 2.6, xp: 40, boss: true },
   Tree: { name: 'Tree', hp: 1700, spd: 1.35, dmg: 22, h: 3.0, xp: 60, boss: true },
@@ -124,7 +146,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   YellowDragon: { name: 'YellowDragon', hp: 14000, spd: 1.45, dmg: 30, h: 4.2, xp: 0, boss: true, fly: true },
 };
 export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン',
-  BoarRider: 'いのしし乗りの長', Ogre: 'あばれオーガ', Minotaur: '大おののミノタウロス', SpiderQueen: 'どくぐもの女王', UndeadMage: 'しりょう術師', BoneGolem: 'ほねのゴーレム', GolemStone: '岩のゴーレム', GolemFire: 'ほのおのゴーレム', GolemIce: 'こおりのゴーレム', BoneLord: 'がいこつ将軍' };
+  BoarRider: 'いのしし乗りの長', Ogre: 'あばれオーガ', Minotaur: '大おののミノタウロス', SpiderQueen: 'どくぐもの女王', UndeadMage: 'しりょう術師', BoneGolem: 'ほねのゴーレム', GolemStone: '岩のゴーレム', GolemFire: 'ほのおのゴーレム', GolemIce: 'こおりのゴーレム', BoneLord: 'がいこつ将軍',
+  GobKnight: 'ゴブリンの騎士', MushBoss: 'おばけキノコの主', GobCommander: 'ゴブリンの隊長', GobKing: 'ゴブリンの王', OrcBerserk: '大剣のオーク', RockGolem: '青岩のゴーレム', SandGolem: '砂のゴーレム', BullKnight: '大盾の牛騎士', SkelGeneral: 'ほねの大将', DarkGolem: 'やみのゴーレム', FireDrake: 'ほのおの魔竜', RedDragon: 'あかきドラゴン' };
 /** What each boss does, and who answers its call (default: the stage's own monsters). */
 export const BOSS_KIT: Record<string, { atk: string[]; call?: string[] }> = {
   Yeti: { atk: ['slam', 'charge', 'slam'] }, Tree: { atk: ['slam', 'summon', 'ring'], call: ['Mushroom', 'Cactus'] }, Cyclops: { atk: ['charge', 'ring', 'slam'] },
@@ -132,6 +155,9 @@ export const BOSS_KIT: Record<string, { atk: string[]; call?: string[] }> = {
   BoarRider: { atk: ['charge', 'summon', 'charge', 'slam'], call: ['Boar'] }, Ogre: { atk: ['slam', 'charge', 'slam'] }, Minotaur: { atk: ['charge', 'ring', 'slam'] },
   SpiderQueen: { atk: ['ring', 'summon', 'charge', 'slam'], call: ['Beetle'] }, UndeadMage: { atk: ['ring', 'summon', 'ring'], call: ['Outlaw', 'SkeletonBow'] }, BoneGolem: { atk: ['slam', 'slam', 'charge'] },
   GolemStone: { atk: ['slam', 'ring', 'slam'] }, GolemFire: { atk: ['slam', 'breath', 'ring', 'slam'] }, GolemIce: { atk: ['slam', 'ring', 'charge', 'ring'] }, BoneLord: { atk: ['slam', 'summon', 'charge', 'ring', 'slam'], call: ['Outlaw', 'SkeletonBow'] },
+  GobKnight: { atk: ['charge', 'slam', 'slam'] }, MushBoss: { atk: ['slam', 'ring', 'summon'], call: ['Mushroom'] }, GobCommander: { atk: ['slam', 'summon', 'charge', 'slam'], call: ['Backstabber'] }, GobKing: { atk: ['slam', 'summon', 'charge', 'ring', 'slam'], call: ['GobBandit', 'Backstabber'] },
+  OrcBerserk: { atk: ['slam', 'charge', 'slam', 'ring'] }, RockGolem: { atk: ['slam', 'slam', 'ring'] }, SandGolem: { atk: ['slam', 'ring', 'slam'] }, BullKnight: { atk: ['charge', 'slam', 'charge', 'ring'] }, SkelGeneral: { atk: ['slam', 'summon', 'charge'], call: ['SkelSoldier'] },
+  DarkGolem: { atk: ['slam', 'charge', 'ring'] }, FireDrake: { atk: ['slam', 'breath', 'charge', 'slam'] }, RedDragon: { atk: ['slam', 'breath', 'charge', 'ring', 'breath'] },
 };
 /** Spawn table: [startSec, endSec, name, weight] */
 export const SPAWNS: [number, number, string, number][] = [

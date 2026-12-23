@@ -38,6 +38,21 @@ for o in list(D):
     except Exception: pass
 objs = [D[n] for n in C['objs']] if C.get('objs') else [o for o in D if o.type == 'MESH']
 if C.get('setup'): C['setup'](bpy, D, sc)
+if C.get('gskin'):
+    import rig
+    gsk = rig.gltf_skin(f, objs, C['gskin'])
+hi = []
+if C.get('swap'):  # same model, another colour set
+    for a_, b_ in C['swap'].items():
+        for o in objs:
+            for s in o.material_slots:
+                if s.material and s.material.name == a_: s.material = bpy.data.materials[b_]
+if C.get('hi'):  # glTF splits vertices at texture seams: weld before simplifying, and keep the original to bake from
+    import bmesh
+    for o in objs:
+        if o.data.users > 1: o.data = o.data.copy()
+        b = bmesh.new(); b.from_mesh(o.data); ext = max((v.co for v in b.verts), key=lambda c: c.length).length; bmesh.ops.remove_doubles(b, verts=b.verts, dist=ext * 1e-5); b.to_mesh(o.data); b.free()
+        c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); c.data.uv_layers.active.name = 'src'; hi.append(c)
 total = 0
 for o in objs:
     if o.data.users > 1: o.data = o.data.copy()
@@ -109,6 +124,10 @@ u = J.uv_layers.new(name='src'); u.data.foreach_set('uv', np.array(uvs, np.float
 J.set_sharp_from_angle(angle=math.radians(C.get('sharp', 50))); J.update()
 jo = D.new('J', J); sc.collection.objects.link(jo)
 for o in objs: o.hide_render = True
+if C.get('gskin'): C['gen'] = gsk(objs)
+elif C.get('rig'):
+    import rig
+    C['gen'] = rig.make(C['rig'], base.astype(np.float64), np.array([t_ for f_ in faces for t_ in [(f_[0], f_[k], f_[k + 1]) for k in range(1, len(f_) - 1)]]), objs, D)
 
 # ---- texture
 size = C.get('size', 512)
@@ -122,6 +141,8 @@ def material(name, spec):
     out = N('ShaderNodeOutputMaterial'); b = N('ShaderNodeBsdfDiffuse'); L(b.outputs[0], out.inputs[0]); col = None
     if s.get('img'):
         t = N('ShaderNodeTexImage'); t.image = img(s['img']); uv = N('ShaderNodeUVMap'); uv.uv_map = 'src'; mp = N('ShaderNodeMapping'); k = s.get('tile', 1); mp.inputs['Scale'].default_value = (k, k, 1); L(uv.outputs[0], mp.inputs[0]); L(mp.outputs[0], t.inputs[0]); col = t.outputs[0]
+        for path_, k_ in s.get('add', []):  # metal is almost black in specular/glossiness sets: its colour sits in the specular map
+            t2 = N('ShaderNodeTexImage'); t2.image = img(path_); L(uv.outputs[0], t2.inputs[0]); x = N('ShaderNodeMixRGB'); x.blend_type = 'ADD'; x.inputs[0].default_value = k_; L(col, x.inputs[1]); L(t2.outputs[0], x.inputs[2]); col = x.outputs[0]
         if s.get('tint'):
             x = N('ShaderNodeMixRGB'); x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; L(col, x.inputs[1]); x.inputs[2].default_value = (*s['tint'], 1); col = x.outputs[0]
     else:
@@ -149,6 +170,8 @@ else:  # several materials: bake colour and soft contact shading into one new sh
         return tuple(m.diffuse_color[:3])
     dflt = {k: own(k) for k in mats}; print('MATS', dflt)
     for k in mats: material(k, (C.get('mats') or {}).get(k, dflt[k]))
+    if hi:
+        J.materials.clear(); lm = bpy.data.materials.new('low'); lm.use_nodes = True; J.materials.append(lm); J.polygons.foreach_set('material_index', [0] * len(J.polygons))
     a = J.uv_layers.new(name='atlas'); J.uv_layers.active = a; a.active_render = True
     bpy.ops.object.select_all(action='DESELECT'); vl.objects.active = jo; jo.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.004); bpy.ops.object.mode_set(mode='OBJECT')
@@ -160,7 +183,14 @@ else:  # several materials: bake colour and soft contact shading into one new sh
         for m in J.materials: n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; m.node_tree.nodes.active = n
         sc.cycles.samples = smp
         bpy.ops.object.bake(type=kind, **({'pass_filter': {'COLOR'}} if kind == 'DIFFUSE' else {})); px = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(px); return px.reshape(size, size, 4)[::-1, :, :3]
-    c = bake('DIFFUSE', 1); ao = bake('AO', 16); c = c * (0.42 + 0.58 * np.clip(ao, 0, 1)); pic = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)); uvname = 'atlas'
+    if hi:
+        for o in hi: o.hide_render = False; o.select_set(True)
+        jo.select_set(True); vl.objects.active = jo; bk = sc.render.bake; bk.use_selected_to_active = True; bk.cage_extrusion = H0 * .02; bk.max_ray_distance = H0 * .06
+    c = bake('DIFFUSE', 1)
+    if hi:
+        for o in hi: o.hide_render = True; o.select_set(False)
+        sc.render.bake.use_selected_to_active = False
+    ao = bake('AO', 16); c = c * (0.42 + 0.58 * np.clip(ao, 0, 1)); pic = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)); uvname = 'atlas'
 g = C.get('gain')
 if g: pic = Image.fromarray((np.clip((np.asarray(pic) / 255.) ** (1 / g[1]) * g[0], 0, 1) * 255).astype(np.uint8))
 pic.save(f'{OUT}/{ID}.webp', quality=86, method=6)
@@ -188,6 +218,7 @@ for name in order:
             d = frame(b).mean(0) - F[0].mean(0); d[2] = 0; F = [v - d * k / n for k, v in enumerate(F)]
         if c.get('pin'):  # keep the body over the origin
             for k, v in enumerate(F): m = v.mean(0); m[2] = 0; F[k] = v - m
+    if C.get('post'): F = [C['post'](name, k / n if name == 'walk' else k / max(1, n - 1), v.astype(np.float64)) for k, v in enumerate(F)]
     dur = c.get('dur') or (c['r'][1] - c['r'][0]) / fps
     info[name] = [sum(x[1] for x in info.values()), n, round(dur, 3)]
     for v in F:

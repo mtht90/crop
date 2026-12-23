@@ -90,6 +90,32 @@ Baked by `tools/mon_bake` (Blender): converted, simplified, walk/attack clips sa
 
 The CC BY-SA files above, as modified here, stay under the same CC BY-SA license.
 
+### Monsters from Sketchfab (`public/assets/mon2`)
+All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in each download, checked 2026-12). Page = sketchfab.com/3d-models/... Baked with `configs2.py`: seams welded, simplified, colour baked from the full model onto the light one, pedestals and props removed. Only MushBoss and RockGolem use their authors' own clips. The others got a skeleton (joints measured per model, weights by distance through the body, `rig.py`) and the CC0 clips the heroes use; dragon, crab, plant and mimic are keyed by hand. The author tags the UFRE Studio and dartuchiwa models as AI-assisted.
+
+| Files | Page | Author |
+|---|---|---|
+| SkelSoldier | skeleton-soldier-lowpoly-handpainted-bc99564d420e43179a04dfb01be0dc69 | UFRE Studio |
+| SkelCaptain | skeleton-captain-lowpoly-handpainted-c56192b60ea84c3f8b0556cdf8fec59a | UFRE Studio |
+| SkelGeneral | skeleton-general-lowpoly-handpainted-676e64d62ea74a34a0a53de02708a68c | UFRE Studio |
+| SkelMage | skeleton-mage-lowpoly-handpainted-81c7fd23f037440685f84ab19321864b | UFRE Studio |
+| GobBandit | goblin-bandid-handpainted-458f231242b146c9be8aa250639025e1 | UFRE Studio |
+| GobKnight | lord-goblin-knight-handpainted-536bb3bf84ff49ae9e32db0b689e7b53 | UFRE Studio |
+| GobCommander | lord-goblin-commander-d812edf05a794206be263fde0a08c64f | UFRE Studio |
+| GobKing | goblin-king-handpainted-bb157868953c441fb2fa5e549b1b1522 | UFRE Studio |
+| DarkGolem | dark-golem-lowpoly-handpainted-0dc71672c2514937bf0f07895d8c1f79 | UFRE Studio |
+| RedDragon | dragon-handpainted-lowpoly-f1bd4fec08ae4b00a461b09f2f62a5c1 | UFRE Studio |
+| BullKnight | bull-knight-a8a7c1ad3b844b769a55580810a90aa0 | Vlad Chok |
+| OrcBerserk | orc-berserk-warrior-character-low-poly-f36078bb31834f7dacd1d650a43b24be | mezuna |
+| Backstabber | goblin-backstabber-male-19bb180a0dd3486da3a10446faca52de | milakpro |
+| MushBoss | mushroom-boss-game-ready-with-animations-ee611e4925e94a98baa4cfd3d89d3449 | iamjohnhult |
+| RockGolem | drugdor-the-golem-animated-19c1855bdb2c4cdc89da2cfb64da48cf | Phons |
+| FireDrake | fire-monster-dae15e29dffd4b2eaeebbd9b0cb85b24 | dartuchiwa |
+| PotPlant | monster-plant-b7e677ebca4e4b6ea247fba10a356bd4 | Batuhan13 |
+| CrabEarth, CrabFire, CrabWater | stylized-fantasy-elemental-crab-973d95cc00f041df84fc46ff87ffdbd1 | jia0 |
+| SandGolem | sand-golem-41346d6cff3646809ee8af11da9882ef | Yury Misiyuk |
+| ChestMimic | mimic-c9e7bcd82b5a4c17a12a31768d991b9c | glenatron |
+
 ### Stages & hordes (update)
 - Endless stages, 10 per chapter (1-1 … 1-10, 2-1 …). Each chapter has its own theme and monster line-up; x-10 is a **chapter boss** (bigger, ×2.2 HP, extra rewards).
 - **Strength comes from upgrades only.** Levels multiply HP and ATK by 1.08 (no cap, cost ×1.1 per level), gear adds a percentage, 凸 and skills come from the gacha. Clearing stages by itself gives no stats; upgrades bought during a fight apply at once.

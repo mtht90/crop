@@ -9,7 +9,7 @@ import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, hitArea, type WeaponSlot } from './state';
 import { ENEMIES, BOSS_JP, BOSS_KIT, type WeaponId } from './data';
-import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot } from './meta';
+import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot, treasure } from './meta';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
 import { initBoss, addBoss, updateBoss, resetBoss, threat } from './boss';
 import { CAST } from './moves';
@@ -72,7 +72,7 @@ export function startRun(n: number) {
   _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
   // the field starts populated: monsters mill about until she comes near
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
-  if (n >= 2 && Math.random() < 0.4) { const a = R(0, 6.283), i = enemies.spawn('Mimic', Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
+  if (n >= 2 && Math.random() < 0.4) { const a = R(0, 6.283), i = enemies.spawn(treasure(n), Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
   // models come in on demand: finish this stage's set first, then get the next one ready
   const cur = S; enemies.ensure(stageCast(S)).then(() => { if (S === cur) { while (enemies.count < Math.round(S.cap * 0.7) && !G.bossOut && G.t < 3) if (spawnOne(true) < 0) break; } return enemies.ensure(stageCast(stage(n + 1))); }).catch((e) => console.warn('monster', e));
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
@@ -146,7 +146,7 @@ function onDeath(i: number) {
   splat(x, z, (enemies.elite[i] ? 2.3 : 0.55 + s * 0.42) * R(0.85, 1.15));
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (enemies.boss[i]) { bossDeath(i); return; }
-  if (enemies.def(i).name === 'Mimic') { // treasure: a tenth of the stage's gold in one go
+  if (/Mimic$/.test(enemies.def(i).name)) { // treasure: a tenth of the stage's gold in one go
     const g = 24 * goldScale(S.n - 1); G.gold += g; ui.banner('ミミックをたおした！', `ゴールド +${num(g)}`, 'good'); sfx('gong', { vol: 0.3, rate: 1.6 });
     for (let k = 0; k < 14; k++) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.7, 0xffd257, 0.8, { vel: new THREE.Vector3(R(-3, 3), R(3, 6), R(-3, 3)), g: 9, grow: -0.3 });
   }
