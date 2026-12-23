@@ -170,14 +170,14 @@ let digitsTex: THREE.Texture;
 const DIGITS = '0123456789!.-' + UNITS.map((u) => u[1]).join('');
 export function makeDigits() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!;
-  const chars = DIGITS; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const draw = () => { const chars = DIGITS; g.clearRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '800 52px "M PLUS Rounded 1c", sans-serif';
   for (let i = 0; i < chars.length; i++) {
     const x = (i % 8) * 64 + 32, y = Math.floor(i / 8) * 64 + 34;
     g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = 'rgba(120,20,60,0.85)'; g.strokeText(chars[i], x, y);
     g.fillStyle = '#fff'; g.fillText(chars[i], x, y);
-  }
-  digitsTex = new THREE.CanvasTexture(c); digitsTex.colorSpace = THREE.SRGBColorSpace; digitsTex.anisotropy = 4;
+  } };
+  draw(); digitsTex = new THREE.CanvasTexture(c); document.fonts.load('800 52px "M PLUS Rounded 1c"').then(() => { draw(); digitsTex.needsUpdate = true; }).catch(() => {}); digitsTex.colorSpace = THREE.SRGBColorSpace; digitsTex.anisotropy = 4;
 }
 interface Num { x: number; y: number; z: number; vy: number; t: number; life: number; s: string; size: number; r: number; g: number; b: number }
 const nums: Num[] = [];

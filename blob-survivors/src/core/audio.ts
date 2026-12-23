@@ -63,7 +63,11 @@ export function sfx(name: Sfx | Sfx[], o: { vol?: number; rate?: number; jitter?
 // ---------- music ----------
 let musEl: HTMLAudioElement | null = null; let musNode: MediaElementAudioSourceNode | null = null; let musTrack = '';
 const musFade: GainNode[] = [];
+/** Music streams for minutes: it waits until the first things to load are through. */
+let hold = true, wanted = '';
+export function allowMusic() { hold = false; if (wanted) music(wanted); }
 export function music(track: string, fade = 1.2) {
+  wanted = track; if (hold) return;
   const c = ensure(); if (track === musTrack) return; musTrack = track;
   // fade out old
   if (musEl && musNode) {

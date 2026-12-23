@@ -4,7 +4,7 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
-import { assets, loadChar, clipsFor } from '../core/assets';
+import { loadChar, clipsFor } from '../core/assets';
 import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
@@ -52,7 +52,6 @@ export async function useChar(id: string) {
 }
 
 export function initGame() {
-  enemies.ensure(Object.keys(assets.mon)); // what the loading screen brought in
   enemies.onDeath = onDeath;
   initBoss(damagePlayer, (k, x, z) => { const call = BOSS_KIT[S.boss]?.call ?? S.types; const i = enemies.spawn(call[k % call.length], x, z, S.mobHp); if (i >= 0) { toughen(i); enemies.agg[i] = 1; } }, () => ui.banner('ボスが怒りだした！', 'はやく たおそう', 'boss'));
 }
@@ -89,7 +88,8 @@ export function startRun(n: number) {
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
   if (n >= 2 && Math.random() < (G.mods.mimic ? 0.8 : 0.4)) { const a = R(0, 6.283), i = enemies.spawn(treasure(n), Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
   // models come in on demand: finish this stage's set first, then get the next one ready
-  const cur = S; enemies.ensure(stageCast(S)).then(() => { if (S === cur) { while (enemies.count < Math.round(S.cap * 0.7) && !G.bossOut && G.t < 3) if (spawnOne(true) < 0) break; } return enemies.ensure(stageCast(stage(Math.min(MAX_STAGE, n + 1)))); }).catch((e) => console.warn('monster', e));
+  const cur = S, fill = () => { if (S === cur && !G.bossOut && G.kills === 0) while (enemies.count < Math.round(S.cap * 0.7) && spawnOne(true) >= 0); };
+  enemies.ensure(stageCast(S), 1, fill).then(() => enemies.ensure(stageCast(stage(Math.min(MAX_STAGE, n + 1))), 6)).catch((e) => console.warn('monster', e));
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
   G.state = 'intro'; input.enabled = true; clearSticks();
   G.player.playFull('cast', 0.1); G.player.setFace('happy', 1, 1.6);

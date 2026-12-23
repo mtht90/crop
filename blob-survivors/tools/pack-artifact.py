@@ -1,16 +1,18 @@
 """Make a copy of dist/ for a static artifact host: only file types it serves, few files (a page may hold 512) and small ones.
-- everything the first screen needs is joined into packs: pack/N.json = base64 of gzip of the joined files, listed in index.html
-- avatars: <id>.json, gzip + base64, with the half-size images; monsters: <name>.json with the mesh (gzip) and the picture
+Data is gzip + base64 inside JSON, listed in index.html; every name carries a hash of its content.
+- small files share packs of up to 350 KB, grouped by when the game asks for them (loadFirst / loadRest in src/core/assets.ts)
+- one file per avatar, with the half-size images, and one per monster (mesh + picture)
 - effect and nature textures are the half-size set (public/assets/lite)
 src/core/files.ts reads these when built with VITE_PACKED=1.  usage: python3 tools/pack-artifact.py dist dist-artifact"""
-import base64, glob, gzip, json, os, shutil, struct, sys
+import base64, glob, gzip, hashlib, json, os, re, shutil, struct, sys
 
 src, dst = sys.argv[1], sys.argv[2]
 shutil.rmtree(dst, ignore_errors=True); shutil.copytree(src, dst); os.chdir(dst)
 rd = lambda p: open(p, 'rb').read()
 gz = lambda b: gzip.compress(b, 9, mtime=0)
 b64 = lambda b: base64.b64encode(b).decode()
-def put(p, o): json.dump(o, open(p, 'w'), separators=(',', ':'))
+def put(stem, o):
+    t = json.dumps(o, separators=(',', ':')); p = f'{stem}.{hashlib.sha256(t.encode()).hexdigest()[:8]}.json'; open(p, 'w').write(t); return [p, len(t)]
 
 def glb(js: dict, bin_: bytes) -> bytes:
     j = json.dumps(js, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); bin_ += b'\0' * (-len(bin_) % 4)
@@ -26,13 +28,14 @@ def lite_vrm(d: bytes, pack: bytes) -> bytes:
         o = v.get('byteOffset', 0); x = new.get(k, b[o:o + v['byteLength']]); out += b'\0' * (-len(out) % 4); v['byteOffset'] = len(out); v['byteLength'] = len(x); out += x
     out += b'\0' * (-len(out) % 4); j['buffers'][0]['byteLength'] = len(out); return glb(j, bytes(out))
 
-for f in glob.glob('assets/vrm/*.vrm'):
-    put(f[:-4] + '.json', b64(gz(lite_vrm(rd(f), rd('assets/lite/vrm/' + os.path.basename(f)[:-4] + '.bin'))))); os.remove(f)
+single = {}
+for f in sorted(glob.glob('assets/vrm/*.vrm')):
+    single[f] = put(f[:-4], b64(gz(lite_vrm(rd(f), rd('assets/lite/vrm/' + os.path.basename(f)[:-4] + '.bin'))))); os.remove(f)
 shutil.rmtree('assets/lite/vrm')
 for f in glob.glob('assets/lite/**/*.webp', recursive=True): os.replace(f, f.replace('assets/lite/', 'assets/'))
 shutil.rmtree('assets/lite')
 for f in glob.glob('assets/mon2/*.bin'):
-    w = f[:-4] + '.webp'; put(f[:-4] + '.json', {'bin': b64(gz(rd(f))), 'img': b64(rd(w))}); os.remove(f); os.remove(w)
+    w = f[:-4] + '.webp'; single[f[:-4]] = put(f[:-4], {'bin': b64(gz(rd(f))), 'img': b64(rd(w))}); os.remove(f); os.remove(w)
 
 core = {}  # path the game asks for -> bytes
 for f in sorted(p for d in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') for p in glob.glob(f'assets/{d}/**/*', recursive=True) if os.path.isfile(p)):
@@ -43,17 +46,28 @@ for f in sorted(p for d in ('anim', 'models', 'nature', 'potion', 'fx', 'audio')
     else: assert os.path.exists(f[:-4] + '.gltf'), f
 for f in glob.glob('assets/**/*', recursive=True):
     if os.path.isfile(f) and f.split('/')[1] in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') and 'audio/bgm' not in f: os.remove(f)
-N = 8; bins = [[0, []] for _ in range(N)]; os.makedirs('assets/pack')
-for f, d in sorted(core.items(), key=lambda t: -len(gz(t[1]))): b = min(bins, key=lambda b: b[0]); b[0] += len(gz(d)); b[1].append(f)
-packs, files = [], {}
-import hashlib
-for i, (_, fs) in enumerate(bins):
-    o = 0
-    for f in fs: files[f] = [i, o, len(core[f])]; o += len(core[f])
-    s = b64(gz(b''.join(core[f] for f in fs))); p = f'assets/pack/{hashlib.sha256(s.encode()).hexdigest()[:10]}.json'; put(p, s); packs.append([p, os.path.getsize(p)])
-h = open('index.html').read(); tag = '<script type="application/json" id="packs">' + json.dumps({'packs': packs, 'files': files}, separators=(',', ':')) + '</script>'
+GROUPS = [r'models/|anim/|fx/particles\.json|fx/splats|nature/(Rock_Medium_1|Petal_\d)\.|nature/(Rocks_Diffuse|Flowers)\.webp', r'fx/(particles|spark_\d+)\.webp|fx/(cel|soft)/(slashC|v_slash_hit|impact04|v_arrow|v_magic|v_arc)\.', r'audio/', r'nature/', r'fx/|potion/(Red|normal)']
+packs, files = [], {}; os.makedirs('assets/pack')
+code = open(glob.glob('assets/index-*.js')[0]).read(); names = set(re.findall(r'[A-Za-z_0-9]+', code)); left = dict(core)
+for g in GROUPS:
+    fs = [f for f in left if re.match('assets/(' + g + ')', f)]; cur, size = [], 0
+    def flush():
+        global cur, size
+        if not cur: return
+        o = 0
+        for f in cur: files[f] = [len(packs), o, len(core[f])]; o += len(core[f])
+        packs.append(put(f'assets/pack/{len(packs):02d}', b64(gz(b''.join(core[f] for f in cur))))); cur, size = [], 0
+    for f in fs:
+        del left[f]
+        if f.startswith('assets/models/') and os.path.basename(f)[:-4] not in names: continue  # model the game no longer uses
+        n = len(gz(core[f]))
+        if size + n > 350e3: flush()
+        cur.append(f); size += n
+    flush()
+print('left out:', *sorted(os.path.basename(f) for f in left))
+h = open('index.html').read(); tag = '<script type="application/json" id="packs">' + json.dumps({'packs': packs, 'files': files, 'single': single}, separators=(',', ':')) + '</script>'
 open('index.html', 'w').write(h.replace('</body>', tag + '\n</body>'))
 for r, ds, fs in os.walk('.', topdown=False):
     if not ds and not fs: os.rmdir(r)
 a = [os.path.join(r, f) for r, _, fs in os.walk('.') for f in fs]; assert len(a) <= 500, len(a)
-print('ok', len(a), 'files', round(sum(map(os.path.getsize, a)) / 1e6, 1), 'MB, first load', round(sum(p[1] for p in packs) / 1e6, 1), 'MB in packs')
+print('ok', len(a), 'files', round(sum(map(os.path.getsize, a)) / 1e6, 1), 'MB; packs (KB):', *[p[1] // 1000 for p in packs])

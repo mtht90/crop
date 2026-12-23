@@ -80,7 +80,11 @@ export function initWorld() {
   const gm = new THREE.MeshLambertMaterial({ map: tex }); groundMat = gm; patchGroundForPaint(gm, sunDir);
   ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), gm);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
-
+  initPetals();
+}
+/** Put the plants, trees and rocks in, once their models have arrived. */
+export function growWorld() {
+  if (kinds.length) return;
   const def: [string, [number, number], [number, number], boolean, number?][] = [
     ['CommonTree_1', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_2', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_3', [3.4, 4.4], [0, 1], true, 0.45], ['CommonTree_5', [3.6, 4.6], [0, 1], true, 0.45],
     ['Pine_2', [4.2, 5.4], [0, 1], true, 0.4], ['Pine_3', [4.2, 5.4], [0, 1], true, 0.4], ['TwistedTree_1', [3.2, 4.0], [0, 1], true, 0.45], ['TwistedTree_2', [3.2, 4.0], [0, 1], true, 0.45],
@@ -108,7 +112,9 @@ export function initWorld() {
     });
     kinds.push({ name, h, per, shadow, collide, meshes, cap, tree });
   }
-  // falling petals
+  lastCx = lastCz = 1e9;
+}
+function initPetals() {
   const pg = assets.nature.Petal_1 ? bakeGeo(assets.nature.Petal_1, 0.09, 'mid')[0] : null;
   if (pg) {
     const pm = new THREE.MeshLambertMaterial({ map: ((pg.mat as any).map), alphaTest: 0.4, side: THREE.DoubleSide, color: 0xffd6e6, emissive: 0xff9ec4, emissiveIntensity: 0.25 });

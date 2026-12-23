@@ -4,11 +4,11 @@ import * as paint from './game/paint';
 import './style.css';
 import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize, gpuLost, recoverGpu } from './core/render';
-import { loadAll, assets, bakeGeo } from './core/assets';
+import { loadFirst, loadRest, assets, bakeGeo } from './core/assets';
 import { initTouch } from './core/input';
 import { unlock, resumeMusic } from './core/audio';
 import { initFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
-import { initWorld, updateWorld } from './world/world';
+import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
 import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
 import { enemies } from './game/enemies';
@@ -26,11 +26,16 @@ document.body.prepend(renderer.domElement);
 resize();
 const QS = new URLSearchParams(location.search);
 
+/** Thin line that shows the rest arriving, with a word when the field is still waiting for its monsters. */
+const more = document.createElement('div'); more.id = 'more';
+function waiting() {
+  const t = G.state !== 'play' || G.bossOut ? '' : G.kills >= G.quota ? 'ボスを よみこみ中…' : enemies.count === 0 && G.kills === 0 ? 'モンスターを よみこみ中…' : '';
+  if (more.textContent !== t) more.textContent = t; if (t && !more.isConnected) document.getElementById('app')!.append(more);
+}
 async function boot() {
   // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
-  await document.fonts.load('800 52px "M PLUS Rounded 1c"').catch(() => {});
-  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party, stageCast(stage(Math.max(1, meta.cleared + 1))));
+  let top = 0; await loadFirst((k) => { top = Math.max(top, k); fill.style.width = `${Math.round(top * 94)}%`; lbl.textContent = `よみこみ中… ${Math.round(top * 100)}%`; }, meta.party);
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
   makeDigits(); initFx(); initWorld(); initWeaponAssets(); initGame(); await useChar(meta.party);
@@ -46,7 +51,10 @@ async function boot() {
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
   (window as any).DBG = { playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
-  (window as any).READY = true;
+  const rest = loadRest((k) => { more.style.setProperty('--k', String(k)); }, growWorld).then(() => more.remove());
+  document.getElementById('app')!.append(more);
+  if (QS.has('fixed')) await rest; // test tools want everything in place
+  (window as any).READY = true; rest.then(() => { (window as any).FULL = true; });
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 1 / 20)));
@@ -56,7 +64,7 @@ let tt = 0; let skipRender = false;
 function frame(dt: number) {
   tt += dt;
   if (gachaOn()) { updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
-  pollPause();
+  pollPause(); waiting();
   if (isOnTitle()) {
     G.real += dt;
     G.player.update(dt, new THREE.Vector3(), 1);

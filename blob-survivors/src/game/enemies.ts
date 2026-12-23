@@ -54,7 +54,7 @@ export class Enemies {
   ctrl: ((i: number, dt: number) => boolean) | null = null; // boss override: return true if handled movement
 
   /** Load these monsters if needed and make them spawnable. */
-  ensure(names: string[]) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n); this.build1(n); })); }
+  ensure(names: string[], prio = 1, each: () => void = () => {}) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n, prio); this.build1(n); each(); })); }
   private build1(name: string) {
     const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
     const cap = def.boss ? 3 : 130;

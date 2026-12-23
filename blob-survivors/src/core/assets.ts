@@ -2,10 +2,10 @@ import { loadSplats } from '../game/paint';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
-import { loadSfx } from './audio';
+import { loadSfx, allowMusic } from './audio';
 import { settings } from './save';
 import { isTouch } from './render';
-import { PACKED, bytes, json, urlOf, loadPacks, dropPacks, b64buf, gunzip } from './files';
+import { PACKED, bytes, json, urlOf, imageUrl, images, pair, prefetch, dropPacks, tidy } from './files';
 
 /** Asset loading. Everything under public/assets is third-party (see CREDITS). */
 const A = 'assets/';
@@ -26,7 +26,7 @@ function withImages(glb: ArrayBuffer, pack: ArrayBuffer): ArrayBuffer {
   out.fill(32, 20, 20 + jl); out.set(js, 20); v.setUint32(20 + jl, bl, true); v.setUint32(24 + jl, 0x004e4942, true); out.set(bin, 28 + jl); out.set(body, 28 + jl + b0); return out.buffer;
 }
 
-export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots', 'Slime'] as const;
+export const MODEL_NAMES = ['Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crystal1', 'Scroll', 'Slime', 'Star', 'Sword', 'crystal', 'kk_axe_1handed', 'kk_bow', 'kk_dagger', 'kk_staff', 'kk_sword_1handed', 'potion'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4],
@@ -55,25 +55,25 @@ export const assets = {
 
 /** Some exporters write opacity 0 on opaque materials: harmless on screen, but it zeroes alpha in render targets. */
 function fixOpacity(root: THREE.Object3D) { root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.opacity < 1) m.opacity = 1; }); }
-async function loadGltf(loader: GLTFLoader, url: string): Promise<GLTF> {
-  return PACKED ? loader.parseAsync(await bytes(url), url.slice(0, url.lastIndexOf('/') + 1)) : loader.loadAsync(url);
+async function loadGltf(loader: GLTFLoader, url: string, prio = 0): Promise<GLTF> {
+  return PACKED ? loader.parseAsync(await bytes(url, prio), url.slice(0, url.lastIndexOf('/') + 1)) : loader.loadAsync(url);
 }
-const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(await imageUrl(u)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 const monCache = new Map<string, Promise<void>>();
 /** Loads one monster (once); files are made by tools/mon_bake. */
-export function loadMon(n: string): Promise<void> {
+export function loadMon(n: string, prio = 1): Promise<void> {
   let p = monCache.get(n);
   if (!p) {
     p = (async () => {
-      for (let t = 0; ; t++) try { assets.mon[n] = await monBaked(n); return; } catch (e) { if (t >= 2) throw e; await new Promise((r) => setTimeout(r, 400 * (t + 1))); }
+      for (let t = 0; ; t++) try { assets.mon[n] = await monBaked(n, prio); return; } catch (e) { if (t >= 2) throw e; await new Promise((r) => setTimeout(r, 400 * (t + 1))); }
     })();
     monCache.set(n, p); p.catch(() => monCache.delete(n));
   }
   return p;
 }
-async function monBaked(n: string): Promise<Mon> {
-  const [b, map] = await monFiles(n); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+async function monBaked(n: string, prio: number): Promise<Mon> {
+  const [b, url] = await pair(`${A}mon2/${n}`, prio), map = await tex(url); if (url.startsWith('blob:')) URL.revokeObjectURL(url); map.wrapS = map.wrapT = THREE.RepeatWrapping;
   const hl = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), nv: number = h.nv; let o = 4 + hl;
   const take = <T extends { byteLength: number }>(C: new (b: ArrayBuffer, o: number, n: number) => T, k: number) => { const a = new C(b, o, k); o = (o + a.byteLength + 3) & ~3; return a; };
   const uv = take(Float32Array, nv * 2), P = take(Int16Array, nv * 3), N = take(Int8Array, nv * 3), ix = take(Uint16Array, h.ni), bi = take(Uint8Array, nv * 4), bw = take(Uint8Array, nv * 4), M = take(Int16Array, h.nf * h.nb * 12);
@@ -84,57 +84,49 @@ async function monBaked(n: string): Promise<Mon> {
   const clips: Record<string, MonClip> = {}; for (const [c, v] of Object.entries(h.clips as Record<string, number[]>)) clips[c] = { from: v[0], n: v[1], dur: v[2], hit: v[3] || 0.5 };
   return { geo, map, nb: h.nb, mats, clips, aspect: h.aspect };
 }
-/** Mesh and picture; artifact builds keep both in one file, since a page may hold 512 files at most. */
-async function monFiles(n: string): Promise<[ArrayBuffer, THREE.Texture]> {
-  if (!PACKED) return Promise.all([bytes(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]);
-  const j: { bin: string; img: string } = JSON.parse(new TextDecoder().decode(await bytes(`${A}mon2/${n}.json`))), u = URL.createObjectURL(new Blob([b64buf(j.img)], { type: 'image/webp' }));
-  try { return [await gunzip(b64buf(j.bin)), await tex(u)]; } finally { URL.revokeObjectURL(u); }
+// ------------------------------------------------------------------ loading order
+// The game opens as soon as the hero, her moves and a few small models are there. Pictures of effects start out as empty
+// one-pixel textures and fill themselves in, monsters walk in when they arrive (enemies.ensure), trees grow, sounds fade in.
+const dot = (c: string) => { const e = document.createElement('canvas'); e.width = e.height = 1; const g = e.getContext('2d')!; g.fillStyle = c; g.fillRect(0, 0, 1, 1); return e; };
+const later: { prio: number; go: () => Promise<void> }[] = [];
+/** A texture that can be used at once and gets its picture later. */
+function lazy(file: string, prio: number, o: { srgb?: boolean; repeat?: boolean; flipY?: boolean; empty?: string } = {}) {
+  const t = new THREE.Texture(dot(o.empty ?? 'rgba(0,0,0,0)')); if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = o.flipY ?? true; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+  later.push({ prio, go: async () => { const n = await texL.loadAsync(await imageUrl(file, prio)); t.dispose(); t.image = n.image; t.needsUpdate = true; } }); return t;
 }
+/** Effects seen in the first seconds of any fight. */
+const FIRST_FX = ['slashC', 'v_slash_hit', 'impact04', 'v_arrow', 'v_magic', 'v_arc'];
+const FIRST_NATURE = ['Rock_Medium_1', 'Petal_1', 'Petal_2'];
+const nature = async (n: string, prio: number) => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`, prio); assets.nature[n] = g.scene; };
 
-export async function loadAll(progress: (k: number, label: string) => void, firstChar = 'mint', mons: string[] = []) {
-  const D = PACKED ? 0.6 : 0, show = progress, mb = (n: number) => (n / 1e6).toFixed(1); progress = (k, l) => show(D + k * (1 - D), l);
-  loadChar(firstChar).catch(() => {}); // the biggest single file starts together with the packs
-  await loadPacks((n, all) => show(D * Math.min(1, n / all), `${mb(n)} / ${mb(all)} MB`));
-  const jobs: { w: number; label: string; fn: () => Promise<void> }[] = [];
-  jobs.push({ w: 8, label: 'キャラクター', fn: async () => { await loadChar(firstChar); } });
-  jobs.push({ w: 2, label: 'アニメーション', fn: async () => {
-    const j = (await Promise.all(['vrm_e_clips', 'moves'].map(async (f) => json(`${A}anim/${f}.json`)))).flat();
-    assets.clips = j.map((c: any) => THREE.AnimationClip.parse(c));
-  } });
-  for (const n of mons) jobs.push({ w: 0.8, label: 'モンスター', fn: () => loadMon(n) });
-  for (const n of MODEL_NAMES) jobs.push({ w: 0.2, label: 'アイテム', fn: async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`); fixOpacity(g.scene); assets.models[n] = g.scene; } });
-  for (const n of NATURE_NAMES) jobs.push({ w: 0.3, label: 'しぜん', fn: async () => { const g = await loadGltf(gltfL, `${A}nature/${n}.gltf`); assets.nature[n] = g.scene; } });
-  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { await loadSplats(A + 'fx/splats.webp'); } });
-  jobs.push({ w: 0.2, label: 'エフェクト', fn: async () => { assets.cells = (await json(A + 'fx/particles.json')).cells; } });
+/** What the first screen needs. */
+export async function loadFirst(progress: (k: number) => void, hero: string) {
+  const anim = ['vrm_e_clips', 'moves'].map((f) => `${A}anim/${f}.json`), models = MODEL_NAMES.map((n) => `${A}models/${n}.glb`);
+  let done = 0; const steps = models.length + FIRST_NATURE.length + 4, step = () => progress((PACKED ? 0.85 : 0) + (PACKED ? 0.15 : 1) * (++done / steps));
+  await prefetch([`${A}vrm/${hero}.vrm`, ...anim, ...models, ...FIRST_NATURE.map((n) => `${A}nature/${n}.gltf`), `${A}fx/particles.json`, `${A}fx/splats.webp`], (k) => progress(k * 0.85));
+  const char = loadChar(hero).then(step); await Promise.all(['Rocks_Diffuse', 'Flowers'].map((f) => imageUrl(`${A}nature/${f}.webp`, 0)));
+  await Promise.all([char,
+    Promise.all(anim.map((f) => json(f, 0))).then((j) => { assets.clips = j.flat().map((c: any) => THREE.AnimationClip.parse(c)); step(); }),
+    json(A + 'fx/particles.json', 0).then((j) => { assets.cells = j.cells; step(); }), loadSplats(A + 'fx/splats.webp').then(step),
+    ...MODEL_NAMES.map(async (n) => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`, 0); fixOpacity(g.scene); assets.models[n] = g.scene; step(); }),
+    ...FIRST_NATURE.map((n) => nature(n, 0).then(step))]);
   // flipbooks are tone maps (cel/, line/) tinted by the shader, plus a small soft copy for the glow; built by tools/fx_cel.py
-  const fxTex = (key: string, file: string, srgb: boolean) => jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => { assets.fx[key] = await tex(`${A}fx/${file}.webp`, srgb); } });
-  for (const n of Object.keys(FLIPBOOKS)) { fxTex(n, 'cel/' + n, false); fxTex('soft_' + n, 'soft/' + n, true); }
-  for (const n of LINE_FX) fxTex('line_' + n, 'line/' + n, false);
-  for (const n of ['particles', 'spark_05', 'spark_06', 'spark_07']) fxTex(n, n, true);
-  jobs.push({ w: 0.3, label: 'エフェクト', fn: async () => {
-    const c = await tex(A + 'fx/ice_Color.webp'); c.wrapS = c.wrapT = THREE.RepeatWrapping; assets.fx.iceCol = c;
-    const nr = await tex(A + 'fx/ice_NormalGL.webp', false); nr.wrapS = nr.wrapT = THREE.RepeatWrapping; assets.fx.iceN = nr;
-  } });
-  for (const c of ['Red', 'Blue', 'Purple', 'Green']) jobs.push({ w: 0.2, label: 'ポーション', fn: async () => {
-    const map = await tex(`${A}potion/${c}.webp`); map.flipY = false; const emi = await tex(`${A}potion/${c}_E.webp`); emi.flipY = false; assets.potionTex[c] = { map, emi };
-  } });
-  jobs.push({ w: 0.2, label: 'ポーション', fn: async () => { const t = await tex(A + 'potion/normal.webp', false); t.flipY = false; assets.potionNormal = t; } });
-  jobs.push({ w: 3, label: 'サウンド', fn: async () => { await loadSfx(); } });
-
-  const total = jobs.reduce((s, j) => s + j.w, 0); let done = 0;
-  // limited concurrency so the progress bar moves smoothly and mobile doesn't choke
-  const queue = jobs.slice(); const N = 6;
-  await Promise.all(Array.from({ length: N }, async () => {
-    while (queue.length) {
-      const j = queue.shift()!;
-      // retry transient network/parse failures before giving up on an asset
-      let err: unknown = null;
-      for (let t = 0; t < 3; t++) { try { await j.fn(); err = null; break; } catch (e) { err = e; await new Promise((r) => setTimeout(r, 400 * (t + 1))); } }
-      if (err) { console.error('asset failed', j.label, err); if (j.label === 'キャラクター' || j.label === 'アニメーション') throw err; }
-      done += j.w; progress(done / total, j.label);
-    }
-  }));
-  dropPacks();
+  for (const n of ['particles', 'spark_05', 'spark_06', 'spark_07']) assets.fx[n] = lazy(`${A}fx/${n}.webp`, 2, { srgb: true });
+  for (const n of Object.keys(FLIPBOOKS)) { const p = FIRST_FX.includes(n) ? 2 : 5; assets.fx[n] = lazy(`${A}fx/cel/${n}.webp`, p); assets.fx['soft_' + n] = lazy(`${A}fx/soft/${n}.webp`, p, { srgb: true }); }
+  for (const n of LINE_FX) assets.fx['line_' + n] = lazy(`${A}fx/line/${n}.webp`, 5);
+  assets.fx.iceCol = lazy(A + 'fx/ice_Color.webp', 5, { srgb: true, repeat: true, empty: '#fff' }); assets.fx.iceN = lazy(A + 'fx/ice_NormalGL.webp', 5, { repeat: true, empty: '#8080ff' });
+  assets.potionTex.Red = { map: lazy(A + 'potion/Red.webp', 5, { srgb: true, flipY: false, empty: '#e05030' }), emi: lazy(A + 'potion/Red_E.webp', 5, { srgb: true, flipY: false, empty: '#000' }) };
+  assets.potionNormal = lazy(A + 'potion/normal.webp', 5, { flipY: false, empty: '#8080ff' });
+}
+/** Everything else, while the game is already running. A file that will not come is skipped. */
+export async function loadRest(progress: (k: number) => void, grow: () => void) {
+  const ok = async (p: Promise<unknown>) => { try { await p; } catch (e) { console.warn('asset', e); } progress(++done / total); };
+  let done = 0; const run = (p: number) => later.filter((j) => j.prio === p).map((j) => ok(j.go())), total = later.length + 2;
+  await Promise.all([...run(2),
+    ok(loadSfx().then(allowMusic)),
+    ok(images(A + 'nature/', 4).then(async () => { for (const n of NATURE_NAMES) if (!assets.nature[n]) await nature(n, 4).catch((e) => console.warn('nature', e)); grow(); })),
+    ...run(5)]);
+  later.length = 0; dropPacks(); tidy();
 }
 
 // ------------------------------------------------------------------ characters (VRoid CC0 avatars), loaded on demand
@@ -145,7 +137,7 @@ export function loadChar(id: string) {
   let p = charCache.get(id);
   if (!p) {
     p = (async () => {
-      const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
+      const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`, 0), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
       const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;

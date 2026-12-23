@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { scene, camera, setSky, skyNow, fog, renderer } from '../core/render';
 import { assets, modelClone } from '../core/assets';
+import { cssUrl, SPARKS } from '../core/files';
 import { fb, glint, flat, flash, juice, clearFx, R } from '../fx/fx';
 import { sfx } from '../core/audio';
 import type { Rarity } from '../game/meta';
@@ -182,7 +183,7 @@ function toCuts() { phase = 'cut'; ci = -1; nextCut(); }
 function nextCut() {
   if (!el) return; ci++; const c = cards[ci]; if (!c) { close(); return; }
   const box = el.querySelector<HTMLElement>('.gcuts')!; if (ci) { sfx('page1', { vol: 0.3 }); white(0.14); }
-  const st = Array.from({ length: c.r === 'SSR' ? 22 : c.r === 'SR' ? 12 : 6 }, () => `<i class="gsp" style="background-image:url(assets/fx/particles.webp);left:${R(2, 96)}%;top:${R(4, 82)}%;--s:${R(3, 11)}cqw;animation-delay:${R(0.35, 1.8)}s"></i>`).join('');
+  const st = Array.from({ length: c.r === 'SSR' ? 22 : c.r === 'SR' ? 12 : 6 }, () => `<i class="gsp" style="background-image:${cssUrl(SPARKS)};left:${R(2, 96)}%;top:${R(4, 82)}%;--s:${R(3, 11)}cqw;animation-delay:${R(0.35, 1.8)}s"></i>`).join('');
   box.innerHTML = `<div class="gcut c${c.r} ${c.skill ? 'gsk' : ''}"><div class="gbg"></div><div class="glines"></div><div class="gword">${c.r}</div><img class="gshade" src="${c.img}" alt=""><img class="gwho" src="${c.img}" alt="">${st}
     <div class="gname"><small>${c.sub}</small><b>${c.name}</b></div><div class="gmeta"><span class="grar">${c.r}</span>${c.isNew ? '<em>NEW!</em>' : `<em class="dup">${c.note}</em>`}</div>${c.line ? `<p>「${c.line}」</p>` : ''}</div>`;
   el.classList.add('cut'); after(0.42, () => { sfx('blade1', { vol: 0.35 }); sfx(c.r === 'SSR' ? 'evolve' : c.r === 'SR' ? 'levelup' : 'select', { vol: 0.45 }); }); cutT = T;
