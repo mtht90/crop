@@ -26,15 +26,7 @@ def swordsman():
     for s, S in (('left', 'Left'), ('right', 'Right')):
         for b, n in (('UpperLeg', 'UpLeg'), ('LowerLeg', 'Leg'), ('Foot', 'Foot'), ('Toes', 'ToeBase'), ('Shoulder', 'Shoulder'), ('UpperArm', 'Arm'), ('LowerArm', 'ForeArm'), ('Hand', 'Hand')): H[s + b] = f'mixamorig{S}{n}_'
     return dict(bones=H, into=[], pivot={}, spring=[], drop=(), color={}, tex='base', size=2048, outline=.12, up=.35, stiff=(sword, 'mixamorigSpine2_'))
-def cyborg():
-    J = 'JNT_'; H = {'hips': J + 'root_', 'spine': J + 'waist_', 'chest': J + 'chest_', 'neck': J + 'neck_', 'head': J + 'head_'}
-    for s, _, S in SIDE:
-        for b, n in (('UpperLeg', 'hip'), ('LowerLeg', 'knee'), ('Foot', 'an(kle|kre)'), ('Toes', 'toe'), ('Shoulder', '(clav|crav)'), ('UpperArm', 'shou(lder|rder)'), ('LowerArm', '(elbow|erbow)'), ('Hand', 'wrist')): H[s + b] = rf'{J}{n}_{S}_'
-        for f, n in F3:
-            for i, q in enumerate(Q3): H[s + f + q] = rf'{J}{"(little|rittre|rittle|litt?re)" if n == "little" else n}_{i + 1}_{S}_'
-    return dict(bones=H, into=[], pivot={}, spring=[(r'JNT_hair_', dict(stiffiness=1.1, gravityPower=.1, dragForce=.45, hitRadius=.03))], loose=(r'tail|booster|strut|wing', 'pose'), cut=r'JNT_sword', drop=(1,), color={}, tex='glow', size=1024, outline=.1, up=.85, rich=1.55)
-
-C = {'riri': taila, 'ren': swordsman, 'shion': cyborg}[ID]()
+C = {'riri': taila, 'ren': swordsman}[ID]()
 
 j = json.load(open(os.path.join(src, 'scene.gltf'))); raw = open(os.path.join(src, os.path.basename(j['buffers'][0]['uri'])), 'rb').read()
 T = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; W = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}

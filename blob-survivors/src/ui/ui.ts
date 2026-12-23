@@ -63,6 +63,7 @@ export function enterField() {
   goStage(Math.min(MAX_STAGE, meta.cleared + 1));
   if (meta.exp && !meta.exp.t) Object.assign(meta.exp, { t0: Date.now(), t: Date.now(), end: Math.max(meta.exp.at, reach(partyPower())), char: meta.party, hp: 1 }); // from before it ran by the clock
   tickExpe(); setInterval(tickExpe, 1000);
+  if (meta.back) { toast(`シオンは旅立ちました。ストーン +${num(meta.back[0])}${meta.back[1] ? `・ゴールド +${num(meta.back[1])}` : ''} をお返し`); meta.back = null; save(); }
   if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
 }
 export const isOnTitle = () => false;
@@ -535,7 +536,6 @@ const CREDITS: [string, string, string][] = [
   ['キャラクター クロハ / リーフ / ガブ / モフィ / バズ / ユラ / ピコ / ティカ / ヨミ — wlily\'s characters', 'wlily / teru64（OpenGameArt・名前と武器はこのゲームで追加）', 'CC0'],
   ['キャラクター レン — Free - Spiky-Haired Anime Swordsman (Rigged)', 'NiloJoe（Sketchfab・VRMへ変換し、質感を調整、モーションを追加）', 'CC BY 4.0'],
   ['キャラクター リリ — Taila | Original work', 'Partaevil（Sketchfab・VRMへ変換し、髪とスカートのゆれを追加、モーションを追加）', 'CC BY 4.0'],
-  ['キャラクター シオン — Cyborg Oni/鬼械姫', 'Kai Xiang（Sketchfab・VRMへ変換し、色を明るくし、刀を外し、モーションを追加）', 'CC BY 4.0'],
   ['アニメーション Universal Animation Library', 'Quaternius', 'CC0'],
   ['モンスター Cute Animated Monsters / Animated Monster Pack', 'Quaternius', 'CC0'],
   ['モンスター オーク / トリトン / サソリ / 目玉 — Orc, Triton, Scorpion, Stalker (3D)', 'Guillaume "GuieA_7" Englert（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],

@@ -34,7 +34,6 @@ export const CHARS: CharDef[] = [
   { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
   { id: 'ren', name: 'レン', title: '背負い刀の旅剣士', rarity: 'R', style: 'sword', color: '#5fa8e8', line: '一歩ずつ、強くなる。' },
   { id: 'riri', name: 'リリ', title: '夕焼け髪の弓使い', rarity: 'SR', style: 'bow', color: '#ff9a4a', line: 'つぎの町まで 競争だよ！' },
-  { id: 'shion', name: 'シオン', title: '鋼翼の鬼忍', rarity: 'SR', style: 'throw', color: '#9a7bff', line: '標的、確認。……はじめよう。' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 

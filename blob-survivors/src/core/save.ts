@@ -10,6 +10,7 @@ export interface Meta {
   party: string; loadout: string[]; slots: number; v: number; gift: number; // sortie character, skills per slot ('' = empty), slots unlocked
   bag: string[]; worn: string[]; // equipment owned (one of each) and worn by the whole account
   pulls: number; runs: number;
+  back: [number, number] | null; // stones and gold paid back for a hero who left, told once
   exp: Trip | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
@@ -21,7 +22,7 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 4, gift: 0,
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 5, gift: 0, back: null,
   bag: ['woodsword', 'buckler'], worn: ['woodsword', 'buckler', '', '', '', ''],
   pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
@@ -49,6 +50,16 @@ if (meta.v < 3) {
 }
 // v4 (SSR is rarer): three heroes went from SSR to SR; whoever owns them gets +3凸, which keeps them about as strong
 if (meta.v < 4) { meta.v = 4; for (const id of ['piko', 'tica', 'yomi']) { const c = meta.chars[id]; if (c) c.star = Math.min(5, c.star + 3); } }
+// v5: Shion left the game; the stones of the pulls and the gold of the upgrades are paid back
+if (meta.v < 5) {
+  meta.v = 5; const c = meta.chars.shion;
+  if (c) {
+    let g = 0; for (let l = 1; l < c.lv; l++) g += Math.round(160 * Math.pow(1.1, l - 1));
+    meta.back = [300 * (1 + c.star), g]; meta.stones += meta.back[0]; meta.gold += g; delete meta.chars.shion;
+    const id = Object.keys(meta.chars).sort((a, b) => meta.chars[b].lv - meta.chars[a].lv)[0] ?? 'haruto'; meta.chars[id] ??= { lv: 1, star: 0 };
+    if (meta.party === 'shion') meta.party = id; if (meta.exp?.char === 'shion') meta.exp.char = id;
+  }
+}
 while (meta.worn.length < 6) meta.worn.push('');
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ settings, meta })); } catch { /* private mode */ }
