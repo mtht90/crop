@@ -368,3 +368,8 @@ export { _v as tmpV };
 export function fbPop(key: string, pos: THREE.Vector3, size: number, color: THREE.ColorRepresentation, o: any = {}) {
   return fb(key, pos, size * 1.15, { fps: 60, frames: 44, ...o, color });
 }
+/** Draw each of these once, very small: creates the sprite batches, compiles their shaders and uploads the sheets. */
+export function warmFx(names: string[], at: THREE.Vector3) {
+  for (const n of names) { fbPop(n, at, 0.02, 0xff8040); fbPop(n, at, 0.02, 0xff8040, { ground: true }); if (LINE_FX.includes(n)) withOutline(() => fb(n, at, 0.02)); }
+  glint('f_sparkle', at, 0.02, 0xffffff); glint('f_sparkle', at, 0.02, 0xffffff, 0.3, { normal: true }); flat(at, 'circle_05', 0.02, 0xffffff, 0.3); decal(at, 0.02, { add: true, ring: true }); decal(at, 0.02); dmgNum(at, 1); flash(at, 0xffffff, 0.01, 0.1);
+}

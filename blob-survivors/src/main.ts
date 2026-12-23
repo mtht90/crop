@@ -4,17 +4,18 @@ import * as paint from './game/paint';
 import './style.css';
 import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize, gpuLost, recoverGpu } from './core/render';
-import { loadFirst, loadRest, assets, bakeGeo } from './core/assets';
+import { loadFirst, loadRest, fxFor, FLIPBOOKS, assets, bakeGeo } from './core/assets';
 import { initTouch } from './core/input';
 import { unlock, resumeMusic } from './core/audio';
-import { initFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
+import { initFx, warmFx, clearFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
 import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
 import { enemies } from './game/enemies';
+import { COMBO } from './game/moves';
 import { G } from './game/state';
 import { settings, meta, save } from './core/save';
-import { MAX_STAGE, stage, stageCast, combatPower, fullStats } from './game/meta';
+import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } from './game/meta';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, preloadPics, enterField, pollPause, isOnTitle } from './ui/ui';
@@ -35,22 +36,25 @@ function waiting() {
 async function boot() {
   // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
-  let top = 0; const S0 = stage(Math.min(MAX_STAGE, meta.cleared + 1)), { nice: view } = await loadFirst((k) => { top = Math.max(top, k); fill.style.width = `${Math.round(top * 94)}%`; lbl.textContent = `よみこみ中… ${Math.round(top * 100)}%`; }, meta.party, S0.theme.set, S0.types);
+  let top = 0; const S0 = stage(Math.min(MAX_STAGE, meta.cleared + 1)), FX0 = fxFor(CH[meta.party].style, meta.loadout.slice(0, meta.slots)), { nice: view } = await loadFirst((k) => { top = Math.max(top, k); fill.style.width = `${Math.round(top * 94)}%`; lbl.textContent = `よみこみ中… ${Math.round(top * 100)}%`; }, meta.party, FX0, S0.theme.set, S0.n > 1 ? [...S0.types, treasure(S0.n)] : S0.types);
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
-  makeDigits(); initFx(); initWorld(); growWorld(); initWeaponAssets(); initGame(); await enemies.ensure(S0.types.filter((n) => assets.mon[n])); await useChar(meta.party);
+  makeDigits(); initFx(); initWorld(); growWorld(); initWeaponAssets(); initGame(); await enemies.ensure(Object.keys(assets.mon)); await useChar(meta.party);
   applyQuality();
   buildIcons(); buildUI(); initTouch(document.getElementById('app')!);
   // warm up shaders: render a few frames with everything visible
   G.player.reset(); updateWorld(0.016, G.player.pos, 0); setCameraTitle(0);
-  renderer.compile(scene, camera); render(0.016);
+  // her attacks and their effects once behind the curtain, so that the first real swing does not stutter
+  for (const m of COMBO[CH[meta.party].style]) { G.player.play(m.clip, m.sp, 0.1); G.player.update(0.05, new THREE.Vector3(), 1); }
+  warmFx(FX0.filter((n) => FLIPBOOKS[n]), new THREE.Vector3(0, 1, 0)); updateFx(0.016);
+  renderer.compile(scene, camera); render(0.016); clearFx(); G.player.reset();
   fill.style.width = '100%';
   await new Promise((r) => setTimeout(r, 250));
   loading.classList.remove('show');
   enterField();
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
+  (window as any).DBG = { renderer, playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
   const rest = loadRest((k) => { more.style.setProperty('--k', String(k)); }).then(() => view).then(growWorld).then(() => { more.remove(); preloadPics(); });
   document.getElementById('app')!.append(more);
   if (QS.has('fixed')) await rest; // test tools want everything in place

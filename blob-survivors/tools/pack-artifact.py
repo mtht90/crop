@@ -47,12 +47,14 @@ for f in sorted(p for d in ('anim', 'models', 'nature', 'potion', 'fx', 'audio')
 for f in glob.glob('assets/**/*', recursive=True):
     if os.path.isfile(f) and f.split('/')[1] in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') and 'audio/bgm' not in f: os.remove(f)
 TREE = r'nature/(CommonTree|TwistedTree|Pine|Bark_TwistedTree|Leaves_TwistedTree|Leaf_Pine)'
-GROUPS = [r'models/|anim/|fx/particles\.json|fx/splats', rf'(?!{TREE})nature/', r'nature/CommonTree', r'fx/(particles|spark_\d+)\.webp|fx/(cel|soft)/(slashC|v_slash_hit|impact04|v_arrow|v_magic|v_arc)\.',
+GROUPS = [r'models/|anim/|fx/particles\.json|fx/splats', rf'(?!{TREE})nature/', r'nature/CommonTree', r'fx/(particles|spark_\d+)\.webp',
           r'audio/', r'fx/|potion/(Red|normal)', r'nature/(TwistedTree|Bark_TwistedTree\.|Leaves_TwistedTree)', r'nature/(Pine|Leaf_Pine)']
-packs, files = [], {}; os.makedirs('assets/pack')
+# every flipbook is a pack of its own (tones, glow, outline), so that exactly the ones in use can come first
+fx_of = lambda f: m[1] if (m := re.match(r'assets/fx/(?:cel|soft|line)/(\w+)\.', f)) else ''
+packs, files = [], {}; kind = ''; os.makedirs('assets/pack')
 code = open(glob.glob('assets/index-*.js')[0]).read(); names = set(re.findall(r'[A-Za-z_0-9]+', code)); left = dict(core)
 for g in GROUPS:
-    fs = [f for f in left if re.match('assets/(' + g + ')', f)]; cur, size = [], 0
+    fs = sorted((f for f in left if re.match('assets/(' + g + ')', f)), key=fx_of); cur, size = [], 0
     def flush():
         global cur, size
         if not cur: return
@@ -63,7 +65,9 @@ for g in GROUPS:
         del left[f]
         if f.startswith('assets/models/') and os.path.basename(f)[:-4] not in names: continue  # model the game no longer uses
         n = len(gz(core[f]))
-        if size + n > 350e3: flush()
+        k = fx_of(f)
+        if size + n > 350e3 or k != kind: flush()
+        kind = k
         cur.append(f); size += n
     flush()
 print('left out:', *sorted(os.path.basename(f) for f in left))

@@ -64,11 +64,14 @@ export function hurry(names: string[], prio = 0) {
   if (!list) return; const want = new Set(names.map((n) => (list.files[n] ? list.packs[list.files[n][0]] : list.single[n])?.[0]));
   for (const q of queue) if (want.has(q.url)) q.p = Math.min(q.p, prio); queue.sort((a, b) => a.p - b.p); pump();
 }
-/** Fetch these files ahead of use, with one progress figure (0..1) over all of them. */
-export async function prefetch(names: string[], progress: (k: number) => void, prio = 0) {
+/** Fetch these files ahead of use, the first group first, with one progress figure (0..1) over all of them. */
+export async function prefetch(groups: string[][], progress: (k: number) => void) {
   if (!list) return; const jobs: [number, (got: (n: number) => void) => Promise<unknown>][] = [];
-  for (const i of new Set(names.filter((n) => list.files[n]).map((n) => list.files[n][0]))) jobs.push([list.packs[i][1], (g) => pack(i, prio, g)]);
-  for (const n of names) if (list.single[n]) jobs.push([list.single[n][1], (g) => single(n, prio, g)]);
+  const seen = new Set<number>();
+  groups.forEach((names, g) => { const prio = g / 10; for (const n of names) {
+    const i = list.files[n]?.[0]; if (i != null && !seen.has(i)) { seen.add(i); jobs.push([list.packs[i][1], (f) => pack(i, prio, f)]); }
+    if (list.single[n]) jobs.push([list.single[n][1], (f) => single(n, prio, f)]);
+  } });
   const total = jobs.reduce((s, j) => s + j[0], 0), have = jobs.map(() => 0);
   await Promise.all(jobs.map(([size, go], i) => go((n) => { have[i] = Math.max(have[i], Math.min(size, n)); progress(have.reduce((a, b) => a + b, 0) / total); })));
 }

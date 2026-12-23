@@ -99,14 +99,27 @@ async function monBaked(n: string, prio: number): Promise<Mon> {
 // Then in the background: sounds, boss, other effects, next monsters, other fields; what a menu needs jumps the queue.
 // Pictures of effects start out as empty one-pixel textures and fill themselves in.
 const dot = (c: string) => { const e = document.createElement('canvas'); e.width = e.height = 1; const g = e.getContext('2d')!; g.fillStyle = c; g.fillRect(0, 0, 1, 1); return e; };
-const later: { prio: number; go: () => Promise<void> }[] = [];
+/** One waiting picture; `go` fetches it (once). */
+interface Later { files: string[]; go: (prio: number) => Promise<void> }
+const later = new Map<string, Later>();
 /** A texture that can be used at once and gets its picture later. */
-function lazy(file: string, prio: number, o: { srgb?: boolean; repeat?: boolean; flipY?: boolean; empty?: string } = {}) {
+function lazy(name: string, file: string, o: { srgb?: boolean; repeat?: boolean; flipY?: boolean; empty?: string } = {}) {
   const t = new THREE.Texture(dot(o.empty ?? 'rgba(0,0,0,0)')); if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = o.flipY ?? true; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
-  later.push({ prio, go: async () => { const n = await texL.loadAsync(await imageUrl(file, prio)); t.dispose(); t.image = n.image; t.needsUpdate = true; } }); return t;
+  let p: Promise<void> | null = null;
+  later.set(name, { files: [file], go: (prio) => (p ??= (async () => { const n = await texL.loadAsync(await imageUrl(file, prio)); t.dispose(); t.image = n.image; t.needsUpdate = true; })().catch((e) => { p = null; throw e; })) }); return t;
 }
-/** Effects seen in the first seconds of any fight. */
-const FIRST_FX = ['slashC', 'v_slash_hit', 'impact04', 'v_arrow', 'v_magic', 'v_arc'];
+/** What an attack looks like is part of its motion: these come before the first swing, chosen by the hero's weapon style and the equipped skills. */
+const FX_ALWAYS = ['slashC', 'v_slash_hit', 'impact04', 'v_crit'];
+const FX_OF: Record<string, string[]> = {
+  'style:sword': ['v_heavy', 'v_arc', 'v_ring'], 'style:magic': ['v_missile', 'impact08', 'v_magic', 'v_energy'], 'style:bow': ['v_arrow', 'v_ring'], 'style:throw': ['v_arc'],
+  star: ['v_missile', 'impact07', 'v_energy', 'v_magic'], thunder: ['ElectricRing', 'impact08', 'v_zap', 'v_strike'], slash: ['v_heavy'], ice: ['iceN', 'iceCol'], meteor: ['Explosion02HD', 'FireBall01', 'SmallFlame01'],
+  book: ['FireBall01g'], bow: ['v_ring', 'v_arrow'], potion: ['FireBall01', 'SmallFlame01', 'Flame02', 'potion', 'potionE', 'potionN'], friend: ['FireBall01g'], claw: ['v_arc'], wave: ['v_arc', 'v_heavy'], heal: ['v_ring'], dash: ['v_arc'],
+  quake: ['impact07', 'v_heavy'], tornado: ['v_ring'], laser: ['v_magic'], hole: ['v_energy', 'v_magic', 'v_ring'],
+};
+export const fxFor = (style: string, skills: string[]) => [...new Set([...FX_ALWAYS, ...(FX_OF['style:' + style] ?? []), ...skills.flatMap((s) => FX_OF[s] ?? [])])];
+const parts = (names: string[]) => names.flatMap((n) => [n, 'soft_' + n, 'line_' + n]).filter((n) => later.has(n));
+/** Fetch these effects now, ahead of everything that is waiting. */
+export function needFx(names: string[], prio = 0) { const l = parts(names).map((n) => later.get(n)!); hurry(l.flatMap((j) => j.files), prio); return Promise.all(l.map((j) => j.go(prio))); }
 const natureP = new Map<string, Promise<void>>();
 /** The plants of a kind of field (once each). */
 export function loadNature(set: string, prio = 1): Promise<unknown> {
@@ -114,24 +127,25 @@ export function loadNature(set: string, prio = 1): Promise<unknown> {
   return Promise.all(NATURE[set].map((n) => { let p = natureP.get(n); if (!p) { p = loadGltf(gltfL, `${A}nature/${n}.gltf`, prio).then((g) => { assets.nature[n] = g.scene; }); natureP.set(n, p); p.catch(() => natureP.delete(n)); } return p; }));
 }
 /** What the first screen needs. Without the hero nothing starts; the rest is waited for as long as the line is reasonably quick. */
-export async function loadFirst(progress: (k: number) => void, hero: string, set: string, mons: string[]) {
-  const anim = ['vrm_e_clips', 'moves'].map((f) => `${A}anim/${f}.json`), models = MODEL_NAMES.map((n) => `${A}models/${n}.glb`), fx = ['particles', 'spark_05', 'spark_06', 'spark_07'].map((n) => `${A}fx/${n}.webp`);
-  const plants = [...NATURE.all, ...NATURE[set]], core = [`${A}vrm/${hero}.vrm`, ...anim, ...models, `${A}fx/particles.json`, `${A}fx/splats.webp`, `${A}nature/Rock_Medium_1.gltf`];
-  const view = [...plants.map((n) => `${A}nature/${n}.gltf`), ...mons.map((n) => `${A}mon2/${n}`), ...fx, ...FIRST_FX.flatMap((n) => [`${A}fx/cel/${n}.webp`, `${A}fx/soft/${n}.webp`])];
+export async function loadFirst(progress: (k: number) => void, hero: string, fxNames: string[], set: string, mons: string[]) {
+  const anim = ['vrm_e_clips', 'moves'].map((f) => `${A}anim/${f}.json`), models = MODEL_NAMES.map((n) => `${A}models/${n}.glb`), SHEETS = ['particles', 'spark_05', 'spark_06', 'spark_07'];
   // flipbooks are tone maps (cel/, line/) tinted by the shader, plus a small soft copy for the glow; built by tools/fx_cel.py
-  for (const n of ['particles', 'spark_05', 'spark_06', 'spark_07']) assets.fx[n] = lazy(`${A}fx/${n}.webp`, 1, { srgb: true });
-  for (const n of Object.keys(FLIPBOOKS)) { const p = FIRST_FX.includes(n) ? 1 : 3; assets.fx[n] = lazy(`${A}fx/cel/${n}.webp`, p); assets.fx['soft_' + n] = lazy(`${A}fx/soft/${n}.webp`, p, { srgb: true }); }
-  for (const n of LINE_FX) assets.fx['line_' + n] = lazy(`${A}fx/line/${n}.webp`, 3);
-  assets.fx.iceCol = lazy(A + 'fx/ice_Color.webp', 3, { srgb: true, repeat: true, empty: '#fff' }); assets.fx.iceN = lazy(A + 'fx/ice_NormalGL.webp', 3, { repeat: true, empty: '#8080ff' });
-  assets.potionTex.Red = { map: lazy(A + 'potion/Red.webp', 3, { srgb: true, flipY: false, empty: '#e05030' }), emi: lazy(A + 'potion/Red_E.webp', 3, { srgb: true, flipY: false, empty: '#000' }) };
-  assets.potionNormal = lazy(A + 'potion/normal.webp', 3, { flipY: false, empty: '#8080ff' });
+  for (const n of SHEETS) assets.fx[n] = lazy(n, `${A}fx/${n}.webp`, { srgb: true });
+  for (const n of Object.keys(FLIPBOOKS)) { assets.fx[n] = lazy(n, `${A}fx/cel/${n}.webp`); assets.fx['soft_' + n] = lazy('soft_' + n, `${A}fx/soft/${n}.webp`, { srgb: true }); }
+  for (const n of LINE_FX) assets.fx['line_' + n] = lazy('line_' + n, `${A}fx/line/${n}.webp`);
+  assets.fx.iceCol = lazy('iceCol', A + 'fx/ice_Color.webp', { srgb: true, repeat: true, empty: '#fff' }); assets.fx.iceN = lazy('iceN', A + 'fx/ice_NormalGL.webp', { repeat: true, empty: '#8080ff' });
+  assets.potionTex.Red = { map: lazy('potion', A + 'potion/Red.webp', { srgb: true, flipY: false, empty: '#e05030' }), emi: lazy('potionE', A + 'potion/Red_E.webp', { srgb: true, flipY: false, empty: '#000' }) };
+  assets.potionNormal = lazy('potionN', A + 'potion/normal.webp', { flipY: false, empty: '#8080ff' });
+  // in this order: the hero with all her motions, what her attacks look like, the monsters with theirs, the scenery
+  const fx = parts([...SHEETS, ...fxNames]), order = [[`${A}vrm/${hero}.vrm`, ...anim, ...models, `${A}fx/particles.json`, `${A}fx/splats.webp`, `${A}nature/Rock_Medium_1.gltf`], fx.flatMap((n) => later.get(n)!.files),
+    mons.map((n) => `${A}mon2/${n}`), [...NATURE.all, ...NATURE[set]].map((n) => `${A}nature/${n}.gltf`)];
 
   const work: [number, () => Promise<unknown>][] = [[1, () => loadChar(hero)], [1, async () => { assets.clips = (await Promise.all(anim.map((f) => json(f, 0)))).flat().map((c: any) => THREE.AnimationClip.parse(c)); }],
     [1, async () => { assets.cells = (await json(A + 'fx/particles.json', 0)).cells; }], [1, () => loadSplats(A + 'fx/splats.webp')], [1, () => loadNature('all', 0)],
     ...MODEL_NAMES.map((n): [number, () => Promise<unknown>] => [1, async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`, 0); fixOpacity(g.scene); assets.models[n] = g.scene; }]),
-    [0, () => loadNature(set)], [0, () => tex(A + 'nature/Leaves_NormalTree_C.webp').then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; assets.leaves = t; })], ...mons.map((n): [number, () => Promise<unknown>] => [0, () => loadMon(n)]), ...later.filter((j) => j.prio === 1).map((j): [number, () => Promise<unknown>] => [0, j.go])];
+    [0, () => loadNature(set)], [0, () => tex(A + 'nature/Leaves_NormalTree_C.webp').then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; assets.leaves = t; })], ...mons.map((n): [number, () => Promise<unknown>] => [0, () => loadMon(n)]), ...fx.map((n): [number, () => Promise<unknown>] => [1, () => later.get(n)!.go(0)])];
   let done = 0; const net = PACKED ? 0.85 : 0, step = () => progress(net + (1 - net) * (++done / work.length));
-  if (PACKED) prefetch([...core, ...view], (k) => progress(k * net)).catch(() => {});
+  if (PACKED) prefetch(order, (k) => progress(k * net)).catch(() => {});
   const run = (need: number) => work.filter((w) => w[0] === need).map((w) => w[1]().then(step)), must = Promise.all(run(1)), nice = Promise.all(run(0).map((p) => p.catch((e) => console.warn('asset', e))));
   await must; const t0 = performance.now();
   await Promise.race([nice, new Promise((r) => setTimeout(r, 12000))]);
@@ -141,9 +155,9 @@ export async function loadFirst(progress: (k: number) => void, hero: string, set
 /** Everything else, while the game is already running. A file that will not come is skipped. */
 export async function loadRest(progress: (k: number) => void) {
   const ok = async (p: Promise<unknown>) => { try { await p; } catch (e) { console.warn('asset', e); } progress(++done / total); };
-  const fx = later.filter((j) => j.prio === 3); let done = 0; const total = fx.length + 4;
-  await Promise.all([ok(loadSfx().then(allowMusic)), ...fx.map((j) => ok(j.go())), ...['meadow', 'rocky', 'pine'].map((s) => ok(loadNature(s, 5)))]);
-  later.length = 0; dropPacks(); tidy();
+  const fx = [...later.values()]; let done = 0; const total = fx.length + 4;
+  await Promise.all([ok(loadSfx().then(allowMusic)), ...fx.map((j) => ok(j.go(3))), ...['meadow', 'rocky', 'pine'].map((s) => ok(loadNature(s, 5)))]);
+  dropPacks(); tidy();
 }
 
 // ------------------------------------------------------------------ characters (VRoid CC0 avatars), loaded on demand

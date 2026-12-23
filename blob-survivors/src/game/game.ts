@@ -4,7 +4,7 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
-import { loadChar, clipsFor } from '../core/assets';
+import { loadChar, clipsFor, fxFor, needFx } from '../core/assets';
 import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
@@ -40,7 +40,7 @@ let camFocus: { x: number; z: number; t: number } | null = null;
 const players = new Map<string, Player>();
 /** Load (once) and show the given character; the previous one leaves the scene. */
 export async function useChar(id: string) {
-  const { vrm, scale } = await loadChar(id);
+  const [{ vrm, scale }] = await Promise.all([loadChar(id), needFx(fxFor(CH[id].style, [])).catch(() => {})]);
   let p = players.get(id);
   if (!p) { p = new Player(vrm, clipsFor(vrm), CH[id].style, scale, CH[id].color); players.set(id, p); }
   if (G.player && G.player !== p) { scene.remove(G.player.root); scene.remove(G.player.aimPoint); }
@@ -65,7 +65,7 @@ function equipSkills(cd: number) {
     const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
-  G.weapons = G.skills.map((s) => s.slot);
+  G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));
 }
 /** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */
 export function applyMeta() {
