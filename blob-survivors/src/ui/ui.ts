@@ -215,7 +215,7 @@ let gTab: Banner = 'char';
 const BAN: Record<Banner, { title: string; list: { id: string; rarity: Rarity }[]; name: (id: string) => string; pic: (id: string) => string; top: string[]; more: string }> = {
   char: { title: '暁の英雄たち', list: CHARS, name: (id) => CH[id].name, pic: (id) => port(id), top: ['nox', 'aoi', 'lumina'], more: `同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸` },
   skill: { title: '星界の秘術', list: SKILLS, name: (id) => W[id as WeaponId].name, pic: (id) => img('w_' + id), top: ['hole', 'laser', 'meteor'], more: `同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸` },
-  arm: { title: '伝説の武具', list: ARMS.map((a) => ({ id: a.id, rarity: a.rar })), name: (id) => ARM[id].name, pic: aimg, top: ['e53f00', 'f76dac', 'c5c231d'], more: `同じ武器が${ARM_COPIES}本たまるごとに ★が1つ上がります（最大★${ARM_STARS}` },
+  arm: { title: '伝説の剣', list: ARMS.map((a) => ({ id: a.id, rarity: a.rar })), name: (id) => ARM[id].name, pic: aimg, top: ['e53f00', 'f12a0a', '4bba1d'], more: `同じ武器が${ARM_COPIES}本たまるごとに ★が1つ上がります（最大★${ARM_STARS}` },
 };
 const pct = (x: number) => `${+(x * 100).toFixed(2)}%`;
 /** Everything in the banner with its odds. */

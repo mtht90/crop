@@ -1,7 +1,7 @@
 /** Persistent settings and progress (localStorage). */
 import { convertGear, itemRank, wearSlots } from '../game/items';
-import { FIRST_ARM, swapArms, type OwnArm } from '../game/arms';
-import { CH, type Style } from '../game/meta';
+import { FIRST_ARM, onlySwords, swapArms, type OwnArm } from '../game/arms';
+import { CH, goldScale, type Style } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
 const KEY = 'puni-semiauto.v1';
@@ -29,9 +29,9 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 8, gift: 0, back: null,
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 9, gift: 0, back: null,
   bag: ['buckler'], worn: ['buckler', '', '', '', '', ''],
-  arms: Object.fromEntries(Object.values(FIRST_ARM).map((id) => [id, { star: 0, n: 0 }])), arm: FIRST_ARM.sword,
+  arms: { [FIRST_ARM]: { star: 0, n: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
@@ -77,13 +77,16 @@ if (meta.v < 6) {
 }
 // v8: one weapon for everybody instead of one per fighting style; the hero who is out keeps what she holds
 const oldArm = meta.v < 8;
-if (oldArm) { const a = meta.arm as unknown, st = CH[meta.party]?.style ?? 'sword', id = a && typeof a === 'object' ? (a as Record<Style, string>)[st] : ''; meta.arm = meta.arms[id] ? id : FIRST_ARM[st]; }
+if (oldArm) { const a = meta.arm as unknown, st = CH[meta.party]?.style ?? 'sword', id = a && typeof a === 'object' ? (a as Record<Style, string>)[st] : ''; meta.arm = meta.arms[id] ? id : FIRST_ARM; }
 // v7: weapons are a thing of their own. Pieces of equipment that were weapons turn into real ones; the best spare pieces take their places
 if (meta.v < 7) {
-  meta.v = 7; if (swapArms(meta, CH[meta.party]?.style ?? 'sword')) meta.note = [meta.note, '武器が<br>新しくなりました！'].filter(Boolean).join('<br>');
+  meta.v = 7; if (swapArms(meta)) meta.note = [meta.note, '武器が<br>新しくなりました！'].filter(Boolean).join('<br>');
   const spare = meta.bag.filter((id) => !meta.worn.includes(id)).sort((a, b) => itemRank(b) - itemRank(a)), n = wearSlots(meta.cleared); for (let k = 0; k < n; k++) if (!meta.worn[k]) meta.worn[k] = spare.shift() ?? '';
 }
 if (oldArm) meta.v = 8;
+// v9: swords only
+if (meta.v < 9) { meta.v = 9; if (onlySwords(meta, goldScale(meta.cleared))) meta.note = [meta.note, '武器は 剣だけに！<br>ほかの武器は 同じレア度の剣へ'].filter(Boolean).join('<br>'); }
+if (!meta.arms[meta.arm]) { meta.arm = FIRST_ARM; meta.arms[FIRST_ARM] ??= { star: 0, n: 0 }; }
 meta.up = { ...noUps(), ...meta.up };
 while (meta.worn.length < 6) meta.worn.push('');
 export function save() {

@@ -27,9 +27,9 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
-- **Characters (26)**: R ×9, SR ×14, SSR ×3; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; how a hero attacks comes from the weapon in hand.
+- **Characters (26)**: R ×9, SR ×14, SSR ×3; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the look differs.
 - **Gacha**: separate character, skill and weapon banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 1.5% / SR 21% / R 77.5%, the same for every pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. The screen is a full-bleed key visual of the three SSRs (`public/assets/chars/<id>_k.webp`, rendered from the game's own models and attack motions) with the full list and odds behind 提供割合・一覧. The show (`src/ui/gacha.ts`) opens a treasure chest, then a cut-in presents each new or SSR result: painted sky per rarity, a gold halo and ornaments (`src/ui/cut`).
-- **Weapons**: 68 models (`src/game/arms.ts`), owned by the whole account, one in use, shown in the hero's hands. Every hero can hold every weapon and fights the way it asks for (sword = close cone, staff = homing splash, bow = piercing long shot, thrown = fast volleys). The menus list only what you own, by rarity. A weapon gives attack by rarity (R 10% / SR 22% / SSR 45%) and an effect of its own. Five copies raise it by a star (up to ★5: attack ×2, effect ×1.5), further copies turn into gold. They come from the third gacha banner (same price and rates) and seldom from bosses (x-5 10%, x-10 and every tenth expedition floor 30%).
+- **Weapons**: 29 swords, katanas and scythes (`src/game/arms.ts`), owned by the whole account, one in use, shown in the hero's hands; every hero fights with it at close range. The menus list only what you own, by rarity. A weapon gives attack by rarity (R 10% / SR 22% / SSR 45%) and an effect of its own. Five copies raise it by a star (up to ★5: attack ×2, effect ×1.5), further copies turn into gold. They come from the third gacha banner (same price and rates) and seldom from bosses (x-5 10%, x-10 and every tenth expedition floor 30%).
 - **Growth**: seven stats bought with gold on the 強化 sheet (`src/game/upgrades.ts`: attack, HP, crit rate, crit damage, attack speed, move speed, gold; ×1 / ×10 / MAX, hold to keep buying). They are shared by every character; attack and HP have no cap. 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 17 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
 - **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 6 s cooldown (thin bar under the HP bar). While it recharges she stands her ground, so a good part of the boss attacks land.
 - **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
@@ -116,7 +116,7 @@ Baked by `tools/mon_bake` (Blender): converted, simplified, clips refitted to a 
 The CC BY-SA files above, as modified here, stay under the same CC BY-SA license.
 
 ### Weapons from Sketchfab (`public/assets/arms`)
-All **CC BY 4.0** (license field of the Sketchfab API, checked 2026-12). Turned to one pose (grip at the origin, tip along +Y), simplified to 4,000 triangles at most, textures reduced to WebP, flat shading at run time; the loose arrows of two bows were removed. `icons.json` holds pictures rendered from the same models. Game names are ours.
+All **CC BY 4.0** (license field of the Sketchfab API, checked 2026-12). Turned to one pose (grip at the origin, tip along +Y), simplified to 4,000 triangles at most, textures reduced to WebP, flat shading at run time. `icons.json` holds pictures rendered from the same models. Game names are ours.
 
 | File | Name in the game | Original title | Author | Page |
 |---|---|---|---|---|
@@ -149,45 +149,6 @@ All **CC BY 4.0** (license field of the Sketchfab API, checked 2026-12). Turned 
 | 35ab76 | 黒鴉の大鎌 | Raven Scythe | MightyPinecone | https://sketchfab.com/3d-models/raven-scythe-35ab76c41cab4dee92c8d93f54dbf80a |
 | d67ee1 | 花飾りの大鎌 | Fantasy Scythe | Amarveer | https://sketchfab.com/3d-models/fantasy-scythe-d67ee199290f4215805fcd478d693b1a |
 | 0c7496 | 古びた大鎌 | Stylized Scythe | RomanMaksy | https://sketchfab.com/3d-models/stylized-scythe-0c74966d680d4332b25fcef8ce1b07fd |
-| f76dac | 月光の杖 | Wizard's Staff | TKenterprise | https://sketchfab.com/3d-models/wizards-staff-f76dac28f45048a6871f6fa00b28b261 |
-| 6236c2 | 毒蛇の杖 | tylized Poison Serpent Staff - Game Ready | Nexus Assets | https://sketchfab.com/3d-models/tylized-poison-serpent-staff-game-ready-6236c2bdd2a148de8f77327fcee97439 |
-| 3f58b8 | 石心の杖 | Magical Wand: The Heart of Stone | Visthétique | https://sketchfab.com/3d-models/magical-wand-the-heart-of-stone-3f58b8c58f4f4610be4fd11419661b10 |
-| e447d8 | 金の月杖 | The moon magic staff | ayopoff | https://sketchfab.com/3d-models/the-moon-magic-staff-e447d869a25c4797bccea564c952f17a |
-| a5918c | 蒼晶の杖 | Crystal Staff | StalemateZ | https://sketchfab.com/3d-models/crystal-staff-a5918cf44d7548acae741bdcacb7009a |
-| 371b07 | 密林の緑玉杖 | Stylized Aztec/Jungle Staff | Matthew | https://sketchfab.com/3d-models/stylized-aztecjungle-staff-371b074e3c9f4dd58c6e7e96e2cf2336 |
-| a172d0 | 銀の渦の杖 | Mage Staff | RMBehan | https://sketchfab.com/3d-models/mage-staff-a172d06792734bbc9b11272b4f497c2c |
-| be18e1 | 紅玉の細杖 | Bloody Wizard Wand | Muhammet Gündel | https://sketchfab.com/3d-models/bloody-wizard-wand-be18e1bc036944e08ede31b0d812f666 |
-| e2c5a4 | 緑玉の黒杖 | Fantasy Dark Magic Wand with Green Orb | Aldraz | https://sketchfab.com/3d-models/fantasy-dark-magic-wand-with-green-orb-e2c5a4676ef9408a8cb2ed9aa7454ffa |
-| f27375 | 霧晶の杖 | Cetro/Cajado Mágico - Scepter/Wand | wellintonfarias | https://sketchfab.com/3d-models/cetrocajado-magico-scepterwand-f273753490514c2985d42be7a2c1c883 |
-| 0dfda2 | 獣骨の杖 | Skull Staff | Devin Eggleston | https://sketchfab.com/3d-models/skull-staff-0dfda2514e4849cdb60b153808b5f65c |
-| 8da607 | 桃晶の杖 | Wizards staff | Wandcaster | https://sketchfab.com/3d-models/wizards-staff-8da6073845c7442ea32fd0c9f8be4f62 |
-| 428f67 | 若葉の杖 | Wooden Magic Staff | Fridge | https://sketchfab.com/3d-models/wooden-magic-staff-428f67250aa94f9d9b52dc3e919ab408 |
-| 3cd150 | つる巻きの杖 | Magic Staff | GumEater | https://sketchfab.com/3d-models/magic-staff-3cd15012c7d6485e8511cfc64bc6360d |
-| be964c | 枝の杖 | Stylized Wood Staff | Manuela Reis | https://sketchfab.com/3d-models/stylized-wood-staff-be964c8b493041cab15b449c9f966c25 |
-| a461e2 | 死霊使いの杖 | Stylized Necromancer Staff | RoyArcane | https://sketchfab.com/3d-models/stylized-necromancer-staff-a461e28a3c3745b9b9908aff5fef0753 |
-| 5f68ed | 青石の杖 | Wizards staff | khachiun | https://sketchfab.com/3d-models/wizards-staff-5f68edbd81e44b6dad8a938fab6e03ad |
-| 6e1b81 | 桃玉の杖 | Wizard's Staff | Metageist | https://sketchfab.com/3d-models/wizards-staff-6e1b8187ea5d4654ab7b61b715aef904 |
-| c5c231 | 機巧の翼弓・桃 | Stylized Fantasy Bow and Arrow | jia0 | https://sketchfab.com/3d-models/stylized-fantasy-bow-and-arrow-c5c23144de2f4a94a941d7a9955e60ce |
-| c5c231b | 機巧の翼弓・黄 | Stylized Fantasy Bow and Arrow | jia0 | https://sketchfab.com/3d-models/stylized-fantasy-bow-and-arrow-c5c23144de2f4a94a941d7a9955e60ce |
-| c5c231d | 機巧の翼弓・青 | Stylized Fantasy Bow and Arrow | jia0 | https://sketchfab.com/3d-models/stylized-fantasy-bow-and-arrow-c5c23144de2f4a94a941d7a9955e60ce |
-| 543509 | 骨の弓 | Bone Bow | Celestia Studio | https://sketchfab.com/3d-models/bone-bow-5435091a0edf4353a331e30f6ef26a10 |
-| e3b58d | 葉しげる弓 | Elder Crystal Bow [PolyPaint] | Xillute / Dev | https://sketchfab.com/3d-models/elder-crystal-bow-polypaint-e3b58d6553f14f1eb353a311734cec1a |
-| 3b290f | 紅の弓 | STYLIZED BOW & ARROW | Sanket Pushkar | https://sketchfab.com/3d-models/stylized-bow-arrow-3b290ff3738a47308fbd1d87f10e254e |
-| 26eafd | 宝玉の弓 | Fantasy bow | Xenon | https://sketchfab.com/3d-models/fantasy-bow-26eafdd4826d498797893ee1bcb721b7 |
-| 3b7a9f | 羽飾りの弓 | Arrow and bow | Kabir1573 | https://sketchfab.com/3d-models/arrow-and-bow-3b7a9f4b2a0447b1b28860a0fd96d658 |
-| c3bfcd | 曲線の木弓 | Elven Bow | KodaWowo | https://sketchfab.com/3d-models/elven-bow-c3bfcd555db34711a662936d9a45afdc |
-| f051af | 紅脈の短剣 | Stylized dagger | Agata Wilczek | https://sketchfab.com/3d-models/stylized-dagger-f051afb0125f419fa4a4108adb7f4f53 |
-| f74218 | 溶岩のなた | Stylized Dagger | xwhn | https://sketchfab.com/3d-models/stylized-dagger-f742183b679f4964bcbf2b9381ed6c70 |
-| c52fdd | 霜の翼短剣 | Magical Frost Dagger — Stylized Fantasy Weapon | Boikovita | https://sketchfab.com/3d-models/magical-frost-dagger-stylized-fantasy-weapon-c52fdd7547f14b548d5c302e4f04026a |
-| 72ae97 | 金縁の水晶刀 | Stylized Aztec/Jungle Crystal Dagger | Matthew | https://sketchfab.com/3d-models/stylized-aztecjungle-crystal-dagger-72ae97577c2043e1a9d36a979666a3c8 |
-| a0bf95 | 蒼紫の結晶短剣 | Hand Painted Dagger | Zahid Zulfiqar | https://sketchfab.com/3d-models/hand-painted-dagger-a0bf95578af3405c91e14c79f5a42a00 |
-| 2f482d | 花つるの短剣 | Stylized Dagger | Manuela Reis | https://sketchfab.com/3d-models/stylized-dagger-2f482db3693f4da39556a8cdd2026bb2 |
-| c8cbe6 | けものの骨刀 | Primal Bone Dagger | MightyPinecone | https://sketchfab.com/3d-models/primal-bone-dagger-c8cbe6897e2649899e763869c7f6e304 |
-| 01db68 | 木彫りの短剣 | Dagger Low poly | Teliri | https://sketchfab.com/3d-models/dagger-low-poly-01db689d606a4cbb879b1fba67b55fa8 |
-| 2046fe | 石のなた | Hand painted dagger | pipclank | https://sketchfab.com/3d-models/hand-painted-dagger-2046fee50d4044c1a51df04904bc8505 |
-| 456b38 | 赤柄の苦無 | Kunai | Ahsan.Faraz | https://sketchfab.com/3d-models/kunai-456b380cd3ed4da38e9befbd59f3148f |
-| 5674d7 | 毒の苦無 | Poison Kunai | EmClear | https://sketchfab.com/3d-models/poison-kunai-5674d70a98204ac483267f9a2d366f82 |
-| 8e47c2 | 投げナイフ | Throwing Knife | Eric Wallbank | https://sketchfab.com/3d-models/throwing-knife-8e47c2ff42894aa1bac12af46d08aced |
 
 ### Monsters from Sketchfab (`public/assets/mon2`)
 All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in each download, checked 2026-12). Page = sketchfab.com/3d-models/... Baked with `configs2.py`: seams welded, simplified, colour baked from the full model onto the light one, pedestals and props removed. Only MushBoss and RockGolem use their authors' own clips. The others got a skeleton (joints measured per model, weights by distance through the body, `rig.py`) and the CC0 clips the heroes use; dragon, crab, plant and mimic are keyed by hand. The author tags the UFRE Studio and dartuchiwa models as AI-assisted.
