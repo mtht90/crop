@@ -111,6 +111,11 @@ export function resize() {
 }
 window.addEventListener('resize', resize);
 
+/** A menu that covers only the lower half: the picture slides up so that the hero stays in view above it. */
+let up = 0, upTo = 0;
+export const lift = (on: boolean) => { upTo = on ? 0.23 : 0; };
 export function render(dt: number) {
+  if (up !== upTo) { up += (upTo - up) * (1 - Math.exp(-dt * 14)); if (Math.abs(up - upTo) < 0.002) up = upTo; }
+  if (up) camera.setViewOffset(frame.w, frame.h, 0, frame.h * up, frame.w, frame.h); else if (camera.view?.enabled) camera.clearViewOffset();
   if (usePost) composer.render(dt); else renderer.render(scene, camera);
 }

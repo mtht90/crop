@@ -10,14 +10,15 @@ import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor
 import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
+  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
 } from '../game/meta';
-import { ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
+import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
+import { modsOf, ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
-import { camera, applyQuality, isTouch, frame } from '../core/render';
+import { camera, applyQuality, isTouch, frame, lift } from '../core/render';
 import { input, clearSticks } from '../core/input';
 
 /** DOM overlay UI: home, characters, skills, gacha, gear, battle HUD, pause, results, settings, credits. */
@@ -31,7 +32,7 @@ const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 /** 12,345 → 12.3万 → 4.56億, so big numbers stay readable. */
 const screens: Record<string, HTMLElement> = {};
-function show(id: string) { for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); makeWay(); }
+function show(id: string) { lift(id === 'grow'); for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); makeWay(); }
 // pictures in the menus load when they are shown: a soft shimmer stands in until they are there
 const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
 const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);
@@ -64,17 +65,13 @@ export function enterField() {
   if (meta.exp && !meta.exp.t) Object.assign(meta.exp, { t0: Date.now(), t: Date.now(), end: Math.max(meta.exp.at, reach(partyPower())), char: meta.party, hp: 1 }); // from before it ran by the clock
   tickExpe(); setInterval(tickExpe, 1000);
   if (meta.back) { toast(`シオンは旅立ちました。ストーン +${num(meta.back[0])}${meta.back[1] ? `・ゴールド +${num(meta.back[1])}` : ''} をお返し`); meta.back = null; save(); }
+  if (meta.note) { toast(meta.note); meta.note = null; save(); }
   if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
 }
 export const isOnTitle = () => false;
 
 // ------------------------------------------------------------------ characters
 let selChar = meta.party;
-/** Levels per tap; the switch can be changed back at any time. */
-let lvStep = 1;
-const STEPS: [number, string][] = [[1, '×1'], [10, '×10'], [1e9, 'MAX']];
-/** How many of the wanted levels the gold covers, and what they cost. */
-function lvPlan(lv: number) { let n = 0, cost = 0; while (n < lvStep && n < 500) { const c = lvCost(lv + n); if (cost + c > meta.gold) break; cost += c; n++; } return n ? { n, cost } : { n: 0, cost: lvCost(lv) }; }
 function buildChars() {
   const el = h(`<div id="chars" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>キャラクター</h2>
     <div class="split"><div class="cgrid"></div><div class="cdet"></div></div></div></div>`);
@@ -83,8 +80,6 @@ function buildChars() {
     if (a === 'back') { closeMenu(); return; }
     const c = t.closest<HTMLElement>('[data-c]')?.dataset.c; if (c) { click(); selChar = c; renderChars(); return; }
     const cs = meta.chars[selChar];
-    const step = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (step) { lvStep = +step; sfx('toggle', { vol: 0.5 }); renderChars(); return; }
-    if (a === 'lvup' && cs) { const { n, cost } = lvPlan(cs.lv); if (!n) return nope(); meta.gold -= cost; cs.lv += n; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
     if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).finally(() => clearTimeout(slow)); return; }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
@@ -95,21 +90,64 @@ function renderChars() {
   const order: Rarity[] = ['SSR', 'SR', 'R'];
   for (const c of [...CHARS].sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity))) {
     const own = meta.chars[c.id];
-    grid.appendChild(h(`<button class="ccard ${own ? '' : 'locked'} ${c.id === selChar ? 'sel' : ''} rb-${c.rarity}" data-c="${c.id}">${port(c.id)}${rar(c.rarity)}${c.id === meta.party ? '<span class="party">出撃中</span>' : ''}<b>${c.name}</b><small>${own ? `Lv.${own.lv} ${stars(own.star)}` : '未所持'}</small></button>`));
+    grid.appendChild(h(`<button class="ccard ${own ? '' : 'locked'} ${c.id === selChar ? 'sel' : ''} rb-${c.rarity}" data-c="${c.id}">${port(c.id)}${rar(c.rarity)}${c.id === meta.party ? '<span class="party">出撃中</span>' : ''}<b>${c.name}</b><small>${own ? stars(own.star) : '未所持'}</small></button>`));
   }
   const c = CH[selChar]; const own = meta.chars[selChar]; const d = $('.cdet', el);
-  const s = totalStats(selChar), nx = fullStats(meta, selChar, (own?.lv ?? 0) + Math.max(1, lvPlan(own?.lv ?? 1).n)); const up = (_a: number, b: number) => (own ? `<em>→ ${num(b)}</em>` : ''); const st = STYLES[c.style];
-  const plan = own ? lvPlan(own.lv) : { n: 0, cost: 0 };
+  const s = totalStats(selChar), st = STYLES[c.style];
   d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info">${rar(c.rarity)} ${own ? stars(own.star) : ''}<div class="nm">${c.name}</div><div class="tt">${c.title}</div>
     <div class="style">通常攻撃：${st.name}</div>
-    <div class="sts"><div><span>HP</span><b>${num(s.hp)}${up(s.hp, nx.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}${up(s.atk, nx.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
-    ${own ? `<div class="lvrow"><b>Lv.${own.lv}</b><button class="btn small primary" data-a="lvup" ${plan.n ? '' : 'disabled'}>強化${plan.n > 1 ? ` +${plan.n}` : ''} ${img('coin')}${num(plan.cost)}</button></div>
-    <div class="seg lvseg">${STEPS.map(([n, l]) => `<button data-n="${n}" class="${lvStep === n ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>` : `<div class="hint">ガチャで仲間にしよう！</div>`}
+    <div class="sts"><div><span>HP</span><b>${num(s.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
+    ${own ? `<button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>` : `<div class="hint">ガチャで仲間にしよう！</div>`}
     <div class="note">レア度が高いほど基礎能力が高い（R ×1.0／SR ×${RARITY_MUL.SR}／SSR ×${RARITY_MUL.SSR}）。同じレア度なら攻撃方法がちがっても強さは同じです。</div></div></div>`;
   bindHover(el); chips();
 }
-function openChars() { lvStep = 1; selChar = meta.party; renderChars(); show('chars'); }
+function openChars() { selChar = meta.party; renderChars(); show('chars'); }
+
+// ------------------------------------------------------------------ upgrades: a sheet under the field, one row per ability
+/** Levels per tap; the switch can be changed back at any time. */
+let step = 1;
+const STEPS: [number, string][] = [[1, '×1'], [10, '×10'], [1e9, 'MAX']];
+const share = (v: number) => `${(v * 100).toFixed(1)}%`;
+/** The number a row shows, `plus` levels from now: her real attack and HP, the real chance to crit and so on, gear included. */
+function upShow(id: UpId, plus = 0) {
+  const s = fullStats(meta, meta.party, { ...meta.up, [id]: meta.up[id] + plus }), more = upVal(meta, id, plus) - upVal(meta, id), m = modsOf(meta);
+  return id === 'atk' ? (s.atk < 1000 ? s.atk.toFixed(1) : num(s.atk)) : id === 'hp' ? num(s.hp) : share(id === 'crit' ? s.crit + more : (id === 'critd' ? 2 + m.critDmg : id === 'gold' ? 1 + m.gold : 1 + m[id]) + more);
+}
+function buildGrow() {
+  const el = h(`<div id="grow" class="screen"><div class="gsheet"><div class="ghead"><div class="seg">${STEPS.map(([n, l]) => `<button data-n="${n}">${l}</button>`).join('')}</div><span class="chip">${img('coin')}<span class="hg">0</span></span><button class="close" data-a="back">×</button></div>
+    <div class="grows">${UPS.map((u) => `<div class="grow" data-u="${u.id}" style="--c:${u.color}"><i class="gi"><img src="assets/ui/up/${u.id}.webp" alt="" draggable="false"><b></b></i><div class="gt"><b>${u.name}</b><span><em></em><i>➜</i><strong></strong></span></div><button class="gbuy"><small></small><span>${it2('coin')}<b></b></span></button></div>`).join('')}</div></div></div>`);
+  // keep pressing to go on buying; a finger that scrolls the list buys nothing
+  let hold: UpId | null = null, timer = 0, y0 = 0, bought = false;
+  const buy = (id: UpId) => {
+    const n = buyUp(meta, id, step), row = $(`[data-u=${id}]`, el); if (!n) { stop(); return false; }
+    bought = true; sfx('levelup', { vol: 0.4, rate: 1.25, gap: 0.07 }); renderGrow(); row.classList.remove('hit'); void row.offsetWidth; row.classList.add('hit'); return true;
+  };
+  const stop = () => { clearTimeout(timer); if (hold && bought) { save(); renderProfile(); } hold = null; bought = false; };
+  el.addEventListener('pointerdown', (e) => {
+    const row = (e.target as HTMLElement).closest('.gbuy')?.closest<HTMLElement>('.grow'); if (!row) return; stop(); hold = row.dataset.u as UpId; y0 = e.clientY;
+    const again = (ms: number) => { timer = window.setTimeout(() => { if (hold && buy(hold)) again(Math.max(55, ms * 0.85)); }, ms); }; again(380);
+  });
+  el.addEventListener('pointermove', (e) => { if (hold && !bought && Math.abs(e.clientY - y0) > 10) stop(); });
+  for (const k of ['pointercancel', 'pointerleave']) el.addEventListener(k, stop);
+  el.addEventListener('pointerup', () => { if (hold && !bought && !buy(hold)) nope(); stop(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; if (t === el || t.closest('[data-a=back]')) { closeMenu(); return; }
+    const n = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (n) { step = +n; sfx('toggle', { vol: 0.5 }); renderGrow(); }
+    const row = t.closest('.gbuy')?.closest<HTMLElement>('.grow'); if (row && e.detail === 0 && buy(row.dataset.u as UpId)) { save(); renderProfile(); } // keyboard
+  });
+  app.appendChild(el); screens.grow = el;
+}
+function renderGrow() {
+  const el = screens.grow; el.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => b.classList.toggle('on', +b.dataset.n! === step));
+  for (const u of UPS) {
+    const row = $(`[data-u=${u.id}]`, el), lv = meta.up[u.id], max = lv >= u.max, p = upPlan(meta, u.id, step);
+    row.classList.toggle('max', max); $('.gi b', row).textContent = max ? 'MAX' : `Lv.${lv.toLocaleString()}`; $('em', row).textContent = upShow(u.id); $('strong', row).textContent = max ? '' : upShow(u.id, Math.max(1, p.n));
+    const b = $('.gbuy', row) as HTMLButtonElement; b.classList.toggle('off', !p.n); b.setAttribute('aria-label', `${UP[u.id].name}を強化`); $('small', b).textContent = p.n > 1 ? `+${p.n}` : ''; $('b', b).textContent = num(p.cost);
+  }
+  chips();
+}
+function openGrow() { step = 1; renderGrow(); $('.grows', screens.grow).scrollTop = 0; show('grow'); }
 
 // ------------------------------------------------------------------ skills
 let selSlot = 0;
@@ -204,7 +242,7 @@ function pull(n: number) {
     if (gTab === 'char') {
       const pool = CHARS.filter((c) => c.rarity === r); const c = pool[(Math.random() * pool.length) | 0];
       const o = meta.chars[c.id]; let gold = 0;
-      if (!o) meta.chars[c.id] = { lv: 1, star: 0 }; else if (o.star < MAX_STAR) o.star++; else { gold = Math.round((r === 'SSR' ? 1600 : r === 'SR' ? 600 : 200) * goldScale(meta.cleared)); meta.gold += gold; }
+      if (!o) meta.chars[c.id] = { star: 0 }; else if (o.star < MAX_STAR) o.star++; else { gold = Math.round((r === 'SSR' ? 1600 : r === 'SR' ? 600 : 200) * goldScale(meta.cleared)); meta.gold += gold; }
       out.push({ id: c.id, r, isNew: !o, star: meta.chars[c.id].star, gold });
     } else {
       const pool = SKILLS.filter((s) => s.rarity === r); const s = pool[(Math.random() * pool.length) | 0];
@@ -293,7 +331,7 @@ function buildHud() {
     <div class="phpbar"><div class="f"></div></div><div class="dodge"><div class="f"></div></div>
   </div>`);
   const tab = (m: string, icon: string, label: string, cls = '') => `<button data-m="${m}" class="${cls}"><i class="pl"></i><img src="assets/ui/tab/${icon}.webp" alt="" draggable="false"><b>${label}</b></button>`;
-  tabbar = h(`<nav class="tabbar">${tab('chars', 'char', 'キャラ')}${tab('skills', 'skill', 'スキル')}${tab('gacha', 'gacha', 'ガチャ', 'center')}${tab('gear', 'gear', 'そうび')}${tab('mission', 'mission', 'ミッション')}</nav>`);
+  tabbar = h(`<nav class="tabbar">${tab('grow', 'grow', '強化')}${tab('chars', 'char', 'キャラ')}${tab('gacha', 'gacha', 'ガチャ', 'center')}${tab('skills', 'skill', 'スキル')}${tab('gear', 'gear', 'そうび')}</nav>`);
   hud.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     const k = t.closest<HTMLElement>('[data-k]')?.dataset.k; if (k != null) { e.preventDefault(); if (!castSkill(+k)) sfx('back', { vol: 0.25 }); return; }
@@ -315,7 +353,7 @@ function buildHud() {
   app.appendChild(hud); app.appendChild(tabbar);
 }
 let curTab = ''; let creditsFromPause = false;
-const TAB_OPEN: Record<string, () => void> = { chars: () => openChars(), skills: () => openSkills(), gacha: () => openGacha(), gear: () => openGear(), mission: () => openMissions() };
+const TAB_OPEN: Record<string, () => void> = { grow: () => openGrow(), chars: () => openChars(), skills: () => openSkills(), gacha: () => openGacha(), gear: () => openGear(), mission: () => openMissions() };
 function openTab(m: string) { openMenu(TAB_OPEN[m]); curTab = m; syncTabs(); }
 function syncTabs() { tabbar.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === curTab)); }
 function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto); const s = $('.rb.spd', hud); const v = runSpeed(); $('span', s).textContent = `×${v}`; s.classList.toggle('on', v > 1); s.classList.toggle('max', v > 2); }
@@ -341,7 +379,6 @@ function renderMission() {
   const m = mission(meta.mission); const c = Math.min(m.goal, m.cur(meta)); const el = $('.mission', hud);
   $('small', el).textContent = `ミッション ${meta.mission + 1}`; $('.mt b', el).textContent = m.text; $('.mt em', el).textContent = c >= m.goal ? 'タップで受け取り！' : `(${num(c)}/${num(m.goal)})`;
   $('.mr b', el).textContent = String(m.reward); el.classList.toggle('done', c >= m.goal);
-  tabbar.querySelector('[data-m=mission]')!.classList.toggle('dot', c >= m.goal);
 }
 function claimMission() {
   const m = mission(meta.mission); if (m.cur(meta) < m.goal) return;
@@ -430,7 +467,7 @@ ui.results = (win, r: Rewards) => {
 const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロップ！</div><div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
   const el = h(win
     ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">${r.stage >= MAX_STAGE ? 'さいごのステージを クリア！ おめでとう！' : `つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}`}</div></div>`
-    : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="chars">キャラを強化</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
+    : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="grow">強化する</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
   el.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (m) { el.remove(); click(); openTab(m); } });
   app.appendChild(el); if (it) sfx('levelup', { vol: 0.5 }); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
 };
@@ -452,7 +489,7 @@ function tickExpe() {
   if (moved) { const y = $('.shaft', screens.expe).scrollTop; drawTrip(); $('.shaft', screens.expe).scrollTop = y; } else $('.ext', screens.expe).textContent = clock(tripTime(e));
 }
 const it2 = (k: string) => `<img src="assets/ui/items/${k}.webp" alt="" draggable="false">`;
-/** What the trip brings: coins, stones, levels for the hero. The pictures say it, so there are no captions. */
+/** What the trip brings: coins, stones, free attack and HP levels. The pictures say it, so there are no captions. */
 const loot = (r: Haul) => `<div class="exl"><span>${it2('coin')}<b>${num(r.gold)}</b></span><span>${it2('gemBlue')}<b>${num(r.stones)}</b></span><span><em>Lv</em><b>+${r.lv}</b></span></div>`;
 const medal = (floor: number, top = '') => `<div class="exm">${top}<div><b>${floor}</b><i>層</i></div></div>`;
 const BIG = ['GobCommander', 'OrcBerserk', 'Minotaur', 'BullKnight', 'GolemIce', 'GobKing', 'SpiderQueen', 'FireDrake', 'BoneLord', 'RedDragon', 'GolemFire', 'DarkGolem']; // the order in bosses.webp
@@ -536,6 +573,12 @@ const CREDITS: [string, string, string][] = [
   ['キャラクター クロハ / リーフ / ガブ / モフィ / バズ / ユラ / ピコ / ティカ / ヨミ — wlily\'s characters', 'wlily / teru64（OpenGameArt・名前と武器はこのゲームで追加）', 'CC0'],
   ['キャラクター レン — Free - Spiky-Haired Anime Swordsman (Rigged)', 'NiloJoe（Sketchfab・VRMへ変換し、質感を調整、モーションを追加）', 'CC BY 4.0'],
   ['キャラクター リリ — Taila | Original work', 'Partaevil（Sketchfab・VRMへ変換し、髪とスカートのゆれを追加、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター ミヤ — sickle cat girl', 'xunbile（Sketchfab・VRMへ変換し、大鎌を外し、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター メリ — Untitled2', 'Teru64（Sketchfab・VRMへ変換し、頭上の小物を外し、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター ロロ — VRC1', '21121481（Sketchfab・VRMへ変換し、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター セレス — Diana, The Female Knight vol.2', 'outcast945（Sketchfab・VRMへ変換し、剣を外し、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター ジン — Animated Stylized Character - Rogue Warrior', 'Karthik Naidu（Sketchfab・VRMへ変換し、武器を外し、モーションを追加）', 'CC BY 4.0'],
+  ['キャラクター ポテ — Cyborg Cowboy Potato (Animated)', 'Jungle Jim（Sketchfab・VRMへ変換し、モーションを追加）', 'CC BY 4.0'],
   ['アニメーション Universal Animation Library', 'Quaternius', 'CC0'],
   ['モンスター Cute Animated Monsters / Animated Monster Pack', 'Quaternius', 'CC0'],
   ['モンスター オーク / トリトン / サソリ / 目玉 — Orc, Triton, Scorpion, Stalker (3D)', 'Guillaume "GuieA_7" Englert（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],
@@ -593,6 +636,7 @@ const CREDITS: [string, string, string][] = [
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
   ['攻撃モーション Humanoid SoulsLike Animations', 'Gres（OpenGameArt・VRMへ変換）', 'CC0'],
   ['攻撃・魔法・弓・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
+  ['強化のアイコン game-icons.net（broadsword / hearts / on-target / pointy-sword / saber-slash / wingfoot / cash）', 'Lorc, Skoll — game-icons.net（背景を外して使用）', 'CC-BY 3.0'],
   ['そうび・タブのアイコンと枠 Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け・アニメ調に加工）', 'CC BY 4.0'],
@@ -651,7 +695,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildChars();  buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildCredits();
-  for (const k of ['chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
+  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildCredits();
+  for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
 }

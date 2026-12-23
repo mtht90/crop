@@ -27,9 +27,9 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
-- **Characters (20)**: R ×6, SR ×11, SSR ×3; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
+- **Characters (26)**: R ×9, SR ×14, SSR ×3; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
 - **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 1.5% / SR 21% / R 77.5%, the same for every pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. The screen is a full-bleed key visual of the three SSRs (`public/assets/chars/<id>_k.webp`, rendered from the game's own models and attack motions) with the full list and odds behind 提供割合・一覧. The show (`src/ui/gacha.ts`) opens a treasure chest, then a cut-in presents each new or SSR result: painted sky per rarity, a gold halo and ornaments (`src/ui/cut`).
-- **Growth**: character level (gold, no cap; ×1 / ×10 / MAX per tap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 31 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
+- **Growth**: seven stats bought with gold on the 強化 sheet (`src/game/upgrades.ts`: attack, HP, crit rate, crit damage, attack speed, move speed, gold; ×1 / ×10 / MAX, hold to keep buying). They are shared by every character; attack and HP have no cap. 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 31 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
 - **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 6 s cooldown (thin bar under the HP bar). While it recharges she stands her ground, so a good part of the boss attacks land.
 - **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
 - **Kill splats**: every defeated enemy leaves a glossy pink splat that dries up after about 9 s (cosmetic).
@@ -79,6 +79,15 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 |---|---|---|
 | riri | taila-original-work-8ae231b61fc34827be30e2a1edc5b811 | Partaevil |
 | ren | free-spiky-haired-anime-swordsman-rigged-c2e816e211614443896cb9142fc7a58e | NiloJoe |
+| miya | sickle-cat-girl-fe59f3d7008f448aad285fa50e329025 | xunbile |
+| meri | untitled2-366f894b7fca458a833c7c984cd4c6f1 | Teru64 |
+| roro | vrc1-9795db751ed843ce8277210c58bf9a86 | 21121481 |
+| seres | diana-the-female-knight-vol2-a71531292a9f4c41bacda65c740de274 | outcast945 |
+| jin | animated-stylized-character-rogue-warrior-e49c999cc7ce4668a7fdeff328ad0b93 | Karthik Naidu |
+| pote | cyborg-cowboy-potato-animated-809f9c1ff06143a2a53fc55b4c7980ef | Jungle Jim |
+
+### Upgrade icons (`public/assets/ui/up`)
+White glyphs from game-icons.net by Lorc and Skoll (**CC BY 3.0**), recoloured on tiles; the 強化 tab icon is from Ravenmore's icon pack (CC BY 3.0). See `CREDITS.txt` there.
 
 ### Monsters from OpenGameArt (`public/assets/mon2`)
 Baked by `tools/mon_bake` (Blender): converted, simplified, clips refitted to a small skeleton, textures resized or re-baked. Slime, SpiderQueen, UndeadMage and BoneGolem came without usable clips; their motion is procedural (`configs.py`). Page = opengameart.org/content/...

@@ -1,4 +1,5 @@
 import type { Meta } from '../core/save';
+import { upVal } from './upgrades';
 
 /**
  * Equipment: worn by the whole account in shared slots, never upgraded. Every item has its own effect;
@@ -9,9 +10,9 @@ export type ItemRarity = 'N' | 'R' | 'SR' | 'SSR';
 export interface Mods {
   atk: number; hp: number; guard: number; crit: number; critDmg: number; cdr: number; gold: number; regen: number;
   basic: number; skill: number; mob: number; boss: number; dodge: number; dur: number; drain: number;
-  stun: number; ice: number; burn: number; boom: number; thorn: number; chain: number; rage: number; barrier: number; revive: number; ready: number; mimic: number;
+  stun: number; ice: number; burn: number; boom: number; thorn: number; chain: number; rage: number; barrier: number; revive: number; ready: number; mimic: number; aspd: number; move: number;
 }
-export const noMods = (): Mods => ({ atk: 0, hp: 0, guard: 0, crit: 0, critDmg: 0, cdr: 0, gold: 0, regen: 0, basic: 0, skill: 0, mob: 0, boss: 0, dodge: 0, dur: 0, drain: 0, stun: 0, ice: 0, burn: 0, boom: 0, thorn: 0, chain: 0, rage: 0, barrier: 0, revive: 0, ready: 0, mimic: 0 });
+export const noMods = (): Mods => ({ atk: 0, hp: 0, guard: 0, crit: 0, critDmg: 0, cdr: 0, gold: 0, regen: 0, basic: 0, skill: 0, mob: 0, boss: 0, dodge: 0, dur: 0, drain: 0, stun: 0, ice: 0, burn: 0, boom: 0, thorn: 0, chain: 0, rage: 0, barrier: 0, revive: 0, ready: 0, mimic: 0, aspd: 0, move: 0 });
 /** `icon`: file in assets/ui/items (Fantasy Icon Pack by Ravenmore, CC BY 3.0). */
 export interface ItemDef { id: string; name: string; rar: ItemRarity; icon: string; text: string; mods: Partial<Mods> }
 const I = (id: string, rar: ItemRarity, icon: string, name: string, text: string, mods: Partial<Mods>): ItemDef => ({ id, rar, icon, name, text, mods });
@@ -53,11 +54,12 @@ export const IT = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<stri
 export const WEAR_AT = [0, 0, 0, 10, 20, 30];
 export const wearSlots = (cleared: number) => WEAR_AT.filter((n) => cleared >= n).length;
 export function modsOf(m: Meta): Mods {
-  const o = noMods(); for (const id of m.worn) { const d = IT[id]; if (d) for (const k in d.mods) o[k as keyof Mods] += d.mods[k as keyof Mods]!; } return o;
+  const o = noMods(); for (const id of m.worn) { const d = IT[id]; if (d) for (const k in d.mods) o[k as keyof Mods] += d.mods[k as keyof Mods]!; }
+  o.crit += upVal(m, 'crit'); o.critDmg += upVal(m, 'critd'); o.gold += upVal(m, 'gold'); o.aspd += upVal(m, 'aspd'); o.move += upVal(m, 'move'); return o;
 }
-/** What the worn items are worth in the "combat power" number: [damage factor, staying factor]. */
+/** What the worn items and the upgrades of the same kind are worth in the "combat power" number: [damage factor, staying factor]. */
 export function modPower(o: Mods): [number, number] {
-  const hit = (1 + 0.55 * o.basic + 0.45 * o.skill + 0.5 * o.mob + 0.5 * o.boss) * (1 + (0.05 + o.crit) * (1 + o.critDmg)) / 1.05 * (1 + o.dur * 0.35) * (1 + o.stun * 0.8 + o.ice * 0.3 + o.burn * 0.6 + o.boom * 0.6 + o.chain * 0.04 + o.rage * 0.3 + o.ready * 0.04);
+  const hit = (1 + 0.55 * o.basic + 0.45 * o.skill + 0.5 * o.mob + 0.5 * o.boss) * (1 + (0.05 + o.crit) * (1 + o.critDmg)) / 1.05 * (1 + o.dur * 0.35) * (1 + o.aspd * 0.55) * (1 + o.stun * 0.8 + o.ice * 0.3 + o.burn * 0.6 + o.boom * 0.6 + o.chain * 0.04 + o.rage * 0.3 + o.ready * 0.04);
   return [hit, 1 / (1 - Math.min(0.5, o.guard)) * (1 + o.regen * 25 + o.drain * 12 + o.revive * 0.6 + (o.barrier ? 0.2 : 0) + o.dodge * 0.3 + o.thorn * 0.03)];
 }
 const ORDER: ItemRarity[] = ['N', 'R', 'SR', 'SSR'];

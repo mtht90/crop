@@ -1,10 +1,11 @@
 import { BOSS_KIT, ENEMIES } from './data';
 import type { WeaponId } from './data';
 import { modPower, modsOf } from './items';
+import { UP_GROW, type Ups } from './upgrades';
 
 /**
  * Out-of-battle data: characters, skills (gacha), equipment, stages and their formulas.
- * Strength comes from rarity, level, duplicates (凸) and gear. Within one rarity every character has
+ * Strength comes from the upgrades shared by all heroes (upgrades.ts), rarity, duplicates (凸) and gear. Within one rarity every character has
  * the same total power; only the style of the normal attack differs.
  */
 export type Rarity = 'R' | 'SR' | 'SSR';
@@ -34,6 +35,12 @@ export const CHARS: CharDef[] = [
   { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
   { id: 'ren', name: 'レン', title: '背負い刀の旅剣士', rarity: 'R', style: 'sword', color: '#5fa8e8', line: '一歩ずつ、強くなる。' },
   { id: 'riri', name: 'リリ', title: '夕焼け髪の弓使い', rarity: 'SR', style: 'bow', color: '#ff9a4a', line: 'つぎの町まで 競争だよ！' },
+  { id: 'miya', name: 'ミヤ', title: 'くろねこ剣客', rarity: 'SR', style: 'sword', color: '#ffc94a', line: 'おひるねの じゃま、しないで。' },
+  { id: 'meri', name: 'メリ', title: 'まきづのの若葉魔女', rarity: 'R', style: 'magic', color: '#b6d96a', line: 'ふわぁ……芽が でてきたよ。' },
+  { id: 'roro', name: 'ロロ', title: 'イルカ尾の機械技師', rarity: 'SR', style: 'sword', color: '#4fd68a', line: 'こわれたら 直してあげる！' },
+  { id: 'seres', name: 'セレス', title: '白銀の姫騎士', rarity: 'SR', style: 'sword', color: '#8f7ae8', line: '白銀の剣に かけて、守ります。' },
+  { id: 'jin', name: 'ジン', title: '灰衣の傭兵', rarity: 'R', style: 'sword', color: '#8fb4d8', line: '報酬ぶんは はたらく。' },
+  { id: 'pote', name: 'ポテ', title: 'はぐれガンマンいも', rarity: 'R', style: 'throw', color: '#ff8a4a', line: 'ほくほくに してやるぜ！' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
@@ -47,14 +54,11 @@ export const STYLES: Record<Style, StyleDef> = {
   throw: { name: 'ナイフ（中距離・連射）', range: 5.5, guard: 1 },
 };
 
-/** Every level multiplies HP and ATK by this (no level cap): the only way to grow is to spend gold and pulls. */
-export const LV_GROW = 1.08;
 export interface CharStats { hp: number; atk: number; def: number; cdr: number; crit: number }
-export function charStats(id: string, lv: number, star: number): CharStats {
-  const r = RARITY_MUL[CH[id].rarity] * (1 + 0.1 * star), m = r * Math.pow(LV_GROW, lv - 1);
-  return { hp: 320 * m, atk: 20 * m, def: 5 * r * (1 + 0.06 * (lv - 1)), cdr: 0, crit: 0.05 };
+export function charStats(id: string, up: Ups, star: number): CharStats {
+  const r = RARITY_MUL[CH[id].rarity] * (1 + 0.1 * star);
+  return { hp: 320 * r * Math.pow(UP_GROW, up.hp), atk: 20 * r * Math.pow(UP_GROW, up.atk), def: 5 * r * (1 + 0.015 * up.hp), cdr: 0, crit: 0.05 };
 }
-export const lvCost = (lv: number) => Math.round(160 * Math.pow(1.1, lv - 1));
 /** Gold inflation: what a stage pays grows at the same pace as what the next levels cost. */
 export const goldScale = (cleared: number) => Math.pow(1.135, Math.max(0, cleared));
 
@@ -89,10 +93,10 @@ export const SK = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as Record<Wea
 /** Skill (weapon) level from duplicates: 0凸 = Lv1 … 5凸 = Lv8. */
 export const skillLv = (star: number) => [1, 3, 4, 5, 7, 8][Math.min(5, star)];
 
-/** Final stats of a character: level and 凸, then the account's equipment. */
-export function fullStats(m: Meta, id: string, lv = m.chars[id]?.lv ?? 1): CharStats {
-  const s = charStats(id, lv, m.chars[id]?.star ?? 0), o = modsOf(m);
-  s.atk = Math.round(s.atk * (1 + o.atk)); s.hp = Math.round(s.hp * (1 + o.hp)); s.def = Math.round(s.def); s.cdr += o.cdr; s.crit += o.crit; return s;
+/** Final stats of a character: upgrades and 凸, then the account's equipment. */
+export function fullStats(m: Meta, id: string, up: Ups = m.up): CharStats {
+  const s = charStats(id, up, m.chars[id]?.star ?? 0), o = modsOf(m);
+  s.atk *= 1 + o.atk; s.hp = Math.round(s.hp * (1 + o.hp)); s.def = Math.round(s.def); s.cdr += o.cdr; s.crit += o.crit; return s;
 }
 
 // ------------------------------------------------------------------ stages
@@ -182,12 +186,12 @@ export function mission(i: number): Mission {
   switch (i % 5) {
     case 0: { const g = 150 * (k + 1) + k * k * 50; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
     case 1: { const g = Math.min(MAX_STAGE, 2 + k * 2); return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
-    case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
+    case 2: { const g = 10 + k * 12; return { text: `攻撃力を Lv.${g} まで強化`, goal: g, cur: (m) => m.up.atk, reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }
     default: { const g = 10 + k * 12; return { text: `バトルを合計 ${g} 回する`, goal: g, cur: (m) => m.runs, reward }; }
   }
 }
-/** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character at Lv1 is about 1,000. */
+/** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character without upgrades is about 1,000. */
 export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[], m: Meta) {
   const [hit, stay] = modPower(modsOf(m));
   const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)), 0) / (1 - Math.min(0.4, st.cdr));

@@ -24,7 +24,7 @@ export const G = {
 /** Battle stats of the sortie character: level, duplicates and gear. Skills scale with ATK (might = ATK / 20). */
 export function computeStats(): Stats {
   const s = fullStats(meta, meta.party);
-  return { might: s.atk / 20, area: 1, cd: 1 - Math.min(0.4, s.cdr), speed: 1, luck: s.crit, maxHp: s.hp, armor: s.def, move: 1, atk: s.atk, def: s.def, cdr: s.cdr, crit: s.crit };
+  return { might: s.atk / 20, area: 1, cd: 1 - Math.min(0.4, s.cdr), speed: 1, luck: s.crit, maxHp: s.hp, armor: s.def, move: 1 + modsOf(meta).move, atk: s.atk, def: s.def, cdr: s.cdr, crit: s.crit };
 }
 export function refreshStats() {
   G.mods = modsOf(meta); G.stats = computeStats(); G.hp = Math.min(G.hp, G.stats.maxHp);
