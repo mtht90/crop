@@ -35,11 +35,9 @@ def part(R, k):
 
 class Clip:
     def __init__(s, *names):
-        s.tr = {}
-        for f in ('moves.json', 'vrm_e_clips.json'):
-            for c in json.load(open(os.path.join(ANIM, f))):
-                if c['name'] in names:
-                    s.dur = c['duration']
+        s.tr = {}; J = {c['name']: c for f in ('moves.json', 'vrm_e_clips.json') for c in json.load(open(os.path.join(ANIM, f)))}
+        for n in names:  # later names win
+                    c = J[n]; s.dur = c['duration']
                     for t in c['tracks']: s.tr[t['name'].split('Bip_')[-1].replace('C_', '', 1)] = (np.array(t['times']), np.array(t['values']).reshape(len(t['times']), -1))
         assert s.tr, names
     def at(s, key, t):
@@ -51,7 +49,7 @@ class Clip:
         W = {}
         for n, p in CHAIN:
             q = s.at(n + '.quaternion', t); r = np.eye(3) if q is None else qmat(q); W[n] = r if p is None else W[p] @ r
-        h = s.at('Hips.position', t); return {n: B @ r @ B.T for n, r in W.items()}, B @ h
+        h = s.at('Hips.position', t); h = np.zeros(3) if h is None else h; return {n: B @ r @ B.T for n, r in W.items()}, B @ h
 def smooth(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 def swing(t): return -smooth(t / .35) if t < .35 else -1 + 2 * smooth((t - .35) / .2) if t < .55 else 1 - smooth((t - .6) / .4)
 
@@ -173,7 +171,7 @@ def make(R, base, F, objs, D):
         z0 = R.get('capez', .72); segs['cape'] = (np.array([0, V[cape, 1].mean(), z0]), np.array([0, V[cape, 1].mean(), .05])); par['cape'] = 'chest'; names.append('cape'); k = np.clip((z0 - V[:, 2]) / .2, 0, 1)[:, None]; cw = np.zeros((len(V), len(names))); cw[:, names.index('chest')] = 1 - k[:, 0]; cw[:, -1] = k[:, 0]; w = np.c_[w, np.zeros(len(V))]; w[cape] = cw[cape]
     print('RIG', {k: v[0].round(2).tolist() for k, v in segs.items()}, 'weights', dict(zip(names, w.sum(0).round(0).tolist())))
     sk = Skin(V, segs, par, w); feet = ~cape
-    def ground(p, k=1.0): z = p[feet, 2].min(); p[:, 2] -= z * k; return p
+    def ground(p, k=1.0, body=None): z = p[feet if body is None else body, 2].min(); p[:, 2] -= z * k; return p
     if R['kind'] != 'human':
         def gen(name, t, _): Q, root, g = R['pose'](name, t, sk); return ground(sk.pose(Q, np.array(root, float)), g) * H + c
         return gen
@@ -181,35 +179,69 @@ def make(R, base, F, objs, D):
     A = {b: arc(segs[b][1] - segs[b][0], np.array(v, float)) if b in T else np.eye(3) for b, v in ((b, T.get(b)) for b in DRIVE)}
     if turn is not None: A['chest'] = rot('z', turn); A['spine'] = rot('z', turn / 2); A['head'] = rot('z', turn * R.get('headturn', .5))
     for s_ in 'LR': A[s_ + 'hand'] = A[s_ + 'fore']; A[s_ + 'thigh'] = part(A[s_ + 'thigh'], R.get('legs', .5)); A[s_ + 'shin'] = part(A[s_ + 'shin'], R.get('legs', .5))
-    clips = {'walk': (Clip(*R.get('walk', ('Jog_Fwd_Loop:lower', 'Jog_Fwd_Loop:upper'))), 0, 1), 'attack': (Clip(R['attack'][0]), *R['attack'][1:])}
-    leg = segs['hips'][0][2]; amp = {'walk': R.get('amp', .85), 'attack': R.get('aamp', .9)}; spread = R.get('spread', 0); lean = R.get('lean', 0)
+    clips = {k: (Clip(*([v[0]] if isinstance(v[0], str) else v[0])), v[1], v[2]) for k, v in R['clips'].items()}
+    leg = segs['hips'][0][2]; amp = {'walk': R.get('amp', .85), 'idle': .8, 'hit': 1.1, 'death': 1}; spread = R.get('spread', 0); lean = R.get('lean', 0)
     def gen(name, t, _):
-        C, a, b = clips[name]; W, hp = C.world((a + (b - a) * t) * C.dur); k = amp[name]; q = {}
+        C, a, b = clips[name]; W, hp = C.world((a + (b - a) * t) * C.dur); k = amp.get(name, R.get('aamp', .9)); q = {}; dead = name == 'death'
         for bn, src in DRIVE.items():
-            M = W[src] @ A[bn]; kk = k * (R.get('body', .8) if bn in ('hips', 'spine', 'chest', 'head') else 1); q[bn] = part(M, kk)
+            M = W[src] @ A[bn]; kk = k * (1 if dead else R.get('body', .8) if bn in ('hips', 'spine', 'chest', 'head') else 1); q[bn] = part(M, kk)
             if spread and bn[1:] in ('arm', 'fore', 'hand'): q[bn] = rot('y', -spread if bn[0] == 'L' else spread) @ q[bn]
-        q['head'] = part(q['head'], .6)
+        q['head'] = part(q['head'], 1 if dead else .6)
         for i in range(12):
             if f'tail{i}' in par: q[f'tail{i}'] = part(q['hips'], .5) @ rot('z', (5 + 5 * i) * math.sin(2 * math.pi * t - i * .7)) @ rot('x', 3 * math.sin(2 * math.pi * t * (2 if name == 'walk' else 1) - i))
-        if 'cape' in par: q['cape'] = part(q['chest'], .35) @ rot('x', (-15 - 7 * math.sin(4 * math.pi * t)) if name == 'walk' else -8 - 14 * abs(swing(t)))
-        d = np.array([0, hp[1] * leg / .78 * .6, 0]) if name == 'attack' else np.zeros(3)
+        if 'cape' in par: q['cape'] = part(q['chest'], .35) @ rot('x', (-15 - 7 * math.sin(4 * math.pi * t)) if name == 'walk' else -4 - 3 * math.sin(2 * math.pi * t) if name in ('idle', 'death') else -8 - 14 * abs(swing(t)))
+        d = np.zeros(3) if name in ('walk', 'idle', 'hit') else np.array([0, hp[1] * leg / .78 * .6, 0])
         p = sk.pose(q, d)
         if lean: p[:, 1] -= p[:, 2] * math.tan(math.radians(lean))
-        return ground(p, 1 if name == 'attack' else .85) * H + c
+        if name == 'death' and cape.any(): p[cape, 2] = np.maximum(p[cape, 2], p[feet, 2].min())
+        return ground(p, .85 if name == 'walk' else 1) * H + c
     return gen
 
 # ------------------------------------------------------------------ hand-keyed creatures
+def beat(t, up=.4, down=.16, hold=.12):
+    """0 -> wind up 1 (slows into the pose) -> strike -> 0: returns (up, down)"""
+    if t < up: return 1 - (1 - t / up) ** 2.2, 0
+    if t < up + down: k = (t - up) / down; return max(0, 1 - 1.6 * k), smooth(k)
+    if t < up + down + hold: return 0, 1
+    return 0, 1 - smooth((t - up - down - hold) / (1 - up - down - hold))
 def dragon_pose(name, t, sk):
-    a = 2 * math.pi * t; q = {b: np.eye(3) for b in sk.par}; S = math.sin
-    if name == 'walk':
-        for s, o in (('L', 0), ('R', math.pi)):
-            f = S(a + o); up = max(0, math.cos(a + o)); q[s + 'thigh'] = rot('x', -26 * f - 10 * up); q[s + 'shin'] = rot('x', -20 * f + 26 * up); q[s + 'foot'] = rot('x', 10 * up - 8 * f); q[s + 'arm'] = rot('x', 16 * f); q[s + 'fore'] = rot('x', 22 * f - 6); g = 1 if s == 'L' else -1; w = S(a * 1 + .4); q[s + 'wing0'] = rot('y', -g * (14 + 20 * w)); q[s + 'wing1'] = rot('y', -g * (10 + 34 * S(a - .5)))
-        q['hips'] = rot('z', 5 * S(a)) @ rot('y', 3 * S(a)); q['chest'] = rot('z', -4 * S(a)); q['neck'] = rot('x', 4 * S(2 * a)) @ rot('z', -3 * S(a)); q['head'] = rot('x', -5 * S(2 * a + .6))
-        for i in range(4): q[f'tail{i}'] = rot('z', (7 + 5 * i) * S(a - i * .8))
-        return q, (0, 0, .012 * math.cos(2 * a)), .8
-    s = swing(t); up = max(0, -s); dn = max(0, s)
+    a = 2 * math.pi * t; q = {b: np.eye(3) for b in sk.par}; S = math.sin; SD = (('L', 1), ('R', -1))
+    if name in ('walk', 'idle'):
+        k = 1 if name == 'walk' else 0
+        for s, g in SD:
+            o = 0 if s == 'L' else math.pi; f = S(a + o) * k; up = max(0, math.cos(a + o)) * k; q[s + 'thigh'] = rot('x', -26 * f - 10 * up); q[s + 'shin'] = rot('x', -20 * f + 26 * up); q[s + 'foot'] = rot('x', 10 * up - 8 * f); q[s + 'arm'] = rot('x', 16 * f + (1 - k) * 5 * S(a)); q[s + 'fore'] = rot('x', 22 * f - 6 + (1 - k) * 8 * S(a - .5)); w = S(a + .4); m = 1 if k else .45; q[s + 'wing0'] = rot('y', -g * (14 + 20 * w) * m); q[s + 'wing1'] = rot('y', -g * (10 + 34 * S(a - .5)) * m)
+        q['hips'] = rot('z', 5 * S(a) * k) @ rot('y', 3 * S(a) * k); q['chest'] = rot('z', -4 * S(a) * k) @ rot('x', (1 - k) * 3 * S(a)); q['neck'] = rot('x', 4 * S(a * (1 + k))) @ rot('z', -3 * S(a)); q['head'] = rot('x', -5 * S(a * (1 + k) + .6))
+        for i in range(4): q[f'tail{i}'] = rot('z', (7 + 5 * i) * S(a - i * .8) * (1 if k else .7))
+        return q, (0, 0, .012 * math.cos(2 * a) * k), .8
+    if name == 'hit':
+        s = S(math.pi * t ** .5); q['chest'] = rot('x', -16 * s); q['neck'] = rot('x', -26 * s) @ rot('z', 14 * s); q['head'] = rot('x', -18 * s)
+        for d, g in SD: q[d + 'wing0'] = rot('y', -g * 26 * s); q[d + 'wing1'] = rot('y', -g * 34 * s); q[d + 'arm'] = rot('x', -18 * s)
+        return q, (0, .05 * s, 0), 1
+    if name == 'death':
+        r_ = smooth(min(1, t / .35)) * (1 - smooth((t - .35) / .3)); f = smooth((t - .3) / .5); q['hips'] = rot('x', -12 * r_ + 10 * f) @ rot('y', 22 * f); q['chest'] = rot('x', -26 * r_ + 34 * f) @ rot('y', 26 * f); q['neck'] = rot('x', -44 * r_ + 62 * f) @ rot('y', 20 * f); q['head'] = rot('x', -30 * r_ + 48 * f) @ rot('y', 30 * f)
+        for d, g in SD: q[d + 'wing0'] = rot('y', -g * (44 * r_ - 52 * f)); q[d + 'wing1'] = rot('y', -g * (50 * r_ - 72 * f)); q[d + 'arm'] = rot('x', -30 * r_ + 40 * f); q[d + 'fore'] = rot('x', 50 * f); q[d + 'thigh'] = rot('x', -52 * f); q[d + 'shin'] = rot('x', 58 * f)
+        for i in range(4): q[f'tail{i}'] = rot('x', -(8 + 6 * i) * f) @ rot('z', 12 * i * r_)
+        return q, (0, 0, -.12 * f), 1
+    if name == 'breath':  # rears up, then sweeps the head while breathing
+        up = smooth(t / .28) * (1 - smooth((t - .28) / .1)); br = smooth((t - .30) / .1) * (1 - smooth((t - .86) / .14)); sw = math.sin((t - .33) / .5 * 2 * math.pi) * br
+        q['hips'] = rot('x', -10 * up + 6 * br); q['chest'] = rot('x', -30 * up + 16 * br) @ rot('z', 10 * sw); q['neck'] = rot('x', -46 * up + 22 * br + 3 * S(40 * t) * br) @ rot('z', 26 * sw); q['head'] = rot('x', -32 * up - 6 * br + 2 * S(55 * t) * br) @ rot('z', 34 * sw)
+        for d, g in SD: q[d + 'arm'] = rot('x', -34 * up + 16 * br); q[d + 'fore'] = rot('x', -40 * up); q[d + 'wing0'] = rot('y', -g * (46 * up + 20 * br + 5 * S(30 * t) * br)); q[d + 'wing1'] = rot('y', -g * (60 * up + 22 * br))
+        for i in range(4): q[f'tail{i}'] = rot('x', (8 + 4 * i) * (up - .5 * br)) @ rot('z', -14 * sw * (i + 1) / 2)
+        return q, (0, .06 * up - .05 * br, 0), 1
+    if name == 'atk2':  # whips round with the tail
+        k = smooth((t - .3) / .5); w = smooth(t / .3) * (1 - smooth((t - .3) / .12)); T = rot('z', -38 * w + 360 * k); q = {b: T.copy() for b in q}; e = math.sin(math.pi * min(1, max(0, (t - .3) / .55)))
+        for i in range(4): q[f'tail{i}'] = rot('z', -38 * w + 360 * k - (16 + 13 * i) * e) @ rot('x', -10 * e)
+        q['neck'] = T @ rot('x', 20 * e) @ rot('z', 18 * e); q['head'] = T @ rot('x', 16 * e)
+        for d, g in SD: q[d + 'wing0'] = T @ rot('y', -g * (30 * w + 34 * e)); q[d + 'wing1'] = T @ rot('y', -g * (20 * w + 30 * e))
+        return q, (0, 0, 0), 1
+    if name == 'roar':
+        up = smooth(t / .3) * (1 - smooth((t - .78) / .22)); v = S(60 * t) * up * (t > .3); q['hips'] = rot('x', -14 * up); q['chest'] = rot('x', -24 * up); q['neck'] = rot('x', -30 * up + 2 * v); q['head'] = rot('x', -22 * up + 3 * v)
+        for d, g in SD: q[d + 'arm'] = rot('x', -30 * up) @ rot('y', -g * 30 * up); q[d + 'fore'] = rot('x', -20 * up); q[d + 'wing0'] = rot('y', -g * (58 * up + 3 * v)); q[d + 'wing1'] = rot('y', -g * (76 * up + 5 * v))
+        for i in range(4): q[f'tail{i}'] = rot('x', (9 + 4 * i) * up) @ rot('z', 8 * S(a + i))
+        return q, (0, .04 * up, 0), 1
+    up, dn = beat(t)
     q['hips'] = rot('x', -14 * up + 12 * dn); q['chest'] = rot('x', -26 * up + 24 * dn); q['neck'] = rot('x', -38 * up + 34 * dn); q['head'] = rot('x', -20 * up + 14 * dn)
-    for d, g in (('L', 1), ('R', -1)):
+    for d, g in SD:
         q[d + 'arm'] = rot('x', -40 * up + 10 * dn) @ rot('y', -g * 20 * up); q[d + 'fore'] = rot('x', -55 * up + 5 * dn); q[d + 'wing0'] = rot('y', -g * (38 * up - 26 * dn)); q[d + 'wing1'] = rot('y', -g * (55 * up - 40 * dn))
     for i in range(4): q[f'tail{i}'] = rot('x', (10 + 5 * i) * (up - dn * .6)) @ rot('z', 10 * i * S(a))
     return q, (0, .05 * up - .14 * dn, 0), 1
@@ -236,7 +268,24 @@ def crab_pose(name, t, sk):
             for k, o in (('fore', 0), ('hind', math.pi)):
                 ph = a + o + (0 if s == 'L' else math.pi); f = S(ph); up = max(0, math.cos(ph)); q[s + k + '1'] = rot('z', -g * 20 * f) @ rot('y', -g * 16 * up); q[s + k + '2'] = q[s + k + '1'] @ rot('y', -g * 14 * up)
         q['body'] = rot('y', 5 * S(a)) @ rot('x', 3 * S(2 * a)); q['crest'] = q['body'] @ rot('x', 8 * S(a + 1)); return q, (0, 0, .02 * abs(S(a))), .8
-    s = swing(t); up = max(0, -s); dn = max(0, s); q['body'] = rot('x', -30 * up + 14 * dn); q['crest'] = q['body'] @ rot('x', -14 * up + 16 * dn)
+    if name == 'idle':
+        q['body'] = rot('x', 3 * S(a)) @ rot('y', 2 * S(a + 1)); q['crest'] = q['body'] @ rot('x', 7 * S(a - .6))
+        for s in 'LR': q[s + 'fore1'] = rot('x', -6 + 5 * S(a + (s == 'L') * 1.5)); q[s + 'fore2'] = rot('x', -10 + 9 * S(a + (s == 'L') * 1.5 - .4))
+        return q, (0, 0, .015 * S(a)), 1
+    if name == 'hit':
+        s = S(math.pi * t ** .5); q['body'] = rot('x', -20 * s); q['crest'] = rot('x', -34 * s)
+        for d in 'LR': q[d + 'fore1'] = rot('x', -34 * s); q[d + 'fore2'] = rot('x', -44 * s)
+        return q, (0, .06 * s, .03 * s), 1
+    if name == 'death':  # tips over onto its back, legs curl
+        f = smooth(t / .6); w = rot('x', -172 * f); j = math.sin(math.pi * min(1, t / .6)); q = {b: w.copy() for b in q}
+        for s, g in (('L', 1), ('R', -1)):
+            for k in ('fore', 'hind'): c = 34 * smooth((t - .5) / .4) + 10 * S(22 * t) * (1 - t); q[s + k + '1'] = w @ rot('y', g * c); q[s + k + '2'] = w @ rot('y', g * 2 * c)
+        return q, (0, .1 * f, .35 * j), 1
+    up, dn = beat(t, .36) if name == 'attack' else (0, 0)
+    if name == 'atk2':  # one claw after the other
+        for d, o in (('L', 0), ('R', .34)): u, n = beat(min(1, max(0, (t - o) / .62)), .4); q[d + 'fore1'] = rot('x', -62 * u + 24 * n) @ rot('z', (14 if d == 'L' else -14) * u); q[d + 'fore2'] = rot('x', -80 * u + 34 * n) @ rot('z', (14 if d == 'L' else -14) * u); up += u / 2; dn += n / 2
+        q['body'] = rot('x', -12 * up + 10 * dn) @ rot('z', 16 * S(a)); q['crest'] = q['body'] @ rot('x', -12 * up + 12 * dn); return q, (0, .03 * up - .16 * dn, 0), 1
+    q['body'] = rot('x', -30 * up + 14 * dn); q['crest'] = q['body'] @ rot('x', -14 * up + 16 * dn)
     for d in 'LR':
         q[d + 'fore1'] = rot('x', -75 * up + 22 * dn); q[d + 'fore2'] = rot('x', -95 * up + 30 * dn); q[d + 'hind1'] = rot('x', -6 * up); q[d + 'hind2'] = np.eye(3)
     return q, (0, .05 * up - .22 * dn, .05 * up), 1
@@ -296,8 +345,12 @@ def gltf_skin(path, objs, clips):
 def hopper(lean=18, hop=.16):
     def post(name, t, v):
         lo = v[:, 2].min(); h = np.ptp(v[:, 2]); c = v.mean(0) * [1, 1, 0]; p = v - c - [0, 0, lo]; k = np.clip(p[:, 2] / h, 0, 1)
-        if name == 'walk': a = math.sin(math.pi * t); z = 1 + .10 * a - .12 * max(0, 1 - 6 * min(t, 1 - t)); up = hop * h * a; th = math.radians(7) * math.sin(2 * math.pi * t) * np.ones(len(p))
-        else: s = swing(t); z = 1 + (.12 * s if s < 0 else .06 * s); up = 0; th = np.radians(lean * 2.4 * s if s > 0 else lean * s) * k ** 1.2; p[:, 1] -= .10 * h * max(0, s)
+        if name == 'idle': a = math.sin(2 * math.pi * t); z = 1 + .035 * a; up = 0; th = math.radians(2.5) * math.sin(2 * math.pi * t + 1) * k
+        elif name == 'hit': a = math.sin(math.pi * t ** .5); z = 1 - .10 * a; up = 0; th = -math.radians(24) * a * k
+        elif name == 'death': a = smooth(t / .55); z = 1; up = .10 * h * math.sin(math.pi * min(1, t / .55)) + .16 * h * a; th = -math.radians(90) * a * np.ones(len(p))
+        elif name == 'walk': a = math.sin(math.pi * t); z = 1 + .10 * a - .12 * max(0, 1 - 6 * min(t, 1 - t)); up = hop * h * a; th = math.radians(7) * math.sin(2 * math.pi * t) * np.ones(len(p))
+        elif name == 'atk2': a = smooth(t / .3) * (1 - smooth((t - .3) / .15)); f = max(0, math.sin(math.pi * min(1, max(0, (t - .3) / .4)))); z = 1 - .22 * a + .10 * f - .16 * max(0, math.sin(math.pi * min(1, max(0, (t - .7) / .3)))); up = .42 * h * f; th = np.radians(lean * 1.3 * f - 8 * a) * k; p[:, 1] -= .22 * h * f
+        else: u, d = beat(t, .36); s = d - u; z = 1 + (.12 * s if s < 0 else .06 * s); up = 0; th = np.radians(lean * 2.4 * s if s > 0 else lean * s) * k ** 1.2; p[:, 1] -= .10 * h * max(0, s)
         p[:, 2] *= z; p[:, :2] /= math.sqrt(z); y = p[:, 1].copy(); q = p[:, 2].copy(); p[:, 1] = y * np.cos(th) - q * np.sin(th); p[:, 2] = np.maximum(0, q * np.cos(th) + y * np.sin(th)) + up
         return p + c + [0, 0, lo]
     return post

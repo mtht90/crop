@@ -55,6 +55,7 @@ export function initWeaponAssets() {
     : new THREE.MeshStandardMaterial({ color: 0xbfe8ff, roughness: 0.05, emissive: 0x2a7ab8, emissiveIntensity: 0.3, transparent: true, opacity: 0.8 });
   debrisPool('iceShard', crystalGeo, M.ice, 260);
   debrisPool('magma', rockGeo, M.magma, 160);
+  { const m = (Array.isArray(rk.mat) ? rk.mat[0] : rk.mat) as THREE.MeshStandardMaterial; debrisPool('rock', rockGeo, new THREE.MeshLambertMaterial({ map: m.map, color: m.color }), 120); }
   debrisPool('glass', new THREE.TetrahedronGeometry(0.06), M.glass, 200);
   debrisPool('drop', new THREE.SphereGeometry(0.05, 8, 6), M.drop, 400, true);
   debrisPool('water', new THREE.SphereGeometry(0.05, 8, 6), M.water, 200);

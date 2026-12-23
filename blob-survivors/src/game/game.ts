@@ -7,15 +7,16 @@ import { sfx, music, musicDuck } from '../core/audio';
 import { assets, loadChar, clipsFor } from '../core/assets';
 import { Player } from './player';
 import { enemies } from './enemies';
-import { G, refreshStats, hitArea, type WeaponSlot } from './state';
-import { ENEMIES, BOSS_JP, BOSS_KIT, type WeaponId } from './data';
-import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, rollRarity, type StageDef, type Gear, type GearRarity, type Slot, treasure } from './meta';
+import { G, refreshStats, thorns, type WeaponSlot } from './state';
+import { BOSS_JP, BOSS_KIT, type WeaponId } from './data';
+import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
+import { rollItem, wearSlots, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
-import { initBoss, addBoss, updateBoss, resetBoss, threat } from './boss';
+import { initBoss, addBoss, bossList, updateBoss, resetBoss, threat } from './boss';
 import { CAST } from './moves';
 import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
-import { collideObstacles, resetWorld, setWorldMode, setFadeFocus, setField } from '../world/world';
+import { collideObstacles, resetWorld, setFadeFocus, setField } from '../world/world';
 import { splat, updatePaint, resetPaint } from './paint';
 
 /**
@@ -27,7 +28,7 @@ export const ui = {
   results: (_win: boolean, _r: Rewards) => {}, banner: (_t: string, _s?: string, _cls?: string) => {},
   bossBar: (_name: string | null) => {}, hud: () => {}, skillCast: (_k: number) => {}, stageStart: () => {},
 };
-export interface Rewards { gold: number; stones: number; first: boolean; gear: Gear | null; stage: number }
+export interface Rewards { gold: number; stones: number; first: boolean; item: Drop | null; stage: number }
 
 const _v = new THREE.Vector3();
 let S: StageDef = stage(1);
@@ -56,32 +57,46 @@ export function initGame() {
   initBoss(damagePlayer, (k, x, z) => { const call = BOSS_KIT[S.boss]?.call ?? S.types; const i = enemies.spawn(call[k % call.length], x, z, S.mobHp); if (i >= 0) { toughen(i); enemies.agg[i] = 1; } }, () => ui.banner('ボスが怒りだした！', 'はやく たおそう', 'boss'));
 }
 
+/** Build the skill row from the chosen skills. Mid-fight, skills that stay keep their state and new ones start on cooldown. */
+function equipSkills(cd: number) {
+  const was = G.skills, ids = meta.loadout.slice(0, meta.slots).filter((id) => SK[id as WeaponId]) as WeaponId[];
+  for (const s of was) if (!ids.includes(s.id)) s.slot.inst.dispose();
+  G.skills = ids.map((id) => {
+    const d = SK[id], lv = skillLv(meta.skills[id]?.star ?? 0), old = was.find((s) => s.id === id); if (old) { old.slot.lv = lv; return old; }
+    const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
+    return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
+  });
+  G.weapons = G.skills.map((s) => s.slot);
+}
+/** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */
+export function applyMeta() {
+  const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; equipSkills(-1);
+  if (!G.mods.barrier) G.barrier = 0;
+}
+let barrierT = 0, regenT = 0, revived = false;
 export function startRun(n: number) {
+  n = Math.min(n, MAX_STAGE);
   nextRun = 0;
   S = stage(n);
   resetWeapons(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
   setField(S.theme, S.field, n); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp;
-  for (const id of meta.loadout.slice(0, meta.slots)) {
-    const d = SK[id as WeaponId]; if (!d) continue;
-    const slot: WeaponSlot = { id: d.id, lv: skillLv(meta.skills[id]?.star ?? 0), evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
-    G.weapons.push(slot); G.skills.push({ id: d.id, slot, cd: 2.5, cdMax: d.cd, dur: d.dur, casts: 0 });
-  }
+  equipSkills(G.mods.ready ? 0 : 2.5); G.barrier = G.mods.barrier ? 1 : 0; barrierT = 0; revived = false; regenT = 0;
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
-  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
+  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; G.dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
   // the field starts populated: monsters mill about until she comes near
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
-  if (n >= 2 && Math.random() < 0.4) { const a = R(0, 6.283), i = enemies.spawn(treasure(n), Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
+  if (n >= 2 && Math.random() < (G.mods.mimic ? 0.8 : 0.4)) { const a = R(0, 6.283), i = enemies.spawn(treasure(n), Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
   // models come in on demand: finish this stage's set first, then get the next one ready
-  const cur = S; enemies.ensure(stageCast(S)).then(() => { if (S === cur) { while (enemies.count < Math.round(S.cap * 0.7) && !G.bossOut && G.t < 3) if (spawnOne(true) < 0) break; } return enemies.ensure(stageCast(stage(n + 1))); }).catch((e) => console.warn('monster', e));
+  const cur = S; enemies.ensure(stageCast(S)).then(() => { if (S === cur) { while (enemies.count < Math.round(S.cap * 0.7) && !G.bossOut && G.t < 3) if (spawnOne(true) < 0) break; } return enemies.ensure(stageCast(stage(Math.min(MAX_STAGE, n + 1)))); }).catch((e) => console.warn('monster', e));
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
   G.state = 'intro'; input.enabled = true; clearSticks();
   G.player.playFull('cast', 0.1); G.player.setFace('happy', 1, 1.6);
   const p = G.player.pos;
   glint('f_divine', new THREE.Vector3(p.x, 1.2, p.z), 5, 0xffd0f0, 1.4, { grow: 0.4 });
   decal(p, 6, { ring: true, color: 0xffb0d8, add: true, life: 1.2, alpha: 1.2 });
-  music('bgm_game2'); sfx('magic1', { vol: 0.5 }); setWorldMode(true);
+  music('bgm_game2'); sfx('magic1', { vol: 0.5 }); 
   ui.bossBar(null); ui.hud();
 }
 
@@ -102,9 +117,9 @@ function spawnOne(initial = false) {
 }
 function spawnBoss() {
   G.bossOut = true;
-  const i = enemies.spawn(S.boss, 0, 0, S.bossHp, { boss: true, scale: S.bossScale }); if (i < 0) return;
-  toughen(i, 0.7); enemies.agg[i] = 1;
-  addBoss(i, S.boss, S.boss === 'YellowDragon', S.haste); G.bossAlive++;
+  const i = enemies.spawn(S.boss, 0, 0, S.bossHp, { boss: true, scale: S.bossScale, tier: S.tier }); if (i < 0) return;
+  toughen(i, 1.35); enemies.agg[i] = 1;
+  addBoss(i, S.boss, S.chapterBoss, S.haste, S.tier + (S.chapterBoss ? 1 : 0)); G.bossAlive++;
   ui.banner(S.chapterBoss ? 'チャプターボス出現！' : S.midBoss ? '中ボス出現！' : 'ボス出現！', BOSS_JP[S.boss], 'boss'); ui.bossBar(S.boss);
   sfx('gong', { vol: 0.6 }); setTimeoutGame(() => sfx(['roar1', 'roar3'], { vol: 0.7, rate: 0.9 }), 0.5);
   music('bgm_boss');
@@ -147,10 +162,10 @@ function onDeath(i: number) {
   fb('impact04', new THREE.Vector3(x, s * 0.45, z), 1.0 + s * 0.7, { add: true, color: enemies.elite[i] ? 0xffb050 : 0xff9ac0, opacity: 0.5, fps: 60, frames: 40 });
   if (enemies.boss[i]) { bossDeath(i); return; }
   if (/Mimic$/.test(enemies.def(i).name)) { // treasure: a tenth of the stage's gold in one go
-    const g = 24 * goldScale(S.n - 1); G.gold += g; ui.banner('ミミックをたおした！', `ゴールド +${num(g)}`, 'good'); sfx('gong', { vol: 0.3, rate: 1.6 });
+    const g = 24 * goldScale(S.n - 1) * (1 + G.mods.gold) * (1 + G.mods.mimic); G.gold += g; ui.banner('ミミックをたおした！', `ゴールド +${num(g)}`, 'good'); sfx('gong', { vol: 0.3, rate: 1.6 });
     for (let k = 0; k < 14; k++) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.7, 0xffd257, 0.8, { vel: new THREE.Vector3(R(-3, 3), R(3, 6), R(-3, 3)), g: 9, grow: -0.3 });
   }
-  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * 0.008); G.gold += (enemies.elite[i] ? 6 : 1) * 216 * goldScale(S.n - 1) / S.quota;
+  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * (0.008 + G.mods.drain)); G.gold += (enemies.elite[i] ? 6 : 1) * 216 * goldScale(S.n - 1) * (1 + G.mods.gold) / S.quota;
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   if (G.kills % 4 === 0) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.5, 0xffd257, 0.4, { vel: new THREE.Vector3(0, 1.5, 0), grow: -0.3 });
   if (Math.random() < 0.06) G.player.setFace('happy', 0.8, 0.6);
@@ -174,17 +189,25 @@ function bossDeath(i: number) {
 let lastHurt = 0;
 export function damagePlayer(d: number, fx: number, fz: number) {
   if (G.state !== 'play' || G.player.inv > 0 || G.player.ghost > 0 || G.hp <= 0) return;
-  const dmg = Math.max(1, Math.round(d * STYLES[CH[G.char].style].guard * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
+  if (G.barrier) { // guardian helmet: this hit does nothing
+    G.barrier = 0; barrierT = 0; G.player.inv = 0.6; const q = G.player.pos; glint('f_ring', new THREE.Vector3(q.x, 1, q.z), 2.4, 0x9fe8ff, 0.4, { grow: 1 }); sfx('glass1', { vol: 0.4 }); return;
+  }
+  const dmg = Math.max(1, Math.round(d * (1 - Math.min(0.5, G.mods.guard)) * STYLES[CH[G.char].style].guard * 100 / (100 + G.stats.def * 4))); G.hp -= dmg; G.dmgTaken += dmg;
   G.player.inv = 0.5; G.player.hurt(); juice.hurt = Math.min(1, 0.4 + dmg / G.stats.maxHp * 6); shake(0.18); hitstop(0.04);
   const p = G.player.pos; dmgNum(new THREE.Vector3(p.x, 1.8, p.z), dmg, false, 0xff5a7a);
   fb('impact08', new THREE.Vector3(p.x, 1, p.z), 1.4, { add: true, color: 0xff8fb8, fps: 60, frames: 40, opacity: 0.6 });
   const kx = p.x - fx, kz = p.z - fz, L = Math.hypot(kx, kz) || 1; G.player.vel.x += kx / L * 4; G.player.vel.z += kz / L * 4;
   if (G.real - lastHurt > 0.15) { sfx('hurt', { vol: 0.5 }); lastHurt = G.real; }
+  if (G.mods.thorn) thorns(p.x, p.z);
+  if (G.hp <= 0 && G.mods.revive && !revived) { // phoenix armour
+    revived = true; G.hp = Math.round(G.stats.maxHp * G.mods.revive); G.player.inv = 2; ui.banner('不死鳥のよろい！', 'もういちど立ち上がった', 'good'); sfx('evolve', { vol: 0.6 }); juice.slowmo = 0.4;
+    glint('f_nova', new THREE.Vector3(p.x, 1.2, p.z), 6, 0xffa040, 0.6, { grow: 0.8 }); decal(p, 9, { ring: true, color: 0xffb050, add: true, life: 0.8, alpha: 1.5 }); return;
+  }
   if (G.hp <= 0) {
     G.hp = 0; G.state = 'dead'; deathT = 0; G.player.playFull('death', 0.15); G.player.setFace('sad', 1, 9); musicDuck(0.25); sfx('gameover', { vol: 0.7 }); clearSticks(); input.enabled = false;
   }
 }
-export function giveUp() { G.state = 'play'; G.player.inv = G.player.ghost = 0; G.hp = 1; damagePlayer(1e6, G.player.pos.x, G.player.pos.z); }
+export function giveUp() { revived = true; G.barrier = 0; G.state = 'play'; G.player.inv = G.player.ghost = 0; G.hp = 1; damagePlayer(1e6, G.player.pos.x, G.player.pos.z); }
 
 // tiny game-time scheduler (pauses with the game)
 const gtimers: { fn: () => void; t: number }[] = [];
@@ -194,7 +217,7 @@ export function setTimeoutGame(fn: () => void, t: number) { gtimers.push({ fn, t
 /** Fire skill k now if it is charged. Returns whether it went off. */
 export function castSkill(k: number) {
   const s = G.skills[k]; if (!s || s.cd > 0 || G.state !== 'play') return false;
-  s.slot.active = s.dur; s.cd = s.cdMax * G.stats.cd; s.casts++; s.slot.inst.t = 0;
+  s.slot.active = s.dur * (1 + G.mods.dur); s.cd = s.cdMax * G.stats.cd; s.casts++; s.slot.inst.t = 0;
   const p = G.player.pos; const col = 0xffd0f0;
   flat(new THREE.Vector3(p.x, 0.06, p.z), 'magic_04', 3.6, col, 0.7, { spin: 3, alpha: 0.75, grow: 0.3, follow: G.player.root });
   decal(p, 5, { ring: true, color: col, add: true, life: 0.5, alpha: 1.3, follow: G.player.root });
@@ -230,7 +253,9 @@ function chooseTarget() {
   }
   return near;
 }
-const _raw = new THREE.Vector3(); let chasing = true, dodgeT = 0, bossDodgeT = 0, circle = 1;
+const _raw = new THREE.Vector3(); let chasing = true, circle = 1;
+/** Seconds between two dodge rolls; shown as the thin bar under her HP. */
+const DODGE_CD = 3;
 /** Dodge roll: along `way` if given, else toward the least crowded direction. */
 function dodge(p: THREE.Vector3, way?: { x: number; z: number }) {
   let best = 0, bs = 1e9;
@@ -275,9 +300,13 @@ function heroAI(dt: number) {
   let cx = 0, cz = 0, cn = 0; enemies.query(p.x, p.z, 1.4, (j) => { if (!enemies.agg[j]) return; cx += enemies.x[j] - p.x; cz += enemies.z[j] - p.z; cn++; });
   if (cn >= 2) { const L = Math.hypot(cx, cz) || 1, w = Math.min(0.8, (cn - 1) * 0.12); _raw.x -= cx / L * w; _raw.z -= cz / L * w; }
   // hemmed in: roll out through the widest gap, untouchable while rolling, then turn and fight again
-  dodgeT -= dt; bossDodgeT -= dt;
-  if (bossDodgeT <= 0 && G.bossOut && G.player.dashT <= 0) { const w = threat(p.x, p.z); if (w) { dodge(p, w); bossDodgeT = 1.5; dodgeT = Math.max(dodgeT, 1.5); } }
-  if (dodgeT <= 0 && cn >= (st.range > 3 ? 3 : 5) && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) { dodge(p); dodgeT = 3.2; }
+  G.dodgeT = Math.max(0, G.dodgeT - dt); G.dodgeCd = DODGE_CD * (1 - Math.min(0.6, G.mods.dodge)); const roll = (way?: { x: number; z: number }) => { dodge(p, way); G.dodgeT = G.dodgeCd; };
+  if (G.bossOut && G.player.dashT <= 0) {
+    // about to be hit: roll if it is ready, otherwise run for the edge of the marking
+    const w = threat(p.x, p.z, 0.34); if (w && G.dodgeT <= 0) roll(w);
+    else { const e = threat(p.x, p.z, 0.5); if (e) { _raw.set(e.x, 0, e.z); chasing = false; } }
+  }
+  if (G.dodgeT <= 0 && !(G.bossOut && cn < 7) && cn >= (st.range > 3 ? 3 : 5) && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) roll();
   if (_raw.lengthSq() > 1) _raw.normalize();
   _wish.lerp(_raw, 1 - Math.exp(-dt * 7));
   return _wish;
@@ -331,6 +360,8 @@ export function updateRun(rawDt: number) {
     wish = heroAI(dt);
     for (const s of G.skills) { s.cd = Math.max(0, s.cd - dt); s.slot.active = Math.max(0, s.slot.active - dt); }
     if (settings.auto) autoCast(dt);
+    if (G.mods.regen && (regenT += dt) >= 1) { regenT -= 1; G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * G.mods.regen); }
+    if (G.mods.barrier && !G.barrier && (barrierT += dt) >= G.mods.barrier) { G.barrier = 1; glint('f_ring', new THREE.Vector3(G.player.pos.x, 1, G.player.pos.z), 1.8, 0x9fe8ff, 0.4, { grow: 0.6 }); }
   }
   for (let i = gtimers.length - 1; i >= 0; i--) { gtimers[i].t -= dt; if (gtimers[i].t <= 0) { const f = gtimers[i].fn; gtimers.splice(i, 1); f(); } }
   updatePaint(dt, G.player.pos.x, G.player.pos.z, G.t);
@@ -348,22 +379,18 @@ export function updateRun(rawDt: number) {
 }
 
 // ---------------------------------------------------------------- rewards
-function rollGear(): Gear {
-  const r = Math.random(); const k = Math.min(1, (S.n - 1) / 12);
-  const rar: GearRarity = r < 0.03 + k * 0.07 ? 'SSR' : r < 0.15 + k * 0.2 ? 'SR' : r < 0.5 + k * 0.2 ? 'R' : 'N';
-  const slot = (['weapon', 'armor', 'acc'] as Slot[])[(Math.random() * 3) | 0];
-  return { uid: meta.uid++, slot, rar, lv: 1 };
-}
 function finishRun(win: boolean) {
   const first = win && S.n > meta.cleared;
-  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold : 0), stones: win ? (first ? S.stones : 10) : 0, first, gear: win ? rollGear() : null, stage: S.n };
-  meta.gold += rw.gold; meta.stones += rw.stones; if (rw.gear) meta.gear.push(rw.gear);
+  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first && S.chapterBoss, goldScale(S.n - 1)) : null, stage: S.n };
+  meta.gold += rw.gold; meta.stones += rw.stones; if (rw.item) {
+    if (rw.item.dup) meta.gold += rw.item.gold; else { meta.bag.push(rw.item.id); const k = meta.worn.indexOf(''); if (k >= 0 && k < wearSlots(Math.max(meta.cleared, S.n))) meta.worn[k] = rw.item.id; } // free slots fill themselves
+  }
   if (first) meta.cleared = S.n; meta.runs++;
   save(); ui.results(win, rw);
-  nextStage = win ? S.n + 1 : S.n; nextRun = win ? 2.4 : 5;
+  nextStage = win ? Math.min(MAX_STAGE, S.n + 1) : S.n; nextRun = win ? 2.4 : 5;
 }
-void rollRarity; void hitArea; void ENEMIES;
 
+const lean = { x: 0, z: 0 };
 function updateCamera(dt: number) {
   const p = G.player.pos; const asp = camera.aspect;
   const dist = asp < 0.8 ? 1.1 : asp < 1.2 ? 1.05 : 1;
@@ -374,6 +401,9 @@ function updateCamera(dt: number) {
   if (G.state === 'intro') { const k = Math.max(0, introT / 1.6); off.multiplyScalar(1 - k * 0.5); off.y -= k * 0.9; }
   if (G.state === 'dead' || G.state === 'win') { off.multiplyScalar(0.72); off.y += 0.3; }
   fx += G.aim.x * 0.5; fz += G.aim.z * 0.3;
+  // keep the boss in the picture: lean toward it, most when it is off to the side
+  let bx = 0, bz = 0; if (G.bossAlive > 0 && G.state === 'play') for (const b of bossList()) { const dx = enemies.x[b.i] - p.x, dz = enemies.z[b.i] - p.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1, 7 / d); bx = dx * 0.38 * m; bz = dz * (dz > 0 ? 0.45 : 0.15) * m; break; }
+  lean.x += (bx - lean.x) * Math.min(1, dt * 2.5); lean.z += (bz - lean.z) * Math.min(1, dt * 2.5); fx += lean.x; fz += lean.z;
   const want = new THREE.Vector3(fx, 0, fz).add(off);
   camPos.lerp(want, 1 - Math.exp(-dt * 4.5)); camLook.lerp(new THREE.Vector3(fx, 0.75, fz), 1 - Math.exp(-dt * 6));
   camera.position.copy(camPos);

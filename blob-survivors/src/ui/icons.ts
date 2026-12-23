@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { renderer } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
-import { WEAPONS, PASSIVES, META } from '../game/data';
+import { WEAPONS } from '../game/data';
+import { ITEMS } from '../game/items';
 
 /** Item icons are rendered from the same 3D models at load time (no extra image assets). */
 export const icons: Record<string, string> = {};
@@ -53,15 +54,12 @@ export function buildIcons() {
   const rotFor: Record<string, [number, number, number]> = { thunder: [0.2, 0.4, -0.7], slash: [0.2, 0.4, -0.75], axe: [0.2, 0.5, -0.5], bow: [0.2, 0.6, -0.4], knife: [0.2, 0.4, -0.75], friend: [0.25, 0.5, 0], heart: [0.2, 0.4, 0.75], star: [0.2, 0.4, -0.7], book: [0.6, 0.3, 0], meteor: [0.4, 0.6, 0] };
   // skill icons: painted spell art (Painterly Spell Icons, J. W. Bjerk, CC-BY 3.0); the 3D shot is only a fallback
   for (const w of WEAPONS) { if (W[w.id]) shot('w_' + w.id, W[w.id], rotFor[w.id]); icons['w_' + w.id] = `assets/ui/skills/${w.id}.jpg`; }
-  // gear: painted item icons per slot and rarity (Fantasy Icon Pack, Ravenmore, CC-BY 3.0)
-  for (const s of ['weapon', 'armor', 'acc']) for (const r of ['N', 'R', 'SR', 'SSR']) icons[`g_${s}_${r}`] = `assets/ui/gear/${s}_${r}.webp`;
-  for (const p of PASSIVES) shot('p_' + p.id, model(p.icon), p.icon === 'Glove' ? [0.3, 0.5, 0] : undefined);
-  for (const m of META) if (!icons['m_' + m.icon]) shot('m_' + m.icon, model(m.icon));
+  // equipment: painted item icons (Fantasy Icon Pack, Ravenmore, CC-BY 3.0)
+  for (const i of ITEMS) icons['i_' + i.id] = `assets/ui/items/${i.icon}.webp`;
   shot('heal', model('Heart', 0xff8fb0, 0.3), [0.2, 0.25, 0]);
   shot('coins', model('Coin_Star', 0xffd257, 0.2), [0.2, 0.6, 0]);
   shot('chest', model('Chest_Closed'), [0.35, -0.6, 0]);
   shot('coin', model('Coin_Star', 0xffd257, 0.25), [0.15, 0.4, 0]);
-  shot('skull', () => { const m = assets.mon.Skull; return new THREE.Mesh(m.geo, new THREE.MeshLambertMaterial({ map: m.map })); }, [0.2, 0.4, 0]);
   // UI: tab bar, currencies, combat power (all from the CC0 item models)
   const combo = (...parts: [() => THREE.Object3D, [number, number, number], [number, number, number], number][]) => () => {
     const grp = new THREE.Group();

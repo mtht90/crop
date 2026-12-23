@@ -1,19 +1,18 @@
 import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
-import { G, refreshStats } from '../game/state';
-import { ui, goStage, retryPending, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { G } from '../game/state';
+import { ui, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES,
-  gearStats, gearCost, gearName, gearIcon, SLOT_JP, SLOT_COST, MAX_SLOTS, GEAR_MAX, PULL1, PULL10, rollRarity, type Rarity, type Slot, type Gear,
+  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, rollRarity, type Rarity, MAX_STAGE,
 } from '../game/meta';
+import { ITEMS, IT, WEAR_AT, wearSlots } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
 import { camera, applyQuality, isTouch, frame } from '../core/render';
 import { input, clearSticks } from '../core/input';
-import { setWorldMode } from '../world/world';
 
 /** DOM overlay UI: home, characters, skills, gacha, gear, battle HUD, pause, results, settings, credits. */
 const app = document.getElementById('app')!;
@@ -34,31 +33,33 @@ function toast(t: string) { const el = h(`<div class="toast">${t}</div>`); app.a
 
 // ------------------------------------------------------------------ field (main screen) & menus
 function chips() { document.querySelectorAll('.hg').forEach((e) => (e.textContent = num(meta.gold))); document.querySelectorAll('.hs').forEach((e) => (e.textContent = num(meta.stones))); }
-/** The battle field is the main screen: menus pause it, and closing one resumes (or restarts the stage if the party/skills changed). */
-let menuSig = ''; let resumeState: typeof G.state = 'play';
-const sig = () => meta.party + '|' + meta.loadout.join(',') + '|' + JSON.stringify(meta.equip[meta.party] ?? {});
+/** The battle field is the main screen: menus pause it, and closing one resumes the same fight with whatever was changed. */
+let resumeState: typeof G.state = 'play';
 function openMenu(fn: () => void) {
-  if (!menuOpen()) { resumeState = G.state === 'pause' ? 'play' : G.state; menuSig = sig(); G.state = 'pause'; musicDuck(0.35); clearSticks(); }
+  if (!menuOpen()) { resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); }
   fn();
 }
 const menuOpen = () => Object.values(screens).some((e) => e.classList.contains('show'));
 function closeMenu() {
   sfx('back', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); renderProfile();
-  if (sig() !== menuSig && (resumeState === 'play' || resumeState === 'intro')) { goStage(G.stage); return; }
-  if (resumeState === 'dead' && retryPending()) { goStage(G.stage); return; }
-  // upgrades bought during a fight count at once (keeping the share of HP left)
-  const was = G.stats?.maxHp ?? 0; if (was && resumeState !== 'dead') { const f = G.hp / was; refreshStats(); G.hp = f * G.stats.maxHp; }
-  G.state = resumeState;
+  if (resumeState === 'dead' && retryPending()) { goStage(G.stage); return; } // already lost: no need to wait for the retry
+  if (resumeState !== 'dead') applyMeta();
+  renderSkillBar(); G.state = resumeState;
 }
 export function enterField() {
-  $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); setWorldMode(false);
-  goStage(Math.max(1, meta.cleared + 1));
-  if (meta.gift) { toast(`強化のしくみが変わりました！ ゴールド +${num(meta.gift)} をプレゼント`); meta.gift = 0; save(); }
+  $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); 
+  goStage(Math.min(MAX_STAGE, meta.cleared + 1));
+  if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
 }
 export const isOnTitle = () => false;
 
 // ------------------------------------------------------------------ characters
 let selChar = meta.party;
+/** Levels per tap; the switch can be changed back at any time. */
+let lvStep = 1;
+const STEPS: [number, string][] = [[1, '×1'], [10, '×10'], [1e9, 'MAX']];
+/** How many of the wanted levels the gold covers, and what they cost. */
+function lvPlan(lv: number) { let n = 0, cost = 0; while (n < lvStep && n < 500) { const c = lvCost(lv + n); if (cost + c > meta.gold) break; cost += c; n++; } return n ? { n, cost } : { n: 0, cost: lvCost(lv) }; }
 function buildChars() {
   const el = h(`<div id="chars" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>キャラクター</h2>
     <div class="split"><div class="cgrid"></div><div class="cdet"></div></div></div></div>`);
@@ -67,14 +68,12 @@ function buildChars() {
     if (a === 'back') { closeMenu(); return; }
     const c = t.closest<HTMLElement>('[data-c]')?.dataset.c; if (c) { click(); selChar = c; renderChars(); return; }
     const cs = meta.chars[selChar];
-    if (a === 'lvup' && cs) { const cost = lvCost(cs.lv); if (meta.gold < cost) return nope(); meta.gold -= cost; cs.lv++; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
-    if (a === 'lv10' && cs) { let n = 0; while (n < 10 && meta.gold >= lvCost(cs.lv)) { meta.gold -= lvCost(cs.lv); cs.lv++; n++; } if (!n) return nope(); save(); sfx('levelup', { vol: 0.5, rate: 1.1 }); renderChars(); return; }
+    const step = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (step) { lvStep = +step; sfx('toggle', { vol: 0.5 }); renderChars(); return; }
+    if (a === 'lvup' && cs) { const { n, cost } = lvPlan(cs.lv); if (!n) return nope(); meta.gold -= cost; cs.lv += n; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
     if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); useChar(selChar).then(() => { G.player.playFull('idle', 0); }); return; }
-    const sl = t.closest<HTMLElement>('[data-slot]')?.dataset.slot as Slot | undefined; if (sl && cs) { click(); openPicker(selChar, sl); }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
 }
-function equippedBy(uid: number) { for (const [cid, eq] of Object.entries(meta.equip)) for (const v of Object.values(eq)) if (v === uid) return cid; return null; }
 const totalStats = (id: string) => fullStats(meta, id);
 function renderChars() {
   const el = screens.chars; const grid = $('.cgrid', el); grid.innerHTML = '';
@@ -84,41 +83,18 @@ function renderChars() {
     grid.appendChild(h(`<button class="ccard ${own ? '' : 'locked'} ${c.id === selChar ? 'sel' : ''} rb-${c.rarity}" data-c="${c.id}">${port(c.id)}${rar(c.rarity)}${c.id === meta.party ? '<span class="party">出撃中</span>' : ''}<b>${c.name}</b><small>${own ? `Lv.${own.lv} ${stars(own.star)}` : '未所持'}</small></button>`));
   }
   const c = CH[selChar]; const own = meta.chars[selChar]; const d = $('.cdet', el);
-  const s = totalStats(selChar), nx = fullStats(meta, selChar, (own?.lv ?? 0) + 1); const up = (_a: number, b: number) => (own ? `<em>→ ${num(b)}</em>` : ''); const st = STYLES[c.style];
-  const eq = meta.equip[selChar] ?? {};
-  const slotHtml = (['weapon', 'armor', 'acc'] as Slot[]).map((sl) => { const g = meta.gear.find((x) => x.uid === eq[sl]); return `<button class="gslot" data-slot="${sl}" ${own ? '' : 'disabled'}>${g ? img(gearIcon(g)) + `<b>${gearName(g)}</b><small>${rar(g.rar)} +${g.lv - 1}</small>` : `<span class="plus">＋</span><small>${SLOT_JP[sl]}</small>`}</button>`; }).join('');
+  const s = totalStats(selChar), nx = fullStats(meta, selChar, (own?.lv ?? 0) + Math.max(1, lvPlan(own?.lv ?? 1).n)); const up = (_a: number, b: number) => (own ? `<em>→ ${num(b)}</em>` : ''); const st = STYLES[c.style];
+  const plan = own ? lvPlan(own.lv) : { n: 0, cost: 0 };
   d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info">${rar(c.rarity)} ${own ? stars(own.star) : ''}<div class="nm">${c.name}</div><div class="tt">${c.title}</div>
     <div class="style">通常攻撃：${st.name}</div>
     <div class="sts"><div><span>HP</span><b>${num(s.hp)}${up(s.hp, nx.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}${up(s.atk, nx.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
-    ${own ? `<div class="lvrow"><b>Lv.${own.lv}</b><button class="btn small primary" data-a="lvup" ${meta.gold < lvCost(own.lv) ? 'disabled' : ''}>強化 ${img('coin')}${num(lvCost(own.lv))}</button><button class="btn small" data-a="lv10" ${meta.gold < lvCost(own.lv) ? 'disabled' : ''}>×10</button></div>
-    <div class="gslots">${slotHtml}</div>
+    ${own ? `<div class="lvrow"><b>Lv.${own.lv}</b><button class="btn small primary" data-a="lvup" ${plan.n ? '' : 'disabled'}>強化${plan.n > 1 ? ` +${plan.n}` : ''} ${img('coin')}${num(plan.cost)}</button></div>
+    <div class="seg lvseg">${STEPS.map(([n, l]) => `<button data-n="${n}" class="${lvStep === n ? 'on' : ''}">${l}</button>`).join('')}</div>
     <button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>` : `<div class="hint">ガチャで仲間にしよう！</div>`}
     <div class="note">レア度が高いほど基礎能力が高い（R ×1.0／SR ×${RARITY_MUL.SR}／SSR ×${RARITY_MUL.SSR}）。同じレア度なら攻撃方法がちがっても強さは同じです。</div></div></div>`;
   bindHover(el); chips();
 }
-function openChars() { selChar = meta.party; renderChars(); show('chars'); }
-
-// gear picker
-function buildPicker() {
-  const el = h(`<div id="picker" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2></h2><div class="glist"></div></div></div>`);
-  el.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a; const P = (el as any).ctx as { cid: string; slot: Slot };
-    if (a === 'back') { sfx('back', { vol: 0.5 }); renderChars(); show('chars'); return; }
-    if (a === 'off') { delete (meta.equip[P.cid] ??= {})[P.slot]; save(); click(); renderChars(); show('chars'); return; }
-    const u = t.closest<HTMLElement>('[data-u]')?.dataset.u; if (!u) return;
-    const uid = +u; const prev = equippedBy(uid); if (prev) delete meta.equip[prev][P.slot];
-    (meta.equip[P.cid] ??= {})[P.slot] = uid; save(); sfx('select', { vol: 0.5 }); renderChars(); show('chars');
-  });
-  app.appendChild(el); screens.picker = el;
-}
-const gearLine = (g: Gear) => { const s = gearStats(g); return [s.atk ? `攻撃+${Math.round(s.atk * 100)}%` : '', s.hp ? `HP+${Math.round(s.hp * 100)}%` : '', s.def ? `防御+${s.def}` : '', s.cdr ? `CD-${Math.round(s.cdr * 100)}%` : ''].filter(Boolean).join(' '); };
-function openPicker(cid: string, slot: Slot) {
-  const el = screens.picker; (el as any).ctx = { cid, slot }; $('h2', el).textContent = `${SLOT_JP[slot]}をえらぶ`;
-  const list = meta.gear.filter((g) => g.slot === slot).sort((a, b) => (gearStats(b).atk ?? gearStats(b).hp!) - (gearStats(a).atk ?? gearStats(a).hp!) || (RARITY_MUL as any)[b.rar] - (RARITY_MUL as any)[a.rar] || b.lv - a.lv);
-  $('.glist', el).innerHTML = `<button class="gitem off" data-a="off">はずす</button>` + list.map((g) => { const by = equippedBy(g.uid); return `<button class="gitem rb-${g.rar}" data-u="${g.uid}">${img(gearIcon(g))}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}</button>`; }).join('');
-  if (!list.length) $('.glist', el).innerHTML += '<div class="hint">まだ持っていません。ステージをクリアすると手に入ります。</div>';
-  show('picker');
-}
+function openChars() { lvStep = 1; selChar = meta.party; renderChars(); show('chars'); }
 
 // ------------------------------------------------------------------ skills
 let selSlot = 0;
@@ -216,29 +192,39 @@ function pull(n: number) {
 }
 function openGacha() { renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
 
-// ------------------------------------------------------------------ gear
+// ------------------------------------------------------------------ equipment (one set for the whole account)
+const RORD = ['SSR', 'SR', 'R', 'N'];
+let selWear = -1;
 function buildGear() {
   const el = h(`<div id="gear" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>そうび</h2>
-    <div class="shophead"><span class="chip">${img('coin')}<span class="hg">0</span></span></div><div class="glist grid"></div>
-    <div class="hint small">そうびはボスをたおすと手に入ります。キャラ画面でそうびできます。</div></div></div>`);
+    <div class="wear"></div><div class="hint small wearhint"></div><div class="igrid"></div></div></div>`);
   el.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
-    if (a === 'back') { closeMenu(); return; }
-    const u = t.closest<HTMLElement>('[data-up]')?.dataset.up; if (!u) return;
-    const g = meta.gear.find((x) => x.uid === +u)!; const c = gearCost(g);
-    if (g.lv >= GEAR_MAX || meta.gold < c) return nope();
-    meta.gold -= c; g.lv++; save(); sfx('levelup', { vol: 0.4, rate: 1.4 }); renderGear();
+    const t = e.target as HTMLElement; if (t.closest('[data-a=back]')) { closeMenu(); return; }
+    const w = t.closest<HTMLElement>('[data-w]')?.dataset.w;
+    if (w != null) { const k = +w; if (k >= wearSlots(meta.cleared)) { toast(`ステージ ${stageLabel(WEAR_AT[k])} クリアで開放`); return nope(); } if (selWear === k && meta.worn[k]) { meta.worn[k] = ''; save(); } click(); selWear = selWear === k ? -1 : k; renderGear(); return; }
+    const id = t.closest<HTMLElement>('[data-i]')?.dataset.i; if (!id) return; if (!meta.bag.includes(id)) return nope();
+    const at = meta.worn.indexOf(id);
+    if (at >= 0) { meta.worn[at] = ''; click(); }
+    else {
+      const n = wearSlots(meta.cleared); let k = selWear >= 0 ? selWear : meta.worn.findIndex((x, i) => !x && i < n);
+      if (k < 0) { toast('枠がいっぱいです。入れかえる枠を先にえらんでね'); return nope(); }
+      meta.worn[k] = id; sfx('select', { vol: 0.5 });
+    }
+    selWear = -1; save(); renderGear();
   });
   bindHover(el); app.appendChild(el); screens.gear = el;
 }
 function renderGear() {
-  const el = screens.gear; chips();
-  const R: Record<string, number> = { SSR: 3, SR: 2, R: 1, N: 0 };
-  const list = [...meta.gear].sort((a, b) => R[b.rar] - R[a.rar] || b.lv - a.lv);
-  $('.glist', el).innerHTML = list.map((g) => { const by = equippedBy(g.uid); const c = gearCost(g); return `<div class="gitem rb-${g.rar}">${img(gearIcon(g))}<div><b>${gearName(g)} <small>+${g.lv - 1}</small></b><small>${rar(g.rar)} ${SLOT_JP[g.slot]}・${gearLine(g)}</small></div>${by ? `<span class="by">${CH[by].name}</span>` : ''}<button class="btn small" data-up="${g.uid}" ${g.lv >= GEAR_MAX || meta.gold < c ? 'disabled' : ''}>${g.lv >= GEAR_MAX ? 'MAX' : `強化 ${img('coin')}${num(c)}`}</button></div>`; }).join('') || '<div class="hint">まだそうびがありません</div>';
+  const el = screens.gear; chips(); const open = wearSlots(meta.cleared);
+  $('.wear', el).innerHTML = WEAR_AT.map((at, k) => { const d = IT[meta.worn[k]]; return k >= open ? `<button class="wslot lock" data-w="${k}">${lockI}<small>${stageLabel(at)} クリア</small></button>` : `<button class="wslot ${d ? 'rb-' + d.rar : ''} ${k === selWear ? 'sel' : ''}" data-w="${k}">${d ? `${img('i_' + d.id)}<small>${k === selWear ? 'タップで外す' : d.name}</small>` : '<span class="plus">＋</span><small>あき</small>'}</button>`; }).join('');
+  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `つけた効果は どのキャラでも ずっと有効です（${meta.bag.length}/${ITEMS.length} 種類）`;
+  $('.igrid', el).innerHTML = [...ITEMS].sort((a, b) => +meta.bag.includes(b.id) - +meta.bag.includes(a.id) || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
+    const own = meta.bag.includes(d.id), on = meta.worn.includes(d.id);
+    return `<button class="icard rb-${d.rar} ${own ? '' : 'locked'} ${on ? 'on' : ''}" data-i="${d.id}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span>${on ? '<i class="wn">装備中</i>' : own ? '' : '<i class="no">未入手</i>'}</button>`;
+  }).join('');
   bindHover(el);
 }
-function openGear() { renderGear(); show('gear'); }
+function openGear() { selWear = -1; renderGear(); show('gear'); }
 
 // ------------------------------------------------------------------ battle HUD (portrait layout)
 let hud: HTMLElement; let tabbar: HTMLElement;
@@ -258,7 +244,7 @@ function buildHud() {
       <div class="skillbar"></div>
       <div class="ctrl"><button class="tg auto" data-a="auto"><i>⟳</i>自動スキル</button></div>
     </div>
-    <div class="phpbar"><div class="f"></div></div>
+    <div class="phpbar"><div class="f"></div></div><div class="dodge"><div class="f"></div></div>
   </div>`);
   const tab = (m: string, icon: string, label: string, cls = '') => `<button data-m="${m}" class="${cls}"><i class="pl"></i><img src="assets/ui/tab/${icon}.webp" alt="" draggable="false"><b>${label}</b></button>`;
   tabbar = h(`<nav class="tabbar">${tab('chars', 'char', 'キャラ')}${tab('skills', 'skill', 'スキル')}${tab('gacha', 'gacha', 'ガチャ', 'center')}${tab('gear', 'gear', 'そうび')}${tab('mission', 'mission', 'ミッション')}</nav>`);
@@ -286,7 +272,7 @@ const TAB_OPEN: Record<string, () => void> = { chars: () => openChars(), skills:
 function openTab(m: string) { openMenu(TAB_OPEN[m]); curTab = m; syncTabs(); }
 function syncTabs() { tabbar.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === curTab)); }
 function syncToggles() { $('.tg.auto', hud).classList.toggle('on', settings.auto); const s = $('.rb.spd', hud); $('span', s).textContent = `×${settings.speed}`; s.classList.toggle('on', settings.speed > 1); }
-const partyPower = () => combatPower(totalStats(meta.party), (meta.loadout as WeaponId[]).filter((id) => id && meta.skills[id]).map((id) => ({ id, star: meta.skills[id].star })));
+const partyPower = () => combatPower(totalStats(meta.party), (meta.loadout as WeaponId[]).filter((id) => id && meta.skills[id]).map((id) => ({ id, star: meta.skills[id].star })), meta);
 function renderProfile() {
   ($('.face', hud) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`;
   $('.pn', hud).textContent = meta.name; $('.pw b', hud).textContent = num(partyPower());
@@ -353,7 +339,8 @@ function updateHud() {
   $('.quota .f', hud).style.width = `${Math.min(100, (G.kills / G.quota) * 100)}%`; $('.quota span', hud).textContent = `ボスまで あと ${Math.max(0, G.quota - G.kills)} 体`;
   _pv.set(G.player.pos.x, -0.05, G.player.pos.z).project(camera);
   const ph = $('.phpbar', hud); ph.style.left = `${(_pv.x * 0.5 + 0.5) * frame.w}px`; ph.style.top = `${(-_pv.y * 0.5 + 0.5) * frame.h + 6}px`;
-  ph.style.display = G.state === 'play' || G.state === 'intro' ? 'block' : 'none'; $('.f', ph).style.width = `${hp}%`;
+  ph.style.display = G.state === 'play' || G.state === 'intro' ? 'block' : 'none'; $('.f', ph).style.width = `${hp}%`; ph.classList.toggle('shield', G.barrier > 0);
+  const dg = $('.dodge', hud); dg.style.left = ph.style.left; dg.style.top = `${parseFloat(ph.style.top) + 9}px`; dg.style.display = ph.style.display; dg.classList.toggle('full', G.dodgeT <= 0); $('.f', dg).style.width = `${(1 - G.dodgeT / G.dodgeCd) * 100}%`;
   if (bossName) {
     let hpSum = 0, maxSum = 0; for (let i = 0; i < enemies.n; i++) if (enemies.alive[i] && enemies.boss[i]) { hpSum += Math.max(0, enemies.hp[i]); maxSum += enemies.maxHp[i]; }
     $('.boss .f', hud).style.width = `${maxSum ? (hpSum / maxSum) * 100 : 0}%`;
@@ -362,7 +349,7 @@ function updateHud() {
   G.skills.forEach((s, k) => {
     const b = btns[k]; if (!b || b.dataset.k == null) return; const ready = s.cd <= 0; const act = s.slot.active > 0;
     b.classList.toggle('ready', ready && !act); b.classList.toggle('act', act);
-    const f = act ? s.slot.active / s.dur : s.cd / (s.cdMax * G.stats.cd);
+    const f = act ? s.slot.active / (s.dur * (1 + G.mods.dur)) : s.cd / (s.cdMax * G.stats.cd);
     ($('.ring', b)).style.background = act ? `conic-gradient(rgba(255,226,122,.55) ${f * 360}deg, rgba(0,0,0,0) 0)` : ready ? '' : `conic-gradient(rgba(40,14,40,.62) ${f * 360}deg, rgba(0,0,0,0) 0)`;
     $('.cdn', b).textContent = !ready && !act ? String(Math.ceil(s.cd)) : '';
   });
@@ -393,10 +380,10 @@ function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 // ------------------------------------------------------------------ stage result (no screen: a card, then the next stage starts by itself)
 ui.results = (win, r: Rewards) => {
   chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
-  const g = r.gear ? `<div class="gitem rb-${r.gear.rar}">${img(gearIcon(r.gear))}<div><b>${gearName(r.gear)}</b><small>${rar(r.gear.rar)} ${SLOT_JP[r.gear.slot]}</small></div><span class="by">GET!</span></div>` : '';
+const it = r.item && IT[r.item.id], g = it ? `<div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
   const el = h(win
-    ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}</div></div>`
-    : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="chars">キャラを強化</button><button class="btn" data-go="gear">そうびを強化</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
+    ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">${r.stage >= MAX_STAGE ? 'さいごのステージを クリア！ おめでとう！' : `つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}`}</div></div>`
+    : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="chars">キャラを強化</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
   el.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (m) { el.remove(); click(); openTab(m); } });
   app.appendChild(el); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
 };
@@ -524,7 +511,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildChars(); buildPicker(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildPause(); buildSettings(); buildCredits();
-  for (const k of ['chars', 'picker', 'skills', 'gacha', 'gear', 'mission']) screens[k]?.classList.add('tabbed');
+  buildChars();  buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildPause(); buildSettings(); buildCredits();
+  for (const k of ['chars', 'skills', 'gacha', 'gear', 'mission']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
 }

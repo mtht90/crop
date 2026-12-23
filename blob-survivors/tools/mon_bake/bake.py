@@ -1,8 +1,8 @@
 """Bakes one OpenGameArt monster into public/assets/mon2/<id>.bin + .webp (see src/core/assets.ts loadMon2).
 
 usage: python -I bake.py <configs.py> <id> <source dir> <out dir>      needs: pip install bpy pillow numpy
-Every frame of the walk and the attack is sampled from the original rig, so the game needs no skeletons:
-int16 positions + int8 normals per frame, one index buffer, one uv set, one texture.
+Every clip is sampled from the original rig at about 26 fps and then turned into one small skeleton (ssdr.py), so all
+monsters look the same to the game: rest mesh, 4 bone weights per vertex, bone matrices per frame, one texture.
 Source files are opened with script execution disabled.
 """
 import bpy, sys, os, json, math, struct, runpy
@@ -98,7 +98,7 @@ if C.get('autotex'):  # <mesh name>_BaseColor.png next to the model
         for p in o.data.polygons: p.material_index = 0
         C.setdefault('mats', {})[m.name] = q if os.path.exists(os.path.join(SRC, q)) else (.4, .35, .3)
 # ---- one joined mesh in the base pose
-clips = C['clips']; order = ['walk', 'attack'] + [k for k in clips if k not in ('walk', 'attack')]
+clips = dict(C['clips']); order = ['walk', 'attack'] + [k for k in clips if k not in ('walk', 'attack')]
 if C.get('prep'): C['prep'](bpy, D, sc)
 setact(clips['walk']); base = frame(clips['walk'].get('r', [1, 1])[0])
 verts = []; faces = []; mats = []; matidx = []; uvs = []; off = 0; smooth = []
@@ -206,39 +206,40 @@ tri = np.empty(len(J.loop_triangles) * 3, np.int32); J.loop_triangles.foreach_ge
 idx = idx[(idx[:, 0] != idx[:, 1]) & (idx[:, 1] != idx[:, 2]) & (idx[:, 0] != idx[:, 2])]
 
 # ---- sample the clips
+import ssdr
 yaw = math.radians(C.get('yaw', 0)); R = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
-P = []; Nn = []; info = {}; fps = sc.render.fps; gen = C.get('gen')
+P = []; info = {}; fps = sc.render.fps; gen = C.get('gen'); LOOP = ('walk', 'idle')
 for name in order:
-    c = clips[name]; n = c['n']; F = []
-    if gen: F = [gen(name, k / n if name == 'walk' else k / max(1, n - 1), base.copy()) for k in range(n)]
+    c = clips[name]; dur = c.get('dur') or (c['r'][1] - c['r'][0]) / fps; loop = name in LOOP or c.get('loop'); n = int(min(c.get('max', 56), max(10, round(dur * 26)))); ph = [k / n if loop else k / (n - 1) for k in range(n)]
+    if gen: F = [gen(name, t, base.copy()) for t in ph]
     else:
-        setact(c); a, b = c['r'][0], c['r'][-1]; loop = name == 'walk' or c.get('loop')
-        ts = c['at'] if c.get('at') else [a + (b - a) * k / (n if loop else n - 1) for k in range(n)]; n = len(ts); F = [frame(t) for t in ts]
+        setact(c); a, b = c['r'][0], c['r'][-1]
+        ts = np.interp(ph, np.linspace(0, 1, len(c['at']) + (1 if loop else 0)), c['at'] + (c['at'][:1] if loop else [])) if c.get('at') else [a + (b - a) * t for t in ph]; F = [frame(t) for t in ts]
         if loop and c.get('drift'):  # take out the travel of the walk
             d = frame(b).mean(0) - F[0].mean(0); d[2] = 0; F = [v - d * k / n for k, v in enumerate(F)]
         if c.get('pin'):  # keep the body over the origin
             for k, v in enumerate(F): m = v.mean(0); m[2] = 0; F[k] = v - m
-    if C.get('post'): F = [C['post'](name, k / n if name == 'walk' else k / max(1, n - 1), v.astype(np.float64)) for k, v in enumerate(F)]
-    dur = c.get('dur') or (c['r'][1] - c['r'][0]) / fps
-    info[name] = [sum(x[1] for x in info.values()), n, round(dur, 3)]
-    for v in F:
-        J.vertices.foreach_set('co', v.astype(np.float32).ravel()); J.update(); q = np.empty(nl * 3, np.float32); J.corner_normals.foreach_get('vector', q); q = q.reshape(-1, 3)
-        s = np.zeros((nv, 3)); np.add.at(s, inv, q); s /= np.maximum(1e-9, np.linalg.norm(s, axis=1, keepdims=True))
-        P.append((v @ R.T)[lv[first]]); Nn.append(s @ R.T)
-P = np.array(P); Nn = np.array(Nn); W = P[:info['walk'][1]]
+    if C.get('post'): F = [C['post'](name, t, v.astype(np.float64)) for t, v in zip(ph, F)]
+    X = np.array(F); hit = 0.
+    for k in range(len(F)):  # broken frames (a bone scaled to nothing)
+        if not np.isfinite(F[k]).all(): F[k] = np.where(np.isfinite(F[k]), F[k], F[k - 1] if k else base); X[k] = F[k]
+    if not loop and name not in ('hit', 'death'):  # the blow lands when the fast parts peak
+        sp = np.percentile(np.linalg.norm(np.diff(X, axis=0), axis=2), 96, axis=1); sp = np.convolve(np.pad(sp, 1, 'edge'), [.25, .5, .25], 'valid'); q = np.linspace(0, 1, len(sp)); hit = c.get('hit') or round(float(min(.8, (np.where((q > .15) & (q < .8), sp, 0).argmax() + 1.5) / (n - 1))), 3)
+    info[name] = [sum(x[1] for x in info.values()), n, round(dur, 3), hit]; P += F
+P = np.array(P) @ R.T; W = P[:info['walk'][1]]
 lo = np.percentile(W[..., 2].min(1), 50); top = np.median(W[..., 2].max(1)) if not C.get('top') else lo + C['top']
 h = top - lo; cx = (W[..., 0].min() + W[..., 0].max()) / 2 if C.get('center', True) else 0; cy = (np.median(W[..., 1].min(1)) + np.median(W[..., 1].max(1))) / 2 if C.get('center', True) else 0
-P = (P - [cx, cy, lo]) / h; P = np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1); Nn = np.stack([Nn[..., 0], Nn[..., 2], -Nn[..., 1]], -1)
+P = (P - [cx, cy, lo]) / h; P = np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1)
 asp = [float(np.median(np.ptp(P[:info['walk'][1], :, k], axis=1))) for k in (0, 2)]
-S = float(np.abs(P).max()) * 1.0001
-head = {'id': ID, 'nv': nv, 'ni': int(idx.size), 'nf': len(P), 'scale': S, 'clips': info, 'aspect': [round(x, 3) for x in asp]}
-hb = json.dumps(head).encode(); hb += b' ' * (-(len(hb) + 4) % 4)
-uv16 = uvA[first].astype('<f4')
+# ---- skeleton
+rest, bi, bw, M, err = ssdr.solve(P, C.get('bones') or (40 if C.get('tris', 0) > 2700 else 28)); nb = M.shape[1]
+inv_ = np.zeros((len(rest), 3)); inv_[:] = np.stack([rest[:, 0], -rest[:, 2], rest[:, 1]], -1); J.vertices.foreach_set('co', inv_.astype(np.float32).ravel()); J.update()
+q = np.empty(nl * 3, np.float32); J.corner_normals.foreach_get('vector', q); q = q.reshape(-1, 3); s = np.zeros((nv, 3)); np.add.at(s, inv, q); s /= np.maximum(1e-9, np.linalg.norm(s, axis=1, keepdims=True)); Nn = np.stack([s[:, 0], s[:, 2], -s[:, 1]], -1)
+src = lv[first]; S = float(np.abs(rest).max()) * 1.0001; L_ = float(np.abs(M[..., :3]).max()) * 1.0001; T_ = float(np.abs(M[..., 3]).max()) * 1.0001
+head = {'id': ID, 'nv': nv, 'ni': int(idx.size), 'nb': nb, 'nf': len(P), 'scale': S, 'ml': L_, 'mt': T_, 'clips': info, 'aspect': [round(x, 3) for x in asp]}
+hb = json.dumps(head).encode(); hb += b' ' * (-(len(hb) + 4) % 4); uv16 = uvA[first].astype('<f4'); assert nv < 65536
+mi = np.concatenate([M[..., :3] / L_, M[..., 3:] / T_], -1); parts = [uv16, np.round(rest[src] / S * 32767).astype('<i2'), np.round(np.clip(Nn, -1, 1) * 127).astype('i1'), idx.astype('<u2'), bi[src].astype('u1'), bw[src].astype('u1'), np.round(mi * 32767).astype('<i2')]
 with open(f'{OUT}/{ID}.bin', 'wb') as fo:
-    fo.write(struct.pack('<I', len(hb))); fo.write(hb); fo.write(uv16.tobytes())
-    ps = np.round(P / S * 32767).astype('<i2'); fo.write(ps.tobytes())
-    if ps.nbytes % 4: fo.write(b'\0' * (4 - ps.nbytes % 4))
-    ib = idx.astype('<u2') if nv < 65536 else 1 / 0; fo.write(ib.tobytes())
-    if ib.nbytes % 4: fo.write(b'\0' * (4 - ib.nbytes % 4))
-    fo.write(np.round(np.clip(Nn, -1, 1) * 127).astype('i1').tobytes())
-print('OK', ID, 'v', nv, 't', idx.shape[0], 'f', len(P), 'asp', head['aspect'], 'clips', info, 'KB', os.path.getsize(f'{OUT}/{ID}.bin') // 1024, os.path.getsize(f'{OUT}/{ID}.webp') // 1024, 'uv', uv16.min().round(2), uv16.max().round(2))
+    fo.write(struct.pack('<I', len(hb))); fo.write(hb)
+    for p in parts: b = p.tobytes(); fo.write(b + b'\0' * (-len(b) % 4))
+print('OK', ID, 'v', nv, 't', idx.shape[0], 'b', nb, 'f', len(P), 'err%', {k: round(v * 100, 2) for k, v in err.items()}, {k: v[1:] for k, v in info.items()}, 'KB', os.path.getsize(f'{OUT}/{ID}.bin') // 1024, 'uv', uv16.min().round(2), uv16.max().round(2))

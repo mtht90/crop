@@ -1,5 +1,6 @@
 import { BOSS_KIT, ENEMIES } from './data';
 import type { WeaponId } from './data';
+import { ITEMS, modPower, modsOf } from './items';
 
 /**
  * Out-of-battle data: characters, skills (gacha), equipment, stages and their formulas.
@@ -30,8 +31,8 @@ export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<stri
 export interface StyleDef { name: string; range: number; guard: number }
 export const STYLES: Record<Style, StyleDef> = {
   sword: { name: '剣（近接・範囲）', range: 1.9, guard: 0.45 },
-  magic: { name: '魔法（遠距離・追尾）', range: 7.0, guard: 0.9 },
-  bow: { name: '弓（遠距離・貫通）', range: 8.5, guard: 1.25 },
+  magic: { name: '魔法（遠距離・追尾）', range: 7.0, guard: 0.82 },
+  bow: { name: '弓（遠距離・貫通）', range: 8.5, guard: 1.0 },
   throw: { name: 'ナイフ（中距離・連射）', range: 5.5, guard: 1 },
 };
 
@@ -77,35 +78,11 @@ export const SK = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as Record<Wea
 /** Skill (weapon) level from duplicates: 0凸 = Lv1 … 5凸 = Lv8. */
 export const skillLv = (star: number) => [1, 3, 4, 5, 7, 8][Math.min(5, star)];
 
-// ------------------------------------------------------------------ equipment
-export type Slot = 'weapon' | 'armor' | 'acc';
-export type GearRarity = 'N' | Rarity;
-export const GEAR_MUL: Record<GearRarity, number> = { N: 1, R: 1.5, SR: 2.2, SSR: 3.2 };
-export const GEAR_NAMES: Record<Slot, Record<GearRarity, string>> = {
-  weapon: { N: 'きのつるぎ', R: 'はがねのつるぎ', SR: 'ミスリルブレード', SSR: '蒼晶の聖槍' },
-  armor: { N: 'てつの小盾', R: 'はがねの大盾', SR: '黄金の大盾', SSR: '天空のよろい' },
-  acc: { N: 'みどりの宝石', R: 'あおの宝石', SR: 'ルビーの宝石', SSR: '叡智の魔導書' },
-};
-/** Painted item icon per slot and rarity (Fantasy Icon Pack by Ravenmore, CC-BY 3.0). */
-export const gearIcon = (g: { slot: Slot; rar: GearRarity }) => `g_${g.slot}_${g.rar}`;
-export const SLOT_JP: Record<Slot, string> = { weapon: 'ぶき', armor: 'ぼうぐ', acc: 'アクセ' };
-export const GEAR_MAX = 20;
-export interface Gear { uid: number; slot: Slot; rar: GearRarity; lv: number }
-/** Gear raises the wearer's own stats by a percentage (atk / hp as fractions), so it keeps its worth at any level. */
-export function gearStats(g: Gear): { atk?: number; hp?: number; def?: number; cdr?: number } {
-  const m = GEAR_MUL[g.rar] * (1 + 0.12 * (g.lv - 1));
-  if (g.slot === 'weapon') return { atk: 0.3 * m };
-  if (g.slot === 'armor') return { hp: 0.22 * m, def: Math.round(2 * m) };
-  return { atk: 0.15 * m, hp: 0.1 * m, cdr: Math.min(0.25, 0.025 * GEAR_MUL[g.rar] + 0.004 * (g.lv - 1)) };
-}
-export const gearCost = (g: Gear) => Math.round(120 * GEAR_MUL[g.rar] * Math.pow(1.25, g.lv - 1));
-/** Final stats of a character: level and 凸, then gear. */
+/** Final stats of a character: level and 凸, then the account's equipment. */
 export function fullStats(m: Meta, id: string, lv = m.chars[id]?.lv ?? 1): CharStats {
-  const s = charStats(id, lv, m.chars[id]?.star ?? 0); let atk = 1, hp = 1;
-  for (const uid of Object.values(m.equip[id] ?? {})) { const g = m.gear.find((x) => x.uid === uid); if (!g) continue; const q = gearStats(g); atk += q.atk ?? 0; hp += q.hp ?? 0; s.def += q.def ?? 0; s.cdr += q.cdr ?? 0; }
-  s.atk = Math.round(s.atk * atk); s.hp = Math.round(s.hp * hp); s.def = Math.round(s.def); return s;
+  const s = charStats(id, lv, m.chars[id]?.star ?? 0), o = modsOf(m);
+  s.atk = Math.round(s.atk * (1 + o.atk)); s.hp = Math.round(s.hp * (1 + o.hp)); s.def = Math.round(s.def); s.cdr += o.cdr; s.crit += o.crit; return s;
 }
-export const gearName = (g: Gear) => GEAR_NAMES[g.slot][g.rar];
 
 // ------------------------------------------------------------------ stages
 export interface Theme { name: string; ground: [string, string, string]; fog: number; trees: number; rocks: number; flowers: number; set: 'meadow' | 'forest' | 'rocky' | 'dusk' | 'pine' }
@@ -114,20 +91,28 @@ export const THEMES: Theme[] = [
   { name: 'まよいの森', ground: ['#7fbf72', '#94cf7c', '#5e9e5a'], fog: 0xc8e6c8, trees: 0.45, rocks: 0.6, flowers: 0.4, set: 'forest' },
   { name: '岩の荒れ野', ground: ['#d8c99a', '#e6d8aa', '#b8a678'], fog: 0xf2dcc0, trees: 0.04, rocks: 3, flowers: 0.15, set: 'rocky' },
   { name: '夕やけの丘', ground: ['#c9cf86', '#e0d890', '#a8b070'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk' },
-  { name: '霧の針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine' },
+  { name: 'しずかな針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine' },
 ];
 /** HP and damage of the monsters the difficulty curve was tuned with; every line-up is scaled to match them on average. */
 const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], REF_DMG = [6, 5, 8, 5, 8, 9, 10, 8, 6, 12, 11, 12, 12, 15, 14, 18];
-/** Per theme: monsters in order of appearance, ordinary bosses, x-5 boss, x-10 boss. */
+/**
+ * Chapters 1-5, one per theme: monsters in order of appearance, ordinary bosses from weakest to strongest looking,
+ * x-5 boss, x-10 boss. The bosses grow from goblins and mushrooms to knights, golems and the dragon.
+ */
 const CAST: { mobs: string[]; boss: string[]; mid: string; chapter: string }[] = [
-  { mobs: ['PotPlant', 'Slime', 'Backstabber', 'Rat', 'GobBandit', 'Boar', 'CrabEarth'], boss: ['GobKnight', 'MushBoss', 'BoarRider'], mid: 'GobCommander', chapter: 'GobKing' },
-  { mobs: ['Wolf', 'GobBandit', 'Beetle', 'GobShaman', 'PotPlant', 'WolfRider', 'Stalker'], boss: ['Tree', 'MushBoss', 'Ogre'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
-  { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'MineCrab', 'Orc', 'WolfRider'], boss: ['RockGolem', 'SandGolem', 'Cyclops'], mid: 'BullKnight', chapter: 'FireDrake' },
-  { mobs: ['SkelSoldier', 'Stalker', 'SkelMage', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'DarkGolem', 'UndeadMage'], mid: 'SkelGeneral', chapter: 'RedDragon' },
-  { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['Yeti', 'BoneGolem', 'Cthulhu'], mid: 'Minotaur', chapter: 'GolemIce' },
+  { mobs: ['PotPlant', 'Slime', 'Backstabber', 'Rat', 'GobBandit', 'Boar', 'CrabEarth'], boss: ['MushBoss', 'BoarRider', 'GobKnight'], mid: 'GobCommander', chapter: 'GobKing' },
+  { mobs: ['Wolf', 'GobBandit', 'Beetle', 'GobShaman', 'PotPlant', 'WolfRider', 'Stalker'], boss: ['Tree', 'Yeti', 'Cthulhu', 'Ogre'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
+  { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'Cactus', 'Orc', 'WolfRider'], boss: ['Cyclops', 'YellowDragon', 'SandGolem', 'RockGolem'], mid: 'Minotaur', chapter: 'FireDrake' },
+  { mobs: ['SkelSoldier', 'Stalker', 'SkelMage', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'UndeadMage', 'SkelGeneral'], mid: 'BullKnight', chapter: 'BoneLord' },
+  { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['GolemStone', 'DarkGolem', 'GolemFire'], mid: 'GolemIce', chapter: 'RedDragon' },
 ];
-const LATE = ['BoneLord', 'BullKnight', 'YellowDragon', 'RedDragon', 'GobKing', 'GolemFire', 'DarkGolem', 'SpiderQueen', 'FireDrake', 'GolemStone', 'Cthulhu', 'OrcBerserk'];
-export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; /** multipliers for this line-up */ mobHp: number; mobDmg: number; elite: number; types: string[]; boss: string; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
+/** From chapter 6 only the imposing ones are left; every fifth chapter ends with the dragon. */
+const HIGH = ['Ogre', 'SkelGeneral', 'OrcBerserk', 'GobKing', 'BoneGolem', 'RockGolem', 'Minotaur', 'SandGolem', 'SpiderQueen', 'UndeadMage', 'BullKnight', 'GolemStone', 'DarkGolem', 'FireDrake'];
+const LATE_MID = ['BullKnight', 'GolemFire', 'Minotaur', 'DarkGolem', 'GolemIce'], LATE = ['BoneLord', 'FireDrake', 'GolemFire', 'BoneLord', 'RedDragon'];
+/** How mighty bosses look, 0-4: burning rim, tint and size. Rises at chapters 6, 16, 36 and 66. */
+export const bossTier = (c: number) => c < 5 ? 0 : c < 15 ? 1 : c < 35 ? 2 : c < 65 ? 3 : 4;
+export const MAX_STAGE = 1000; // 100-10
+export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; /** multipliers for this line-up */ mobHp: number; mobDmg: number; elite: number; types: string[]; boss: string; tier: number; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
 /** "1-2" style label: 10 stages per chapter. */
 /** The treasure monster of a stage: the two chests take turns. */
 export const treasure = (n: number) => n % 2 ? 'Mimic' : 'ChestMimic';
@@ -142,7 +127,7 @@ export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) 
 export const difficulty = (k: number, lin = 0.25) => (1 + lin * k) * Math.pow(1.118, k);
 const LOOP = ['', ' II', ' III', ' IV', ' V'];
 /**
- * Endless stages, 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
+ * 1000 stages (100-10 is the last one for now), 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
  * chapter; stage x-10 is the chapter boss. Packs stay small enough that she can always move and fight.
  */
 export function stage(n: number): StageDef {
@@ -153,15 +138,16 @@ export function stage(n: number): StageDef {
   const types = cast.mobs.slice(from, from + size);
   if (loop) types.push(CAST[(c + 2) % CAST.length].mobs[3 + (s % 4)]); // later rounds borrow from another field
   const chapterBoss = s === 9;
-  const boss = chapterBoss ? (loop ? LATE[(c - CAST.length) % LATE.length] : cast.chapter) : s === 4 ? cast.mid : cast.boss[(s + loop) % 3];
+  const boss = chapterBoss ? (loop ? LATE[c % 5] : cast.chapter) : s === 4 ? (loop ? LATE_MID[c % 5] : cast.mid) : loop ? HIGH[((c - 5) * 4 + Math.floor(s / 2)) % HIGH.length] : cast.boss[Math.floor((s > 4 ? s - 1 : s) * cast.boss.length / 8)];
+  const tier = bossTier(c), grow = 1 + Math.min(0.3, c * 0.02 + tier * 0.04);
   const hpMul = 1.6 * difficulty(k) * tough, dmgMul = 0.84 * difficulty(k, 0.2) * tough;
   const r0 = Math.min(c * 2 + Math.floor(s / 5), REF_HP.length - 6), avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, ref = (a: number[]) => avg(a.slice(r0, r0 + 3 + Math.min(3, Math.floor(s / 3))));
   return {
     mobHp: hpMul * ref(REF_HP) / avg(types.map((t) => ENEMIES[t].hp)), mobDmg: dmgMul * ref(REF_DMG) / avg(types.map((t) => ENEMIES[t].dmg)),
-    n, chapter: c + 1, theme, types, boss, chapterBoss,
-    quota: Math.min(90, 40 + k * 2), cap: Math.min(60, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
-    hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.8, 1 + k * 0.02), power: recPower(hpMul, dmgMul), elite: Math.min(0.05, 0.012 + k * 0.001),
-    midBoss: s === 4, bossHp: 730 * hpMul / ENEMIES[boss].hp, bossScale: chapterBoss ? 1.25 : s === 4 ? 1.05 : boss === 'YellowDragon' ? 1 : 0.9,
+    n, chapter: c + 1, theme, types, boss, tier, chapterBoss,
+    quota: Math.min(90, 40 + k * 2), cap: Math.min(52, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
+    hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.55, 1 + k * 0.015), power: recPower(hpMul, dmgMul, k), elite: Math.min(0.05, 0.012 + k * 0.001),
+    midBoss: s === 4, bossHp: 730 * hpMul / ENEMIES[boss].hp, bossScale: (chapterBoss ? 1.22 : s === 4 ? 1.05 : 0.86 + s * 0.012) * grow,
     gold: Math.round(72 * goldScale(k) * (chapterBoss ? 6 : s === 4 ? 3 : 1.5)), stones: chapterBoss ? 200 : 60, field: 24,
   };
 }
@@ -180,18 +166,19 @@ export function mission(i: number): Mission {
   const k = Math.floor(i / 5); const reward = Math.min(120, 30 + k * 10);
   switch (i % 5) {
     case 0: { const g = 150 * (k + 1) + k * k * 50; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
-    case 1: { const g = 2 + k * 2; return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
+    case 1: { const g = Math.min(MAX_STAGE, 2 + k * 2); return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
     case 2: { const g = 3 + k * 3; return { text: `キャラを Lv.${g} まで育てる`, goal: g, cur: (m) => Math.max(...Object.values(m.chars).map((c) => c.lv)), reward }; }
     case 3: { const g = 1 + k * 5; return { text: `ガチャを合計 ${g} 回ひく`, goal: g, cur: (m) => m.pulls, reward }; }
-    default: { const g = Math.min(GEAR_MAX, 2 + k); return { text: `そうびを +${g - 1} まで強化`, goal: g, cur: (m) => Math.max(1, ...m.gear.map((x) => x.lv)), reward }; }
+default: { const g = Math.min(ITEMS.length, 3 + k * 2); return { text: `そうびを ${g} 種類 集める`, goal: g, cur: (m) => m.bag.length, reward }; }
   }
 }
 /** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character at Lv1 is about 1,000. */
-export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[]) {
+export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[], m: Meta) {
+  const [hit, stay] = modPower(modsOf(m));
   const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)), 0) / (1 - Math.min(0.4, st.cdr));
-  return Math.round(1000 * Math.sqrt(st.atk / 20 * (1 + sk) * st.hp / 320 * (100 + st.def * 4) / 120));
+  return Math.round(1000 * Math.sqrt(st.atk / 20 * hit * (1 + sk) * st.hp / 320 * stay * (100 + st.def * 4) / 120));
 }
-/** Recommended power of a stage: the same scale, from monster toughness and damage. */
-export function recPower(hpMul: number, dmgMul: number) {
-  const p = 1200 * Math.sqrt(hpMul / 1.6 * dmgMul / 0.84); const q = Math.pow(10, Math.floor(Math.log10(p)) - 1); return Math.round(p / q) * q;
+/** Recommended power of stage index k: the same scale, from monster toughness and damage. Defence also grows with level and inflates the number without adding damage, so that part is added back. */
+export function recPower(hpMul: number, dmgMul: number, k: number) {
+  const def = 5 * (1 + 0.06 * (1.75 * k + 14)), p = 1100 * Math.sqrt(hpMul / 1.6 * dmgMul / 0.84 * (100 + 4 * def) / 120); const q = Math.pow(10, Math.floor(Math.log10(p)) - 1); return Math.round(p / q) * q;
 }

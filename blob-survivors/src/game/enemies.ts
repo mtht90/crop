@@ -1,33 +1,50 @@
 import * as THREE from 'three';
-import { scene } from '../core/render';
-import { assets, loadMon } from '../core/assets';
+import { scene, renderer } from '../core/render';
+import { assets, loadMon, type MonClip } from '../core/assets';
 import { ENEMIES, type EnemyDef } from './data';
 import { collideObstacles } from '../world/world';
 
 /**
- * Horde simulation. Struct-of-arrays sim + one InstancedMesh per monster type. Each instance blends two
- * baked frames (walk or attack), read from a texture in the vertex shader (cost does not grow with the number of frames), and adds procedural hop/squash,
- * hit flash, frost tint and knockback. A uniform grid answers radius queries and separation.
+ * Horde simulation. Struct-of-arrays sim + one InstancedMesh per monster type. Every monster has its own animation state
+ * (idle, walk, attacks, flinch, death); the pose is blended on the CPU at any time step, cross-faded between clips, and
+ * all bones of all monsters go to the GPU in one small texture. A uniform grid answers radius queries and separation.
  */
 export const CAP = 900;
 const CELL = 2.0;
+/** Bone rows of every visible monster, 3 texels per bone. */
+const PW = 1024, PH = 40, pose = new Float32Array(PW * PH * 4);
+const poseTex = new THREE.DataTexture(pose, PW, PH, THREE.RGBAFormat, THREE.FloatType); poseTex.minFilter = poseTex.magFilter = THREE.NearestFilter; poseTex.needsUpdate = true;
+/** Send only the rows in use (three's own update ranges cover a single row at most). */
+function uploadPose(rows: number) {
+  const gl = renderer.getContext() as WebGL2RenderingContext, props = renderer.properties as any;
+  if (!props.get(poseTex).__webglTexture) renderer.initTexture(poseTex);
+  renderer.state.bindTexture(gl.TEXTURE_2D, props.get(poseTex).__webglTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PW, rows, gl.RGBA, gl.FLOAT, pose);
+}
+const MAXB = 48;
 
-interface TypeR { def: EnemyDef; mesh: THREE.InstancedMesh; fx: THREE.InstancedBufferAttribute; frm: THREE.InstancedBufferAttribute; walk: [number, number, number]; attack: [number, number, number] | null; aspect: number; idx: number }
+interface TypeR { def: EnemyDef; name: string; mesh: THREE.InstancedMesh; fx: THREE.InstancedBufferAttribute; at: THREE.InstancedBufferAttribute; mats: Float32Array; nb: number; clips: Record<string, MonClip>; swings: string[]; aspect: number; idx: number }
 
 export class Enemies {
   n = 0; // high-water mark
   alive = new Uint8Array(CAP); type = new Uint8Array(CAP);
   x = new Float32Array(CAP); z = new Float32Array(CAP); y = new Float32Array(CAP);
   kx = new Float32Array(CAP); kz = new Float32Array(CAP);
-  hp = new Float32Array(CAP); maxHp = new Float32Array(CAP); spd = new Float32Array(CAP); dmg = new Float32Array(CAP);
+  hp = new Float64Array(CAP); maxHp = new Float64Array(CAP); spd = new Float32Array(CAP); dmg = new Float64Array(CAP);
   rad = new Float32Array(CAP); scale = new Float32Array(CAP); phase = new Float32Array(CAP);
   flash = new Float32Array(CAP); frost = new Float32Array(CAP); squash = new Float32Array(CAP); dying = new Float32Array(CAP);
   slow = new Float32Array(CAP); yaw = new Float32Array(CAP); elite = new Uint8Array(CAP); boss = new Uint8Array(CAP);
   burn = new Float32Array(CAP); stun = new Float32Array(CAP); xpv = new Float32Array(CAP);
   /** aggro: idle enemies mill about until the hero comes within aggroR (or hits them) */
   agg = new Uint8Array(CAP); aggroR = 1e9;
-  /** attack clip: progress 0..1 (0 = not attacking), time to the next one, and whether the boss brain drives it */
-  atk = new Float32Array(CAP); atkCd = new Float32Array(CAP);
+  /** attack: progress 0..1 (0 = not attacking), time to the next one, and which clip */
+  atk = new Float32Array(CAP); atkCd = new Float32Array(CAP); act: string[] = new Array(CAP).fill('attack');
+  /** flinch and death progress, walking speed as seen, body tilt, tint of powered-up bosses */
+  hurt = new Float32Array(CAP); gait = new Float32Array(CAP); tier = new Uint8Array(CAP);
+  private px_ = new Float32Array(CAP); private pz_ = new Float32Array(CAP);
+  /** pose memory: the last written pose and the one being faded out */
+  private last = new Float32Array(CAP * MAXB * 12); private from = new Float32Array(CAP * MAXB * 12); private fade = new Float32Array(CAP); private clip: string[] = new Array(CAP).fill('');
   free: number[] = []; count = 0;
   types: TypeR[] = []; byName: Record<string, TypeR> = {};
   hitCd = new Map<string, Float32Array>();
@@ -37,47 +54,57 @@ export class Enemies {
   ctrl: ((i: number, dt: number) => boolean) | null = null; // boss override: return true if handled movement
 
   /** Load these monsters if needed and make them spawnable. */
-  ensure(names: string[]) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n, !!ENEMIES[n].m2); this.build1(n); })); }
+  ensure(names: string[]) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n); this.build1(n); })); }
   private build1(name: string) {
-    {
-      const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
-      const cap = def.boss ? 3 : 130;
-      const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.3 });
-      const fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); fx.setUsage(THREE.DynamicDrawUsage);
-      const uni = { tFrm: { value: m.frames }, uNv: { value: m.nv } };
-      const HEAD = `attribute vec3 aFrm;\nuniform highp sampler2D tFrm; uniform int uNv;
-        vec4 frm(float f) { int i = int(f) * uNv + gl_VertexID; return texelFetch(tFrm, ivec2(i & 1023, i >> 10), 0); }
-        vec3 frmN(float w) { return (vec3(mod(w, 256.0), mod(floor(w / 256.0), 256.0), floor(w / 65536.0)) - 127.0) / 127.0; }\n`;
-      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-      depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = mix(frm(aFrm.x).xyz, frm(aFrm.y).xyz, aFrm.z);'); };
-      depth.customProgramCacheKey = () => 'enemydepth';
-      mat.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, uni);
-        sh.vertexShader = HEAD + 'attribute vec3 aFx;\nvarying vec3 vFx;\n' + sh.vertexShader
-          .replace('#include <beginnormal_vertex>', 'vec4 fA = frm(aFrm.x), fB = frm(aFrm.y); vec3 objectNormal = mix(frmN(fA.w), frmN(fB.w), aFrm.z);')
-          .replace('#include <begin_vertex>', 'vec3 transformed = mix(fA.xyz, fB.xyz, aFrm.z);\nvFx = aFx;');
-        sh.fragmentShader = 'varying vec3 vFx;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.25, 0.6, 1.0) * (0.2 + vFx.y * 0.35), min(0.7, vFx.y * 1.2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.78, 1.0), vFx.y * 0.5); }
-          if (vFx.z > 0.02) { totalEmissiveRadiance += vec3(1.0, 0.45, 0.85) * vFx.z * (0.35 + 0.25 * sin(vFx.z * 40.0)); }
-          if (vFx.x > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0) * (0.35 + vFx.x * 0.45), min(0.6, vFx.x * 1.6)); }`);
-      };
-      mat.customProgramCacheKey = () => 'enemyfx';
-      const geo = m.geo.clone(); geo.setAttribute('aFx', fx);
-      const frm = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); frm.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aFrm', frm);
-      const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.customDepthMaterial = depth; mesh.receiveShadow = false; mesh.frustumCulled = false;
-      mesh.count = 0;
-      scene.add(mesh);
-      const t: TypeR = { def, mesh, fx, frm, walk: m.walk, attack: m.attack, aspect: Math.min((m.aspect[0] + m.aspect[1]) / 2, def.boss && def.m2 && name !== 'SpiderQueen' ? 0.75 : 9), // long weapons are not part of the body
-        idx: this.types.length };
-      this.types.push(t); this.byName[name] = t;
-    }
+    const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
+    const cap = def.boss ? 3 : 130;
+    const mat = new THREE.MeshLambertMaterial({ map: m.map, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.3 });
+    const fx = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); fx.setUsage(THREE.DynamicDrawUsage);
+    const at = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); at.setUsage(THREE.DynamicDrawUsage);
+    const uni = { tPose: { value: poseTex }, uTime: this.time };
+    const HEAD = `attribute float aAt; attribute vec4 aBi; attribute vec4 aBw;\nuniform highp sampler2D tPose;
+      vec4 px(int i) { return texelFetch(tPose, ivec2(i & ${PW - 1}, i / ${PW}), 0); }
+      void bone(out vec4 r0, out vec4 r1, out vec4 r2) { r0 = r1 = r2 = vec4(0.0); int o = int(aAt + 0.5); for (int k = 0; k < 4; k++) { float w = aBw[k]; if (w <= 0.0) continue; int i = o + int(aBi[k] + 0.5) * 3; r0 += px(i) * w; r1 += px(i + 1) * w; r2 += px(i + 2) * w; } }\n`;
+    const MOVE = 'vec4 r0, r1, r2; bone(r0, r1, r2); vec4 rp = vec4(position, 1.0);';
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', MOVE + ' vec3 transformed = vec3(dot(r0, rp), dot(r1, rp), dot(r2, rp));'); };
+    depth.customProgramCacheKey = () => 'enemydepth';
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = HEAD + 'attribute vec4 aFx;\nvarying vec4 vFx; varying vec3 vVN; varying vec3 vVP;\n' + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', MOVE + ' vec3 objectNormal = normalize(vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)));')
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(dot(r0, rp), dot(r1, rp), dot(r2, rp));\nvFx = aFx;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvVN = transformedNormal; vVP = -mvPosition.xyz;');
+      sh.fragmentShader = 'varying vec4 vFx; varying vec3 vVN; varying vec3 vVP; uniform float uTime;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (vFx.y > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.25, 0.6, 1.0) * (0.2 + vFx.y * 0.35), min(0.7, vFx.y * 1.2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.78, 1.0), vFx.y * 0.5); }
+        if (vFx.z > 0.02) { totalEmissiveRadiance += vec3(1.0, 0.45, 0.85) * vFx.z * (0.35 + 0.25 * sin(vFx.z * 40.0)); }
+        if (vFx.w > 0.5) { // powered-up bosses: a burning rim, hotter and stranger with every rank
+          float rim = pow(1.0 - clamp(dot(normalize(vVN), normalize(vVP)), 0.0, 1.0), 2.2), tk = floor(vFx.w + 0.5);
+          vec3 rc = tk < 1.5 ? vec3(1.0, 0.42, 0.10) : tk < 2.5 ? vec3(1.0, 0.10, 0.16) : tk < 3.5 ? vec3(0.62, 0.20, 1.0) : vec3(1.0, 0.74, 0.22);
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          if (tk > 1.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * mix(vec3(1.0), rc, 0.45), 0.18 + 0.11 * tk); totalEmissiveRadiance *= 1.0 - 0.13 * tk; }
+          totalEmissiveRadiance += rc * rim * (0.5 + 0.28 * tk) * (0.85 + 0.25 * sin(uTime * 5.0 + vVP.y * 3.0));
+        }
+        if (vFx.x > 0.02) { totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0) * (0.35 + vFx.x * 0.45), min(0.6, vFx.x * 1.6)); }`);
+    };
+    mat.customProgramCacheKey = () => 'enemyfx';
+    const geo = m.geo.clone(); geo.setAttribute('aFx', fx); geo.setAttribute('aAt', at);
+    const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.customDepthMaterial = depth; mesh.receiveShadow = false; mesh.frustumCulled = false;
+    mesh.count = 0; scene.add(mesh);
+    const t: TypeR = { def, name, mesh, fx, at, mats: m.mats, nb: m.nb, clips: m.clips, swings: ['attack', 'atk2'].filter((c) => m.clips[c] && m.clips[c].dur < 2.5), aspect: Math.min((m.aspect[0] + m.aspect[1]) / 2, def.boss && name !== 'SpiderQueen' ? 0.75 : 9), // long weapons are not part of the body
+      idx: this.types.length };
+    this.types.push(t); this.byName[name] = t;
   }
+  time = { value: 0 };
+  /** The first of these clips the monster has. */
+  has(i: number, ...names: string[]) { const c = this.types[this.type[i]].clips; return names.find((n) => c[n]) ?? 'attack'; }
+  clipOf(i: number, n: string): MonClip | undefined { return this.types[this.type[i]].clips[n]; }
   reset() {
     this.alive.fill(0); this.n = 0; this.count = 0; this.free.length = 0; for (const a of this.hitCd.values()) a.fill(0);
     for (const t of this.types) t.mesh.count = 0;
     this.head.fill(-1); this.next.fill(-1);
   }
-  spawn(name: string, x: number, z: number, hpMul = 1, o: { elite?: boolean; boss?: boolean; scale?: number } = {}) {
+  spawn(name: string, x: number, z: number, hpMul = 1, o: { elite?: boolean; boss?: boolean; scale?: number; tier?: number } = {}) {
     const t = this.byName[name]; if (!t) return -1;
     let i: number;
     if (this.free.length) i = this.free.pop()!; else { if (this.n >= CAP) return -1; i = this.n++; }
@@ -86,7 +113,7 @@ export class Enemies {
     this.maxHp[i] = this.hp[i] = d.hp * hpMul * (o.elite ? 6 : 1); this.spd[i] = d.spd * (0.9 + Math.random() * 0.2) * (o.elite ? 0.85 : 1); this.dmg[i] = d.dmg * (o.elite ? 1.5 : 1);
     this.scale[i] = d.h * sc; this.rad[i] = d.h * sc * t.aspect * 0.42; this.phase[i] = Math.random() * 10;
     this.flash[i] = 0; this.frost[i] = 0; this.squash[i] = 0; this.dying[i] = 0; this.slow[i] = 0; this.elite[i] = o.elite ? 1 : 0; this.boss[i] = d.boss ? 1 : 0;
-    this.atk[i] = 0; this.atkCd[i] = Math.random() * 0.5; this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
+    this.atk[i] = 0; this.atkCd[i] = Math.random() * 0.5; this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.hurt[i] = 0; this.gait[i] = 0; this.tier[i] = o.tier ?? 0; this.px_[i] = x; this.pz_[i] = z; this.clip[i] = ''; this.fade[i] = 0; this.act[i] = 'attack'; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
     for (const a of this.hitCd.values()) a[i] = 0;
     this.count++;
     return i;
@@ -100,7 +127,8 @@ export class Enemies {
   /** Apply damage. Returns true if this hit killed. */
   damage(i: number, dmg: number, kx: number, kz: number, kb: number) {
     if (!this.alive[i] || this.dying[i] > 0) return false;
-    this.hp[i] -= dmg; this.agg[i] = 1; this.flash[i] = this.boss[i] ? 0.22 : 1; this.squash[i] = this.boss[i] ? 0.4 : 1;
+    this.hp[i] -= dmg; this.agg[i] = 1; this.flash[i] = this.boss[i] ? 0.22 : 1; this.squash[i] = this.boss[i] ? 0.15 : 0.7;
+    if (this.hurt[i] <= 0 && this.atk[i] <= 0 && (!this.boss[i] || Math.random() < 0.06)) this.hurt[i] = 0.001;
     const res = this.boss[i] ? 0.08 : this.elite[i] ? 0.35 : 1; const L = Math.hypot(kx, kz) || 1;
     this.kx[i] += (kx / L) * kb * res; this.kz[i] += (kz / L) * kb * res;
     if (this.hp[i] <= 0) { this.dying[i] = 0.0001; this.onDeath(i); return true; }
@@ -148,7 +176,11 @@ export class Enemies {
     this.build(px, pz);
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
-      if (this.dying[i] > 0) { this.dying[i] += dt; if (this.dying[i] > 0.2) this.kill(i); continue; }
+      if (this.dying[i] > 0) { // thrown back by the last blow, falls over, then sinks away
+        this.dying[i] += dt; this.x[i] += this.kx[i] * dt; this.z[i] += this.kz[i] * dt; const kd = Math.exp(-dt * 5); this.kx[i] *= kd; this.kz[i] *= kd; this.flash[i] = Math.max(0, this.flash[i] - dt * 7);
+        if (this.dying[i] > this.deathDur(i) + 0.45) this.kill(i); continue;
+      }
+      if (this.hurt[i] > 0) { this.hurt[i] += dt; if (this.hurt[i] > 0.38) this.hurt[i] = 0; }
       this.flash[i] = Math.max(0, this.flash[i] - dt * 6); this.squash[i] = Math.max(0, this.squash[i] - dt * 4);
       this.frost[i] = Math.max(0, this.frost[i] - dt * 0.5); this.slow[i] = Math.max(0, this.slow[i] - dt); this.stun[i] = Math.max(0, this.stun[i] - dt); this.burn[i] = Math.max(0, this.burn[i] - dt);
       const handled = this.boss[i] && this.ctrl ? this.ctrl(i, dt) : false;
@@ -161,8 +193,8 @@ export class Enemies {
         if (md > 0.3) { this.x[i] += (mx / md) * sp2 * dt; this.z[i] += (mz / md) * sp2 * dt; }
         let ty = Math.atan2(mx, mz), dy = ty - this.yaw[i]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw[i] += dy * Math.min(1, dt * 8);
         // swing at her when close: the clip starts a little before contact and repeats while she stays in reach
-        if (this.atk[i] > 0) { this.atk[i] += dt / 0.62; if (this.atk[i] >= 1) { this.atk[i] = 0; this.atkCd[i] = 0.35 + Math.random() * 0.4; } }
-        else if ((this.atkCd[i] -= dt) <= 0 && this.agg[i] && this.stun[i] <= 0 && d < this.rad[i] + 0.95) this.atk[i] = 0.001;
+        if (this.atk[i] > 0) { this.atk[i] += dt / Math.min(1.15, Math.max(0.6, this.clipOf(i, this.act[i])?.dur ?? 0.7)); if (this.atk[i] >= 1) { this.atk[i] = 0; this.atkCd[i] = 0.35 + Math.random() * 0.4; } }
+        else if ((this.atkCd[i] -= dt) <= 0 && this.agg[i] && this.stun[i] <= 0 && d < this.rad[i] + 0.95) { const sw = this.types[this.type[i]].swings; this.act[i] = sw[(Math.random() * sw.length) | 0] ?? 'attack'; this.atk[i] = 0.001; }
         this.phase[i] += dt * sp2 * (1 - Math.min(0.8, this.frost[i] * 0.8));
       }
       this.x[i] += this.kx[i] * dt; this.z[i] += this.kz[i] * dt; const kd = Math.exp(-dt * 7); this.kx[i] *= kd; this.kz[i] *= kd;
@@ -179,41 +211,62 @@ export class Enemies {
       });
       if (!this.def(i).fly) { const p = { x: this.x[i], z: this.z[i] }; collideObstacles(p, r0 * 0.6); this.x[i] = p.x; this.z[i] = p.z; }
     }
-    this.render(now);
+    this.render(now, dt);
   }
   private queryRaw(x: number, z: number, r: number, cb: (i: number) => boolean) {
     const gx0 = Math.floor((x - r) / CELL) - this.gx0, gx1 = Math.floor((x + r) / CELL) - this.gx0, gz0 = Math.floor((z - r) / CELL) - this.gz0, gz1 = Math.floor((z + r) / CELL) - this.gz0;
     for (let gz = Math.max(0, gz0); gz <= Math.min(this.gw - 1, gz1); gz++) for (let gx = Math.max(0, gx0); gx <= Math.min(this.gw - 1, gx1); gx++)
       for (let j = this.head[gz * this.gw + gx]; j >= 0; j = this.next[j]) if (cb(j)) return;
   }
-  private render(now: number) {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  /** How long the fall takes. */
+  private deathDur(i: number) { return Math.min(this.boss[i] ? 1.6 : 0.62, this.clipOf(i, 'death')?.dur ?? 0.5); }
+  private render(now: number, dt: number) {
+    const m4 = _m4, q = _q, s = _s, p = _p; let row = 0; this.time.value = now;
     for (const t of this.types) t.mesh.count = 0;
     for (let i = 0; i < this.n; i++) {
       if (!this.alive[i]) continue;
       const t = this.types[this.type[i]]; const k = t.mesh.count; if (k >= t.mesh.instanceMatrix.count) continue;
-      const def = t.def; let sy = 1, sxz = 1, yOff = 0;
-      if (this.dying[i] > 0) { const u = Math.min(1, this.dying[i] / 0.2); sy = Math.max(0.02, 1 - u); sxz = 1 + u * 0.7; }
+      const nt = t.nb * 3; if ((row + nt) * 4 > pose.length) break;
+      const def = t.def, C = t.clips, sc = this.scale[i]; let sy = 1, sxz = 1, yOff = 0, tilt = 0;
+      // speed over ground, eased: decides between idle and walk, and how fast the legs go
+      const v = dt > 0 ? Math.hypot(this.x[i] - this.px_[i], this.z[i] - this.pz_[i]) / dt : 0; this.px_[i] = this.x[i]; this.pz_[i] = this.z[i]; this.gait[i] += (Math.min(v, 9) - this.gait[i]) * Math.min(1, dt * 8);
+      // ---- which clip, at which frame
+      let name = 'walk', f = 0, walk = 0; const dying = this.dying[i] > 0;
+      const cyc = def.fly || def.hop ? (now + i * 0.37) / C.walk.dur * (this.frost[i] > 0.05 ? 0.3 : 1) : this.phase[i] / ((def.stride ?? 0.8) * sc);
+      const loop = (c: MonClip, u: number) => c.from + (((u % 1) + 1) % 1) * c.n;
+      if (dying) {
+        const u = this.dying[i], D = this.deathDur(i), a = Math.min(1, u / D), out = Math.max(0, (u - D) / 0.45);
+        if (C.death) { name = 'death'; f = C.death.from + (1 - (1 - a) * (1 - a) * (0.4 + 0.6 * (1 - a))) * (C.death.n - 1); } else { name = 'hit' in C ? 'hit' : 'walk'; f = C[name].from + Math.min(0.5, a) * (C[name].n - 1); tilt = -1.5 * a * a; yOff = Math.sin(a * Math.PI) * 0.25 * sc; }
+        sy = sxz = 1 - out * out * 0.55; yOff -= out * out * 0.35 * sc;
+      } else if (this.atk[i] > 0 && C[this.act[i]]) { name = this.act[i]; const c = C[name]; f = c.from + Math.min(1, this.atk[i]) * (c.n - 1); }
+      else if (this.hurt[i] > 0 && C.hit && this.gait[i] < 6) { name = 'hit'; f = C.hit.from + Math.min(1, this.hurt[i] / 0.38) * (C.hit.n - 1); }
       else {
-        const hop = def.hop ? Math.abs(Math.sin(this.phase[i] * 7)) : 0; const sq = this.squash[i];
-        sy = 1 + hop * 0.08 - sq * 0.35 * Math.sin(sq * Math.PI); sxz = 1 / Math.sqrt(sy); yOff = hop * 0.1 * this.scale[i];
-        if (def.fly) yOff = 0.35 + Math.sin(now * 3 + i) * 0.12;
+        if (this.hurt[i] > 0) tilt = -0.32 * Math.sin(this.hurt[i] / 0.38 * Math.PI);
+        walk = C.idle && !def.fly ? Math.min(1, Math.max(0, (this.gait[i] / sc - 0.06) / 0.22)) : 1; f = loop(C.walk, cyc);
       }
-      const sc = this.scale[i];
-      q.setFromAxisAngle(up, this.yaw[i]); s.set(sc * sxz, sc * sy, sc * sxz); m4.compose(p.set(this.x[i], yOff + this.y[i], this.z[i]), q, s);
+      // hit squash, hover
+      if (!dying) { const sq = this.squash[i]; sy = 1 - sq * 0.22 * Math.sin(sq * Math.PI); sxz = 1 / Math.sqrt(sy); if (def.fly) yOff = 0.35 + Math.sin(now * 3 + i) * 0.12; }
+      else if (def.fly) yOff += 0.35 * Math.max(0, 1 - this.dying[i] * 3);
+      // ---- blend: neighbouring frames, walk against idle, and the pose that is fading out
+      const nb = t.nb, n12 = nb * 12, M = t.mats, base = i * MAXB * 12, L = this.last, F = this.from;
+      if (name !== this.clip[i]) { if (this.clip[i]) { F.set(L.subarray(base, base + n12), base); this.fade[i] = 1; } this.clip[i] = name; }
+      const c = C[name], isLoop = name === 'walk'; const lf = f - c.from, a0 = Math.min(c.n - 1, Math.floor(lf)), a1 = isLoop ? (a0 + 1) % c.n : Math.min(c.n - 1, a0 + 1), w1 = lf - a0;
+      const A = (c.from + a0) * n12, B = (c.from + a1) * n12;
+      if (isLoop && walk < 1) {
+        const d = C.idle, u = (((now + i * 0.71) / d.dur) % 1) * d.n, b0 = Math.floor(u) % d.n, b1 = (b0 + 1) % d.n, v1 = u - Math.floor(u), E = (d.from + b0) * n12, G = (d.from + b1) * n12;
+        for (let j = 0; j < n12; j++) L[base + j] = (M[A + j] * (1 - w1) + M[B + j] * w1) * walk + (M[E + j] * (1 - v1) + M[G + j] * v1) * (1 - walk);
+      } else for (let j = 0; j < n12; j++) L[base + j] = M[A + j] * (1 - w1) + M[B + j] * w1;
+      if (this.fade[i] > 0) { this.fade[i] = Math.max(0, this.fade[i] - dt / (this.boss[i] ? 0.22 : 0.14)); const e = this.fade[i], w = e * e * (3 - 2 * e); for (let j = 0; j < n12; j++) L[base + j] += (F[base + j] - L[base + j]) * w; }
+      pose.set(L.subarray(base, base + n12), row * 4); t.at.setX(k, row); row += nt;
+      q.setFromAxisAngle(_up, this.yaw[i]); if (tilt) q.multiply(_q2.setFromAxisAngle(_right, tilt)); s.set(sc * sxz, sc * sy, sc * sxz); m4.compose(p.set(this.x[i], yOff + this.y[i], this.z[i]), q, s);
       t.mesh.setMatrixAt(k, m4);
-      // walk cycle: two neighbouring baked frames
-      const swing = t.attack && this.atk[i] > 0, c = swing ? t.attack! : t.walk, nf = c[1];
-      if (swing) { const f = Math.min(1, this.atk[i]) * (nf - 1), a = Math.min(nf - 1, Math.floor(f)); t.frm.setXYZ(k, c[0] + a, c[0] + Math.min(nf - 1, a + 1), f - a); }
-      else {
-        const cyc = def.fly || def.hop ? (now + i * 0.37) / c[2] * (this.frost[i] > 0.05 ? 0.3 : 1) : this.phase[i] / ((def.stride ?? 0.8) * this.scale[i]);
-        const f = ((cyc % 1) + 1) % 1 * nf, a = Math.floor(f) % nf; t.frm.setXYZ(k, c[0] + a, c[0] + (a + 1) % nf, f - Math.floor(f));
-      }
       const ex = this.elite[i] ? 0.6 + 0.4 * Math.sin(now * 6 + i) : this.burn[i] > 0 ? 0.5 : 0;
-      t.fx.setXYZ(k, this.dying[i] > 0 ? 1 : this.flash[i], this.frost[i], ex);
+      t.fx.setXYZW(k, dying ? Math.max(this.flash[i], 0) : this.flash[i], this.frost[i], ex, this.tier[i]);
       t.mesh.count++;
     }
-    for (const t of this.types) { if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; t.frm.needsUpdate = true; }
+    for (const t of this.types) { if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; t.at.needsUpdate = true; }
+    if (row) uploadPose(Math.ceil(row / PW));
   }
 }
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _right = new THREE.Vector3(1, 0, 0);
 export const enemies = new Enemies();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { scene, camera, hazePass } from '../core/render';
 import { assets, FLIPBOOKS, LINE_FX } from '../core/assets';
+import { UNITS, short } from '../core/fmt';
 import { settings } from '../core/save';
 
 /**
@@ -93,7 +94,7 @@ function batch(tex: string, add: boolean, ground = false, extra: { mask?: boolea
   const key = `${tex}|${add ? 'a' : 'n'}|${ground ? 'g' : 'b'}|${extra.mask ? 'm' : ''}|${extra.depth ? 'd' : ''}`;
   let b = batches.get(key);
   if (!b) {
-    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 2] : FLIPBOOKS[tex.replace(/^(soft|line)_/, '')] ?? [1, 1];
+    const grid: [number, number] = tex === 'particles' ? [8, 8] : tex === 'digits' ? [8, 4] : FLIPBOOKS[tex.replace(/^(soft|line)_/, '')] ?? [1, 1];
     const cel = !!FLIPBOOKS[tex.replace('line_', '')];
     const t = tex === 'digits' ? digitsTex : assets.fx[tex];
     b = new SpriteBatch(t, grid, { add, ground, cel, mask: extra.mask, depth: extra.depth, uvrot: tex === 'spark_07', order: tex === 'digits' ? 20 : undefined });
@@ -166,11 +167,9 @@ export function stopFx(p: P | null | undefined) { if (p) p.life = Math.min(p.lif
 
 // ------------------------------------------------------------------ digits (damage numbers)
 let digitsTex: THREE.Texture;
-const DIGITS = '0123456789!万億兆.-';
-/** Four digits at most, then 万 / 億 / 兆. */
-const short = (v: number) => { for (const [u, c] of [[1e12, '兆'], [1e8, '億'], [1e4, '万']] as const) if (v >= u) { const q = v / u; return (q < 10 ? q.toFixed(1) : String(Math.round(q))) + c; } return String(Math.max(1, Math.round(v))); };
+const DIGITS = '0123456789!.-' + UNITS.map((u) => u[1]).join('');
 export function makeDigits() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d')!;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!;
   const chars = DIGITS; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '800 52px "M PLUS Rounded 1c", sans-serif';
   for (let i = 0; i < chars.length; i++) {

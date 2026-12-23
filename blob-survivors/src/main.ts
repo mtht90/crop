@@ -1,3 +1,4 @@
+import * as boss from './game/boss';
 import './fonts/fonts.css';
 import * as paint from './game/paint';
 import './style.css';
@@ -13,8 +14,7 @@ import { initGame, updateRun, setCameraTitle, useChar, startRun, castSkill, ui }
 import { enemies } from './game/enemies';
 import { G } from './game/state';
 import { settings, meta, save } from './core/save';
-import { ENEMIES } from './game/data';
-import { stage, stageCast } from './game/meta';
+import { stage, stageCast, combatPower, fullStats } from './game/meta';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, enterField, pollPause, isOnTitle } from './ui/ui';
 
@@ -27,7 +27,7 @@ const QS = new URLSearchParams(location.search);
 
 async function boot() {
   await document.fonts.load('800 52px "M PLUS Rounded 1c"').catch(() => {});
-  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party, ['Skull', ...stageCast(stage(Math.max(1, meta.cleared + 1)))].map((n) => [n, !!ENEMIES[n]?.m2]));
+  await loadAll((k, label) => { fill.style.width = `${Math.round(k * 92)}%`; lbl.textContent = `よみこみ中… ${label}`; }, meta.party, stageCast(stage(Math.max(1, meta.cleared + 1))));
   lbl.textContent = 'じゅんび中…';
   if (QS.has('q')) settings.quality = +QS.get('q')!;
   makeDigits(); initFx(); initWorld(); initWeaponAssets(); initGame(); await useChar(meta.party);
@@ -42,7 +42,7 @@ async function boot() {
   enterField();
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, fx: { fb, glint, fbPop } };
+  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();

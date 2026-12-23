@@ -112,6 +112,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 #hud .boss .b { height: 14px; border-radius: 99px; background: rgba(60,20,60,.4); overflow: hidden; box-shadow: 0 0 14px rgba(180,90,255,.45); }
 #hud .boss .b .f { height: 100%; background: linear-gradient(90deg, #b68cff, #ff5c9a); transition: width .15s; }
 #hud .phpbar { position: absolute; width: 56px; height: 7px; margin-left: -28px; border-radius: 9px; background: rgba(90,42,72,.4); overflow: hidden; }
+#hud .phpbar.shield { box-shadow: 0 0 0 2px rgba(140,225,255,.9); }
+#hud .dodge { position: absolute; width: 56px; height: 2px; margin-left: -28px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; }
+#hud .dodge .f { height: 100%; background: rgba(255,255,255,.5); } #hud .dodge.full .f { background: rgba(170,240,255,.55); }
 #hud .phpbar .f { height: 100%; background: linear-gradient(90deg, #ff4d7d, #ff9cc6); }
 .banner { position: fixed; left: 50%; top: 32%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 6; }
 .banner .t { font-size: clamp(36px, 7cqw, 64px); font-weight: 900; color: #fff; text-shadow: 0 4px 0 #ff5c9a, 0 0 30px rgba(255,92,154,.7); white-space: nowrap; }
@@ -297,10 +300,19 @@ body:has(#levelup.show) .banner, body:has(#chest.show) .banner, body:has(#pause.
 .sts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sts div { display: flex; justify-content: space-between; background: #fff; border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 800; } .sts b { color: var(--pink); }
 .lvrow { display: flex; align-items: center; gap: 8px; } .lvrow > b { font-size: 20px; font-weight: 900; } .lvrow .btn img { width: 18px; height: 18px; }
-.gslots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.gslot { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; min-height: 84px; justify-content: center; }
-.gslot img { width: 38px; height: 38px; } .gslot b { font-size: 11px; line-height: 1.2; text-align: center; } .gslot small { font-size: 10px; font-weight: 800; }
-.gslot .plus { font-size: 26px; color: #f1a9c8; font-weight: 900; }
+.lvseg { width: 100%; display: flex; } .lvseg button { flex: 1; padding: 5px 0; font-size: 13px; }
+.wear { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 760px; margin: 4px auto 0; }
+.wslot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 86px; padding: 6px 2px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; min-width: 0; }
+.wslot > img { width: 46px; height: 46px; object-fit: contain; } .wslot small { font-size: 10px; font-weight: 800; color: var(--plum2); line-height: 1.15; text-align: center; } .wslot .plus { font-size: 26px; font-weight: 900; color: #f1a9c8; }
+.wslot.lock { background: rgba(255,255,255,.45); box-shadow: none; } .wslot.lock > img { width: 22px; height: 22px; opacity: .6; }
+.wslot.sel { box-shadow: 0 0 0 3px var(--pink), 0 3px 0 #f6a9c8; }
+.wslot.rb-SSR, .icard.rb-SSR { background: linear-gradient(180deg, #fff6d0, #fff); } .wslot.rb-SR, .icard.rb-SR { background: linear-gradient(180deg, #f6eaff, #fff); }
+.igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.icard { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; text-align: left; }
+.icard > img { width: 48px; height: 48px; object-fit: contain; flex: none; } .icard > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 6px; align-items: center; }
+.icard .rar { justify-self: start; } .icard b { font-size: 14px; } .icard small { grid-column: 1 / 3; font-size: 11px; font-weight: 700; color: var(--plum2); line-height: 1.35; }
+.icard.on { box-shadow: 0 0 0 3px #ffc93e, 0 3px 0 #f6c3d8; } .icard.locked { background: rgba(255,255,255,.5); } .icard.locked > img { filter: grayscale(1) brightness(.6) opacity(.5); } .icard.locked span { opacity: .6; }
+.icard i { position: absolute; right: 8px; top: 6px; font-style: normal; font-size: 10px; font-weight: 900; border-radius: 8px; padding: 1px 7px; } .icard .wn { background: #ffc93e; color: #6a3a10; } .icard .no { background: rgba(120,80,110,.18); color: var(--plum2); }
 .note { font-size: 11px; color: var(--plum2); font-weight: 700; line-height: 1.5; }
 .glist { display: flex; flex-direction: column; gap: 8px; }
 .glist.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -546,7 +558,7 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 .lslot.lock b { font-size: 12px; } .lslot .cost { display: inline-flex; align-items: center; gap: 3px; font-weight: 900; font-size: 13px; }
 .lslot.next { background: #fff7df; box-shadow: 0 4px 0 #ecc979; color: #7a4a1a; } .lslot.next.can { animation: readyPulse 1.4s ease-in-out infinite; }
 #hud .sk img.lk { position: relative; width: 20px; height: 20px; opacity: .75; }
-.gitem img, .gslot img { object-fit: contain; }
+.gitem img { object-fit: contain; }
 
 /* strength: upgrade previews, recommended power, defeat card */
 .sts em { font-style: normal; color: #2fae6a; font-size: .82em; margin-left: 5px; white-space: nowrap; }

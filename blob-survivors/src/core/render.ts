@@ -19,12 +19,13 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.id = 'gl';
 
 export const scene = new THREE.Scene();
-{
-  const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d')!;
-  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffc9dd'); gr.addColorStop(0.55, '#ffe4ee'); gr.addColorStop(1, '#fff1f5');
-  g.fillStyle = gr; g.fillRect(0, 0, 2, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 256; const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
+/** Clear sky: `top` fades to `low` at the horizon. */
+export function setSky(top: string, low: string) {
+  const g = skyC.getContext('2d')!, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.28, low); gr.addColorStop(1, low); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); skyT.needsUpdate = true;
 }
-export const fog = new THREE.FogExp2(HAZE, 0.034);
+setSky('#8fcdfb', '#e4f4ff');
+export const fog = new THREE.FogExp2(HAZE, 0.006);
 scene.fog = fog;
 export const hemi = new THREE.HemisphereLight(0xfff0f6, 0xc6e6b0, 2.0);
 scene.add(hemi);
@@ -46,7 +47,7 @@ export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.45
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 export const hazePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, tint: { value: new THREE.Color(0xff9cc3) }, amt: { value: 0.12 }, dim: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, sat: { value: 1 }, veil: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, tint: { value: new THREE.Color(0xff9cc3) }, amt: { value: 0.12 }, dim: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, sat: { value: 1 }, veil: { value: 0 } },
   vertexShader: VS,
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 tint; uniform float amt, dim, hurt, white, sat, veil; varying vec2 vUv;
     void main(){ vec4 c=texture2D(tDiffuse,vUv); float r=length(vUv-vec2(0.5,0.45))*1.35; float edge=smoothstep(0.35,0.95,r); float top=smoothstep(0.45,1.0,vUv.y);

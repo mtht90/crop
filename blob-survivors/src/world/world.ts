@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { scene, sun, renderer, fog, hazePass, camera, hemi } from '../core/render';
+import { scene, setSky, sun, renderer, fog, hazePass, camera, hemi } from '../core/render';
 import type { Theme } from '../game/meta';
 import { assets, bakeGeo } from '../core/assets';
 import { settings } from '../core/save';
 import { patchGroundForPaint } from '../game/paint';
 const sunDir = { value: new THREE.Vector3(6, 12, 8).normalize() };
 
-/** Infinite meadow: tiled soft ground, chunk-scattered instanced nature, drifting pink mist and petals. */
+/** Infinite meadow: tiled soft ground, chunk-scattered instanced nature, falling petals. */
 const CH = 12;           // chunk size (m)
 const RAD = 3;           // chunks around the player
 const wind = { value: 0 };
@@ -37,7 +37,6 @@ interface Kind { name: string; h: [number, number]; per: [number, number]; shado
 const kinds: Kind[] = [];
 export const obstacles: { x: number; z: number; r: number }[] = [];
 let ground: THREE.Mesh; let groundMat: THREE.MeshLambertMaterial; let lastCx = 1e9, lastCz = 1e9;
-const mist: THREE.Sprite[] = [];
 let petals: THREE.InstancedMesh; const petalData: { x: number; y: number; z: number; vx: number; vy: number; vz: number; ph: number; s: number }[] = [];
 
 function hash(x: number, z: number, k: number) { let h = (x * 374761393 + z * 668265263 + k * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -109,15 +108,6 @@ export function initWorld() {
     });
     kinds.push({ name, h, per, shadow, collide, meshes, cap, tree });
   }
-  // mist
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,230,0.9)'); r.addColorStop(0.5, 'rgba(255,200,222,0.35)'); r.addColorStop(1, 'rgba(255,200,222,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const mt = new THREE.CanvasTexture(c);
-  for (let i = 0; i < 46; i++) {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, transparent: true, depthWrite: false, opacity: 0.2 + Math.random() * 0.14, fog: false }));
-    m.scale.set(5 + Math.random() * 5, 1.6 + Math.random(), 1); m.position.set((Math.random() - 0.5) * 36, 0.4 + Math.random() * 1.0, (Math.random() - 0.5) * 36);
-    m.userData.v = new THREE.Vector3(0.25 + Math.random() * 0.2, 0, 0.08 * (Math.random() - 0.5)); m.userData.o = m.material.opacity; m.renderOrder = 8; scene.add(m); mist.push(m);
-  }
   // falling petals
   const pg = assets.nature.Petal_1 ? bakeGeo(assets.nature.Petal_1, 0.09, 'mid')[0] : null;
   if (pg) {
@@ -137,7 +127,8 @@ const TREES: Record<Theme['set'], string[]> = {
 export function setField(t: Theme | null, radius = 1e9, sd = 0) {
   theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9;
   const tex = groundTexture(t?.ground); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
-  fog.color.setHex(t?.fog ?? 0xffc2d8);
+  const sky = t?.set === 'dusk' ? ['#f59a7c', '#ffe2b8'] : t?.set === 'rocky' ? ['#7fc4f5', '#fff0d2'] : t?.set === 'pine' ? ['#86b6e6', '#e8f2fb'] : ['#8fcdfb', '#e4f4ff'];
+  setSky(sky[0], sky[1]); fog.color.set(sky[1]);
   hemi.color.setHex(t?.set === 'dusk' ? 0xffe0c8 : t?.set === 'pine' ? 0xeef4ff : 0xfff0f6);
   sun.color.setHex(t?.set === 'dusk' ? 0xffc8a0 : 0xffe6ee);
   hazePass.uniforms.tint.value.setHex(t?.set === 'dusk' ? 0xffa070 : t?.set === 'pine' ? 0xa8c8ff : t?.set === 'forest' ? 0xb8f0b0 : 0xff9cc3);
@@ -180,12 +171,9 @@ function rebuild(cx: number, cz: number) {
   for (const k of kinds) for (const m of k.meshes) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
 }
 
-let mistK = 1;
-/** title: a dreamy low-angle haze; in play the camera is high, so thin the fog and mist out. */
 let fadeOverride: THREE.Vector3 | null = null;
 /** Point the camera looks at: trees between it and the camera dissolve. */
 export function setFadeFocus(v: THREE.Vector3 | null) { fadeOverride = v; }
-export function setWorldMode(play: boolean) { mistK = play ? 0.28 : 1; fog.density = play ? 0.024 : 0.034; hazePass.uniforms.veil.value = play ? 0.6 : 1; }
 export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
   wind.value = t; uFocus.value.copy(fadeOverride ?? focus);
   const cx = Math.floor(focus.x / CH), cz = Math.floor(focus.z / CH);
@@ -193,17 +181,12 @@ export function updateWorld(dt: number, focus: THREE.Vector3, t: number) {
   // ground follows in whole texture tiles so the pattern never swims
   const tile = 9; ground.position.set(Math.round(focus.x / tile) * tile, 0, Math.round(focus.z / tile) * tile);
   sun.position.copy(focus).add(_p.set(6, 12, 8)); sun.target.position.copy(focus);
-  for (const m of mist) {
-    m.material.opacity = m.userData.o * mistK;
-    m.position.addScaledVector(m.userData.v, dt); const dx = m.position.x - focus.x, dz = m.position.z - focus.z;
-    if (dx > 18) m.position.x -= 36; if (dx < -18) m.position.x += 36; if (dz > 18) m.position.z -= 36; if (dz < -18) m.position.z += 36;
-  }
   if (petals) {
     const show = settings.quality > 0; petals.visible = show;
     if (show) {
       for (let i = 0; i < petalData.length; i++) {
         const p = petalData[i]; p.ph += dt * 2.2; p.x += (p.vx + Math.sin(p.ph) * 0.4) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.cos(p.ph * 0.7) * 0.3) * dt;
-        if (p.y < 0.02) { p.y = (mistK < 1 ? 3.5 : 6) + Math.random() * 2.5; p.x = focus.x + (Math.random() - 0.5) * 30; p.z = focus.z + (Math.random() - 0.5) * 30; }
+        if (p.y < 0.02) { p.y = 3.5 + Math.random() * 2.5; p.x = focus.x + (Math.random() - 0.5) * 30; p.z = focus.z + (Math.random() - 0.5) * 30; }
         const dx = p.x - focus.x, dz = p.z - focus.z; if (dx > 15) p.x -= 30; if (dx < -15) p.x += 30; if (dz > 15) p.z -= 30; if (dz < -15) p.z += 30;
         _q.setFromEuler(_e.set(p.ph * 1.3, p.ph * 0.6, Math.sin(p.ph) * 1.2)); const cd = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z); _s.setScalar(p.s * Math.min(1, Math.max(0, (cd - 2.2) / 2.5))); _m.compose(_p.set(p.x, p.y, p.z), _q, _s); petals.setMatrixAt(i, _m);
       }
