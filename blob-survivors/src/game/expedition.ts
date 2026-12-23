@@ -2,8 +2,10 @@
  * Endless expedition: floor after floor without going home. Strength rises by half a stage per floor, a boss waits on
  * every fifth one and the scenery changes every ten. HP carries over, so it always ends in defeat (or in going home);
  * what she brings back depends only on the floors cleared.
+ * It runs by the clock while the stages go on (also with the page closed): her strength on leaving decides how deep she
+ * gets. One can look in at any time; then the floor is really fought, and the clock takes over again afterwards.
  */
-import type { Meta } from '../core/save';
+import type { Meta, Trip } from '../core/save';
 import { bossTier, difficulty, goldScale, mobScale, recPower, stage, type StageDef } from './meta';
 import { BOSS_KIT, ENEMIES } from './data';
 import { HALLS } from '../world/dungeon';
@@ -31,22 +33,38 @@ export function areaCast(f: number) {
   return [...new Set([...floorDef(a).types, ...b, ...b.flatMap((x) => BOSS_KIT[x]?.call ?? [])])];
 }
 /** She walks the easy part on her own: the first floor is a good way below her stage and her record, always the start of an area. */
-export const startFloor = (m: Meta) => Math.floor(Math.max(0, (m.cleared - 12) * 2, m.expBest - 30) / 10) * 10 + 1;
+export const startFloor = (m: Meta, pw: number) => Math.floor(Math.max(0, Math.min(Math.max((m.cleared - 12) * 2, m.expBest - 30), reach(pw) - 10)) / 10) * 10 + 1;
+/** The deepest floor she clears with this strength: where fought expeditions ended in tests (1.6 to 2.2 times the recommendation). */
+export function reach(pw: number) { let lo = 0, hi = 1; while (floorDef(hi).power <= pw * 1.8 && hi < 4000) { lo = hi; hi *= 2; } while (hi - lo > 1) { const c = (lo + hi) >> 1; if (floorDef(c).power <= pw * 1.8) lo = c; else hi = c; } return lo; }
+/** Time one floor takes by the clock, in ms. */
+export const floorTime = (f: number) => (f % 5 ? 30 : 60) * 1000;
+export function depart(m: Meta, pw: number, now = Date.now()): Trip { const from = startFloor(m, pw); return m.exp = { from, at: from - 1, t0: now, t: now, end: Math.max(from, reach(pw)), char: m.party, hp: 1 }; }
+export const tripDone = (e: Trip) => e.at >= e.end;
+/** Let the clock run; true when a floor was cleared. */
+export function advance(e: Trip, now = Date.now()) {
+  const was = e.at; if (now < e.t) e.t = now; // the device clock was set back
+  while (!tripDone(e) && now - e.t >= floorTime(e.at + 1)) e.t += floorTime(++e.at);
+  return e.at > was;
+}
+/** How long she has been away; stands still once she is back. */
+export const tripTime = (e: Trip, now = Date.now()) => Math.max(0, (tripDone(e) ? e.t : now) - e.t0);
+/** HP left when somebody looks in: it wears off on the way down. */
+export const tripHp = (e: Trip) => Math.max(0.25, Math.min(e.hp, 1 - 0.6 * Math.max(0, e.at + 1 - e.from) / Math.max(1, e.end + 1 - e.from)));
 
-export interface Haul { from: number; at: number; gold: number; stones: number; lv: number; record: number; items: Drop[] }
+export interface Haul { char: string; from: number; at: number; gold: number; stones: number; lv: number; record: number; items: Drop[] }
 /** What floors `from`..`at` are worth; `best` is the record before this trip. */
 export function haul(m: Meta, from: number, at: number, best: number): Haul {
-  const r: Haul = { from, at, gold: 0, stones: 0, lv: 0, record: Math.max(0, at - Math.max(best, from - 1)), items: [] };
+  const r: Haul = { char: m.exp?.char ?? m.party, from, at, gold: 0, stones: 0, lv: 0, record: Math.max(0, at - Math.max(best, from - 1)), items: [] };
   for (let f = from; f <= at; f++) { r.gold += 120 * goldScale(depth(f)); r.stones += 3 + Math.min(5, Math.floor(f / 40)); if (f % 5 === 0) r.stones += f % 10 ? 10 : 20; if (f % 10 === 0) r.lv++; }
   r.gold = Math.round(r.gold * (1 + modsOf(m).gold)); r.stones += r.record * 5; return r;
 }
-/** Bank the trip noted in the save (also one that was cut short by closing the page). */
+/** Bank the trip noted in the save. */
 export function settle(m: Meta): Haul | null {
-  const e = m.exp; if (!e) return null; m.exp = null; const r = haul(m, e.from, e.at, m.expBest);
+  const e = m.exp; if (!e) return null; const r = haul(m, e.from, e.at, m.expBest); m.exp = null;
   if (e.at < e.from) return r;
   for (let f = e.from; f <= e.at; f++) if (f % 10 === 0) { // each big boss may leave a piece of equipment, like a chapter boss
     const it = rollItem(m, Math.max(20, Math.ceil(depth(f) / 10) * 10), false, goldScale(depth(f))); if (!it) continue;
     r.items.push(it); if (it.dup) m.gold += it.gold; else m.bag.push(it.id);
   }
-  m.gold += r.gold; m.stones += r.stones; m.chars[m.party].lv += r.lv; m.expBest = Math.max(m.expBest, e.at); return r;
+  m.gold += r.gold; m.stones += r.stones; (m.chars[e.char] ?? m.chars[m.party]).lv += r.lv; m.expBest = Math.max(m.expBest, e.at); return r;
 }

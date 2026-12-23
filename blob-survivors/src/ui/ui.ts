@@ -6,8 +6,8 @@ import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
-import { EXP_OPEN, floorDef, haul, startFloor, type Haul } from '../game/expedition';
-import { ui, runSpeed, startExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor, tripDone, tripTime, type Haul } from '../game/expedition';
+import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
@@ -61,7 +61,8 @@ function closeMenu() {
 export function enterField() {
   $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); 
   goStage(Math.min(MAX_STAGE, meta.cleared + 1));
-  if (meta.exp) endExpedition(); // the page was closed on the way: hand over what she had
+  if (meta.exp && !meta.exp.t) Object.assign(meta.exp, { t0: Date.now(), t: Date.now(), end: Math.max(meta.exp.at, reach(partyPower())), char: meta.party, hp: 1 }); // from before it ran by the clock
+  tickExpe(); setInterval(tickExpe, 1000);
   if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
 }
 export const isOnTitle = () => false;
@@ -281,7 +282,7 @@ function buildHud() {
     <div class="stagebar"><div class="sname"><b class="sn"></b><span class="st"></span><span class="rp"></span></div>
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
-    <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b></button><div class="exr"></div></div>
+    <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
     <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="menu">${uimg('gear')}<span>せってい</span></button><button class="rb" data-a="credits">${uimg('information')}<span>クレジット</span></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
@@ -300,7 +301,7 @@ function buildHud() {
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { if (G.exp) settings.expSpeed = ({ 1: 2, 2: 5 } as Record<number, number>)[runSpeed()] ?? 1; else settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
-    if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else openMenu(openExpe); }
+    if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else if (meta.exp && !G.exp && tripDone(meta.exp)) endExpedition(); else openMenu(openExpe); }
     if (a === 'credits') { e.preventDefault(); click(); creditsFromPause = false; openMenu(() => show('credits')); }
     if (a === 'name') { e.preventDefault(); click(); openMenu(openName); }
     if (a === 'mission') { e.preventDefault(); if (missionDone()) claimMission(); else { click(); openTab('mission'); } }
@@ -434,10 +435,20 @@ const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロ
 };
 // ------------------------------------------------------------------ endless expedition
 /** The button on the field; under way it also lists what has been earned so far. */
+const clock = (ms: number) => { const t = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, '0'), hh = Math.floor(t / 3600); return hh ? `${hh}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : `${Math.floor(t / 60)}:${p(t % 60)}`; };
+/** The button on the field: how long she has been away and which floor she is on, or that she is back. */
 function renderExb() {
-  const b = $('.exb', hud), open = meta.cleared >= EXP_OPEN; b.classList.toggle('lock', !open); b.classList.toggle('on', !!G.exp); $('b', b).textContent = G.exp ? '帰る' : '遠征';
-  const r = G.exp && meta.exp ? haul(meta, meta.exp.from, meta.exp.at, meta.expBest) : null;
-  $('.exr', hud).innerHTML = r ? `<span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span>` : '';
+  const b = $('.exb', hud), e = meta.exp, away = !!e && !G.exp, back = away && tripDone(e); b.classList.toggle('lock', meta.cleared < EXP_OPEN); b.classList.toggle('on', away && !back); b.classList.toggle('back', back);
+  $('b', b).textContent = back ? '帰還' : away ? clock(tripTime(e)) : '遠征'; if (away) $('.bar i', b).style.width = `${Math.min(100, (Date.now() - e.t) / floorTime(e.at + 1) * 100)}%`;
+  const r = e && G.exp ? haul(meta, e.from, e.at, meta.expBest) : null;
+  $('.exr', hud).innerHTML = r ? `<span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span>` : away ? `<span class="fl">${back ? e.at : e.at + 1}層</span>` : '';
+}
+/** Once a second: the expedition moves on while the stage is played. */
+function tickExpe() {
+  const e = meta.exp; if (!e || G.exp) return; const was = tripDone(e), moved = advance(e); if (moved) save(); renderExb();
+  if (tripDone(e) && !was) { toast('遠征から帰還！'); sfx('levelup', { vol: 0.4 }); }
+  if (!screens.expe.classList.contains('show') || !$('#expe .on', app)) return;
+  if (moved) { const y = $('.shaft', screens.expe).scrollTop; drawTrip(); $('.shaft', screens.expe).scrollTop = y; } else $('.ext', screens.expe).textContent = clock(tripTime(e));
 }
 const it2 = (k: string) => `<img src="assets/ui/items/${k}.webp" alt="" draggable="false">`;
 /** What the trip brings: coins, stones, levels for the hero. The pictures say it, so there are no captions. */
@@ -445,11 +456,11 @@ const loot = (r: Haul) => `<div class="exl"><span>${it2('coin')}<b>${num(r.gold)
 const medal = (floor: number, top = '') => `<div class="exm">${top}<div><b>${floor}</b><i>層</i></div></div>`;
 const BIG = ['GobCommander', 'OrcBerserk', 'Minotaur', 'BullKnight', 'GolemIce', 'GobKing', 'SpiderQueen', 'FireDrake', 'BoneLord', 'RedDragon', 'GolemFire', 'DarkGolem']; // the order in bosses.webp
 /** The dungeon cut open, one room for ten floors: its big boss (a shadow until beaten once), its treasure, what the way down to it brings. The hero stands at floor `at`. */
-function shaft(from: number, at: number, best: number, now = false) {
+function shaft(from: number, at: number, best: number, now = false, char: string = meta.party) {
   const a0 = Math.floor((from - 1) / 10), last = Math.max(Math.floor((at - 1) / 10) + 3, Math.floor((best - 1) / 10) + 2, a0 + 4), here = Math.floor((at - 1) / 10), top = best ? Math.floor((best - 1) / 10) : -1; let s = '';
   for (let a = a0; a <= last; a++) {
     const f = a * 10 + 10, r = haul(meta, from, f, best), b = Math.max(0, BIG.indexOf(floorDef(f).boss));
-    s += `<div class="rm" style="--i:${a - a0}"><i class="fl a"></i><i class="fl b"></i><div class="bs${best >= f ? '' : ' sil'}"><i style="--x:${b % 4};--y:${b >> 2}"></i></div>${a === here ? `<img class="me" src="assets/chars/${meta.party}_f.webp" alt="">` : ''}<b class="nd${f > 99 ? ' s' : ''}"><b>${num(f)}</b></b><div class="tgs">${now && a === here ? `<span class="now">いま ${at}</span>` : ''}${a === top ? `<span>最高 ${best}</span>` : ''}</div>${loot(r)}</div>`;
+    s += `<div class="rm" style="--i:${a - a0}"><i class="fl a"></i><i class="fl b"></i><div class="bs${best >= f ? '' : ' sil'}"><i style="--x:${b % 4};--y:${b >> 2}"></i></div>${a === here ? `<img class="me" src="assets/chars/${char}_f.webp" alt="">` : ''}<b class="nd${f > 99 ? ' s' : ''}"><b>${num(f)}</b></b><div class="tgs">${now && a === here ? `<span class="now">いま ${at}</span>` : ''}${a === top ? `<span>最高 ${best}</span>` : ''}</div>${loot(r)}</div>`;
   }
   return `<div class="shaft"><div class="sh" style="--a:${a0 % 5};--n:${last - a0 + 1}">${s}</div></div>`;
 }
@@ -459,26 +470,34 @@ function sink(slow = false) {
   const t0 = performance.now(), d = Math.min(2200, 500 + to * 1.1); const go = (t: number) => { const k = Math.min(1, Math.max(0, (t - t0) / d)); box.scrollTop = to * (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2); if (k < 1 && box.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go);
 }
 function buildExpe() {
-  const el = h('<div id="expe" class="screen"></div>'); let sure = false;
+  const el = h('<div id="expe" class="screen"></div>');
   el.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = t?.dataset.a; if (!a) return;
-    if (a === 'back') { sure = false; closeMenu(); return; }
-    if (a === 'go') { sfx('evolve', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); startExpedition(); }
-    if (a === 'home') { if (!sure) { sure = true; click(); t!.classList.add('sure'); t!.innerHTML = '<b>帰る？</b>'; return; } sure = false; click(); show(''); musicDuck(1); endExpedition(); }
+    if (a === 'back') { closeMenu(); return; }
+    if (a === 'go') { sfx('evolve', { vol: 0.5 }); depart(meta, partyPower()); save(); renderExb(); drawTrip(); sink(); }
+    if (a === 'look' || a === 'leave') { sfx('evolve', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); if (a === 'look') watchExpedition(partyPower()); else leaveExpedition(); }
+    if (a === 'take') { click(); endExpedition(); }
+    if (a === 'home') { if (!t!.classList.contains('sure')) { click(); t!.classList.add('sure'); t!.innerHTML = '<b>帰る？</b>'; return; } click(); if (G.exp) { show(''); musicDuck(1); } endExpedition(); }
   });
   app.appendChild(el); screens.expe = el;
 }
+const X = '<button class="close" data-a="back">×</button>';
+/** She is on her way (or back): the room she is in, what she has so far. */
+function drawTrip() {
+  const e = meta.exp!, done = !G.exp && tripDone(e);
+  screens.expe.innerHTML = `<div class="ex on">${shaft(e.from, done ? e.at : e.at + 1, meta.expBest, true, e.char)}${X}<b class="ext">${clock(tripTime(e))}</b><div class="exb2">${loot(haul(meta, e.from, e.at, meta.expBest))}<div class="gv-buy">${done ? '<button class="ten" data-a="take"><b>うけとる</b></button>' : `<button data-a="home"><b>帰る</b></button>${G.exp ? '<button class="ten" data-a="leave"><b>ステージへ</b></button>' : '<button class="ten" data-a="look"><b>見にいく</b></button>'}`}</div></div></div>`;
+}
 function openExpe() {
-  const e = meta.exp, x = '<button class="close" data-a="back">×</button>'; loadDungeon(0).catch(() => {});
-  if (G.exp && e) screens.expe.innerHTML = `<div class="ex on">${shaft(e.from, G.exp.floor, meta.expBest, true)}${x}<div class="exb2">${loot(haul(meta, e.from, e.at, meta.expBest))}<div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div></div></div>`;
-  else { const f = startFloor(meta); screens.expe.innerHTML = `<div class="ex">${shaft(f, f, meta.expBest)}${x}<div class="exb2"><div class="gv-buy"><button class="ten" data-a="go"><b>出発</b></button></div></div></div>`; }
+  loadDungeon(0).catch(() => {});
+  if (meta.exp) drawTrip(); else { const f = startFloor(meta, partyPower()); screens.expe.innerHTML = `<div class="ex">${shaft(f, f, meta.expBest)}${X}<div class="exb2"><div class="gv-buy"><button class="ten" data-a="go"><b>出発</b></button></div></div></div>`; }
   show('expe'); sink();
 }
 ui.expResult = (r, dead) => {
-  if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); renderProfile(); return; }
+  renderExb();
+  if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); if (menuOpen()) closeMenu(); else renderProfile(); return; }
   const it = r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
   openMenu(() => {
-    screens.expe.innerHTML = `<div class="ex res${dead ? ' dead' : ''}">${shaft(r.from, r.at, meta.expBest)}${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exb2">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}<div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div></div>`;
+    screens.expe.innerHTML = `<div class="ex res${dead ? ' dead' : ''}">${shaft(r.from, r.at, meta.expBest, false, r.char)}${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exb2">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}<div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div></div>`;
     show('expe'); sink(true); sfx('evolve', { vol: 0.5 });
   });
 };

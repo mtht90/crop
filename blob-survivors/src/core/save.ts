@@ -10,12 +10,14 @@ export interface Meta {
   party: string; loadout: string[]; slots: number; v: number; gift: number; // sortie character, skills per slot ('' = empty), slots unlocked
   bag: string[]; worn: string[]; // equipment owned (one of each) and worn by the whole account
   pulls: number; runs: number;
-  exp: { from: number; at: number } | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
+  exp: Trip | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1, expSpeed: 0 });
+/** An expedition under way: first floor, last floor cleared, when she left, since when she is on the present floor, how deep she can get, who went, HP share. */
+export interface Trip { from: number; at: number; t0: number; t: number; end: number; char: string; hp: number }
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },

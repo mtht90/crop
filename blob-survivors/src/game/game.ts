@@ -18,7 +18,7 @@ import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
 import { collideObstacles, resetWorld, setFadeFocus, setField } from '../world/world';
 import { splat, updatePaint, resetPaint } from './paint';
-import { areaCast, floorDef, settle, startFloor, type FloorDef, type Haul } from './expedition';
+import { advance, areaCast, floorDef, reach, settle, tripHp, type FloorDef, type Haul } from './expedition';
 import { loadDungeon } from '../world/dungeon';
 
 /**
@@ -400,14 +400,19 @@ export function updateRun(rawDt: number, last = true) {
 }
 
 // ---------------------------------------------------------------- endless expedition
-export async function startExpedition() {
+/** Look in on the expedition: the floor she is on is fought for real, by whoever is in the field now. */
+export async function watchExpedition(pw: number) {
   await loadDungeon(0).catch((e) => console.warn('dungeon', e)); // without it she goes through the fields
-  const f = startFloor(meta); meta.exp = { from: f, at: f - 1 }; G.exp = { from: f, floor: f }; save();
-  startRun(G.stage, floorDef(f)); ui.stageStart();
+  const e = meta.exp; if (!e) return; advance(e); const f = e.at + 1, hp = tripHp(e); e.char = meta.party; e.end = Math.max(e.at, reach(pw)); G.exp = { from: e.from, floor: f }; save();
+  startRun(G.stage, floorDef(f)); G.hp = G.stats.maxHp * hp; ui.stageStart();
+}
+/** Back to the stages; the expedition goes on by the clock from this floor. */
+export function leaveExpedition() {
+  const e = meta.exp!; e.t = Date.now(); e.hp = Math.max(0.05, G.hp / G.stats.maxHp); e.end = Math.max(e.end, e.at); G.exp = null; save(); goStage(Math.min(MAX_STAGE, meta.cleared + 1));
 }
 /** The floor is cleared: note it in the save, catch her breath, go one down. Within an area the fight just goes on. */
 function nextFloor() {
-  const e = G.exp!, was = e.floor, boss = (S as FloorDef).bossFloor; meta.exp!.at = was; save();
+  const e = G.exp!, was = e.floor, boss = (S as FloorDef).bossFloor; meta.exp!.at = was; meta.exp!.t = Date.now(); save();
   G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * (boss ? 0.25 : 0.04)); const f = ++e.floor, d = floorDef(f);
   if (was % 10 === 0) startRun(G.stage, d, true);
   else {
@@ -418,7 +423,7 @@ function nextFloor() {
 }
 /** Defeated, or going home with what she has. */
 export function endExpedition(dead = false) {
-  const r = settle(meta); G.exp = null; meta.runs++; save(); goStage(Math.min(MAX_STAGE, meta.cleared + 1)); if (r) ui.expResult(r, dead);
+  const r = settle(meta), live = !!G.exp; G.exp = null; meta.runs++; save(); if (live) goStage(Math.min(MAX_STAGE, meta.cleared + 1)); if (r) ui.expResult(r, dead);
 }
 
 // ---------------------------------------------------------------- rewards
