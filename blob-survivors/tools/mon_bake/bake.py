@@ -141,6 +141,8 @@ def material(name, spec):
     out = N('ShaderNodeOutputMaterial'); b = N('ShaderNodeBsdfDiffuse'); L(b.outputs[0], out.inputs[0]); col = None
     if s.get('img'):
         t = N('ShaderNodeTexImage'); t.image = img(s['img']); uv = N('ShaderNodeUVMap'); uv.uv_map = 'src'; mp = N('ShaderNodeMapping'); k = s.get('tile', 1); mp.inputs['Scale'].default_value = (k, k, 1); L(uv.outputs[0], mp.inputs[0]); L(mp.outputs[0], t.inputs[0]); col = t.outputs[0]
+        if s.get('fill'):  # cut-out leaves: the gaps take a leaf colour
+            x = N('ShaderNodeMixRGB'); L(t.outputs[1], x.inputs[0]); x.inputs[1].default_value = (*s['fill'], 1); L(col, x.inputs[2]); col = x.outputs[0]
         for path_, k_ in s.get('add', []):  # metal is almost black in specular/glossiness sets: its colour sits in the specular map
             t2 = N('ShaderNodeTexImage'); t2.image = img(path_); L(uv.outputs[0], t2.inputs[0]); x = N('ShaderNodeMixRGB'); x.blend_type = 'ADD'; x.inputs[0].default_value = k_; L(col, x.inputs[1]); L(t2.outputs[0], x.inputs[2]); col = x.outputs[0]
         if s.get('tint'):

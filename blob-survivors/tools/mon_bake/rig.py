@@ -77,11 +77,13 @@ for s, w in (('L', 'l|left'), ('R', 'r|right')): NAMES += [(s + k, rf'(?:{w})[ _
 OWNER = {'hips': 'hips', 'spine': 'spine', 'chest': 'chest', 'neck': 'chest', 'top': 'head'}
 for s in 'LR': OWNER.update({s + 'sho': s + 'arm', s + 'elb': s + 'fore', s + 'wri': s + 'hand', s + 'hip': s + 'thigh', s + 'knee': s + 'shin', s + 'ank': s + 'foot', s + 'toe': s + 'foot'})
 def plain(n): return re.sub(r'(_scaleCompensation)?$', '', re.sub(r'_\d+(_\d+)?(_scaleCompensation)?$', '', re.sub(r'^(mixamorig:|Bip001 |CC_Base_)', '', n)))
-def from_armature(a, extra=None):
+def from_armature(a, extra=None, ren=None):
     """joints + which of our bones every original bone belongs to"""
     J = {}; own = {}
     for b in a.data.bones:
-        n = plain(b.name); k = next((c for c, r in NAMES if re.fullmatch(r, n, re.I)), None)
+        n = plain(b.name)
+        for r, c in (ren or {}).items(): n = re.sub(r, c, n)
+        k = next((c for c, r in NAMES if re.fullmatch(r, n, re.I)), None)
         for r, c in (extra or {}).items():
             if re.search(r, b.name): own[b.name] = c; k = None; break
         else: own[b.name] = OWNER[k] if k else own.get(b.parent.name if b.parent else None, 'hips')
@@ -137,7 +139,7 @@ def make(R, base, F, objs, D):
     """returns gen(clip name, phase 0..1, _) -> vertices"""
     lo = base.min(0); hi = base.max(0); H = hi[2] - lo[2]; c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]); V = (base - c) / H; own = None
     if R.get('arm'):
-        a = [o for o in D if o.type == 'ARMATURE'][0]; J, own = from_armature(a, R.get('own')) if R['kind'] == 'human' else R['joints'](a); J = {k: (v - c) / H for k, v in J.items()}
+        a = [o for o in D if o.type == 'ARMATURE'][0]; J, own = from_armature(a, R.get('own'), R.get('ren')) if R['kind'] == 'human' else R['joints'](a); J = {k: (v - c) / H for k, v in J.items()}
     elif R.get('px'): J = from_px(R['px'], V=V, **R.get('fit', {}))
     turn = None
     if R.get('square'):  # the source pose is turned: bring the hips square to the front, undo the twist of the chest later

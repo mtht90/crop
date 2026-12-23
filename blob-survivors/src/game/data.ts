@@ -125,6 +125,16 @@ export const ENEMIES: Record<string, EnemyDef> = {
   DarkGolem: { name: 'DarkGolem', hp: 1700, spd: 1.5, dmg: 23, h: 2.9, xp: 60, boss: true, stride: 0.95, hit: 0.45 },
   FireDrake: { name: 'FireDrake', hp: 4200, spd: 1.5, dmg: 19, h: 2.9, xp: 100, boss: true, stride: 1.1, hit: 0.42 },
   RedDragon: { name: 'RedDragon', hp: 4200, spd: 1.5, dmg: 27, h: 2.9, xp: 100, boss: true, stride: 0.8, hit: 0.55 },
+  // the player's picks of 2026-12
+  EarBat: { name: 'EarBat', hp: 9, spd: 2.5, dmg: 6, h: 0.8, xp: 1, fly: true },
+  ZombieSquirrel: { name: 'ZombieSquirrel', hp: 11, spd: 2.3, dmg: 7, h: 0.75, xp: 1, stride: 2.4 },
+  SpikeShroom: { name: 'SpikeShroom', hp: 16, spd: 1.15, dmg: 8, h: 0.95, xp: 1, stride: 0.6 },
+  MushMerchant: { name: 'MushMerchant', hp: 15, spd: 1.6, dmg: 7, h: 1.2, xp: 1, stride: 1.2 },
+  GobCook: { name: 'GobCook', hp: 22, spd: 1.5, dmg: 9, h: 1.2, xp: 2, stride: 1 },
+  SkelWarrior: { name: 'SkelWarrior', hp: 20, spd: 1.85, dmg: 9, h: 1.35, xp: 2, stride: 1.4 },
+  RoosterHero: { name: 'RoosterHero', hp: 1700, spd: 1.75, dmg: 22, h: 2.5, xp: 60, boss: true, stride: 1.5, hit: 0.42 },
+  ForestGiant: { name: 'ForestGiant', hp: 1700, spd: 1.45, dmg: 23, h: 3.0, xp: 60, boss: true, stride: 0.9, hit: 0.44 },
+  BuffWolf: { name: 'BuffWolf', hp: 2800, spd: 1.75, dmg: 24, h: 2.8, xp: 80, boss: true, stride: 1.1, hit: 0.42 },
   // bosses
   Yeti: { name: 'Yeti', hp: 900, spd: 1.55, dmg: 18, h: 2.6, xp: 40, boss: true },
   Tree: { name: 'Tree', hp: 1700, spd: 1.35, dmg: 22, h: 3.0, xp: 60, boss: true },
@@ -134,7 +144,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
 };
 export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン',
   BoarRider: 'いのしし乗りの長', Ogre: 'あばれオーガ', Minotaur: '大おののミノタウロス', SpiderQueen: 'どくぐもの女王', UndeadMage: 'しりょう術師', BoneGolem: 'ほねのゴーレム', GolemStone: '岩のゴーレム', GolemFire: 'ほのおのゴーレム', GolemIce: 'こおりのゴーレム', BoneLord: 'がいこつ将軍',
-  GobKnight: 'ゴブリンの騎士', MushBoss: 'おばけキノコの主', GobCommander: 'ゴブリンの隊長', GobKing: 'ゴブリンの王', OrcBerserk: '大剣のオーク', RockGolem: '青岩のゴーレム', SandGolem: '砂のゴーレム', BullKnight: '大盾の牛騎士', SkelGeneral: 'ほねの大将', DarkGolem: 'やみのゴーレム', FireDrake: 'ほのおの魔竜', RedDragon: 'あかきドラゴン' };
+  GobKnight: 'ゴブリンの騎士', MushBoss: 'おばけキノコの主', GobCommander: 'ゴブリンの隊長', GobKing: 'ゴブリンの王', OrcBerserk: '大剣のオーク', RockGolem: '青岩のゴーレム', SandGolem: '砂のゴーレム', BullKnight: '大盾の牛騎士', SkelGeneral: 'ほねの大将', DarkGolem: 'やみのゴーレム', FireDrake: 'ほのおの魔竜', RedDragon: 'あかきドラゴン',
+  RoosterHero: '伝説のニワトリ戦士', ForestGiant: '森の大怪物', BuffWolf: 'ムキムキおおかみ' };
 /** What each boss does (`late`: added in its second half and in later rounds), the colour of its effects, and who answers its call (default: the stage's own monsters). */
 export interface BossKit { atk: string[]; late?: string[]; color: number; call?: string[] }
 const FIRE = 0xff7a20, DARK = 0xa04cff, ICE = 0x58c8ff, GREEN = 0x7ade4a, GOLD = 0xffc640, STEEL = 0xff5a6e, SAND = 0xe8b060, BONE = 0x9ad8c8;
@@ -145,6 +156,7 @@ export const BOSS_KIT: Record<string, BossKit> = {
   // chapter 2: beasts of the forest
   Yeti: { atk: ['leap', 'sweep', 'rain'], late: ['quake'], color: ICE }, Tree: { atk: ['fissure', 'summon', 'slam'], late: ['ring'], color: GREEN, call: ['Mushroom', 'Cactus'] }, Ogre: { atk: ['slam', 'combo', 'charge'], late: ['leap'], color: STEEL },
   OrcBerserk: { atk: ['combo', 'spin', 'charge'], late: ['leap', 'fissure'], color: STEEL }, SpiderQueen: { atk: ['leap', 'fan', 'summon', 'spiral'], late: ['charge', 'ring'], color: DARK, call: ['Beetle'] },
+  RoosterHero: { atk: ['combo', 'sweep', 'leap'], late: ['spin', 'charge'], color: STEEL }, ForestGiant: { atk: ['slam', 'leap', 'fissure', 'summon'], late: ['quake'], color: GREEN, call: ['Mushroom'] }, BuffWolf: { atk: ['combo', 'charge', 'leap'], late: ['quake', 'spin'], color: ICE, call: ['Wolf'] },
   // chapter 3: stone and flame
   Cyclops: { atk: ['leap', 'beam', 'slam'], late: ['rain'], color: GOLD }, RockGolem: { atk: ['slam', 'fissure', 'rain'], late: ['quake'], color: ICE }, SandGolem: { atk: ['quake', 'slam', 'fissure'], late: ['rain'], color: SAND },
   Minotaur: { atk: ['charge', 'sweep', 'fissure'], late: ['spin', 'leap'], color: STEEL }, FireDrake: { atk: ['breath', 'combo', 'charge', 'leap'], late: ['rain'], color: FIRE },

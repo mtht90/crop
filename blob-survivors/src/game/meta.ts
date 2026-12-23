@@ -109,14 +109,14 @@ const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], R
  * x-5 boss, x-10 boss. The bosses grow from goblins and mushrooms to knights, golems and the dragon.
  */
 const CAST: { mobs: string[]; boss: string[]; mid: string; chapter: string }[] = [
-  { mobs: ['PotPlant', 'Slime', 'Backstabber', 'Rat', 'GobBandit', 'Boar', 'CrabEarth'], boss: ['MushBoss', 'BoarRider', 'GobKnight'], mid: 'GobCommander', chapter: 'GobKing' },
-  { mobs: ['Wolf', 'GobBandit', 'Beetle', 'GobShaman', 'PotPlant', 'WolfRider', 'Stalker'], boss: ['Tree', 'Yeti', 'Cthulhu', 'Ogre'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
+  { mobs: ['PotPlant', 'Slime', 'Backstabber', 'ZombieSquirrel', 'Rat', 'GobBandit', 'SpikeShroom', 'Boar', 'GobCook'], boss: ['MushBoss', 'BoarRider', 'GobKnight', 'RoosterHero'], mid: 'GobCommander', chapter: 'GobKing' },
+  { mobs: ['Wolf', 'EarBat', 'MushMerchant', 'Beetle', 'SpikeShroom', 'GobShaman', 'ZombieSquirrel', 'WolfRider', 'Stalker'], boss: ['Tree', 'Yeti', 'ForestGiant', 'Cthulhu', 'Ogre', 'BuffWolf'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
   { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'Cactus', 'Orc', 'WolfRider'], boss: ['Cyclops', 'YellowDragon', 'SandGolem', 'RockGolem'], mid: 'Minotaur', chapter: 'FireDrake' },
-  { mobs: ['SkelSoldier', 'Stalker', 'SkelMage', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'UndeadMage', 'SkelGeneral'], mid: 'BullKnight', chapter: 'BoneLord' },
+  { mobs: ['SkelSoldier', 'EarBat', 'SkelMage', 'SkelWarrior', 'Stalker', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'UndeadMage', 'SkelGeneral'], mid: 'BullKnight', chapter: 'BoneLord' },
   { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['GolemStone', 'DarkGolem', 'GolemFire'], mid: 'GolemIce', chapter: 'RedDragon' },
 ];
 /** From chapter 6 only the imposing ones are left; every fifth chapter ends with the dragon. */
-const HIGH = ['Ogre', 'SkelGeneral', 'OrcBerserk', 'GobKing', 'BoneGolem', 'RockGolem', 'Minotaur', 'SandGolem', 'SpiderQueen', 'UndeadMage', 'BullKnight', 'GolemStone', 'DarkGolem', 'FireDrake'];
+const HIGH = ['Ogre', 'SkelGeneral', 'OrcBerserk', 'GobKing', 'BoneGolem', 'RockGolem', 'Minotaur', 'SandGolem', 'SpiderQueen', 'UndeadMage', 'BullKnight', 'GolemStone', 'DarkGolem', 'FireDrake', 'ForestGiant', 'BuffWolf'];
 const LATE_MID = ['BullKnight', 'GolemFire', 'Minotaur', 'DarkGolem', 'GolemIce'], LATE = ['BoneLord', 'FireDrake', 'GolemFire', 'BoneLord', 'RedDragon'];
 /** How mighty bosses look, 0-4: burning rim, tint and size. Rises at chapters 6, 16, 36 and 66. */
 export const bossTier = (c: number) => c < 5 ? 0 : c < 15 ? 1 : c < 35 ? 2 : c < 65 ? 3 : 4;
@@ -143,7 +143,7 @@ export function stage(n: number): StageDef {
   const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = s === 9 ? 1.6 : s === 4 ? 1.4 : 1;
   const base = THEMES[c % THEMES.length], loop = Math.floor(c / THEMES.length);
   const theme = loop ? { ...base, name: base.name + (LOOP[loop] ?? ` ${loop + 1}`) } : base;
-  const cast = CAST[c % CAST.length], from = Math.floor(s / 4), size = 3 + Math.min(2, Math.floor(s / 3));
+  const cast = CAST[c % CAST.length], size = 3 + Math.min(2, Math.floor(s / 3)), from = Math.round(s / 9 * (cast.mobs.length - size));
   const types = cast.mobs.slice(from, from + size);
   if (loop) types.push(CAST[(c + 2) % CAST.length].mobs[3 + (s % 4)]); // later rounds borrow from another field
   const chapterBoss = s === 9;

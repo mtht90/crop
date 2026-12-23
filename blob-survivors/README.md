@@ -119,6 +119,14 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 | CrabEarth, CrabFire, CrabWater | stylized-fantasy-elemental-crab-973d95cc00f041df84fc46ff87ffdbd1 | jia0 |
 | SandGolem | sand-golem-41346d6cff3646809ee8af11da9882ef | Yury Misiyuk |
 | ChestMimic | mimic-c9e7bcd82b5a4c17a12a31768d991b9c | glenatron |
+| EarBat | rpg-monster-bat-free-download-ace4909297244470ae9769f308014d50 | SEMA Game Studio |
+| MushMerchant | mushroom-merchant-animated-d7190f908dbf44178e60f303f20ce2cd | Crazicide |
+| GobCook | cook-goblin-game-ready-character-567b32a91c0946099f6f2418fae3c68b | Klayzen |
+| SpikeShroom | spike-mushroom-ae6e49aabfb34296b2287f2b7591ab27 | rubinoffalan |
+| SkelWarrior | skelet-warrior-1337edb8b567486aa22f15b519e60c4d | EvgeshQa |
+| RoosterHero | legendary-chicken-warrior-animated-35-motions-4c7deda095d64f8cb0e4b8c5277d1f19 | Jungle Jim |
+
+From EarBat on the models are baked with `configs3.py`, which also covers these CC0 ones: ZombieSquirrel and ForestGiant (opengameart.org/content/undead-squirrel-animated, forest-monster; CDmir, textures with TinyWorlds) and BuffWolf (vtubeme.com/free-vrm-avatars/cc0/buffedwolf; Polygonal Mind, the .vrm says CC0).
 
 ### Gacha cut-in art (`src/ui/cut`)
 | Files | Source | Author | License |
