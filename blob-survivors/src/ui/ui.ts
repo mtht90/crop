@@ -3,7 +3,8 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
 import { G } from '../game/state';
-import gateUrl from './cut/gate.webp';
+import shaftUrl from './cut/shaft.webp';
+import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
 import { EXP_OPEN, floorDef, haul, startFloor, type Haul } from '../game/expedition';
 import { ui, runSpeed, startExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
@@ -36,7 +37,7 @@ const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
 const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);
 new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n instanceof HTMLElement) for (const i of n.matches('img') ? [n as HTMLImageElement] : n.querySelectorAll('img')) if (!i.complete) i.classList.add('ld'); makeWay(); }).observe(app, { childList: true, subtree: true });
 /** When everything else is through: fetch the menus' small pictures too, so that they open complete. */
-export function preloadPics() { new Image().src = gateUrl; loadDungeon(6).catch(() => {}); for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
+export function preloadPics() { for (const u of [shaftUrl, bossUrl]) new Image().src = u; loadDungeon(6).catch(() => {}); for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
 const click = () => sfx('click', { vol: 0.5 });
 const nope = () => sfx('back', { vol: 0.4 });
@@ -440,9 +441,23 @@ function renderExb() {
 }
 const it2 = (k: string) => `<img src="assets/ui/items/${k}.webp" alt="" draggable="false">`;
 /** What the trip brings: coins, stones, levels for the hero. The pictures say it, so there are no captions. */
-const loot = (r: Haul) => `<div class="exl"><span>${it2('coin')}<b>${num(r.gold)}</b></span><span>${it2('gemBlue')}<b>${num(r.stones)}</b></span><span><img class="fc" src="assets/chars/${meta.party}_b.webp" alt=""><b><em>Lv</em>+${r.lv}</b></span></div>`;
+const loot = (r: Haul) => `<div class="exl"><span>${it2('coin')}<b>${num(r.gold)}</b></span><span>${it2('gemBlue')}<b>${num(r.stones)}</b></span><span><em>Lv</em><b>+${r.lv}</b></span></div>`;
 const medal = (floor: number, top = '') => `<div class="exm">${top}<div><b>${floor}</b><i>層</i></div></div>`;
-const gate = (inner: string, cls = '') => `<div class="ex ${cls}"><i class="fl a"></i><i class="fl b"></i><img class="exh" src="assets/chars/${meta.party}_c.webp" alt="">${inner}</div>`;
+const BIG = ['GobCommander', 'OrcBerserk', 'Minotaur', 'BullKnight', 'GolemIce', 'GobKing', 'SpiderQueen', 'FireDrake', 'BoneLord', 'RedDragon', 'GolemFire', 'DarkGolem']; // the order in bosses.webp
+/** The dungeon cut open, one room for ten floors: its big boss (a shadow until beaten once), its treasure, what the way down to it brings. The hero stands at floor `at`. */
+function shaft(from: number, at: number, best: number, now = false) {
+  const a0 = Math.floor((from - 1) / 10), last = Math.max(Math.floor((at - 1) / 10) + 3, Math.floor((best - 1) / 10) + 2, a0 + 4), here = Math.floor((at - 1) / 10), top = best ? Math.floor((best - 1) / 10) : -1; let s = '';
+  for (let a = a0; a <= last; a++) {
+    const f = a * 10 + 10, r = haul(meta, from, f, best), b = Math.max(0, BIG.indexOf(floorDef(f).boss));
+    s += `<div class="rm" style="--i:${a - a0}"><i class="fl a"></i><i class="fl b"></i><div class="bs${best >= f ? '' : ' sil'}"><i style="--x:${b % 4};--y:${b >> 2}"></i></div>${a === here ? `<img class="me" src="assets/chars/${meta.party}_f.webp" alt="">` : ''}<b class="nd${f > 99 ? ' s' : ''}"><b>${num(f)}</b></b><div class="tgs">${now && a === here ? `<span class="now">いま ${at}</span>` : ''}${a === top ? `<span>最高 ${best}</span>` : ''}</div>${loot(r)}</div>`;
+  }
+  return `<div class="shaft"><div class="sh" style="--a:${a0 % 5};--n:${last - a0 + 1}">${s}</div></div>`;
+}
+/** Scroll to the hero's room; `slow` lets the view sink down from the first one. */
+function sink(slow = false) {
+  const box = $('.shaft', screens.expe), me = $('.me', box).parentElement!, to = me.offsetTop - $('.rm', box).offsetTop; if (!slow || matchMedia('(prefers-reduced-motion: reduce)').matches) { box.scrollTop = to; return; }
+  const t0 = performance.now(), d = Math.min(2200, 500 + to * 1.1); const go = (t: number) => { const k = Math.min(1, Math.max(0, (t - t0) / d)); box.scrollTop = to * (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2); if (k < 1 && box.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go);
+}
 function buildExpe() {
   const el = h('<div id="expe" class="screen"></div>'); let sure = false;
   el.addEventListener('click', (e) => {
@@ -455,19 +470,16 @@ function buildExpe() {
 }
 function openExpe() {
   const e = meta.exp, x = '<button class="close" data-a="back">×</button>'; loadDungeon(0).catch(() => {});
-  if (G.exp && e) screens.expe.innerHTML = gate(`${x}${medal(G.exp.floor)}<div class="exc">${loot(haul(meta, e.from, e.at, meta.expBest))}</div><div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div>`);
-  else { // a map: the way down with what waits at the next three big bosses
-    const f = startFloor(meta), stop = (n: number, k: number) => { const r = haul(meta, f, f + n - 1, meta.expBest); return `<li style="--k:${k}"><b class="nd">${r.at}</b><span>${it2('coin')}${num(r.gold)}</span><span>${it2('gemBlue')}${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span></li>`; };
-    screens.expe.innerHTML = gate(`${x}${meta.expBest ? medal(meta.expBest, '<small>最高</small>') : ''}<div class="exc map"><svg viewBox="0 0 320 60" preserveAspectRatio="none"><path d="M14 42 C40 8 60 8 82 26 S140 58 172 32 S230 6 262 28 S306 44 330 30"/></svg><b class="st">${f}</b><ul>${stop(10, 0)}${stop(20, 1)}${stop(30, 2)}</ul></div><div class="gv-buy"><button class="ten" data-a="go"><b>出発</b></button></div>`);
-  }
-  show('expe');
+  if (G.exp && e) screens.expe.innerHTML = `<div class="ex on">${shaft(e.from, G.exp.floor, meta.expBest, true)}${x}<div class="exb2">${loot(haul(meta, e.from, e.at, meta.expBest))}<div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div></div></div>`;
+  else { const f = startFloor(meta); screens.expe.innerHTML = `<div class="ex">${shaft(f, f, meta.expBest)}${x}<div class="exb2"><div class="gv-buy"><button class="ten" data-a="go"><b>出発</b></button></div></div></div>`; }
+  show('expe'); sink();
 }
 ui.expResult = (r, dead) => {
   if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); renderProfile(); return; }
   const it = r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
   openMenu(() => {
-    screens.expe.innerHTML = gate(`${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exc">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}</div><div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div>`, dead ? 'res dead' : 'res');
-    show('expe'); sfx('evolve', { vol: 0.5 });
+    screens.expe.innerHTML = `<div class="ex res${dead ? ' dead' : ''}">${shaft(r.from, r.at, meta.expBest)}${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exb2">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}<div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div></div>`;
+    show('expe'); sink(true); sfx('evolve', { vol: 0.5 });
   });
 };
 ui.stageStart = () => { renderSkillBar(); syncToggles(); };
