@@ -1,7 +1,7 @@
 """Make a copy of dist/ for a static artifact host: only file types it serves, few files (a page may hold 512) and small ones.
 Data is gzip + base64 inside JSON, listed in index.html; every name carries a hash of its content.
 - small files share packs of up to 350 KB, grouped by when the game asks for them (loadFirst / loadRest in src/core/assets.ts)
-- one file per avatar, with the half-size images, and one per monster (mesh + picture)
+- one file per avatar, with the half-size images, one per monster (mesh + picture) and one per weapon
 - effect and nature textures are the half-size set (public/assets/lite)
 src/core/files.ts reads these when built with VITE_PACKED=1.  usage: python3 tools/pack-artifact.py dist dist-artifact"""
 import base64, glob, gzip, hashlib, json, os, re, shutil, struct, sys
@@ -36,6 +36,9 @@ for f in glob.glob('assets/lite/**/*.webp', recursive=True): os.replace(f, f.rep
 shutil.rmtree('assets/lite')
 for f in glob.glob('assets/mon2/*.bin') + ['assets/dungeon/kit.bin']:
     w = f[:-4] + '.webp'; single[f[:-4]] = put(f[:-4], {'bin': b64(gz(rd(f))), 'img': b64(rd(w))}); os.remove(f); os.remove(w)
+
+for f in sorted(glob.glob('assets/arms/*')):  # weapons, one file each, and their pictures
+    single[f] = put(os.path.splitext(f)[0], b64(gz(rd(f)))); os.remove(f)
 
 core = {}  # path the game asks for -> bytes
 for f in sorted(p for d in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') for p in glob.glob(f'assets/{d}/**/*', recursive=True) if os.path.isfile(p)):

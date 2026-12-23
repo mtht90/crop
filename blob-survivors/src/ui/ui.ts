@@ -1,18 +1,20 @@
 import { playGacha, gachaNeeds, type Card } from './gacha';
 import { num } from '../core/fmt';
 import * as THREE from 'three';
-import { icons } from './icons';
+import { icons, armPics } from './icons';
+import { ARM_CREDITS } from './arm-credits';
 import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
 import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor, tripDone, tripTime, type Haul } from '../game/expedition';
-import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
+  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, type Style, MAX_STAGE,
 } from '../game/meta';
 import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
+import { ARMS, ARM, ARM_COPIES, ARM_STARS, addStar, armMods, armOf, armSay, canStar, gainArm, type GotArm } from '../game/arms';
 import { modsOf, ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
@@ -26,6 +28,7 @@ const app = document.getElementById('app')!;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const img = (k: string, cls = '') => `<img class="${cls}${k.startsWith('w_') ? ' sp' : ''}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
+const aimg = (id: string) => `<img data-arm="${id}"${icons['a_' + id] ? ` src="${icons['a_' + id]}"` : ''} alt="" draggable="false">`;
 const port = (id: string, kind: 'b' | 'f' = 'b', cls = '') => `<img class="${cls}" src="assets/chars/${id}_${kind}.webp" alt="" draggable="false">`;
 const lockI = '<img class="lk" src="assets/ui/k_locked.png" alt="" draggable="false">';
 const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
@@ -38,7 +41,7 @@ const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
 const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);
 new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n instanceof HTMLElement) for (const i of n.matches('img') ? [n as HTMLImageElement] : n.querySelectorAll('img')) if (!i.complete) i.classList.add('ld'); makeWay(); }).observe(app, { childList: true, subtree: true });
 /** When everything else is through: fetch the menus' small pictures too, so that they open complete. */
-export function preloadPics() { for (const u of [shaftUrl, bossUrl]) new Image().src = u; loadDungeon(6).catch(() => {}); for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
+export function preloadPics() { for (const u of [shaftUrl, bossUrl]) new Image().src = u; loadDungeon(6).catch(() => {}); armPics(5).catch(() => {}); for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
 const click = () => sfx('click', { vol: 0.5 });
 const nope = () => sfx('back', { vol: 0.4 });
@@ -194,20 +197,25 @@ function unlockSlot() {
 function openSkills() { selSlot = 0; buying = false; renderSkills(); show('skills'); }
 
 // ------------------------------------------------------------------ gacha
-let gTab: 'char' | 'skill' = 'char';
-/** The SSRs shown on the key visual of each banner; the first stands in the middle. */
-const TOP = { char: ['nox', 'aoi', 'lumina'].map((id) => CH[id]), skill: ['hole', 'laser', 'meteor'].map((id) => SK[id as WeaponId]) };
+type Banner = 'char' | 'skill' | 'arm';
+let gTab: Banner = 'char';
+/** The three banners: what is in them, how a thing is called and shown, and the SSRs on the key visual (the first stands in the middle). */
+const BAN: Record<Banner, { title: string; list: { id: string; rarity: Rarity }[]; name: (id: string) => string; pic: (id: string) => string; top: string[]; more: string }> = {
+  char: { title: '暁の英雄たち', list: CHARS, name: (id) => CH[id].name, pic: (id) => port(id), top: ['nox', 'aoi', 'lumina'], more: `同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸` },
+  skill: { title: '星界の秘術', list: SKILLS, name: (id) => W[id as WeaponId].name, pic: (id) => img('w_' + id), top: ['hole', 'laser', 'meteor'], more: `同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸` },
+  arm: { title: '伝説の武具', list: ARMS.map((a) => ({ id: a.id, rarity: a.rar })), name: (id) => ARM[id].name, pic: aimg, top: ['e53f00', 'f76dac', 'c5c231d'], more: `同じ武器が${ARM_COPIES}本たまるごとに ★が1つ上がります（最大★${ARM_STARS}` },
+};
 const pct = (x: number) => `${+(x * 100).toFixed(2)}%`;
 /** Everything in the banner with its odds. */
 function rateSheet() {
-  const ch = gTab === 'char', list: { id: string; rarity: Rarity }[] = ch ? CHARS : SKILLS;
-  $('.gv-sheet', screens.gacha).innerHTML = `<div class="gv-rates"><h3>提供割合・一覧</h3><div class="in">${RATES.map(([r, p]) => { const l = list.filter((x) => x.rarity === r); return `<section><p>${rar(r)}<b>${pct(p)}</b><small>1つあたり ${pct(p / l.length)}</small></p><div>${l.map((x) => `<span>${ch ? port(x.id) : img('w_' + x.id)}<small>${ch ? CH[x.id].name : W[x.id as WeaponId].name}</small></span>`).join('')}</div></section>`; }).join('')}<small class="nt">1回ずつ引いても 10回まとめて引いても、確率は同じです。同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、そのあとはゴールドに変わります）。</small></div><button data-a="shut">とじる</button></div>`;
+  const B = BAN[gTab];
+  $('.gv-sheet', screens.gacha).innerHTML = `<div class="gv-rates"><h3>提供割合・一覧</h3><div class="in">${RATES.map(([r, p]) => { const l = B.list.filter((x) => x.rarity === r); return `<section><p>${rar(r)}<b>${pct(p)}</b><small>1つあたり ${pct(p / l.length)}</small></p><div>${l.map((x) => `<span>${B.pic(x.id)}<small>${B.name(x.id)}</small></span>`).join('')}</div></section>`; }).join('')}<small class="nt">1回ずつ引いても 10回まとめて引いても、確率は同じです。${B.more}、そのあとはゴールドに変わります）。</small></div><button data-a="shut">とじる</button></div>`;
 }
 function buildGacha() {
   const el = h(`<div id="gacha" class="screen"><div class="gv">
     <div class="gv-art"></div>
     <div class="gv-top"><span class="gv-st"><i class="stone"></i><span class="hs">0</span></span><button class="close" data-a="back">×</button></div>
-    <div class="gtabs"><button data-t="char">${port(TOP.char[0].id)}<b>キャラ</b></button><button data-t="skill">${img('w_' + TOP.skill[0].id)}<b>スキル</b></button></div>
+    <div class="gtabs"><button data-t="char">${port(BAN.char.top[0])}<b>キャラ</b></button><button data-t="skill">${img('w_' + BAN.skill.top[0])}<b>スキル</b></button><button data-t="arm">${aimg(BAN.arm.top[0])}<b>武器</b></button></div>
     <div class="gv-low"><div class="gban"></div>
       <div class="gv-buy"><button data-a="p1"><b>1回</b><span><i class="stone"></i>${num(PULL1)}</span></button><button class="ten" data-a="p10"><b>10回</b><span><i class="stone"></i>${num(PULL10)}</span></button></div>
       <div class="gv-foot"><button data-a="list">提供割合・一覧</button><button data-a="try1">演出を見る（無料）</button></div></div>
@@ -227,10 +235,11 @@ function buildGacha() {
 function renderGacha() {
   const el = screens.gacha; chips();
   el.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === gTab));
-  const ch = gTab === 'char', top = TOP[gTab]; $('.gv', el).className = `gv ${gTab}`; $('.gv-sheet', el).innerHTML = '';
+  const B = BAN[gTab]; $('.gv', el).className = `gv ${gTab}`; $('.gv-sheet', el).innerHTML = '';
   const sp = Array.from({ length: 12 }, (_, i) => `<i class="gsp" style="background-image:${cssUrl(SPARKS)};left:${6 + (i * 37) % 90}%;top:${5 + (i * 53) % 62}%;--s:${3 + (i * 7) % 6}cqw;animation-delay:${((i * 0.43) % 2.6).toFixed(2)}s"></i>`).join('');
-  $('.gv-art', el).innerHTML = `<div class="gv-sky"></div><div class="gv-halo"></div>${top.map((o, i) => (ch ? `<div class="gv-h h${i}"><img src="assets/chars/${o.id}_k.webp" alt="" draggable="false"></div>` : `<div class="gv-s h${i}"><div>${img('w_' + o.id)}</div></div>`)).join('')}<div class="gv-mist"></div>${sp}`;
-  $('.gban', el).innerHTML = `<i class="gcrest"></i><div class="gv-name">${ch ? '暁の英雄たち' : '星界の秘術'}</div><div class="gv-pick">${top.map((o) => `<span>${rar('SSR')}${ch ? CH[o.id].name : W[o.id as WeaponId].name}</span>`).join('')}</div>`;
+  const show1 = (id: string, i: number) => (gTab === 'char' ? `<div class="gv-h h${i}"><img src="assets/chars/${id}_k.webp" alt="" draggable="false"></div>` : gTab === 'skill' ? `<div class="gv-s h${i}"><div>${B.pic(id)}</div></div>` : `<div class="gv-w h${i}">${B.pic(id)}</div>`);
+  $('.gv-art', el).innerHTML = `<div class="gv-sky"></div><div class="gv-halo"></div>${B.top.map(show1).join('')}<div class="gv-mist"></div>${sp}`;
+  $('.gban', el).innerHTML = `<i class="gcrest"></i><div class="gv-name">${B.title}</div><div class="gv-pick">${B.top.map((id) => `<span>${rar('SSR')}${B.name(id)}</span>`).join('')}</div>`;
   $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10);
 }
 function pull(n: number) {
@@ -239,6 +248,7 @@ function pull(n: number) {
   const out: Got[] = [];
   for (let k = 0; k < n; k++) {
     const r = rollRarity();
+    if (gTab === 'arm') { const l = BAN.arm.list.filter((a) => a.rarity === r), g = gainArm(meta, l[(Math.random() * l.length) | 0].id, goldScale(meta.cleared)); out.push({ ...g, r, star: 0, note: spare(g) }); continue; }
     if (gTab === 'char') {
       const pool = CHARS.filter((c) => c.rarity === r); const c = pool[(Math.random() * pool.length) | 0];
       const o = meta.chars[c.id]; let gold = 0;
@@ -251,18 +261,20 @@ function pull(n: number) {
       out.push({ id: s.id, r, isNew: !o, star: meta.skills[s.id].star, gold });
     }
   }
-  save(); renderGacha(); present(out);
+  save(); takeArm(); renderGacha(); present(out);
 }
-interface Got { id: string; r: Rarity; isNew: boolean; star: number; gold: number }
+interface Got { id: string; r: Rarity; isNew: boolean; star: number; gold: number; note?: string }
+/** Copies towards the next star, or the gold a surplus copy turned into. */
+const spare = (g: GotArm) => (g.gold ? `+${num(g.gold)}G` : meta.arms[g.id].star >= ARM_STARS ? '★MAX' : `${meta.arms[g.id].n}/${ARM_COPIES}`);
 /** The show, then a cut-in for a single pull, and for everything new or SSR in a pull of ten, then the list. */
 function present(out: Got[], trial = false) {
-  const ch = gTab === 'char', el = screens.gacha, res = $('.gres', el), n = out.length;
-  const note = (o: Got) => (trial ? 'おためし' : o.gold ? `+${num(o.gold)}G` : `${o.star}凸！`);
-  const card = (o: Got): Card => (ch ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
+  const B = BAN[gTab], el = screens.gacha, res = $('.gres', el), n = out.length;
+  const note = (o: Got) => (trial ? 'おためし' : o.note ? o.note : o.gold ? `+${num(o.gold)}G` : `${o.star}凸！`);
+  const card = (o: Got): Card => (gTab === 'arm' ? { r: o.r, name: ARM[o.id].name, sub: ANAME[ARM[o.id].style], line: armSay(o.id, 0).join('　'), img: icons['a_' + o.id], skill: false, arm: true, isNew: o.isNew, note: note(o) } : gTab === 'char' ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
   const seen = new Set<string>(), cuts = n === 1 ? out : out.filter((o) => (o.isNew || o.r === 'SSR') && !seen.has(o.id) && seen.add(o.id)).sort((a, b) => RAR.indexOf(b.r) - RAR.indexOf(a.r));
   playGacha(out.map((o) => o.r), cuts.map(card), () => {
     const best = out.some((o) => o.r === 'SSR') ? 'SSR' : out.some((o) => o.r === 'SR') ? 'SR' : 'R';
-    res.innerHTML = `<div class="gpop rb-${best}"><div class="ghalo"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${i * 0.05}s">${ch ? port(o.id) : img('w_' + o.id)}${rar(o.r)}<b>${ch ? CH[o.id].name : W[o.id as WeaponId].name}</b><small>${o.isNew ? '<em>NEW!</em>' : note(o)}</small></div>`).join('')}</div>${trial ? '<div class="gnote">これは演出のおためしです（もらえません）</div>' : ''}<button class="btn primary" data-a="ok" style="animation-delay:${0.2 + n * 0.05}s">OK</button></div>`;
+    res.innerHTML = `<div class="gpop rb-${best}"><div class="ghalo"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${i * 0.05}s">${B.pic(o.id)}${rar(o.r)}<b>${B.name(o.id)}</b><small>${o.isNew ? '<em>NEW!</em>' : note(o)}</small></div>`).join('')}</div>${trial ? '<div class="gnote">これは演出のおためしです（もらえません）</div>' : ''}<button class="btn primary" data-a="ok" style="animation-delay:${0.2 + n * 0.05}s">OK</button></div>`;
     sfx('select', { vol: 0.4 });
   });
 }
@@ -270,19 +282,31 @@ const RAR: Rarity[] = ['SSR', 'SR', 'R'];
 /** Free preview of the chosen show with made-up results. */
 let tries = 0;
 function tryShow() {
-  const r = RAR[tries++ % 3], p = (gTab === 'char' ? CHARS : SKILLS).filter((c) => c.rarity === r);
+  const r = RAR[tries++ % 3], p = BAN[gTab].list.filter((c) => c.rarity === r);
   present([{ id: p[(Math.random() * p.length) | 0].id, r, isNew: false, star: 0, gold: 0 }], true);
 }
-function openGacha() { gachaNeeds(); renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
+function openGacha() { gachaNeeds(); armPics(1).catch(() => {}); renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
 
 // ------------------------------------------------------------------ equipment (one set for the whole account)
 const RORD = ['SSR', 'SR', 'R', 'N'];
 let selWear = -1;
+/** The screen has two halves: weapons and worn equipment. */
+let gearTab: 'arm' | 'item' = 'arm', aStyle: Style = 'sword', selArm = '';
+const ASTYLES: Style[] = ['sword', 'magic', 'bow', 'throw'], ANAME: Record<Style, string> = { sword: '剣', magic: '杖', bow: '弓', throw: '投げ' };
 function buildGear() {
-  const el = h(`<div id="gear" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>そうび</h2>
-    <div class="wear"></div><div class="hint small wearhint"></div><div class="igrid"></div></div></div>`);
+  const el = h(`<div id="gear" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><div class="seg"><button data-g="arm">武器</button><button data-g="item">そうび</button></div>
+    <div class="garms"><div class="atabs"></div><div class="adet"></div><button class="btn small aall" data-a="all">まとめて ★アップ</button><div class="agrid"></div></div>
+    <div class="gitems"><div class="wear"></div><div class="hint small wearhint"></div><div class="igrid"></div></div></div></div>`);
   el.addEventListener('click', (e) => {
-    const t = e.target as HTMLElement; if (t.closest('[data-a=back]')) { closeMenu(); return; }
+    const t = e.target as HTMLElement, a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'back') { closeMenu(); return; }
+    const g = t.closest<HTMLElement>('[data-g]')?.dataset.g; if (g) { click(); gearTab = g as typeof gearTab; renderGear(); return; }
+    const y = t.closest<HTMLElement>('[data-y]')?.dataset.y as Style | undefined; if (y) { click(); aStyle = y; selArm = armOf(meta, y); renderGear(); $('.panel', el).scrollTop = 0; return; }
+    const r = t.closest<HTMLElement>('[data-r]')?.dataset.r; if (r) { click(); selArm = r; renderGear(); return; }
+    if (a === 'take') { meta.arm[aStyle] = selArm; save(); takeArm(); sfx('select', { vol: 0.5 }); renderGear(); return; }
+    if (a === 'star' || a === 'all') {
+      const ids = a === 'star' ? [selArm] : ARMS.map((d) => d.id); let up = 0; for (const id of ids) while (addStar(meta, id)) { up++; if (a === 'star') break; }
+      if (!up) return nope(); save(); sfx('levelup', { vol: 0.5 }); renderGear(); const d = $('.adet', el); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); return;
+    }
     const w = t.closest<HTMLElement>('[data-w]')?.dataset.w;
     if (w != null) { const k = +w; if (k >= wearSlots(meta.cleared)) { toast(`ステージ ${stageLabel(WEAR_AT[k])} クリアで開放`); return nope(); } if (selWear === k && meta.worn[k]) { meta.worn[k] = ''; save(); } click(); selWear = selWear === k ? -1 : k; renderGear(); return; }
     const id = t.closest<HTMLElement>('[data-i]')?.dataset.i; if (!id) return; if (!meta.bag.includes(id)) return nope();
@@ -297,8 +321,21 @@ function buildGear() {
   });
   bindHover(el); app.appendChild(el); screens.gear = el;
 }
+function renderArms() {
+  const el = screens.gear, mine = CH[meta.party].style, use = armOf(meta, aStyle), d = ARM[selArm], o = meta.arms[selArm], full = !!o && o.star >= ARM_STARS;
+  $('.atabs', el).innerHTML = ASTYLES.map((y) => `<button class="${y === aStyle ? 'on' : ''}" data-y="${y}">${aimg(armOf(meta, y))}<b>${ANAME[y]}</b>${y === mine ? port(meta.party) : ''}${ARMS.some((a) => a.style === y && canStar(meta, a.id)) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('.adet', el).innerHTML = `<div class="ap rb-${d.rar} ${o ? '' : 'no'}">${aimg(selArm)}</div><div class="ai"><div>${rar(d.rar)}${o ? stars(o.star, ARM_STARS) : ''}</div><b>${d.name}</b><p>${[`攻撃 +${+(armMods(selArm, o?.star ?? 0).atk! * 100).toFixed(1)}%`, ...armSay(selArm, o?.star ?? 0)].map((t) => `<span>${t}</span>`).join('')}</p>
+    <div class="ab">${!o ? '<em>未入手</em>' : `<button class="btn small ${selArm === use ? '' : 'primary'}" data-a="take" ${selArm === use ? 'disabled' : ''}>${selArm === use ? '装備中' : '装備する'}</button>${full ? '<em>★MAX</em>' : `<button class="btn small up" data-a="star" ${canStar(meta, selArm) ? '' : 'disabled'}>★アップ <small>${o.n}/${ARM_COPIES}</small></button>`}`}</div></div>`;
+  $('.aall', el).style.display = ARMS.some((a) => canStar(meta, a.id)) ? '' : 'none';
+  $('.agrid', el).innerHTML = ARMS.filter((a) => a.style === aStyle).sort((a, b) => +!!meta.arms[b.id] - +!!meta.arms[a.id] || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((a) => {
+    const w = meta.arms[a.id], mx = w && w.star >= ARM_STARS;
+    return `<button class="acard rb-${a.rar} ${w ? '' : 'no'} ${a.id === selArm ? 'sel' : ''}" data-r="${a.id}" aria-label="${a.name}">${aimg(a.id)}${rar(a.rar)}${a.id === use ? '<i class="wn">装備中</i>' : ''}${w ? `${stars(w.star, ARM_STARS)}<span class="cnt ${canStar(meta, a.id) ? 'go' : ''}"><i style="width:${mx ? 100 : Math.min(100, w.n / ARM_COPIES * 100)}%"></i><b>${mx ? 'MAX' : `${w.n}/${ARM_COPIES}`}</b></span>` : ''}</button>`;
+  }).join('');
+}
 function renderGear() {
-  const el = screens.gear; chips(); const open = wearSlots(meta.cleared);
+  const el = screens.gear; chips(); el.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.g === gearTab)); $('.garms', el).hidden = gearTab !== 'arm'; $('.gitems', el).hidden = gearTab !== 'item';
+  if (gearTab === 'arm') { renderArms(); bindHover(el); return; }
+  const open = wearSlots(meta.cleared);
   $('.wear', el).innerHTML = WEAR_AT.map((at, k) => { const d = IT[meta.worn[k]]; return k >= open ? `<button class="wslot lock" data-w="${k}">${lockI}<small>${stageLabel(at)} クリア</small></button>` : `<button class="wslot ${d ? 'rb-' + d.rar : ''} ${k === selWear ? 'sel' : ''}" data-w="${k}">${d ? `${img('i_' + d.id)}<small>${k === selWear ? 'タップで外す' : d.name}</small>` : '<span class="plus">＋</span><small>あき</small>'}</button>`; }).join('');
   $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）　${meta.bag.length}/${ITEMS.length} 種類`;
   $('.igrid', el).innerHTML = [...ITEMS].sort((a, b) => +meta.bag.includes(b.id) - +meta.bag.includes(a.id) || RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
@@ -307,7 +344,7 @@ function renderGear() {
   }).join('');
   bindHover(el);
 }
-function openGear() { selWear = -1; renderGear(); show('gear'); }
+function openGear() { armPics().catch(() => {}); selWear = -1; aStyle = CH[meta.party].style; selArm = armOf(meta, aStyle); renderGear(); show('gear'); }
 
 // ------------------------------------------------------------------ battle HUD (portrait layout)
 let hud: HTMLElement; let tabbar: HTMLElement;
@@ -465,11 +502,12 @@ function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 ui.results = (win, r: Rewards) => {
   chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
 const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロップ！</div><div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
+  const w = r.arm && ARM[r.arm.id], ga = w ? `<div class="gdrop">武器ドロップ！</div><div class="gitem rb-${w.rar}">${aimg(w.id)}<div><b>${w.name}</b><small>${rar(w.rar)} ${r.arm!.isNew ? armSay(w.id, 0).join('　') : spare(r.arm!)}</small></div>${r.arm!.isNew ? '<span class="by">NEW!</span>' : ''}</div>` : '';
   const el = h(win
-    ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${g}<div class="cn">${r.stage >= MAX_STAGE ? 'さいごのステージを クリア！ おめでとう！' : `つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}`}</div></div>`
+    ? `<div class="clearcard"><div class="ct">STAGE ${stageLabel(r.stage)} クリア！</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span><span><i class="stone"></i>+${r.stones}${r.first ? '<small>初回</small>' : ''}</span></div>${ga}${g}<div class="cn">${r.stage >= MAX_STAGE ? 'さいごのステージを クリア！ おめでとう！' : `つぎ：STAGE ${stageLabel(r.stage + 1)}　${stage(r.stage + 1).theme.name}`}</div></div>`
     : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="grow">強化する</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
   el.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (m) { el.remove(); click(); openTab(m); } });
-  app.appendChild(el); if (it) sfx('levelup', { vol: 0.5 }); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
+  app.appendChild(el); if (it || w) sfx('levelup', { vol: 0.5 }); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
 };
 // ------------------------------------------------------------------ endless expedition
 /** The button on the field; under way it also lists what has been earned so far. */
@@ -533,7 +571,7 @@ function openExpe() {
 ui.expResult = (r, dead) => {
   renderExb();
   if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); if (menuOpen()) closeMenu(); else renderProfile(); return; }
-  const it = r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
+  armPics().catch(() => {}); const it = r.arms.map((d) => `<span class="exi rb-${ARM[d.id].rar}">${aimg(d.id)}${d.isNew ? '<small class="new">NEW</small>' : `<small>${spare(d)}</small>`}</span>`).join('') + r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
   openMenu(() => {
     screens.expe.innerHTML = `<div class="ex res${dead ? ' dead' : ''}">${shaft(r.from, r.at, meta.expBest, false, r.char)}${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exb2">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}<div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div></div>`;
     show('expe'); sink(true); sfx('evolve', { vol: 0.5 });
@@ -626,6 +664,7 @@ const CREDITS: [string, string, string][] = [
   ['モンスター ムキムキおおかみ buffedwolf', 'Polygonal Mind（vtubeme.com・軽量化してモーションを追加）', 'CC0'],
   ['自然 Stylized Nature MegaKit', 'Quaternius', 'CC0'],
   ['アイテム・UIアイコン Ultimate RPG Items Pack', 'Quaternius', 'CC0'],
+  ...ARM_CREDITS,
   ['武器 KayKit Adventurers', 'Kay Lousberg', 'CC0'],
   ['ダンジョン・遠征の背景 KayKit Dungeon Pack 1.0', 'Kay Lousberg（www.kaylousberg.com・軽量化して色を変更）', 'CC0'],
   ['クリスタル Large Crystal', 'AnyRPG（OpenGameArt）', 'CC0'],

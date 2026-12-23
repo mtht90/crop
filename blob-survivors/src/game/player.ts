@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { VRM } from '@pixiv/three-vrm';
 import { assets, modelClone } from '../core/assets';
+import { ARM } from './arms';
 import { Trail } from '../fx/trail';
 import { scene } from '../core/render';
 import { COMBO, STANCE, CAST } from './moves';
@@ -30,7 +31,8 @@ export class Player {
   /** seconds the feet stay planted for the current move; `ghost`: untouchable (rolls, dashes) */
   plant = 0; ghost = 0; dashT = 0; dashV = new THREE.Vector3(); blades: { tip: THREE.Object3D; inner: THREE.Object3D; trail: Trail }[] = []; private clean = new Map<string, THREE.Quaternion>();
 
-  constructor(vrm: VRM, clips: THREE.AnimationClip[], style: Style = 'magic', scale = 1, color = '#8fc8ff') {
+  private held: THREE.Object3D[] = []; /** weapon in hand */ arm = '';
+  constructor(vrm: VRM, clips: THREE.AnimationClip[], private style: Style = 'magic', private scale = 1, color = '#8fc8ff') {
     const hsl = { h: 0, s: 0, l: 0 }; new THREE.Color(color).getHSL(hsl); this.trailColor.setHSL(hsl.h, 1, 0.55);
     this.vrm = vrm; vrm.scene.scale.setScalar(scale); this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
     this.mx = new THREE.AnimationMixer(vrm.scene);
@@ -52,19 +54,30 @@ export class Player {
     for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(0.85, j.settings.dragForce * 2 + 0.2); j.settings.stiffness *= 2.2; j.settings.gravityPower *= 0.6; }
     for (const side of ['right', 'left'] as const) if (st[side]) this.hold(st[side]!, side, scale);
   }
+  /** Take another weapon in hand (both hands for throwers). `model`: from loadArm. */
+  wield(id: string, model: THREE.Object3D) {
+    if (this.arm === id) return; this.arm = id; for (const o of this.held) o.removeFromParent(); for (const b of this.blades) b.trail.dispose(); this.held = []; this.blades = [];
+    const st = STANCE[this.style], len = { sword: 0.985, magic: 1.31, bow: 1.155, throw: 0.55 }[this.style] * ARM[id].len / this.scale;
+    for (const side of ['right', 'left'] as const) if (st[side]) { const w = new THREE.Group(); w.add(model.clone()); w.scale.setScalar(len); if (this.style === 'bow') w.rotation.x = Math.PI / 2; this.fist(w, side, this.style === 'bow', new THREE.Box3().setFromObject(model).max.y * len * 0.95); }
+  }
   /** Put a weapon in a fist. Model +Y is the blade; it leaves the fist on the thumb side, leaning out along the fingers. */
   private hold(prop: string, side: 'left' | 'right', scale: number) {
     const hand = this.vrm.humanoid.getRawBoneNode(`${side}Hand`); if (!hand || !assets.models[prop]) return;
     const len: Record<string, number> = { kk_sword_1handed: 0.88, kk_staff: 1.25, kk_bow: 1.05, kk_dagger: 0.46 };
     // the models are authored with the grip at the origin, so keep it (no recentering)
     const w = modelClone(prop, 1, 'raw'); const sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.multiplyScalar((len[prop] ?? 0.5) / scale / Math.max(sz.x, sz.y, sz.z, 1e-4));
+    this.fist(w, side, prop === 'kk_bow', (len[prop] ?? 0.5) / scale * (prop === 'kk_staff' ? 0.56 : 0.78));
+  }
+  /** `tip`: height of the end that leaves the trail. */
+  private fist(w: THREE.Object3D, side: 'left' | 'right', bow: boolean, tip: number) {
+    const hand = this.vrm.humanoid.getRawBoneNode(`${side}Hand`); if (!hand) return;
     const s = side === 'right' ? -1 : 1; const g = new THREE.Group(); g.add(w);
-    if (prop === 'kk_bow') g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-s, 0, 0), new THREE.Vector3(0, s, 0), new THREE.Vector3(0, 0, -1)));
+    if (bow) g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-s, 0, 0), new THREE.Vector3(0, s, 0), new THREE.Vector3(0, 0, -1)));
     else { const y = new THREE.Vector3(s * 0.35, 0, -1).normalize(), x = new THREE.Vector3(0, 1, 0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); }
-    const holder = new THREE.Group(); holder.add(g); holder.position.set(s * 0.075, -0.025, -0.01); hand.add(holder);
-if (prop === 'kk_bow') return;
-    const L = (len[prop] ?? 0.5) / scale; const mk = (y: number) => { const o = new THREE.Object3D(); o.position.set(0, y, 0); g.add(o); return o; };
-    const reach = prop === 'kk_staff' ? 0.56 : 0.78; this.blades.push({ tip: mk(L * reach), inner: mk(L * reach * 0.35), trail: new Trail(this.trailColor) });
+    const holder = new THREE.Group(); holder.add(g); holder.position.set(s * 0.075, -0.025, -0.01); hand.add(holder); this.held.push(holder);
+    if (bow) return;
+    const mk = (y: number) => { const o = new THREE.Object3D(); o.position.set(0, y, 0); g.add(o); return o; };
+    this.blades.push({ tip: mk(tip), inner: mk(tip * 0.35), trail: new Trail(this.trailColor) });
   }
   get pos() { return this.root.position; }
   /** Remove from the scene (when switching characters). */

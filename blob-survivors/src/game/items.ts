@@ -1,5 +1,7 @@
 import type { Meta } from '../core/save';
 import { upVal } from './upgrades';
+import { armMods, armOf } from './arms';
+import { CH } from './meta';
 
 /**
  * Equipment: worn by the whole account in shared slots, never upgraded. Every item has its own effect;
@@ -17,44 +19,32 @@ export const noMods = (): Mods => ({ atk: 0, hp: 0, guard: 0, crit: 0, critDmg: 
 export interface ItemDef { id: string; name: string; rar: ItemRarity; icon: string; text: string; mods: Partial<Mods> }
 const I = (id: string, rar: ItemRarity, icon: string, name: string, text: string, mods: Partial<Mods>): ItemDef => ({ id, rar, icon, name, text, mods });
 export const ITEMS: ItemDef[] = [
-  I('woodsword', 'N', 'swordWood', 'きのつるぎ', '攻撃 +6%', { atk: 0.06 }),
   I('buckler', 'N', 'shieldSmall', 'てつの小盾', '受けるダメージ -6%', { guard: 0.06 }),
   I('greengem', 'N', 'gemGreen', 'みどりの宝石', '最大HP +8%', { hp: 0.08 }),
-  I('dagger', 'N', 'dagger', 'こがたなダガー', '会心率 +5%', { crit: 0.05 }),
   I('coin', 'N', 'coin', 'おまもりコイン', 'ゴールド +12%', { gold: 0.12 }),
   I('tonic', 'N', 'potionRed', 'あかい薬', '毎秒 HPを0.4%回復', { regen: 0.004 }),
-  I('sword', 'R', 'sword', 'はがねのつるぎ', '通常攻撃のダメージ +20%', { basic: 0.2 }),
-  I('wand', 'R', 'wand', '見習いのつえ', 'スキルのダメージ +20%', { skill: 0.2 }),
-  I('bow', 'R', 'bow', 'かりうどの弓', 'ザコへのダメージ +25%', { mob: 0.25 }),
-  I('axe', 'R', 'axe', 'うちくだきの斧', 'ボスへのダメージ +18%', { boss: 0.18 }),
   I('plate', 'R', 'armor', 'はがねのよろい', '最大HP +16%', { hp: 0.16 }),
   I('helm', 'R', 'helmet', 'はがねのかぶと', '受けるダメージ -10%', { guard: 0.1 }),
   I('elixir', 'R', 'potionBlue', 'かぜの薬', '回避のクールタイム -25%', { dodge: 0.25 }),
   I('bag', 'R', 'backpack', '商人のかばん', 'ゴールド +25%', { gold: 0.25 }),
   I('map', 'R', 'map', '宝の地図', 'ミミックが出やすくなり、ミミックのゴールド2倍', { mimic: 1 }),
-  I('venom', 'SR', 'upg_dagger', '急所のダガー', '会心ダメージ +60%', { critDmg: 0.6 }),
-  I('goldbow', 'SR', 'upg_bow', '鷹の目の弓', '会心率 +12%', { crit: 0.12 }),
-  I('hammer', 'SR', 'upg_hammer', '大地のハンマー', '攻撃 +8%、8%の確率で敵を気絶させる', { atk: 0.08, stun: 0.08 }),
   I('icegem', 'SR', 'gemBlue', '氷晶の宝石', '攻撃 +8%、15%の確率で敵を凍えさせる', { atk: 0.08, ice: 0.15 }),
   I('firegem', 'SR', 'gemRed', '炎のルビー', '攻撃 +8%、15%の確率で敵を燃やす', { atk: 0.08, burn: 0.15 }),
   I('scroll', 'SR', 'scroll', '早口の巻物', 'スキルのクールタイム -14%', { cdr: 0.14 }),
   I('tome', 'SR', 'tome', '深紅の魔導書', 'スキルの効果時間 +25%', { dur: 0.25 }),
   I('spike', 'SR', 'upg_shield', 'はね返しの大盾', '受けるダメージ -8%、ダメージを受けると周りの敵に反撃', { guard: 0.08, thorn: 1 }),
   I('heart', 'SR', 'heart', 'いのちのハート', '最大HP +8%、敵をたおすとHPを1%回復', { hp: 0.08, drain: 0.01 }),
-  I('king', 'SSR', 'upg_sword', '王者の大剣', '攻撃 +25%', { atk: 0.25 }),
   I('phoenix', 'SSR', 'upg_armor', '不死鳥のよろい', '最大HP +12%、たおれても1回だけHP40%で復活', { hp: 0.12, revive: 0.4 }),
-  I('blast', 'SSR', 'upg_axeDouble', '爆炎の戦斧', '攻撃 +10%、たおした敵が20%の確率で大爆発', { atk: 0.1, boom: 0.2 }),
-  I('storm', 'SSR', 'upg_spear', '雷鳴の槍', '会心率 +8%、会心のとき 近くの敵3体に雷が走る', { crit: 0.08, chain: 3 }),
   I('aegis', 'SSR', 'upg_helmet', '守護者のかぶと', '最大HP +10%、12秒ごとにダメージを1回無効', { hp: 0.1, barrier: 12 }),
-  I('sage', 'SSR', 'upg_wand', '大賢者のつえ', 'クールタイム -12%、最初からスキルを使える', { cdr: 0.12, ready: 1 }),
-  I('berserk', 'SSR', 'axeDouble2', '狂戦士の双斧', 'HPが減るほど攻撃アップ（最大 +60%）', { rage: 0.6 }),
 ];
 export const IT = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<string, ItemDef>;
 /** Stages that must be cleared for each slot. */
 export const WEAR_AT = [0, 0, 0, 10, 20, 30];
 export const wearSlots = (cleared: number) => WEAR_AT.filter((n) => cleared >= n).length;
-export function modsOf(m: Meta): Mods {
-  const o = noMods(); for (const id of m.worn) { const d = IT[id]; if (d) for (const k in d.mods) o[k as keyof Mods] += d.mods[k as keyof Mods]!; }
+/** Everything that works for a hero: worn items, the weapon of her style, the upgrades. */
+export function modsOf(m: Meta, who = m.party): Mods {
+  const o = noMods(), add = (q: Partial<Mods>) => { for (const k in q) o[k as keyof Mods] += q[k as keyof Mods]!; }; for (const id of m.worn) if (IT[id]) add(IT[id].mods);
+  const arm = armOf(m, CH[who].style); add(armMods(arm, m.arms[arm]?.star ?? 0));
   o.crit += upVal(m, 'crit'); o.critDmg += upVal(m, 'critd'); o.gold += upVal(m, 'gold'); o.aspd += upVal(m, 'aspd'); o.move += upVal(m, 'move'); return o;
 }
 /** What the worn items and the upgrades of the same kind are worth in the "combat power" number: [damage factor, staying factor]. */

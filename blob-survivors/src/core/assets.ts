@@ -127,7 +127,7 @@ export function loadNature(set: string, prio = 1): Promise<unknown> {
   return Promise.all(NATURE[set].map((n) => { let p = natureP.get(n); if (!p) { p = loadGltf(gltfL, `${A}nature/${n}.gltf`, prio).then((g) => { assets.nature[n] = g.scene; }); natureP.set(n, p); p.catch(() => natureP.delete(n)); } return p; }));
 }
 /** What the first screen needs. Without the hero nothing starts; the rest is waited for as long as the line is reasonably quick. */
-export async function loadFirst(progress: (k: number) => void, hero: string, fxNames: string[], set: string, mons: string[]) {
+export async function loadFirst(progress: (k: number) => void, hero: string, arm: string, fxNames: string[], set: string, mons: string[]) {
   const anim = ['vrm_e_clips', 'moves'].map((f) => `${A}anim/${f}.json`), models = MODEL_NAMES.map((n) => `${A}models/${n}.glb`), SHEETS = ['particles', 'spark_05', 'spark_06', 'spark_07'];
   // flipbooks are tone maps (cel/, line/) tinted by the shader, plus a small soft copy for the glow; built by tools/fx_cel.py
   for (const n of SHEETS) assets.fx[n] = lazy(n, `${A}fx/${n}.webp`, { srgb: true });
@@ -137,10 +137,10 @@ export async function loadFirst(progress: (k: number) => void, hero: string, fxN
   assets.potionTex.Red = { map: lazy('potion', A + 'potion/Red.webp', { srgb: true, flipY: false, empty: '#e05030' }), emi: lazy('potionE', A + 'potion/Red_E.webp', { srgb: true, flipY: false, empty: '#000' }) };
   assets.potionNormal = lazy('potionN', A + 'potion/normal.webp', { flipY: false, empty: '#8080ff' });
   // in this order: the hero with all her motions, what her attacks look like, the monsters with theirs, the scenery
-  const fx = parts([...SHEETS, ...fxNames]), order = [[`${A}vrm/${hero}.vrm`, ...anim, ...models, `${A}fx/particles.json`, `${A}fx/splats.webp`, `${A}nature/Rock_Medium_1.gltf`], fx.flatMap((n) => later.get(n)!.files),
+  const fx = parts([...SHEETS, ...fxNames]), order = [[`${A}vrm/${hero}.vrm`, `${A}arms/${arm}.glb`, ...anim, ...models, `${A}fx/particles.json`, `${A}fx/splats.webp`, `${A}nature/Rock_Medium_1.gltf`], fx.flatMap((n) => later.get(n)!.files),
     mons.map((n) => `${A}mon2/${n}`), [...NATURE.all, ...NATURE[set]].map((n) => `${A}nature/${n}.gltf`)];
 
-  const work: [number, () => Promise<unknown>][] = [[1, () => loadChar(hero)], [1, async () => { assets.clips = (await Promise.all(anim.map((f) => json(f, 0)))).flat().map((c: any) => THREE.AnimationClip.parse(c)); }],
+  const work: [number, () => Promise<unknown>][] = [[1, () => loadChar(hero)], [1, () => loadArm(arm).catch((e) => console.warn('weapon', e))], [1, async () => { assets.clips = (await Promise.all(anim.map((f) => json(f, 0)))).flat().map((c: any) => THREE.AnimationClip.parse(c)); }],
     [1, async () => { assets.cells = (await json(A + 'fx/particles.json', 0)).cells; }], [1, () => loadSplats(A + 'fx/splats.webp')], [1, () => loadNature('all', 0)],
     ...MODEL_NAMES.map((n): [number, () => Promise<unknown>] => [1, async () => { const g = await loadGltf(gltfL, `${A}models/${n}.glb`, 0); fixOpacity(g.scene); assets.models[n] = g.scene; }]),
     [0, () => loadNature(set)], [0, () => tex(A + 'nature/Leaves_NormalTree_C.webp').then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; assets.leaves = t; })], ...mons.map((n): [number, () => Promise<unknown>] => [0, () => loadMon(n)]), ...fx.map((n): [number, () => Promise<unknown>] => [1, () => later.get(n)!.go(0)])];
@@ -207,6 +207,20 @@ export function clipsFor(vrm: VRM) {
     tracks = tracks.filter((t) => !lack.includes(t.name.slice(0, t.name.lastIndexOf('.'))));
     return new THREE.AnimationClip(c.name, c.duration, tracks);
   });
+}
+
+// ------------------------------------------------------------------ weapons, loaded when a hero takes them in hand
+const armCache = new Map<string, Promise<THREE.Object3D>>(); let steps: THREE.DataTexture | null = null;
+/** One weapon in flat, bright shades like the heroes: grip at the origin, tip along +Y, one unit tall. */
+export function loadArm(id: string, prio = 0): Promise<THREE.Object3D> {
+  const f = `${A}arms/${id}.glb`; hurry([f], prio); let p = armCache.get(id); if (p) return p;
+  p = (async () => {
+    const g = (await loadGltf(gltfL, f, prio)).scene, done = new Map<THREE.Material, THREE.Material>();
+    if (!steps) { steps = new THREE.DataTexture(new Uint8Array([150, 200, 235, 255].flatMap((x) => [x, x, x, 255])), 4, 1); steps.minFilter = steps.magFilter = THREE.LinearFilter; steps.needsUpdate = true; }
+    const toon = (m: THREE.MeshStandardMaterial) => { let t = done.get(m); if (!t) { t = new THREE.MeshToonMaterial({ map: m.map, color: m.color, gradientMap: steps, emissive: m.emissive, emissiveMap: m.emissiveMap, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: THREE.DoubleSide, vertexColors: m.vertexColors }); done.set(m, t); } return t; };
+    g.traverse((o: any) => { if (o.isMesh) { o.material = toon(o.material); o.castShadow = true; o.frustumCulled = false; } }); return g;
+  })();
+  armCache.set(id, p); p.catch(() => armCache.delete(id)); return p;
 }
 
 /** Extract one mesh's geometry from a model, baked to its world transform, centered on x/z with base at y=0, scaled to height h. */

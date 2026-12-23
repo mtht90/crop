@@ -3,9 +3,17 @@ import { renderer } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
 import { WEAPONS } from '../game/data';
 import { ITEMS } from '../game/items';
+import { b64buf, hurry, json } from '../core/files';
 
 /** Item icons are rendered from the same 3D models at load time (no extra image assets). */
 export const icons: Record<string, string> = {};
+
+let pics: Promise<void> | null = null;
+/** Pictures of the weapons, all in one file; whoever shows one before they are here gets it filled in. */
+export const armPics = (prio = 0) => { hurry(['assets/arms/icons.json'], prio); return (pics ??= json('assets/arms/icons.json', prio).then((j: Record<string, string>) => {
+  for (const id in j) icons['a_' + id] = URL.createObjectURL(new Blob([b64buf(j[id])], { type: 'image/webp' }));
+  document.querySelectorAll<HTMLImageElement>('img[data-arm]:not([src])').forEach((e) => { e.src = icons['a_' + e.dataset.arm]; });
+}).catch((e) => { pics = null; throw e; })); };
 
 export function buildIcons() {
   const S = 192; const rt = new THREE.WebGLRenderTarget(S, S, { samples: 4, colorSpace: THREE.SRGBColorSpace });

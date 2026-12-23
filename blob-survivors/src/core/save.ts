@@ -1,5 +1,7 @@
 /** Persistent settings and progress (localStorage). */
 import { convertGear, itemRank, wearSlots } from '../game/items';
+import { FIRST_ARM, swapArms, type OwnArm } from '../game/arms';
+import { CH, type Style } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
 const KEY = 'puni-semiauto.v1';
@@ -12,6 +14,7 @@ export interface Meta {
   skills: Record<string, { star: number }>;
   party: string; loadout: string[]; slots: number; v: number; gift: number; // sortie character, skills per slot ('' = empty), slots unlocked
   bag: string[]; worn: string[]; // equipment owned (one of each) and worn by the whole account
+  arms: Record<string, OwnArm>; arm: Record<Style, string>; // weapons owned, the one in use per fighting style
   pulls: number; runs: number;
   back: [number, number] | null; // stones and gold paid back for a hero who left, told once
   note: string | null; // other news to tell once
@@ -26,8 +29,9 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 6, gift: 0, back: null,
-  bag: ['woodsword', 'buckler'], worn: ['woodsword', 'buckler', '', '', '', ''],
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 7, gift: 0, back: null,
+  bag: ['buckler'], worn: ['buckler', '', '', '', '', ''],
+  arms: Object.fromEntries(Object.values(FIRST_ARM).map((id) => [id, { star: 0, n: 0 }])), arm: { ...FIRST_ARM },
   pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
@@ -70,6 +74,11 @@ if (meta.v < 6) {
   meta.v = 6; const all = Object.values(meta.chars as OldChars).sort((a, b) => (b.lv ?? 1) - (a.lv ?? 1)), sum = (lv: number) => { let g = 0; for (let l = 1; l < lv; l++) g += Math.round(160 * Math.pow(1.1, l - 1)); return g; };
   const lv = all[0]?.lv ?? 1, g = all.slice(1).reduce((s, c) => s + sum(c.lv ?? 1), 0); meta.up = { ...noUps(), atk: 4 * (lv - 1), hp: 4 * (lv - 1) }; meta.gold += g;
   for (const c of all) delete (c as { lv?: number }).lv; if (lv > 1) meta.note = `強化が 全キャラ共通に！${g ? ` ほかのキャラのぶん ゴールド +${num(g)}` : ''}`;
+}
+// v7: weapons are a thing of their own. Pieces of equipment that were weapons turn into real ones; the best spare pieces take their places
+if (meta.v < 7) {
+  meta.v = 7; if (swapArms(meta, CH[meta.party]?.style ?? 'sword')) meta.note = [meta.note, '武器が<br>新しくなりました！'].filter(Boolean).join('<br>');
+  const spare = meta.bag.filter((id) => !meta.worn.includes(id)).sort((a, b) => itemRank(b) - itemRank(a)), n = wearSlots(meta.cleared); for (let k = 0; k < n; k++) if (!meta.worn[k]) meta.worn[k] = spare.shift() ?? '';
 }
 meta.up = { ...noUps(), ...meta.up };
 while (meta.worn.length < 6) meta.worn.push('');

@@ -9,6 +9,7 @@ import type { Meta, Trip } from '../core/save';
 import { bossTier, difficulty, goldScale, mobScale, recPower, stage, type StageDef } from './meta';
 import { BOSS_KIT, ENEMIES } from './data';
 import { HALLS } from '../world/dungeon';
+import { dropArm, type GotArm } from './arms';
 import { modsOf, rollItem, type Drop } from './items';
 
 export const EXP_OPEN = 5; // stage that opens it (1-5)
@@ -52,10 +53,10 @@ export const tripTime = (e: Trip, now = Date.now()) => Math.max(0, (tripDone(e) 
 export const tripHp = (e: Trip) => Math.max(0.25, Math.min(e.hp, 1 - 0.6 * Math.max(0, e.at + 1 - e.from) / Math.max(1, e.end + 1 - e.from)));
 
 /** `lv`: free levels for both attack and HP. */
-export interface Haul { char: string; from: number; at: number; gold: number; stones: number; lv: number; record: number; items: Drop[] }
+export interface Haul { char: string; from: number; at: number; gold: number; stones: number; lv: number; record: number; items: Drop[]; arms: GotArm[] }
 /** What floors `from`..`at` are worth; `best` is the record before this trip. */
 export function haul(m: Meta, from: number, at: number, best: number): Haul {
-  const r: Haul = { char: m.exp?.char ?? m.party, from, at, gold: 0, stones: 0, lv: 0, record: Math.max(0, at - Math.max(best, from - 1)), items: [] };
+  const r: Haul = { char: m.exp?.char ?? m.party, from, at, gold: 0, stones: 0, lv: 0, record: Math.max(0, at - Math.max(best, from - 1)), items: [], arms: [] };
   for (let f = from; f <= at; f++) { r.gold += 120 * goldScale(depth(f)); r.stones += 3 + Math.min(5, Math.floor(f / 40)); if (f % 5 === 0) r.stones += f % 10 ? 10 : 20; if (f % 10 === 0) r.lv += 4; }
   r.gold = Math.round(r.gold * (1 + modsOf(m).gold)); r.stones += r.record * 5; return r;
 }
@@ -64,7 +65,8 @@ export function settle(m: Meta): Haul | null {
   const e = m.exp; if (!e) return null; const r = haul(m, e.from, e.at, m.expBest); m.exp = null;
   if (e.at < e.from) return r;
   for (let f = e.from; f <= e.at; f++) if (f % 10 === 0) { // each big boss may leave a piece of equipment, like a chapter boss
-    const it = rollItem(m, Math.max(20, Math.ceil(depth(f) / 10) * 10), false, goldScale(depth(f))); if (!it) continue;
+    const n = Math.max(20, Math.ceil(depth(f) / 10) * 10), arm = dropArm(m, n, goldScale(depth(f))); if (arm) r.arms.push(arm);
+    const it = rollItem(m, n, false, goldScale(depth(f))); if (!it) continue;
     r.items.push(it); if (it.dup) m.gold += it.gold; else m.bag.push(it.id);
   }
   m.gold += r.gold; m.stones += r.stones; m.up.atk += r.lv; m.up.hp += r.lv; m.expBest = Math.max(m.expBest, e.at); return r;

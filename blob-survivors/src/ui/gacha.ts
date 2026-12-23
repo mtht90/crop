@@ -12,7 +12,7 @@ import type { Rarity } from '../game/meta';
  * Gacha presentation: a treasure chest opens in a short 3D scene far away from the field, then a cut-in for each notable result.
  * All colours follow the rarity; a good result sometimes starts in a lower colour and is promoted midway.
  */
-export interface Card { r: Rarity; name: string; sub: string; line: string; img: string; skill: boolean; isNew: boolean; note: string }
+export interface Card { r: Rarity; name: string; sub: string; line: string; img: string; skill: boolean; arm?: boolean; isNew: boolean; note: string }
 const COL: Record<Rarity, number> = { R: 0x3fa4ff, SR: 0xa84dff, SSR: 0xffb21f };
 const ORD: Rarity[] = ['R', 'SR', 'SSR'];
 const O = new THREE.Vector3(0, 0, 900); // the stage
@@ -122,9 +122,9 @@ function nextCut() {
   const box = el.querySelector<HTMLElement>('.gcuts')!; if (ci) { sfx('page1', { vol: 0.3 }); white(0.14); }
   const sp = (n: number, cls: string, a: number, b: number) => Array.from({ length: n }, () => `<i class="gsp ${cls}" style="background-image:${cssUrl(SPARKS)};left:${R(2, 98)}%;top:${R(3, 88)}%;--s:${R(a, b)}cqw;animation-delay:${R(0.35, 3.2)}s"></i>`).join('');
   const L = [...c.name], fit = Math.min(17, 80 / L.reduce((w, x) => w + (x.charCodeAt(0) < 256 ? 0.6 : 1), 0));
-  box.innerHTML = `<div class="gcut c${c.r} ${c.skill ? 'gsk' : ''}"><div class="gbg"></div><div class="gglow"></div><div class="ghalo"></div>${sp(c.r === 'SSR' ? 12 : 7, 'far', 2, 5)}
+  box.innerHTML = `<div class="gcut c${c.r} ${c.skill ? 'gsk' : c.arm ? 'garm' : ''}"><div class="gbg"></div><div class="gglow"></div><div class="ghalo"></div>${sp(c.r === 'SSR' ? 12 : 7, 'far', 2, 5)}
     ${c.skill ? '<div class="gring"></div>' : ''}<img class="gwho" src="${c.img}" alt=""><div class="gfoot"></div>${sp(c.r === 'SSR' ? 12 : c.r === 'SR' ? 8 : 5, '', 3, 9)}${c.r === 'SSR' ? '<i class="gcorn a"></i><i class="gcorn b"></i>' : ''}
-    <div class="gplate"><i class="gcrest"></i><div class="grar"><b>${c.r}</b></div><small>${c.sub}</small><div class="gname" style="font-size:${fit}cqw">${L.map((x, i) => `<span style="animation-delay:${0.5 + i * 0.07}s">${x}</span>`).join('')}</div><i class="gvine"></i>${c.line ? `<p>「${c.line}」</p>` : ''}<em class="${c.isNew ? '' : 'dup'}">${c.isNew ? 'NEW' : c.note}</em></div></div>`;
+    <div class="gplate"><i class="gcrest"></i><div class="grar"><b>${c.r}</b></div><small>${c.sub}</small><div class="gname" style="font-size:${fit}cqw">${L.map((x, i) => `<span style="animation-delay:${0.5 + i * 0.07}s">${x}</span>`).join('')}</div><i class="gvine"></i>${c.line ? `<p>${c.arm ? c.line : `「${c.line}」`}</p>` : ''}<em class="${c.isNew ? '' : 'dup'}">${c.isNew ? 'NEW' : c.note}</em></div></div>`;
   el.classList.add('cut'); after(0.42, () => { sfx('blade1', { vol: 0.35 }); sfx(c.r === 'SSR' ? 'evolve' : c.r === 'SR' ? 'levelup' : 'select', { vol: 0.45 }); }); cutT = T;
 }
 let cutT = 0;

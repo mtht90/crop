@@ -724,3 +724,35 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 .grow.max .gbuy { visibility: hidden; }
 .grow.hit { animation: ghit .3s ease; } .grow.hit strong, .grow.hit em { animation: gnum .3s ease; } @keyframes ghit { 0% { background: #fff0b8; } } @keyframes gnum { 30% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { .gsheet, .grow.hit, .grow.hit * { animation: none; } }
+
+/* weapons: one tab per fighting style, the chosen weapon large, all of them below */
+#gear .panel > .seg { width: min(300px, 72%); margin: 0 auto 12px; } #gear .panel > .seg button { flex: 1; min-height: 36px; font-size: 15px; } #gear [hidden] { display: none; }
+.atabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin: 0 auto; }
+.atabs button { position: relative; height: 62px; border-radius: 14px; background: rgba(255,255,255,.75); box-shadow: 0 3px 0 #f6c3d8; overflow: visible; }
+.atabs button > img[data-arm] { position: absolute; inset: 3px 0 0; margin: auto; width: 46px; height: 46px; object-fit: contain; } .atabs b { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 13px; line-height: 1; -webkit-text-stroke: 3.5px #fff; paint-order: stroke fill; }
+.atabs button.on { background: linear-gradient(#ff8fbd, #ff5c9a); box-shadow: 0 3px 0 #d3306a; } .atabs button.on b { color: #d3306a; }
+.atabs button > img:not([data-arm]) { position: absolute; left: -4px; top: -6px; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: #ffe3ee; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(90,20,60,.4); }
+.atabs .dot { position: absolute; right: -3px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: #ff3d6e; border: 2px solid #fff; }
+.adet { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 12px auto; padding: 10px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; }
+.adet .ap { flex: none; width: 128px; height: 128px; display: grid; place-items: center; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #fff, #cfe4ff); } .adet .ap.rb-SR { background: radial-gradient(circle at 50% 40%, #fff, #dcc4ff); } .adet .ap.rb-SSR { background: radial-gradient(circle at 50% 40%, #fffdf0, #ffd98a 75%, #ffb9d8); }
+.adet .ap img { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(60,30,70,.35)); } .adet .ap.no img, .acard.no img { filter: brightness(0) opacity(.22); }
+.adet .ai { flex: 1; min-width: 0; } .adet .ai > div:first-child { display: flex; align-items: center; gap: 8px; } .adet .ai > b { display: block; margin: 3px 0; font-size: 19px; font-weight: 900; line-height: 1.2; }
+.adet p { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px; } .adet p span { padding: 2px 9px; border-radius: 99px; background: #fff0f6; font-size: 12px; font-weight: 800; color: var(--plum); white-space: nowrap; }
+.adet .ab { display: flex; align-items: center; gap: 8px; } .adet .ab .btn { min-width: 0; white-space: nowrap; } .adet .up:not([disabled]) { background: linear-gradient(#ffd866, #ffab2e); color: #6a3a10; } .adet .up small { font-size: 12px; } .adet em { font-style: normal; font-weight: 900; font-size: 14px; color: #c9861a; }
+.adet.hit .ap img { animation: ahit .5s cubic-bezier(.2,1.6,.4,1); } @keyframes ahit { 0% { transform: scale(1.35) rotate(-8deg); filter: brightness(2.4); } 100% { transform: none; } }
+.aall { display: block; margin: 0 auto 12px; background: linear-gradient(#ffd866, #ffab2e); color: #6a3a10; }
+.agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; }
+.acard { position: relative; aspect-ratio: .8; border-radius: 14px; padding: 0; background: linear-gradient(#e4f0ff, #fff); box-shadow: 0 0 0 2px #a9cdf5, 0 3px 0 2px #86b2e4; } .acard.rb-SR { background: linear-gradient(#efdfff, #fff); box-shadow: 0 0 0 2px #cfa6ff, 0 3px 0 2px #b183ee; } .acard.rb-SSR { background: linear-gradient(#ffe9ae, #fff6f0); box-shadow: 0 0 0 2px #ffc23a, 0 3px 0 2px #f0962a; }
+.acard > img { position: absolute; left: 9%; top: 9%; width: 82%; aspect-ratio: 1; object-fit: contain; } .acard .rar { position: absolute; left: 3px; top: 3px; font-size: 10px; padding: 0 5px; border-radius: 6px; z-index: 1; }
+.acard .stars { position: absolute; left: 0; right: 0; bottom: 19px; text-align: center; font-size: 11px; line-height: 1; letter-spacing: 0; -webkit-text-stroke: 2.5px #fff; paint-order: stroke fill; }
+.acard .cnt { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 12px; border-radius: 9px; overflow: hidden; background: rgba(90,42,72,.55); } .acard .cnt i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8fd6ff, #4aa8f0); } .acard .cnt.go i { background: linear-gradient(#ffe27a, #ffab2e); } .acard .cnt b { position: absolute; inset: 0; font-size: 10px; line-height: 12px; color: #fff; text-shadow: 0 1px 1px rgba(60,20,50,.8); }
+.acard .wn { position: absolute; right: -3px; top: -5px; z-index: 1; font-style: normal; font-size: 10px; font-weight: 900; border-radius: 8px; padding: 1px 6px; background: var(--pink); color: #fff; } .acard.sel { outline: 3px solid var(--pink); outline-offset: 3px; } .acard.no { background: rgba(255,255,255,.55); box-shadow: 0 0 0 2px rgba(150,110,140,.25); } .acard.no .rar { opacity: .55; }
+@media (max-width: 520px) { .adet .ap { width: 104px; height: 104px; } .adet .ap img { width: 92px; height: 92px; } .adet .ai > b { font-size: 17px; } .adet .ab .btn { padding: 8px 11px; font-size: 13px; } }
+/* weapons in the gacha */
+.gv.arm .gv-sky { background: linear-gradient(rgba(255,214,170,.35), rgba(214,150,190,.18)), var(--sky) center/cover; } #gacha .gtabs img[data-arm] { background: radial-gradient(circle at 50% 40%, #fff, #ffd98a); object-fit: contain; }
+.gv-w { position: absolute; width: var(--w); height: var(--w); margin: calc(var(--w) / -2); animation: gvf 4.6s ease-in-out infinite alternate; } .gv-w img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 1.2cqw rgba(255,255,255,.95)) drop-shadow(0 0 5cqw rgba(255,236,170,.9)) drop-shadow(0 1cqw 1.4cqw rgba(60,20,70,.4)); }
+.gv-w.h0 { --w: 66cqw; left: 50%; top: 30%; z-index: 2; } .gv-w.h1 { --w: 46cqw; left: 24%; top: 53%; animation-delay: -1.6s; } .gv-w.h2 { --w: 46cqw; left: 77%; top: 53%; animation-delay: -3s; } .gv-w.h1 img { transform: scaleX(-1); }
+.garm .gwho { width: 82cqw; margin-left: -41cqw; bottom: auto; top: calc(37% - 41cqw); mask: none; -webkit-mask: none; filter: drop-shadow(0 0 1.4cqw #fff) drop-shadow(0 0 5cqw rgba(255,240,190,.9)) drop-shadow(0 1.2cqw 1.6cqw rgba(40,10,60,.45)); animation-name: gwhoA; }
+@keyframes gwhoA { 0% { transform: translateY(-14cqh) rotate(-50deg) scale(1.3); opacity: 0; } 55% { transform: translateY(1cqh) rotate(6deg) scale(1); opacity: 1; } 100% { transform: none; } }
+.gc img[data-arm], .gv-rates section img[data-arm] { object-fit: contain; }
+@media (max-width: 620px) { #gacha .gtabs { top: calc(54px + var(--sat)); } }

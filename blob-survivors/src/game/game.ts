@@ -4,7 +4,8 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
-import { loadChar, clipsFor, fxFor, needFx } from '../core/assets';
+import { loadChar, loadArm, clipsFor, fxFor, needFx } from '../core/assets';
+import { armOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
@@ -30,7 +31,7 @@ export const ui = {
   results: (_win: boolean, _r: Rewards) => {}, banner: (_t: string, _s?: string, _cls?: string) => {},
   bossBar: (_name: string | null) => {}, expResult: (_r: Haul, _dead: boolean) => {}, hud: () => {}, skillCast: (_k: number) => {}, stageStart: () => {},
 };
-export interface Rewards { gold: number; stones: number; first: boolean; item: Drop | null; stage: number }
+export interface Rewards { gold: number; stones: number; first: boolean; item: Drop | null; arm: GotArm | null; stage: number }
 
 const _v = new THREE.Vector3();
 let S: StageDef = stage(1);
@@ -43,11 +44,12 @@ const players = new Map<string, Player>();
 /** Load (once) and show the given character; the previous one leaves the scene. */
 let wanted = '';
 export async function useChar(id: string) {
-  wanted = id;
-  const [{ vrm, scale }] = await Promise.all([loadChar(id), needFx(fxFor(CH[id].style, [])).catch(() => {})]);
+  wanted = id; const arm = armOf(meta, CH[id].style);
+  const [{ vrm, scale }, model] = await Promise.all([loadChar(id), loadArm(arm).catch(() => null), needFx(fxFor(CH[id].style, [])).catch(() => {})]);
   if (wanted !== id) return G.player; // someone else was picked while this one was loading
   let p = players.get(id);
   if (!p) { p = new Player(vrm, clipsFor(vrm), CH[id].style, scale, CH[id].color); players.set(id, p); }
+  if (model) p.wield(arm, model);
   if (G.player && G.player !== p) { scene.remove(G.player.root); scene.remove(G.player.aimPoint); }
   scene.add(p.root); scene.add(p.aimPoint);
   if (G.player && G.player !== p) { // steps in where the other one stood, free of any pose left from last time
@@ -56,6 +58,12 @@ export async function useChar(id: string) {
   const share = G.stats ? G.hp / G.stats.maxHp : 1; G.player = p; G.char = id; refreshStats(); if (G.stats) G.hp = share * G.stats.maxHp;
   setBasic(CH[id].style, CH[id].color);
   return p;
+}
+
+/** Put the chosen weapon in her hands; the old one stays until the new one is here. */
+export function takeArm() {
+  const p = G.player, id = p && armOf(meta, CH[G.char].style); if (!p || p.arm === id) return;
+  loadArm(id).then((m) => { if (armOf(meta, CH[G.char].style) === id && G.player === p) p.wield(id, m); }).catch((e) => console.warn('weapon', e));
 }
 
 export function initGame() {
@@ -83,7 +91,7 @@ function equipSkills(cd: number) {
 }
 /** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */
 export function applyMeta() {
-  const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; equipSkills(-1);
+  const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; equipSkills(-1); takeArm();
   if (!G.mods.barrier) G.barrier = 0;
 }
 let barrierT = 0, regenT = 0, revived = false;
@@ -96,7 +104,7 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   resetWeapons(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
   setField(S.theme, S.field, fd ? 5000 + fd.floor : n, fd ? fd.hall : -1); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
-  refreshStats(); G.hp = G.stats.maxHp * share;
+  refreshStats(); G.hp = G.stats.maxHp * share; takeArm();
   equipSkills(G.mods.ready ? 0 : 2.5); G.barrier = G.mods.barrier ? 1 : 0; barrierT = 0; revived = used; regenT = 0;
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
   _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; G.dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
@@ -430,10 +438,11 @@ export function endExpedition(dead = false) {
 function finishRun(win: boolean) {
   if (G.exp) { endExpedition(true); return; }
   const first = win && S.n > meta.cleared;
-  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first, goldScale(S.n - 1)) : null, stage: S.n };
+  const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first, goldScale(S.n - 1)) : null, arm: win && S.n % 5 === 0 ? dropArm(meta, S.n, goldScale(S.n - 1)) : null, stage: S.n };
   meta.gold += rw.gold; meta.stones += rw.stones; if (rw.item) {
     if (rw.item.dup) meta.gold += rw.item.gold; else { meta.bag.push(rw.item.id); const k = meta.worn.indexOf(''); if (k >= 0 && k < wearSlots(Math.max(meta.cleared, S.n))) meta.worn[k] = rw.item.id; } // free slots fill themselves
   }
+  if (rw.arm) takeArm();
   if (first) meta.cleared = S.n; meta.runs++;
   save(); ui.results(win, rw);
   nextStage = win ? Math.min(MAX_STAGE, S.n + 1) : S.n; nextRun = win ? 2.4 : 5;
