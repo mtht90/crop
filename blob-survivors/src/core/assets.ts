@@ -76,7 +76,7 @@ export function loadMon(n: string): Promise<void> {
   return p;
 }
 async function monBaked(n: string): Promise<Mon> {
-  const [b, map] = await Promise.all([loadBin(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const [b, map] = await monFiles(n); map.wrapS = map.wrapT = THREE.RepeatWrapping;
   const hl = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), nv: number = h.nv; let o = 4 + hl;
   const take = <T extends { byteLength: number }>(C: new (b: ArrayBuffer, o: number, n: number) => T, k: number) => { const a = new C(b, o, k); o = (o + a.byteLength + 3) & ~3; return a; };
   const uv = take(Float32Array, nv * 2), P = take(Int16Array, nv * 3), N = take(Int8Array, nv * 3), ix = take(Uint16Array, h.ni), bi = take(Uint8Array, nv * 4), bw = take(Uint8Array, nv * 4), M = take(Int16Array, h.nf * h.nb * 12);
@@ -86,6 +86,12 @@ async function monBaked(n: string): Promise<Mon> {
   geo.setAttribute('aBi', new THREE.BufferAttribute(bi.slice(), 4)); geo.setAttribute('aBw', new THREE.BufferAttribute(bw.slice(), 4, true));
   const clips: Record<string, MonClip> = {}; for (const [c, v] of Object.entries(h.clips as Record<string, number[]>)) clips[c] = { from: v[0], n: v[1], dur: v[2], hit: v[3] || 0.5 };
   return { geo, map, nb: h.nb, mats, clips, aspect: h.aspect };
+}
+/** Mesh and picture; artifact builds keep both in one file, since a page may hold 512 files at most. */
+async function monFiles(n: string): Promise<[ArrayBuffer, THREE.Texture]> {
+  if (!PACKED) return Promise.all([loadBin(`${A}mon2/${n}.bin`), tex(`${A}mon2/${n}.webp`)]);
+  const j: { bin: string; img: string } = await (await fetch(`${A}mon2/${n}.bin.json`)).json(), u = URL.createObjectURL(new Blob([b64buf(j.img)], { type: 'image/webp' }));
+  try { return [b64buf(j.bin), await tex(u)]; } finally { URL.revokeObjectURL(u); }
 }
 async function loadBin(url: string): Promise<ArrayBuffer> {
   if (!PACKED) { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.arrayBuffer(); }

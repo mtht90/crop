@@ -1,7 +1,7 @@
 """Make a copy of dist/ that only uses file types a static artifact host serves.
 .gltf(+.bin) are packed into GLB (external images stay as files); every .glb/.vrm becomes
 <name>.<ext>.json holding the binary as one base64 string. The game reads these when built
-with VITE_PACKED=1 (see src/core/assets.ts).  usage: python3 tools/pack-artifact.py dist dist-artifact"""
+with VITE_PACKED=1; a monster's .bin and .webp share one file (see src/core/assets.ts).  usage: python3 tools/pack-artifact.py dist dist-artifact"""
 import base64, json, os, shutil, struct, sys
 
 src, dst = sys.argv[1], sys.argv[2]
@@ -23,6 +23,10 @@ for root, _, files in os.walk(dst):
             data = open(bp, 'rb').read(); buf['byteLength'] = len(data)
             pack(p, glb(js, data)); os.remove(p)
             if os.path.exists(bp): os.remove(bp)
-        elif n.endswith(('.glb', '.vrm')) or (n.endswith('.bin') and os.path.relpath(root, dst).replace(os.sep, '/') in ('assets/mon2', 'assets/lite/vrm')):
+        elif n.endswith('.bin') and os.path.basename(root) == 'mon2':
+            w = p[:-4] + '.webp'; b64 = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
+            with open(p + '.json', 'w') as f: json.dump({'bin': b64(p), 'img': b64(w)}, f)
+            os.remove(p); os.remove(w)
+        elif n.endswith(('.glb', '.vrm')) or (n.endswith('.bin') and os.path.relpath(root, dst).replace(os.sep, '/') == 'assets/lite/vrm'):
             pack(p, open(p, 'rb').read()); os.remove(p)
 print('ok')
