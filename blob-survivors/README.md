@@ -23,13 +23,15 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Battle**: the hero walks to the nearest enemy and attacks on her own. Each skill has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
 - **Portrait layout** (phones full screen; on PC a centered 9:16 frame): top profile (player name, tap to rename, combat power, gold/stones), stage ribbon with boss gauge, right-side buttons (×2 speed, settings, credits), mission bar, 5 hexagonal skill slots with an auto-skill toggle, and a bottom tab bar (characters / skills / gacha in the center / gear / missions).
 - **Skill slots**: one slot is free; the others are bought with stones on the skill screen, each dearer than the last (100 / 300 / 800 / 2000).
-- **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, gear enhancement); tap the bar to claim stones.
-- **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes, or restarts the stage if the party, skills or gear changed.
+- **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, kinds of gear collected); tap the bar to claim stones.
+- **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
-- **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, misty pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
-- **Characters (9)**: R ×3, SR ×3, SSR ×3. Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long range, knives = rapid pairs).
-- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold.
-- **Growth**: character level (gold, no cap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8), gear in 3 slots (weapon / armor / accessory, N–SSR, enhance up to +19 with gold, dropped by bosses, swappable between characters).
+- **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
+- **Characters (18)**: R ×5, SR ×7, SSR ×6; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
+- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. Three presentations (`src/ui/gacha.ts`: falling stars, treasure chest, slimes) can be switched and previewed for free on the gacha screen until one is chosen.
+- **Growth**: character level (gold, no cap; ×1 / ×10 / MAX per tap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 31 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
+- **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 3 s cooldown (thin bar under the HP bar).
+- **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
 - **Kill splats**: every defeated enemy leaves a glossy pink splat that dries up after about 9 s (cosmetic).
 
 ### Skills
@@ -41,11 +43,11 @@ npm run build    # outputs to dist/ (static files; works under any path)
 
 ## Technical notes
 - Three.js 0.180 + @pixiv/three-vrm, Vite, TypeScript. Everything is plain DOM UI with no framework.
-- **Characters**: nine VRoid Studio sample avatars (VRM, CC0), textures re-encoded to WebP and loaded on demand. Portraits are pre-rendered from the same models. Animations are retargeted from Quaternius UAL to VRM humanoid ahead of time and baked to JSON. Full-body attack combos per weapon style (3–4 steps, each hit timed to its swing), a cast motion per skill, dodge rolls and dashes; the legs blend back to the run cycle while moving. Weapon tips leave a trail ribbon. Also a subtle lean, head/eye aim tracking, blinking and expressions.
-- **Enemy hordes**: one `InstancedMesh` per type with vertex animation (8-frame morph targets, interpolated per instance via `setMorphAt`). Hit flash, freezing and elite glow use a custom instanced attribute. Struct-of-arrays simulation with a uniform grid for neighbor search and separation; up to 900 enemies.
+- **Characters**: nine VRoid Studio sample avatars and nine avatars by wlily (VRM, CC0), loaded on demand. Portraits and cut-ins are pre-rendered from the same models. Animations are retargeted to the VRoid skeleton ahead of time and baked to JSON; `clipsFor` in `assets.ts` folds them onto avatars with fewer bones.
+- **Enemy hordes**: one instanced mesh per type. Monsters are baked to small skeletons with 6–8 clips (`tools/mon_bake`); poses are blended on the CPU and uploaded as one bone texture. Hit flash, freezing and elite glow use instanced attributes. Struct-of-arrays simulation with a uniform grid.
 - **Effects**: real flipbooks (Unity VFX image sequences, a CC0 slash sheet, greyscale flame copies for blue/violet fire), jagged multi-segment lightning, and particle textures batched into instanced sprites (billboard, ground and velocity-stretch modes), with instanced decals, physical debris and a fixed pool of 6 point lights (no shader recompiles). Hit-stop, screen shake, slow motion, damage numbers.
 - **Splats**: a toroidal 512² grid (0.25 m cells) with a per-cell timestamp, stamped with real splat masks; the ground shader renders it as thick glossy liquid (noisy edges, normals from the thickness gradient, GGX-ish sun glint, fresnel, contact shadow).
-- **Look**: FogExp2 + UnrealBloom + a custom "soft pink haze" pass, with drifting mist and falling cherry petals. The scattered nature props are chunked instances; trees standing between the camera and the player dissolve with dithering.
+- **Look**: clear sky gradient per theme, light FogExp2, UnrealBloom and a colour grade, falling petals. The scattered nature props are chunked instances; trees standing between the camera and the player dissolve with dithering.
 - **Icons**: rendered at runtime from the same 3D models, with no extra image assets.
 - **Quality settings**: low (no shadows or post-processing, pixel ratio 1) / normal / high (transmission materials, 2048 shadows).
 - `?q=0|1|2` forces the quality level. `?fixed` exposes `window.STEP(n)` for fixed-step test runs.
@@ -54,7 +56,7 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ```
 src/core   render, input, audio, save, asset loading
 src/fx     effect system (sprites, decals, debris, lights, damage numbers)
-src/world  ground, nature, mist and petals
+src/world  ground, nature and petals
 src/game   player, enemies, weapons, bosses, pickups, state, data, director
 src/ui     DOM UI and icon generation
 public/assets  external assets (converted / optimized)
@@ -67,8 +69,11 @@ Unity Technologies (VFX image sequences, CC0) / Kenney (particles, Splat Pack an
 OpenGameArt: AnyRPG, OwlishMedia, rubberduck, wobbleboxx, JaggedStone, TinyWorlds, Zane Little Music, cynicmusic (CC0) /
 M PLUS Rounded 1c (SIL OFL 1.1).
 
+### Characters by wlily (`public/assets/vrm`)
+Kuroha, Leaf, Gabu, Mofi, Buzz, Yura, Piko, Tica and Yomi are the avatars ivuy, i, 0000ik, k, kugt, qketuki, djkst, fica2.0 and akuma from opengameart.org/content/wlilys-characters (wlily / teru64, CC0). Checked 2026-12: the page is CC0, and each .vrm says either CC0 or "everyone, commercial use, modification and redistribution allowed, no credit needed".
+
 ### Monsters from OpenGameArt (`public/assets/mon2`)
-Baked by `tools/mon_bake` (Blender): converted, simplified, walk/attack clips sampled to vertex frames, textures resized or re-baked. Slime, SpiderQueen, UndeadMage and BoneGolem came without usable clips; their motion is procedural (`configs.py`). Page = opengameart.org/content/...
+Baked by `tools/mon_bake` (Blender): converted, simplified, clips refitted to a small skeleton, textures resized or re-baked. Slime, SpiderQueen, UndeadMage and BoneGolem came without usable clips; their motion is procedural (`configs.py`). Page = opengameart.org/content/...
 
 | Files | Page | Authors | License |
 |---|---|---|---|
@@ -78,14 +83,13 @@ Baked by `tools/mon_bake` (Blender): converted, simplified, walk/attack clips sa
 | Boar, ArmorBoar, BoarRider | boar-enemies | Myname, Clint Bellanger, Danimal | CC BY-SA 4.0 |
 | Ogre | sinbad-the-ogre | Zi Ye | CC BY-SA 3.0 |
 | Minotaur | charging-minotaur | Danimal, Clint Bellanger | CC BY 4.0 |
-| GobThief | goblin-animated-by-motion-capture | Danimal, xGhostx7, Wind astella | CC BY 3.0 |
 | Mimic | treasure-chest-mimic | Arrangemonk | CC BY 4.0 |
 | GolemStone, GolemFire, GolemIce | fireicestone-golem | umask007, textures yughues | CC BY 3.0 |
 | BoneGolem, Slime | bone-golem, oozey-the-slime | Mophs (bone golem concept: Nubux) | CC BY 3.0 |
 | Cerberus | animated-cerberus | Clement Wu, Nikolaus & Botanic | CC BY 3.0 |
 | UndeadMage | undead-mage | Dmitry Porotnikov | CC BY 3.0 |
 | SpiderQueen, Beetle | spider-boss-practice-hand-paint, escarabajo-3d | esbxp | CC BY 4.0 |
-| SkeletonBow, BoneLord, Wolf, MineCrab, Rat | animated-crossbowman-skeleton, animated-boss, animated-wolf, animated-crab, animated-rat-0 | CoinCoin | CC BY 4.0 |
+| SkeletonBow, BoneLord, Wolf, Rat | animated-crossbowman-skeleton, animated-boss, animated-wolf, animated-rat-0 | CoinCoin | CC BY 4.0 |
 | Outlaw | skeleton-outlaw-3d-character | KevDev | CC0 |
 
 The CC BY-SA files above, as modified here, stay under the same CC BY-SA license.

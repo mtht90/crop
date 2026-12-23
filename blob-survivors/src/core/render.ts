@@ -21,7 +21,9 @@ renderer.domElement.id = 'gl';
 export const scene = new THREE.Scene();
 const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 256; const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 /** Clear sky: `top` fades to `low` at the horizon. */
+export let skyNow: [string, string] = ['', ''];
 export function setSky(top: string, low: string) {
+  skyNow = [top, low];
   const g = skyC.getContext('2d')!, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.28, low); gr.addColorStop(1, low); g.fillStyle = gr; g.fillRect(0, 0, 2, 256); skyT.needsUpdate = true;
 }
 setSky('#8fcdfb', '#e4f4ff');

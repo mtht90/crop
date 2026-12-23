@@ -23,6 +23,15 @@ export const CHARS: CharDef[] = [
   { id: 'aoi', name: 'アオイ', title: '蒼光の射手', rarity: 'SSR', style: 'bow', color: '#4fe0ff', line: '光の矢で つらぬく。' },
   { id: 'lumina', name: 'ルミナ', title: '星のアイドル魔導士', rarity: 'SSR', style: 'magic', color: '#ffa8d8', line: 'きらきら、いっくよ〜！' },
   { id: 'nox', name: 'ノクス', title: '黒衣のエルフ騎士', rarity: 'SSR', style: 'sword', color: '#d0c0ff', line: '闇夜の剣を 見せてあげる。' },
+  { id: 'kuroha', name: 'クロハ', title: '路地裏のはぐれ剣士', rarity: 'R', style: 'sword', color: '#6f8cff', line: '……べつに、ひまだっただけ。' },
+  { id: 'leaf', name: 'リーフ', title: '森ガス研究員', rarity: 'R', style: 'throw', color: '#7fd98a', line: 'この試作品、投げていい？' },
+  { id: 'gabu', name: 'ガブ', title: 'ほね柄きょうりゅう', rarity: 'SR', style: 'sword', color: '#3fa8ff', line: 'がおー！ まるかじりだぞ！' },
+  { id: 'mofi', name: 'モフィ', title: 'げんこつうさぎの魔術師', rarity: 'SR', style: 'magic', color: '#ff8f9c', line: 'まほうも パンチも とくいなの。' },
+  { id: 'buzz', name: 'バズ', title: 'はちみつドラゴン', rarity: 'SR', style: 'bow', color: '#ffd23f', line: 'ぶんぶん！ 針の矢 いくよ！' },
+  { id: 'yura', name: 'ユラ', title: 'ねむらない夢追い人', rarity: 'SR', style: 'throw', color: '#a88cff', line: 'ぐるぐる……目が さめちゃった。' },
+  { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SSR', style: 'magic', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
+  { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SSR', style: 'bow', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
+  { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SSR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 

@@ -24,7 +24,7 @@ function withImages(glb: ArrayBuffer, pack: ArrayBuffer): ArrayBuffer {
   out.fill(32, 20, 20 + jl); out.set(js, 20); v.setUint32(20 + jl, bl, true); v.setUint32(24 + jl, 0x004e4942, true); out.set(bin, 28 + jl); out.set(body, 28 + jl + b0); return out.buffer;
 }
 
-export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots'] as const;
+export const MODEL_NAMES = ['Book1_Closed', 'Chalice', 'Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', 'Crown', 'Glove', 'Heart', 'Heart_Half', 'Key1', 'Necklace1', 'Pouch', 'Ring1', 'Snowflake1', 'Star', 'crystal', 'kk_arrow_bow', 'kk_bow', 'kk_axe_1handed', 'kk_dagger', 'kk_shield_round', 'kk_spellbook_open', 'kk_staff', 'kk_sword_1handed', 'kk_wand', 'potion', 'Scroll', 'Book2_Open', 'Crystal3', 'Crystal1', 'Armor_Metal', 'Sword', 'Chest_Ingots', 'Slime'] as const;
 export const NATURE_NAMES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5', 'Pine_2', 'Pine_3', 'TwistedTree_1', 'TwistedTree_2', 'Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Plant_1', 'Petal_1', 'Petal_2'] as const;
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4],
@@ -143,7 +143,7 @@ export function loadChar(id: string) {
   if (!p) {
     p = (async () => {
       const g: GLTF = LITE ? await Promise.all([loadBin(`${A}vrm/${id}.vrm`), loadBin(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
-      const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm);
+      const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;
       return { vrm, scale: TARGET_H / Math.max(1, h) };
@@ -152,12 +152,33 @@ export function loadChar(id: string) {
   }
   return p;
 }
-/** Clips with the hip translation scaled to this avatar's leg length. */
+const J = 'Normalized_J_Bip_';
+/** Humanoid bone -> the VRoid bone name the clips were baked for. */
+const BONE: Record<string, string> = { hips: 'C_Hips', spine: 'C_Spine', chest: 'C_Chest', upperChest: 'C_UpperChest', neck: 'C_Neck', head: 'C_Head' };
+for (const [s, S] of [['left', 'L'], ['right', 'R']]) {
+  for (const [b, n] of [['UpperLeg', 'UpperLeg'], ['LowerLeg', 'LowerLeg'], ['Foot', 'Foot'], ['Toes', 'ToeBase'], ['Shoulder', 'Shoulder'], ['UpperArm', 'UpperArm'], ['LowerArm', 'LowerArm'], ['Hand', 'Hand'], ['ThumbMetacarpal', 'Thumb1'], ['ThumbProximal', 'Thumb2'], ['ThumbDistal', 'Thumb3']]) BONE[s + b] = `${S}_${n}`;
+  for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((q, i) => { BONE[s + f + q] = `${S}_${f}${i + 1}`; });
+}
+/** Models that were not made with VRoid Studio name their bones differently; the clips find them by these names. */
+function nameBones(vrm: VRM) { for (const [b, n] of Object.entries(BONE)) { const o = vrm.humanoid.getNormalizedBoneNode(b as any); if (o) o.name = J + n; } }
+/** Rotation of a bone the model lacks, folded into its neighbour: q = first * second. */
+function fold(first: THREE.KeyframeTrack, second: THREE.KeyframeTrack, name: string) {
+  const a = (first as any).createInterpolant(), b = (second as any).createInterpolant(), times = first.times.length >= second.times.length ? first.times : second.times, out: number[] = [], q = new THREE.Quaternion(), r = new THREE.Quaternion();
+  for (const t of times) { q.fromArray(a.evaluate(t)); r.fromArray(b.evaluate(t)); q.multiply(r).toArray(out, out.length); }
+  return new THREE.QuaternionKeyframeTrack(name, times as any, out);
+}
+/** Clips with the hip translation scaled to this avatar's leg length, reduced to the bones it has. */
 export function clipsFor(vrm: VRM) {
-  const k = (vrm.humanoid.normalizedRestPose.hips?.position?.[1] ?? BAKED_HIPS) / BAKED_HIPS;
-  if (Math.abs(k - 1) < 0.01) return assets.clips;
+  const k = (vrm.humanoid.normalizedRestPose.hips?.position?.[1] ?? BAKED_HIPS) / BAKED_HIPS, lack = Object.keys(BONE).filter((b) => !vrm.humanoid.getNormalizedBoneNode(b as any)).map((b) => J + BONE[b]);
+  if (Math.abs(k - 1) < 0.01 && !lack.length) return assets.clips;
+  const into: [string, string, boolean][] = [['C_UpperChest', 'C_Chest', false], ['L_Shoulder', 'L_UpperArm', true], ['R_Shoulder', 'R_UpperArm', true]];
   return assets.clips.map((c) => {
-    const tracks = c.tracks.map((t) => { if (!t.name.endsWith('.position')) return t; const n = t.clone(); for (let i = 0; i < n.values.length; i++) n.values[i] *= k; return n; });
+    let tracks = c.tracks.map((t) => { if (!t.name.endsWith('.position')) return t; const n = t.clone(); for (let i = 0; i < n.values.length; i++) n.values[i] *= k; return n; });
+    for (const [gone, to, before] of into) {
+      const g = tracks.find((t) => t.name === `${J}${gone}.quaternion`), i = tracks.findIndex((t) => t.name === `${J}${to}.quaternion`);
+      if (g && i >= 0 && lack.includes(J + gone)) tracks[i] = before ? fold(g, tracks[i], tracks[i].name) : fold(tracks[i], g, tracks[i].name);
+    }
+    tracks = tracks.filter((t) => !lack.includes(t.name.slice(0, t.name.lastIndexOf('.'))));
     return new THREE.AnimationClip(c.name, c.duration, tracks);
   });
 }

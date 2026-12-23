@@ -15,6 +15,7 @@ import { enemies } from './game/enemies';
 import { G } from './game/state';
 import { settings, meta, save } from './core/save';
 import { stage, stageCast, combatPower, fullStats } from './game/meta';
+import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, enterField, pollPause, isOnTitle } from './ui/ui';
 
@@ -42,7 +43,7 @@ async function boot() {
   enterField();
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
+  (window as any).DBG = { playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
   (window as any).READY = true;
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
   const clock = new THREE.Clock();
@@ -52,6 +53,7 @@ async function boot() {
 let tt = 0; let skipRender = false;
 function frame(dt: number) {
   tt += dt;
+  if (gachaOn()) { updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
   pollPause();
   if (isOnTitle()) {
     G.real += dt;

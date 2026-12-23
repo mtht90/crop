@@ -1,7 +1,8 @@
 """Half-size textures for phones and tablets (public/assets/lite), same maths as the first GPU mip level.
 Effects, nature and ice textures become files of the same name; avatar images go to lite/vrm/<id>.bin:
-uint32 LE header length, JSON {imageIndex: [offset, length]}, then the WebP bytes.  usage: python3 tools/make_lite.py"""
-import glob, io, json, os, struct
+uint32 LE header length, JSON {imageIndex: [offset, length]}, then the WebP bytes.  usage: python3 tools/make_lite.py [avatar ids...]
+With ids only those avatars are written."""
+import glob, io, json, os, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -12,11 +13,12 @@ def half(im: Image.Image) -> bytes:
     a = a[:h, :w].reshape(h // 2, 2, w // 2, 2, -1).mean((1, 3)); o = io.BytesIO()
     Image.fromarray((a + .5).clip(0, 255).astype(np.uint8), im.mode).save(o, 'WEBP', quality=92, method=6, exact=True); return o.getvalue()
 
-files = [f for p in ('fx/cel/*.webp', 'fx/line/*.webp', 'fx/ice_*.webp', 'nature/*.webp') for f in glob.glob(os.path.join(A, p))]
+files = [f for p in ('fx/cel/*.webp', 'fx/line/*.webp', 'fx/ice_*.webp', 'nature/*.webp') for f in glob.glob(os.path.join(A, p)) if len(sys.argv) < 2]
 for f in files:
     d = os.path.join(L, os.path.relpath(f, A)); os.makedirs(os.path.dirname(d), exist_ok=True); open(d, 'wb').write(half(Image.open(f)))
 os.makedirs(os.path.join(L, 'vrm'), exist_ok=True)
 for f in glob.glob(os.path.join(A, 'vrm', '*.vrm')):
+    if len(sys.argv) > 1 and os.path.basename(f)[:-4] not in sys.argv[1:]: continue
     b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]; head, body = {}, b''
     for i, im in enumerate(j['images']):
         v = j['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); I = Image.open(io.BytesIO(bin_[o:o + v['byteLength']]))

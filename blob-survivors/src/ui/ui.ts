@@ -1,3 +1,4 @@
+import { playGacha, SHOWS, type Show, type Card } from './gacha';
 import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
@@ -148,11 +149,14 @@ function buildGacha() {
     <div class="gtabs"><button data-t="char">キャラガチャ</button><button data-t="skill">スキルガチャ</button></div>
     <div class="gban"></div>
     <div class="row"><button class="btn primary" data-a="p1">1回 <i class="stone"></i>${PULL1}</button><button class="btn primary" data-a="p10">10回 <i class="stone"></i>${PULL10}</button></div>
+    <div class="gdraft"><span>演出の案</span>${SHOWS.map(([k, n]) => `<button data-sh="${k}"><b>${k}</b>${n}</button>`).join('')}<div class="gtry"><button data-a="try1">1回をためす</button><button data-a="try10">10回をためす</button><small>ためすだけなら石は減りません</small></div></div>
     <div class="rates">提供割合　SSR 4%・SR 21%・R 75%（10回目はSR以上確定）／ 同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、以降はゴールドに変換）</div></div><div class="gres"></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
     const tb = t.closest<HTMLElement>('[data-t]')?.dataset.t as any; if (tb) { click(); gTab = tb; renderGacha(); return; }
+    const sh = t.closest<HTMLElement>('[data-sh]')?.dataset.sh as Show | undefined; if (sh) { click(); settings.show = sh; save(); renderGacha(); return; }
+    if (a === 'try1' || a === 'try10') { tryShow(a === 'try1' ? 1 : 10); return; }
     if (a === 'p1' || a === 'p10') pull(a === 'p1' ? 1 : 10);
     if (a === 'ok') { $('.gres', el).innerHTML = ''; renderGacha(); }
   });
@@ -161,6 +165,7 @@ function buildGacha() {
 function renderGacha() {
   const el = screens.gacha; chips();
   el.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === gTab));
+  el.querySelectorAll<HTMLElement>('[data-sh]').forEach((b) => b.classList.toggle('on', b.dataset.sh === settings.show));
   const feat = gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => port(c.id, 'f', 'fc')).join('') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => img('w_' + s.id, 'fs')).join('');
   $('.gban', el).innerHTML = `<div class="ban ${gTab}"><div class="bt">${gTab === 'char' ? 'なかまをさがそう！' : 'スキルを手に入れよう！'}</div><div class="feat">${feat}</div><div class="bs">SSR ${gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => c.name).join('・') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => W[s.id].name).join('・')} ほか</div></div>`;
   $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10);
@@ -168,7 +173,7 @@ function renderGacha() {
 function pull(n: number) {
   const cost = n === 1 ? PULL1 : PULL10; if (meta.stones < cost) return nope();
   meta.stones -= cost; meta.pulls += n;
-  const out: { id: string; r: Rarity; isNew: boolean; star: number; gold: number }[] = [];
+  const out: Got[] = [];
   for (let k = 0; k < n; k++) {
     const r = rollRarity(n === 10 && k === 9 && !out.some((o) => o.r !== 'R'));
     if (gTab === 'char') {
@@ -183,12 +188,28 @@ function pull(n: number) {
       out.push({ id: s.id, r, isNew: !o, star: meta.skills[s.id].star, gold });
     }
   }
-  save(); sfx('chest', { vol: 0.6 });
-  const best = out.some((o) => o.r === 'SSR') ? 'SSR' : out.some((o) => o.r === 'SR') ? 'SR' : 'R';
-  const el = screens.gacha; const res = $('.gres', el);
-  res.innerHTML = `<div class="gpop rb-${best}"><div class="rays"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${0.35 + i * 0.12}s">${gTab === 'char' ? port(o.id) : img('w_' + o.id)}${rar(o.r)}<b>${gTab === 'char' ? CH[o.id].name : W[o.id as WeaponId].name}</b><small>${o.isNew ? '<em>NEW!</em>' : o.gold ? `+${o.gold}G` : `${o.star}凸！`}</small></div>`).join('')}</div><button class="btn primary" data-a="ok" style="animation-delay:${0.5 + n * 0.12}s">OK</button></div>`;
-  for (let i = 0; i < n; i++) setTimeout(() => sfx(out[i].r === 'SSR' ? 'evolve' : out[i].r === 'SR' ? 'levelup' : 'pop1', { vol: out[i].r === 'R' ? 0.3 : 0.45 }), 350 + i * 120);
-  renderGacha();
+  save(); renderGacha(); present(out);
+}
+interface Got { id: string; r: Rarity; isNew: boolean; star: number; gold: number }
+/** The show, then a cut-in for a single pull, and for everything new or SSR in a pull of ten, then the list. */
+function present(out: Got[], trial = false) {
+  const ch = gTab === 'char', el = screens.gacha, res = $('.gres', el), n = out.length;
+  const note = (o: Got) => (trial ? 'おためし' : o.gold ? `+${num(o.gold)}G` : `${o.star}凸！`);
+  const card = (o: Got): Card => (ch ? { r: o.r, name: CH[o.id].name, sub: CH[o.id].title, line: CH[o.id].line, img: `assets/chars/${o.id}_c.webp`, skill: false, isNew: o.isNew, note: note(o) } : { r: o.r, name: W[o.id as WeaponId].name, sub: 'スキル', line: '', img: icons['w_' + o.id], skill: true, isNew: o.isNew, note: note(o) });
+  const seen = new Set<string>(), cuts = n === 1 ? out : out.filter((o) => (o.isNew || o.r === 'SSR') && !seen.has(o.id) && seen.add(o.id)).sort((a, b) => RAR.indexOf(b.r) - RAR.indexOf(a.r));
+  playGacha(settings.show, out.map((o) => o.r), cuts.map(card), () => {
+    const best = out.some((o) => o.r === 'SSR') ? 'SSR' : out.some((o) => o.r === 'SR') ? 'SR' : 'R';
+    res.innerHTML = `<div class="gpop rb-${best}"><div class="rays"></div><div class="glist2 n${n}">${out.map((o, i) => `<div class="gc rb-${o.r}" style="animation-delay:${i * 0.05}s">${ch ? port(o.id) : img('w_' + o.id)}${rar(o.r)}<b>${ch ? CH[o.id].name : W[o.id as WeaponId].name}</b><small>${o.isNew ? '<em>NEW!</em>' : note(o)}</small></div>`).join('')}</div>${trial ? '<div class="gnote">これは演出のおためしです（もらえません）</div>' : ''}<button class="btn primary" data-a="ok" style="animation-delay:${0.2 + n * 0.05}s">OK</button></div>`;
+    sfx('select', { vol: 0.4 });
+  });
+}
+const RAR: Rarity[] = ['SSR', 'SR', 'R'];
+/** Free preview of the chosen show with made-up results. */
+let tries = 0;
+function tryShow(n: number) {
+  const src: { id: string; rarity: Rarity }[] = gTab === 'char' ? CHARS : SKILLS, pick = (r: Rarity) => { const p = src.filter((c) => c.rarity === r); return p[(Math.random() * p.length) | 0].id; };
+  const got = (r: Rarity): Got => ({ id: pick(r), r, isNew: false, star: 0, gold: 0 });
+  present(n === 1 ? [got(RAR[tries++ % 3])] : [...(['R', 'R', 'SR', 'R', 'R', 'R', 'SR', 'R', 'R', 'SSR'] as Rarity[])].map(got), true);
 }
 function openGacha() { renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
 
@@ -418,12 +439,12 @@ function openSettings(from: string) { settingsFrom = from; (screens.settings as 
 // ------------------------------------------------------------------ credits
 const CREDITS: [string, string, string][] = [
   ['キャラクター VRoid Studio サンプルモデル（AvatarSample D/E/F/G, D_Darkness, HairSample, 桜田/千駄ヶ谷）', 'VRoid Project（pixiv）', 'CC0'],
+  ['キャラクター クロハ / リーフ / ガブ / モフィ / バズ / ユラ / ピコ / ティカ / ヨミ — wlily\'s characters', 'wlily / teru64（OpenGameArt・名前と武器はこのゲームで追加）', 'CC0'],
   ['アニメーション Universal Animation Library', 'Quaternius', 'CC0'],
   ['モンスター Cute Animated Monsters / Animated Monster Pack', 'Quaternius', 'CC0'],
   ['モンスター オーク / トリトン / サソリ / 目玉 — Orc, Triton, Scorpion, Stalker (3D)', 'Guillaume "GuieA_7" Englert（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],
   ['モンスター ゴブリンの術師 / 狼の乗り手 / イノシシと乗り手 — Goblin Shaman, Goblin wolf rider, Boar enemies', 'Danimal, Clint Bellanger, Amstrad, Micket, Poss, Myname（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 4.0'],
   ['モンスター ミノタウロス Charging Minotaur', 'Danimal, Clint Bellanger（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
-  ['モンスター ゴブリンの盗賊 Goblin animated by Motion capture', 'Danimal, xGhostx7, Wind astella（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
   ['モンスター ミミック Treasure Chest / Mimic', 'Arrangemonk（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
   ['モンスター ゴーレム Fire/Ice/Stone Golem', 'umask007, yughues（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
   ['モンスター ほねのゴーレム Bone Golem / スライム Oozey the Slime', 'Mophs（原案 Nubux, Surt）（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
@@ -431,7 +452,7 @@ const CREDITS: [string, string, string][] = [
   ['モンスター オーガ Sinbad the Ogre', 'Zi Ye（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY-SA 3.0'],
   ['モンスター しりょう術師 Undead Mage', 'Dmitry Porotnikov（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 3.0'],
   ['モンスター 大グモ Spider-Boss / 甲虫 Escarabajo 3D', 'esbxp（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
-  ['モンスター 骨の弓兵 / がいこつ将軍 / オオカミ / カニ / ネズミ — [Animated] Crossbowman Skeleton, Boss, Wolf, Crab, Rat', 'CoinCoin（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
+  ['モンスター 骨の弓兵 / がいこつ将軍 / オオカミ / ネズミ — [Animated] Crossbowman Skeleton, Boss, Wolf, Rat', 'CoinCoin（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC BY 4.0'],
   ['モンスター がいこつ戦士 Skeleton Outlaw 3D Character', 'KevDev（OpenGameArt・動きを焼きこみ、軽量化・質感を調整）', 'CC0'],
   ['モンスター ほねの兵士 / 隊長 / 大将 / 術師 — Skeleton Soldier / Captain / General / Mage Lowpoly Handpainted', 'UFRE Studio（Sketchfab・軽量化して色を焼きこみ、骨入れとモーションを追加）', 'CC BY 4.0'],
   ['モンスター ゴブリンの盗賊 / 騎士 / 隊長 / 王 — Goblin Bandid Handpainted, Lord Goblin Knight Handpainted, Lord Goblin Commander, Goblin King Handpainted', 'UFRE Studio（Sketchfab・軽量化して色を焼きこみ、骨入れとモーションを追加）', 'CC BY 4.0'],
