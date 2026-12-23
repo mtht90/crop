@@ -29,9 +29,9 @@ export const CHARS: CharDef[] = [
   { id: 'mofi', name: 'モフィ', title: 'げんこつうさぎの魔術師', rarity: 'SR', style: 'magic', color: '#ff8f9c', line: 'まほうも パンチも とくいなの。' },
   { id: 'buzz', name: 'バズ', title: 'はちみつドラゴン', rarity: 'SR', style: 'bow', color: '#ffd23f', line: 'ぶんぶん！ 針の矢 いくよ！' },
   { id: 'yura', name: 'ユラ', title: 'ねむらない夢追い人', rarity: 'SR', style: 'throw', color: '#a88cff', line: 'ぐるぐる……目が さめちゃった。' },
-  { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SSR', style: 'magic', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
-  { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SSR', style: 'bow', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
-  { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SSR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
+  { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SR', style: 'magic', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
+  { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SR', style: 'bow', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
+  { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
@@ -75,9 +75,9 @@ export const SKILLS: SkillDef[] = [
   { id: 'dash', rarity: 'SR', cd: 11, dur: 1.7, burst: 1, kind: '突進' },
   { id: 'quake', rarity: 'SR', cd: 12, dur: 1.2, burst: 1, kind: '大衝撃' },
   { id: 'tornado', rarity: 'SR', cd: 13, dur: 1, burst: 1, kind: '吸引' },
-  { id: 'thunder', rarity: 'SSR', cd: 12, dur: 3, burst: 0.35, kind: '連鎖雷' },
+  { id: 'thunder', rarity: 'SR', cd: 12, dur: 3, burst: 0.35, kind: '連鎖雷' },
   { id: 'meteor', rarity: 'SSR', cd: 15, dur: 3.2, burst: 0.35, kind: '大爆発' },
-  { id: 'book', rarity: 'SSR', cd: 15, dur: 8, burst: 1, kind: '周回' },
+  { id: 'book', rarity: 'SR', cd: 15, dur: 8, burst: 1, kind: '周回' },
   { id: 'laser', rarity: 'SSR', cd: 14, dur: 2.2, burst: 1, kind: '極太光線' },
   { id: 'hole', rarity: 'SSR', cd: 16, dur: 1, burst: 1, kind: '吸引・爆発' },
 ];
@@ -163,7 +163,7 @@ export function stage(n: number): StageDef {
 
 // ------------------------------------------------------------------ gacha
 export const PULL1 = 300, PULL10 = 3000;
-export const RATES: [Rarity, number][] = [['SSR', 0.04], ['SR', 0.21], ['R', 0.75]];
+export const RATES: [Rarity, number][] = [['SSR', 0.015], ['SR', 0.21], ['R', 0.775]];
 export function rollRarity(minSR = false): Rarity {
   const r = Math.random(); if (r < RATES[0][1]) return 'SSR'; if (r < RATES[0][1] + RATES[1][1] || minSR) return 'SR'; return 'R';
 }

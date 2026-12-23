@@ -19,8 +19,8 @@ def ranges(s):
         else: r.append((int(part, 16), int(part, 16)))
     return r
 os.makedirs(out, exist_ok=True)
-# Kaisei Decol is only used in the gacha cut-in: rarity, names, titles and lines of characters and skills
-deco = set(range(0x20, 0x7f)) | {ord(c) for f in ('meta', 'data') for m in re.findall(r"(?:name|title|line): '([^']*)'", open(f'{root}/src/game/{f}.ts', encoding='utf8').read()) for c in m} | {ord(c) for c in 'スキルおためし凸！「」ー・+星'}
+# Kaisei Decol is only used in the gacha: rarity, names, titles and lines of characters and skills, banner names
+deco = set(range(0x20, 0x7f)) | {ord(c) for f in ('meta', 'data') for m in re.findall(r"(?:name|title|line): '([^']*)'", open(f'{root}/src/game/{f}.ts', encoding='utf8').read()) for c in m} | {ord(c) for c in 'スキルおためし凸！「」ー・+星暁の英雄たち界秘術'}
 for fam, stem, w, need in [('m-plus-rounded-1c', 'mplusr', w, need) for w in ('500', '700', '800', '900')] + [('kaisei-decol', 'kaisei', '700', deco)]:
     fdir = root + '/node_modules/@fontsource/' + fam
     css = open(f'{fdir}/{w}.css').read()

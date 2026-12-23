@@ -6,12 +6,12 @@ import { G } from '../game/state';
 import { ui, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
-  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, rollRarity, type Rarity, MAX_STAGE,
+  CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
 } from '../game/meta';
 import { ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
-import { yieldNet } from '../core/files';
+import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
 import { camera, applyQuality, isTouch, frame } from '../core/render';
 import { input, clearSticks } from '../core/input';
@@ -150,19 +150,30 @@ function openSkills() { selSlot = 0; buying = false; renderSkills(); show('skill
 
 // ------------------------------------------------------------------ gacha
 let gTab: 'char' | 'skill' = 'char';
+/** The SSRs shown on the key visual of each banner; the first stands in the middle. */
+const TOP = { char: ['nox', 'aoi', 'lumina'].map((id) => CH[id]), skill: ['hole', 'laser', 'meteor'].map((id) => SK[id as WeaponId]) };
+const pct = (x: number) => `${+(x * 100).toFixed(2)}%`;
+/** Everything in the banner with its odds. */
+function rateSheet() {
+  const ch = gTab === 'char', list: { id: string; rarity: Rarity }[] = ch ? CHARS : SKILLS;
+  $('.gv-sheet', screens.gacha).innerHTML = `<div class="gv-rates"><h3>提供割合・一覧</h3><div class="in">${RATES.map(([r, p]) => { const l = list.filter((x) => x.rarity === r); return `<section><p>${rar(r)}<b>${pct(p)}</b><small>1つあたり ${pct(p / l.length)}</small></p><div>${l.map((x) => `<span>${ch ? port(x.id) : img('w_' + x.id)}<small>${ch ? CH[x.id].name : W[x.id as WeaponId].name}</small></span>`).join('')}</div></section>`; }).join('')}<small class="nt">10回ガチャは、SR以上が1つも出なかったとき 10回目がSR以上になります。同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、そのあとはゴールドに変わります）。</small></div><button data-a="shut">とじる</button></div>`;
+}
 function buildGacha() {
-  const el = h(`<div id="gacha" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>ガチャ</h2>
-    <div class="shophead"><span class="chip gem"><i class="stone"></i><span class="hs">0</span></span></div>
-    <div class="gtabs"><button data-t="char">キャラガチャ</button><button data-t="skill">スキルガチャ</button></div>
-    <div class="gban"></div>
-    <div class="row"><button class="btn primary" data-a="p1">1回 <i class="stone"></i>${PULL1}</button><button class="btn primary" data-a="p10">10回 <i class="stone"></i>${PULL10}</button></div>
-    <button class="gtry" data-a="try1">▶ 演出を見てみる（石は減りません）</button>
-    <div class="rates">提供割合　SSR 4%・SR 21%・R 75%（10回目はSR以上確定）／ 同じものが出ると「凸」して強くなります（最大${MAX_STAR}凸、以降はゴールドに変換）</div></div><div class="gres"></div></div>`);
+  const el = h(`<div id="gacha" class="screen"><div class="gv">
+    <div class="gv-art"></div>
+    <div class="gv-top"><span class="gv-st"><i class="stone"></i><span class="hs">0</span></span><button class="close" data-a="back">×</button></div>
+    <div class="gtabs"><button data-t="char">${port(TOP.char[0].id)}<b>キャラ</b></button><button data-t="skill">${img('w_' + TOP.skill[0].id)}<b>スキル</b></button></div>
+    <div class="gv-low"><div class="gban"></div>
+      <div class="gv-buy"><button data-a="p1"><b>1回</b><span><i class="stone"></i>${num(PULL1)}</span></button><button class="ten" data-a="p10"><em>SR以上 1つ確定</em><b>10回</b><span><i class="stone"></i>${num(PULL10)}</span></button></div>
+      <div class="gv-foot"><button data-a="list">提供割合・一覧</button><button data-a="try1">演出を見る（無料）</button></div></div>
+    </div><div class="gv-sheet"></div><div class="gres"></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
     const tb = t.closest<HTMLElement>('[data-t]')?.dataset.t as any; if (tb) { click(); gTab = tb; renderGacha(); return; }
     if (a === 'try1') { tryShow(); return; }
+    if (a === 'list') { click(); rateSheet(); return; }
+    if (a === 'shut' || t.classList.contains('gv-sheet')) { click(); $('.gv-sheet', el).innerHTML = ''; return; }
     if (a === 'p1' || a === 'p10') pull(a === 'p1' ? 1 : 10);
     if (a === 'ok') { $('.gres', el).innerHTML = ''; renderGacha(); }
   });
@@ -171,8 +182,10 @@ function buildGacha() {
 function renderGacha() {
   const el = screens.gacha; chips();
   el.querySelectorAll<HTMLElement>('.gtabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === gTab));
-  const feat = gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => port(c.id, 'f', 'fc')).join('') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => img('w_' + s.id, 'fs')).join('');
-  $('.gban', el).innerHTML = `<div class="ban ${gTab}"><div class="bt">${gTab === 'char' ? 'なかまをさがそう！' : 'スキルを手に入れよう！'}</div><div class="feat">${feat}</div><div class="bs">SSR ${gTab === 'char' ? CHARS.filter((c) => c.rarity === 'SSR').map((c) => c.name).join('・') : SKILLS.filter((s) => s.rarity === 'SSR').map((s) => W[s.id].name).join('・')} ほか</div></div>`;
+  const ch = gTab === 'char', top = TOP[gTab]; $('.gv', el).className = `gv ${gTab}`; $('.gv-sheet', el).innerHTML = '';
+  const sp = Array.from({ length: 12 }, (_, i) => `<i class="gsp" style="background-image:${cssUrl(SPARKS)};left:${6 + (i * 37) % 90}%;top:${5 + (i * 53) % 62}%;--s:${3 + (i * 7) % 6}cqw;animation-delay:${((i * 0.43) % 2.6).toFixed(2)}s"></i>`).join('');
+  $('.gv-art', el).innerHTML = `<div class="gv-sky"></div><div class="gv-halo"></div>${top.map((o, i) => (ch ? `<div class="gv-h h${i}"><img src="assets/chars/${o.id}_k.webp" alt="" draggable="false"></div>` : `<div class="gv-s h${i}"><div>${img('w_' + o.id)}</div></div>`)).join('')}<div class="gv-mist"></div>${sp}`;
+  $('.gban', el).innerHTML = `<i class="gcrest"></i><div class="gv-name">${ch ? '暁の英雄たち' : '星界の秘術'}</div><div class="gv-pick">${top.map((o) => `<span>${rar('SSR')}${ch ? CH[o.id].name : W[o.id as WeaponId].name}</span>`).join('')}</div>`;
   $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10);
 }
 function pull(n: number) {

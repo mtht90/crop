@@ -27,8 +27,8 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
 - **Stages**: every stage is a closed field with its own scenery (5 themes: flower meadow, forest, rocky wilds, sunset hills, quiet pines). Monsters wander until she comes near. Defeat the quota and the boss appears in the middle; beat it to clear. Each new stage is a different field.
-- **Characters (18)**: R ×5, SR ×7, SSR ×6; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
-- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 4% / SR 21% / R 75%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. The show (`src/ui/gacha.ts`) opens a treasure chest, then a cut-in presents each new or SSR result: painted sky per rarity, a gold halo and ornaments (`src/ui/cut`).
+- **Characters (18)**: R ×5, SR ×10, SSR ×3; a new game starts with Haruto (R). Rarity sets base power (R ×1.0 / SR ×1.35 / SSR ×1.8). Within a rarity every character has the same strength; only the normal attack style differs (sword = close cone, magic = homing splash, bow = piercing long shot, throw = fast volleys).
+- **Gacha**: separate character and skill banners, paid with stones earned in game (first clear +60, repeat clear +10). Rates SSR 1.5% / SR 21% / R 77.5%, SR or better guaranteed on the 10th pull. Duplicates add 凸 (up to 5); beyond that they turn into gold. The screen is a full-bleed key visual of the three SSRs (`public/assets/chars/<id>_k.webp`, rendered from the game's own models and attack motions) with the full list and odds behind 提供割合・一覧. The show (`src/ui/gacha.ts`) opens a treasure chest, then a cut-in presents each new or SSR result: painted sky per rarity, a gold halo and ornaments (`src/ui/cut`).
 - **Growth**: character level (gold, no cap; ×1 / ×10 / MAX per tap), 凸 from duplicates, skill level from 凸 (Lv1 → Lv8). Gear is shared by the whole account: 31 items (`src/game/items.ts`), each with its own effect and no enhancement, worn in up to 6 slots that open with progress and dropped by bosses.
 - **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 3 s cooldown (thin bar under the HP bar).
 - **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
@@ -37,8 +37,8 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ### Skills
 | Rarity | Skills |
 |---|---|
-| SSR | Thunder Staff, Meteor, Arcane Orbs, Luminous Ray, Gravity Hole |
-| SR | Orbit Swords, Whirlwind Slash, Ice Shard, Fire Bottle, Wisps, Flash Cut, Ground Impact, Tornado |
+| SSR | Meteor, Luminous Ray, Gravity Hole |
+| SR | Orbit Swords, Whirlwind Slash, Ice Shard, Fire Bottle, Wisps, Flash Cut, Ground Impact, Tornado, Thunder Staff, Arcane Orbs |
 | R | Magic Missile, Throwing Knife, Light Bow, Tomahawk, Beast Claw, Wave Slash, Healing Light |
 
 ## Technical notes

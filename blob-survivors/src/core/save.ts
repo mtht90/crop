@@ -18,7 +18,7 @@ const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 3, gift: 0,
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 4, gift: 0,
   bag: ['woodsword', 'buckler'], worn: ['woodsword', 'buckler', '', '', '', ''],
   pulls: 0, runs: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
@@ -44,6 +44,8 @@ if (meta.v < 3) {
   const old = meta as any, c = convertGear(old.gear ?? []); meta.v = 3; meta.bag = c.bag; meta.gold += c.gold; meta.gift += c.gold;
   meta.worn = [...c.bag].sort((a, b) => itemRank(b) - itemRank(a)).slice(0, wearSlots(meta.cleared)); delete old.gear; delete old.equip; delete old.uid;
 }
+// v4 (SSR is rarer): three heroes went from SSR to SR; whoever owns them gets +3凸, which keeps them about as strong
+if (meta.v < 4) { meta.v = 4; for (const id of ['piko', 'tica', 'yomi']) { const c = meta.chars[id]; if (c) c.star = Math.min(5, c.star + 3); } }
 while (meta.worn.length < 6) meta.worn.push('');
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ settings, meta })); } catch { /* private mode */ }
