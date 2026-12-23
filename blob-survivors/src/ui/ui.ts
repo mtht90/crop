@@ -154,35 +154,53 @@ function openGrow() { step = 1; renderGrow(); $('.grows', screens.grow).scrollTo
 
 // ------------------------------------------------------------------ skills
 let selSlot = 0;
+let pick: WeaponId = 'star'; // the skill whose text is shown
 function buildSkills() {
   const el = h(`<div id="skills" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>スキル</h2>
-    <div class="shophead"><span class="chip gem"><i class="stone"></i><span class="hs">0</span></span></div><div class="loadout"></div><div class="hint small slothint"></div><div class="sgrid"></div></div></div>`);
+    <span class="chip gem"><i class="stone"></i><span class="hs">0</span></span><div class="loadout"></div><div class="skd"></div><div class="sgrid"></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
-    const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl; if (sl) { if (+sl >= meta.slots) return unlockSlot(); click(); buying = false; selSlot = +sl; renderSkills(); return; }
+    if (a === 'set') { setSkill(); return; }
+    const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl;
+    if (sl) { if (+sl >= meta.slots) return unlockSlot(); click(); buying = false; selSlot = +sl; if (meta.loadout[selSlot]) pick = meta.loadout[selSlot] as WeaponId; renderSkills(false); return; }
     const id = t.closest<HTMLElement>('[data-s]')?.dataset.s; if (!id) return;
-    if (!meta.skills[id]) return nope();
-    const at = meta.loadout.indexOf(id); if (at === selSlot) return nope(); if (at >= 0) meta.loadout[at] = meta.loadout[selSlot];
-    meta.loadout[selSlot] = id; selSlot = (selSlot + 1) % meta.slots; save(); sfx('select', { vol: 0.5 }); renderSkills();
+    click(); buying = false; pick = id as WeaponId; renderSkills(false);
   });
   bindHover(el); app.appendChild(el); screens.skills = el;
 }
-const skillDesc = (id: WeaponId, star: number) => { const d = SK[id]; return `${W[id].desc}<br><span class="meta">CT ${d.cd}秒・効果 ${d.dur}秒・Lv${skillLv(star)}</span>`; };
-function renderSkills() {
+/** Put the shown skill into the chosen slot (a skill already in another slot swaps places). */
+function setSkill() {
+  const at = meta.loadout.indexOf(pick); if (!meta.skills[pick] || at === selSlot) return nope();
+  if (at >= 0) meta.loadout[at] = meta.loadout[selSlot];
+  meta.loadout[selSlot] = pick; save(); sfx('select', { vol: 0.5 });
+  const free = meta.loadout.findIndex((x, k) => !x && k < meta.slots); if (free >= 0) selSlot = free;
+  renderSkills();
+}
+/** A skill picture in its frame; the name shrinks to stay on one line. */
+const skPic = (id: string, n = 0) => `<span class="skf">${img('w_' + id)}${n ? `<i class="skn">${n}</i>` : ''}</span>`;
+const skName = (id: WeaponId) => `<b style="--n:${W[id].name.length}">${W[id].name}</b>`;
+function renderSkills(all = true) {
   const el = screens.skills;
-  chips(); const next = SLOT_COST[meta.slots];
-  $('.slothint', el).textContent = meta.slots < MAX_SLOTS ? `スキルをタップでセット・石 ${next} で枠を追加` : 'スロットをえらんでから、下のスキルをタップしてセット';
+  chips();
   $('.loadout', el).innerHTML = SLOT_COST.map((cost, k) => {
-    if (k >= meta.slots) return `<button class="lslot lock ${k === meta.slots ? 'next' : ''} ${k === meta.slots && meta.stones >= cost ? 'can' : ''}" data-sl="${k}">${lockI}<b>${k === meta.slots ? (buying ? 'もう一度で購入' : '枠を追加') : 'ロック中'}</b><span class="cost"><i class="stone"></i>${num(cost)}</span></button>`;
-    const id = meta.loadout[k] as WeaponId; const s = meta.skills[id];
-    return `<button class="lslot ${k === selSlot ? 'sel' : ''}" data-sl="${k}"><span class="k">${k + 1}</span>${id ? img('w_' + id) + `<b>${W[id].name}</b>${stars(s?.star ?? 0)}` : '<span class="plus">+</span><b>からっぽ</b>'}</button>`;
+    const next = k === meta.slots;
+    if (k >= meta.slots) return `<button class="ski lock ${next ? 'next' : ''} ${next && meta.stones >= cost ? 'can' : ''}" data-sl="${k}" aria-label="スキル枠を追加 石${cost}"><span class="skf"><span class="ske">${lockI}<span class="cost"><i class="stone"></i>${num(cost)}</span></span></span>${next && buying ? '<b class="buy" style="--n:7">もう一度で追加</b>' : ''}</button>`;
+    const id = meta.loadout[k] as WeaponId; const sel = k === selSlot ? 'sel' : '';
+    return id ? `<button class="ski ${sel}" data-sl="${k}">${skPic(id, k + 1)}${skName(id)}${stars(meta.skills[id]?.star ?? 0)}</button>`
+      : `<button class="ski none ${sel}" data-sl="${k}" aria-label="スキル枠${k + 1} からっぽ"><span class="skf"><span class="ske"><span class="plus">+</span></span><i class="skn">${k + 1}</i></span></button>`;
   }).join('');
-  const order: Rarity[] = ['SSR', 'SR', 'R'];
-  $('.sgrid', el).innerHTML = [...SKILLS].sort((a, b) => +!!meta.skills[b.id] - +!!meta.skills[a.id] || order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((d) => {
-    const s = meta.skills[d.id]; const on = meta.loadout.includes(d.id);
-    return `<button class="scard rb-${d.rarity} ${s ? '' : 'locked'} ${on ? 'on' : ''}" data-s="${d.id}">${img('w_' + d.id)}${rar(d.rarity)}<b>${W[d.id].name}</b>${s ? stars(s.star) : '<small>未所持</small>'}<small class="ds">${skillDesc(d.id, s?.star ?? 0)}</small></button>`;
-  }).join('');
+  const own = meta.skills[pick], d = SK[pick], at = meta.loadout.indexOf(pick);
+  $('.skd', el).innerHTML = `${skPic(pick).replace('</span>', `${rar(d.rarity)}</span>`)}<p><strong>${W[pick].name}</strong><span>${W[pick].desc}</span><em>CT ${d.cd}秒・効果 ${d.dur}秒・Lv${skillLv(own?.star ?? 0)}</em></p>${own ? `<button class="skset ${at === selSlot ? 'off' : ''}" data-a="set">${at === selSlot ? 'セット中' : 'セット'}</button>` : '<small>未所持</small>'}`;
+  $('.skd', el).classList.toggle('no', !own);
+  if (all) {
+    const order: Rarity[] = ['SSR', 'SR', 'R'];
+    $('.sgrid', el).innerHTML = [...SKILLS].sort((a, b) => +!!meta.skills[b.id] - +!!meta.skills[a.id] || order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((k) => {
+      const s = meta.skills[k.id];
+      return `<button class="ski rb-${k.rarity} ${s ? '' : 'no'}" data-s="${k.id}">${skPic(k.id, meta.loadout.indexOf(k.id) + 1)}${skName(k.id)}${s ? stars(s.star) : ''}</button>`;
+    }).join('');
+  }
+  for (const b of el.querySelectorAll<HTMLElement>('.sgrid .ski')) b.classList.toggle('sel', b.dataset.s === pick);
   bindHover(el);
 }
 /** Buy the next skill slot with stones (always in order). */
@@ -194,7 +212,7 @@ function unlockSlot() {
   if (!buying) { buying = true; click(); renderSkills(); return; }
   buying = false; meta.stones -= cost; meta.slots++; selSlot = meta.slots - 1; save(); sfx('evolve', { vol: 0.5 }); toast(`スキル枠が ${meta.slots} つになった！`); renderSkills();
 }
-function openSkills() { selSlot = 0; buying = false; renderSkills(); show('skills'); }
+function openSkills() { selSlot = 0; buying = false; pick = (meta.loadout.find((x) => x) || 'star') as WeaponId; selSlot = Math.max(0, meta.loadout.indexOf(pick)); renderSkills(); show('skills'); $('.sgrid', screens.skills).scrollTop = 0; }
 
 // ------------------------------------------------------------------ gacha
 type Banner = 'char' | 'skill' | 'arm';
@@ -676,6 +694,7 @@ const CREDITS: [string, string, string][] = [
   ['攻撃モーション Humanoid SoulsLike Animations', 'Gres（OpenGameArt・VRMへ変換）', 'CC0'],
   ['攻撃・魔法・弓・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
   ['強化のアイコン game-icons.net（broadsword / hearts / on-target / pointy-sword / saber-slash / wingfoot / cash）', 'Lorc, Skoll — game-icons.net（背景を外して使用）', 'CC-BY 3.0'],
+  ['スキルタブの金枠 Ruby & Gold UI Pack', 'JellyCat — OpenGameArt（銀枠は色変え）', 'CC0'],
   ['そうび・タブのアイコンと枠 Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],
   ['スキルアイコン Painterly Spell Icons', 'J. W. Bjerk (eleazzaar) — www.jwbjerk.com/art', 'CC-BY 3.0'],
   ['攻撃エフェクト（斬撃・ヒット・魔法弾・雷）Free VFX', 'vinish.dev — vinish.dev/free-vfx（WebP化・回転・色付け・アニメ調に加工）', 'CC BY 4.0'],

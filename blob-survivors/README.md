@@ -87,6 +87,9 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 | jin | animated-stylized-character-rogue-warrior-e49c999cc7ce4668a7fdeff328ad0b93 | Karthik Naidu |
 | pote | cyborg-cowboy-potato-animated-809f9c1ff06143a2a53fc55b4c7980ef | Jungle Jim |
 
+### Skill screen frames (`src/ui/skill`)
+Rounded gold frame from the Ruby & Gold UI Pack by JellyCat (opengameart.org/content/ruby-gold-ui-pack, **CC0**); `silver.webp` is the same frame recoloured.
+
 ### Upgrade icons (`public/assets/ui/up`)
 White glyphs from game-icons.net by Lorc and Skoll (**CC BY 3.0**), recoloured on tiles; the 強化 tab icon is from Ravenmore's icon pack (CC BY 3.0). See `CREDITS.txt` there.
 
