@@ -40,7 +40,7 @@ objs = [D[n] for n in C['objs']] if C.get('objs') else [o for o in D if o.type =
 if C.get('setup'): C['setup'](bpy, D, sc)
 if C.get('gskin'):
     import rig
-    gsk = rig.gltf_skin(f, objs, C['gskin'])
+    gsk = rig.gltf_skin(f, objs, C['gskin'], **{k: C[k] for k in ('over', 'pre', 'stick', 'face', 'rest') if k in C})
 hi = []
 if C.get('swap'):  # same model, another colour set
     for a_, b_ in C['swap'].items():

@@ -135,6 +135,18 @@ export const ENEMIES: Record<string, EnemyDef> = {
   RoosterHero: { name: 'RoosterHero', hp: 1700, spd: 1.75, dmg: 22, h: 2.5, xp: 60, boss: true, stride: 1.5, hit: 0.42 },
   ForestGiant: { name: 'ForestGiant', hp: 1700, spd: 1.45, dmg: 23, h: 3.0, xp: 60, boss: true, stride: 0.9, hit: 0.44 },
   BuffWolf: { name: 'BuffWolf', hp: 2800, spd: 1.75, dmg: 24, h: 2.8, xp: 80, boss: true, stride: 1.1, hit: 0.42 },
+  SnowBrute: { name: 'SnowBrute', hp: 2800, spd: 1.5, dmg: 24, h: 2.8, xp: 80, boss: true, stride: 0.9 },
+  AxeOrc: { name: 'AxeOrc', hp: 2800, spd: 1.6, dmg: 24, h: 2.8, xp: 80, boss: true, stride: 0.9 },
+  RedWyvern: { name: 'RedWyvern', hp: 2800, spd: 1.7, dmg: 24, h: 1.45, xp: 80, boss: true, fly: true },
+  NightWyvern: { name: 'NightWyvern', hp: 2800, spd: 1.7, dmg: 24, h: 1.5, xp: 80, boss: true, fly: true },
+  EmberDragon: { name: 'EmberDragon', hp: 4200, spd: 1.55, dmg: 26, h: 2.6, xp: 100, boss: true, fly: true },
+  FrostDragon: { name: 'FrostDragon', hp: 4200, spd: 1.55, dmg: 26, h: 2.6, xp: 100, boss: true, fly: true },
+  MagmaHound: { name: 'MagmaHound', hp: 2800, spd: 1.85, dmg: 24, h: 2.3, xp: 80, boss: true, stride: 1.9 },
+  ScytheWolf: { name: 'ScytheWolf', hp: 2800, spd: 1.8, dmg: 24, h: 2.7, xp: 80, boss: true, stride: 1 },
+  Naga: { name: 'Naga', hp: 4200, spd: 1.5, dmg: 26, h: 3.1, xp: 100, boss: true, stride: 1 },
+  BladeMino: { name: 'BladeMino', hp: 2800, spd: 1.6, dmg: 25, h: 3.0, xp: 80, boss: true, stride: 0.9 },
+  UndeadMino: { name: 'UndeadMino', hp: 2800, spd: 1.5, dmg: 25, h: 3.0, xp: 80, boss: true, stride: 0.9 },
+  ClawCherub: { name: 'ClawCherub', hp: 2800, spd: 1.55, dmg: 25, h: 3.0, xp: 80, boss: true, stride: 0.75 },
   // bosses
   Yeti: { name: 'Yeti', hp: 900, spd: 1.55, dmg: 18, h: 2.6, xp: 40, boss: true },
   Tree: { name: 'Tree', hp: 1700, spd: 1.35, dmg: 22, h: 3.0, xp: 60, boss: true },
@@ -145,7 +157,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
 export const BOSS_JP: Record<string, string> = { Yeti: 'もこもこイエティ', Tree: 'もりのトレント', Cyclops: 'ひとつめサイクロプス', Cthulhu: 'ふかみのクトゥルフ', YellowDragon: 'こがねのドラゴン',
   BoarRider: 'いのしし乗りの長', Ogre: 'あばれオーガ', Minotaur: '大おののミノタウロス', SpiderQueen: 'どくぐもの女王', UndeadMage: 'しりょう術師', BoneGolem: 'ほねのゴーレム', GolemStone: '岩のゴーレム', GolemFire: 'ほのおのゴーレム', GolemIce: 'こおりのゴーレム', BoneLord: 'がいこつ将軍',
   GobKnight: 'ゴブリンの騎士', MushBoss: 'おばけキノコの主', GobCommander: 'ゴブリンの隊長', GobKing: 'ゴブリンの王', OrcBerserk: '大剣のオーク', RockGolem: '青岩のゴーレム', SandGolem: '砂のゴーレム', BullKnight: '大盾の牛騎士', SkelGeneral: 'ほねの大将', DarkGolem: 'やみのゴーレム', FireDrake: 'ほのおの魔竜', RedDragon: 'あかきドラゴン',
-  RoosterHero: '伝説のニワトリ戦士', ForestGiant: '森の大怪物', BuffWolf: 'ムキムキおおかみ' };
+  RoosterHero: '伝説のニワトリ戦士', ForestGiant: '森の大怪物', BuffWolf: 'ムキムキおおかみ',
+  SnowBrute: '六本うでの雪だるま', AxeOrc: '戦斧のオーク将', RedWyvern: 'くれないの飛竜', NightWyvern: 'よぞらの飛竜', EmberDragon: 'おき火の竜', FrostDragon: '白銀の氷竜', MagmaHound: '溶岩の魔犬', ScytheWolf: '鎌うでの人狼', Naga: '四刀のナーガ', BladeMino: '大なたのミノタウロス', UndeadMino: 'むくろのミノタウロス', ClawCherub: '大爪の堕天使' };
 /** What each boss does (`late`: added in its second half and in later rounds), the colour of its effects, and who answers its call (default: the stage's own monsters). */
 export interface BossKit { atk: string[]; late?: string[]; color: number; call?: string[] }
 const FIRE = 0xff7a20, DARK = 0xa04cff, ICE = 0x58c8ff, GREEN = 0x7ade4a, GOLD = 0xffc640, STEEL = 0xff5a6e, SAND = 0xe8b060, BONE = 0x9ad8c8;
@@ -160,10 +173,14 @@ export const BOSS_KIT: Record<string, BossKit> = {
   // chapter 3: stone and flame
   Cyclops: { atk: ['leap', 'beam', 'slam'], late: ['rain'], color: GOLD }, RockGolem: { atk: ['slam', 'fissure', 'rain'], late: ['quake'], color: ICE }, SandGolem: { atk: ['quake', 'slam', 'fissure'], late: ['rain'], color: SAND },
   Minotaur: { atk: ['charge', 'sweep', 'fissure'], late: ['spin', 'leap'], color: STEEL }, FireDrake: { atk: ['breath', 'combo', 'charge', 'leap'], late: ['rain'], color: FIRE },
+  MagmaHound: { atk: ['leap', 'combo', 'charge', 'breath'], late: ['fissure', 'rain'], color: FIRE, call: ['CrabFire'] }, AxeOrc: { atk: ['combo', 'slam', 'charge'], late: ['spin', 'quake'], color: STEEL }, RedWyvern: { atk: ['charge', 'breath', 'leap'], late: ['rain', 'fan'], color: FIRE },
+  BladeMino: { atk: ['combo', 'sweep', 'slam', 'charge'], late: ['fissure', 'spin'], color: STEEL },
   // chapter 4: the dead
+  ScytheWolf: { atk: ['combo', 'leap', 'spin'], late: ['charge', 'fan'], color: DARK, call: ['Wolf'] }, UndeadMino: { atk: ['slam', 'sweep', 'charge'], late: ['quake', 'fissure'], color: ICE }, ClawCherub: { atk: ['sweep', 'slam', 'spiral'], late: ['quake', 'combo'], color: STEEL }, NightWyvern: { atk: ['charge', 'beam', 'fan'], late: ['spiral', 'leap'], color: DARK, call: ['Stalker'] },
   BoneGolem: { atk: ['slam', 'sweep', 'quake'], late: ['leap'], color: BONE }, UndeadMage: { atk: ['spiral', 'fan', 'summon'], late: ['beam', 'rain'], color: GREEN, call: ['Outlaw', 'SkeletonBow'] }, SkelGeneral: { atk: ['combo', 'leap', 'summon'], late: ['spin', 'fan'], color: STEEL, call: ['SkelSoldier'] },
   BullKnight: { atk: ['charge', 'combo', 'quake'], late: ['spin', 'fissure'], color: GOLD }, BoneLord: { atk: ['leap', 'spin', 'sweep', 'summon'], late: ['quake', 'fissure'], color: BONE, call: ['Outlaw', 'SkeletonBow'] },
   // chapter 5 and beyond: titans, demons, dragons
+  SnowBrute: { atk: ['slam', 'rain', 'sweep', 'leap'], late: ['ring', 'quake'], color: ICE }, Naga: { atk: ['combo', 'sweep', 'spin', 'fan'], late: ['spiral', 'fissure'], color: GREEN }, FrostDragon: { atk: ['breath', 'rain', 'charge'], late: ['spiral', 'ring'], color: ICE }, EmberDragon: { atk: ['breath', 'leap', 'fissure'], late: ['rain', 'charge', 'quake'], color: FIRE },
   GolemStone: { atk: ['slam', 'quake', 'rain'], late: ['fissure'], color: SAND }, GolemIce: { atk: ['slam', 'spiral', 'fissure'], late: ['rain', 'quake'], color: ICE }, GolemFire: { atk: ['slam', 'rain', 'fissure'], late: ['quake', 'ring'], color: FIRE },
   DarkGolem: { atk: ['slam', 'beam', 'leap'], late: ['quake', 'spiral'], color: DARK }, Cthulhu: { atk: ['spiral', 'summon', 'charge', 'beam'], late: ['ring', 'rain'], color: DARK, call: ['Bat', 'Stalker'] },
   YellowDragon: { atk: ['beam', 'charge', 'ring', 'rain'], late: ['spiral', 'summon'], color: GOLD, call: ['Demon', 'GreenDemon'] }, RedDragon: { atk: ['breath', 'spin', 'leap', 'rain'], late: ['quake', 'charge', 'fissure'], color: FIRE },

@@ -150,7 +150,10 @@ def make(R, base, F, objs, D):
         pts = [np.array(p, float) for p in R['tail']]
         for i in range(len(pts) - 1): segs[f'tail{i}'] = (pts[i], pts[i + 1]); par[f'tail{i}'] = 'hips' if i == 0 else f'tail{i - 1}'
     names = list(segs)
-    if own and not R.get('geo'):
+    if R.get('parts'):  # a model in stiff pieces: every object belongs to one bone
+        w = np.zeros((len(V), len(names))); off = 0
+        for o in objs: b = next(b for r, b in R['parts'].items() if re.match(r, o.name)); w[off:off + len(o.data.vertices), names.index(b)] = 1; off += len(o.data.vertices)
+    elif own and not R.get('geo'):
         w = np.zeros((len(V), len(names))); off = 0
         for o in objs:
             g = [names.index(own[x.name]) if x.name in own and own[x.name] in names else 0 for x in o.vertex_groups]
@@ -293,15 +296,18 @@ def crab_pose(name, t, sk):
     return q, (0, .05 * up - .22 * dn, .05 * up), 1
 
 # ------------------------------------------------------------------ plain glTF skinning (Blender's importer guesses a wrong rest pose for some IK bones)
-def gltf_skin(path, objs, clips):
-    """clips: {our name: (glTF animation, from s, to s)}"""
+def gltf_skin(path, objs, clips, over=None, pre=None, stick=None, face=0, rest=None):
+    """clips: {our name: (glTF animation, from s, to s)}
+    over(name, phase) -> [(joint, rotation[, regex of further nodes])]: turned about that joint in Blender axes with everything below it, on top of the clip
+    pre: {mesh node: scale of its vertices}, stick: (regex of loose nodes, regex of joints): each follows the nearest joint in `over`, face: turns the model (degrees), rest: (glTF animation, s) of the rest pose when the first of the walk hides parts"""
     g = json.load(open(path)); buf = [open(os.path.join(os.path.dirname(path), b['uri']), 'rb').read() for b in g['buffers']]
     def acc(i):
         a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; dt = {5126: '<f4', 5123: '<u2', 5121: 'u1', 5125: '<u4'}[a['componentType']]; n = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride') or n * np.dtype(dt).itemsize
         return np.ndarray((a['count'], n), dt, buf[v['buffer']], o, (st, np.dtype(dt).itemsize)).astype(float)
-    N = g['nodes']; par = {c: i for i, n in enumerate(N) for c in n.get('children', [])}; sk = g['skins'][0]; ibm = acc(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); idx = {N[j]['name']: k for k, j in enumerate(sk['joints'])}
-    anim = {a['name']: [(c['target']['node'], c['target']['path'], acc(a['samplers'][c['sampler']]['input'])[:, 0], acc(a['samplers'][c['sampler']]['output'])) for c in a['channels']] for a in g['animations'] if a['name'] in [c[0] for c in clips.values()]}
-    def worlds(name, t):
+    N = g['nodes']; par = {c: i for i, n in enumerate(N) for c in n.get('children', [])}; SK = [(s['joints'], acc(s['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1), {N[j]['name']: k for k, j in enumerate(s['joints'])}) for s in g['skins']]; G2B = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0.]]); FACE = np.eye(4); FACE[:3, :3] = G2B.T @ rot('z', face) @ G2B; loose = {}
+    anim = {a['name']: [(c['target']['node'], c['target']['path'], acc(a['samplers'][c['sampler']]['input'])[:, 0], acc(a['samplers'][c['sampler']]['output'])) for c in a['channels']] for a in g['animations'] if a['name'] in [c[0] for c in clips.values()] + [rest[0] if rest else None]}
+    def below(i): return [i] + [k for c in N[i].get('children', []) + [a for a, b in loose.items() if b == i] for k in below(c)]
+    def worlds(name, t, extra=()):
         T = {}
         for n, p, ts, v in anim[name]:
             if len(v) != len(ts): v = v.reshape(len(ts), 3, -1)[:, 1]
@@ -314,31 +320,40 @@ def gltf_skin(path, objs, clips):
                 n = N[i]; M = np.eye(4)
                 if 'matrix' in n and not any((i, p) in T for p in ('translation', 'rotation', 'scale')): M = np.array(n['matrix'], float).reshape(4, 4).T
                 else: M[:3, :3] = qmat(np.array(T.get((i, 'rotation'), n.get('rotation', (0, 0, 0, 1))), float)) * np.array(T.get((i, 'scale'), n.get('scale', (1, 1, 1)))); M[:3, 3] = T.get((i, 'translation'), n.get('translation', (0, 0, 0)))
-                W[i] = w(par[i]) @ M if i in par else M
+                W[i] = w(par[i]) @ M if i in par else FACE @ M
             return W[i]
         for i in range(len(N)): w(i)
+        for j, R, *more in extra:
+            i = names[j]; grp = set(below(i)) | {k for n, k in names.items() if more and re.search(more[0], n)}; A = np.eye(4); A[:3, :3] = G2B.T @ R @ G2B; p = W[i][:3, 3]; A[:3, 3] = p - A[:3, :3] @ p
+            for k in grp: W[k] = A @ W[k]
         return W
-    names = {n['name']: i for i, n in enumerate(N) if 'name' in n}; an, a, b = clips['walk']; W0 = worlds(an, a); B0 = np.array([W0[j] for j in sk['joints']])
+    names = {n['name']: i for i, n in enumerate(N) if 'name' in n}; an, a, b = clips['walk']; ext = (lambda n, t: over(n, t) or ()) if over else lambda n, t: (); W0 = worlds(*rest) if rest else worlds(an, a)
+    if stick:
+        q = [i for n, i in names.items() if re.search(stick[1], n)]
+        for n, i in names.items():
+            if re.search(stick[0], n): loose[i] = min(q, key=lambda k: np.linalg.norm(W0[k][:3, 3] - W0[i][:3, 3]))
+        print('STICK', {N[a]['name']: N[b]['name'] for a, b in loose.items()})
+    B0 = [np.array([W0[j] for j in s[0]]) for s in SK]; skin = lambda o: N[names[o.name]].get('skin', 0)
     def weights(o):
-            w = np.zeros((len(o.data.vertices), len(idx))); gi = [idx.get(x.name) for x in o.vertex_groups]
+            idx = SK[skin(o)][2]; w = np.zeros((len(o.data.vertices), len(idx))); gi = [idx.get(x.name) for x in o.vertex_groups]
             for v in o.data.vertices:
                 for q in v.groups:
                     if gi[q.group] is not None: w[v.index, gi[q.group]] += q.weight
             return w / np.maximum(1e-9, w.sum(1, keepdims=True))
     for o in objs:  # put the untouched source vertices into the first pose of the walk, which becomes the new rest pose
-        node = names[o.name]; pr = g['meshes'][N[node]['mesh']]['primitives']; assert len(pr) == 1; co = acc(pr[0]['attributes']['POSITION']); assert len(co) == len(o.data.vertices), (len(co), len(o.data.vertices)); co = np.c_[co, np.ones(len(co))]
-        p = np.einsum('vj,jab,vb->va', weights(o), B0 @ ibm, co, optimize=True) if o.vertex_groups else co @ W0[node].T
+        node = names[o.name]; pr = g['meshes'][N[node]['mesh']]['primitives']; assert len(pr) == 1; co = acc(pr[0]['attributes']['POSITION']); assert len(co) == len(o.data.vertices), (len(co), len(o.data.vertices)); co = np.c_[co * (pre or {}).get(o.name, 1), np.ones(len(co))]
+        p = np.einsum('vj,jab,vb->va', weights(o), B0[skin(o)] @ SK[skin(o)][1], co, optimize=True) if o.vertex_groups else co @ W0[node].T
         if o.data.users > 1: o.data = o.data.copy()
         o.parent = None; o.matrix_world = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
         for m in list(o.modifiers): o.modifiers.remove(m)
         o.data.vertices.foreach_set('co', np.c_[p[:, 0], -p[:, 2], p[:, 1]].astype(np.float32).ravel()); o.data.update()
-    inv = np.linalg.inv(B0 + np.eye(4) * 1e-12)
+    inv = [np.linalg.inv(b + np.eye(4) * 1e-12) for b in B0]
     def bind(objs):
         parts = []
-        for o in objs: co = np.array([v.co[:] for v in o.data.vertices]); parts.append((np.c_[co[:, 0], co[:, 2], -co[:, 1], np.ones(len(co))], weights(o) if o.vertex_groups else None, names[o.name]))
+        for o in objs: co = np.array([v.co[:] for v in o.data.vertices]); parts.append((np.c_[co[:, 0], co[:, 2], -co[:, 1], np.ones(len(co))], weights(o) if o.vertex_groups else None, names[o.name], skin(o)))
         def gen(name, t, _):
-            an, a, b = clips[name]; W = worlds(an, a + (b - a) * t); S = np.array([W[j] for j in sk['joints']]) @ inv; out = []
-            for co, w, node in parts: p = np.einsum('vj,jab,vb->va', w, S, co, optimize=True) if w is not None else co @ (W[node] @ np.linalg.inv(W0[node])).T; out.append(np.c_[p[:, 0], -p[:, 2], p[:, 1]])
+            an, a, b = clips[name]; W = worlds(an, a + (b - a) * t, ext(name, t)); S = [np.array([W[j] for j in s[0]]) @ v for s, v in zip(SK, inv)]; out = []
+            for co, w, node, si in parts: p = np.einsum('vj,jab,vb->va', w, S[si], co, optimize=True) if w is not None else co @ (W[node] @ np.linalg.inv(W0[node])).T; out.append(np.c_[p[:, 0], -p[:, 2], p[:, 1]])
             return np.concatenate(out)
         return gen
     return bind

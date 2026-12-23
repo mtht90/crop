@@ -32,6 +32,9 @@ export const CHARS: CharDef[] = [
   { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SR', style: 'magic', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
   { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SR', style: 'bow', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
   { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
+  { id: 'ren', name: 'レン', title: '背負い刀の旅剣士', rarity: 'R', style: 'sword', color: '#5fa8e8', line: '一歩ずつ、強くなる。' },
+  { id: 'riri', name: 'リリ', title: '夕焼け髪の弓使い', rarity: 'SR', style: 'bow', color: '#ff9a4a', line: 'つぎの町まで 競争だよ！' },
+  { id: 'shion', name: 'シオン', title: '鋼翼の鬼忍', rarity: 'SR', style: 'throw', color: '#9a7bff', line: '標的、確認。……はじめよう。' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
@@ -111,12 +114,12 @@ const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], R
 const CAST: { mobs: string[]; boss: string[]; mid: string; chapter: string }[] = [
   { mobs: ['PotPlant', 'Slime', 'Backstabber', 'ZombieSquirrel', 'Rat', 'GobBandit', 'SpikeShroom', 'Boar', 'GobCook'], boss: ['MushBoss', 'BoarRider', 'GobKnight', 'RoosterHero'], mid: 'GobCommander', chapter: 'GobKing' },
   { mobs: ['Wolf', 'EarBat', 'MushMerchant', 'Beetle', 'SpikeShroom', 'GobShaman', 'ZombieSquirrel', 'WolfRider', 'Stalker'], boss: ['Tree', 'Yeti', 'ForestGiant', 'Cthulhu', 'Ogre', 'BuffWolf'], mid: 'OrcBerserk', chapter: 'SpiderQueen' },
-  { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'Cactus', 'Orc', 'WolfRider'], boss: ['Cyclops', 'YellowDragon', 'SandGolem', 'RockGolem'], mid: 'Minotaur', chapter: 'FireDrake' },
-  { mobs: ['SkelSoldier', 'EarBat', 'SkelMage', 'SkelWarrior', 'Stalker', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'UndeadMage', 'SkelGeneral'], mid: 'BullKnight', chapter: 'BoneLord' },
-  { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['GolemStone', 'DarkGolem', 'GolemFire'], mid: 'GolemIce', chapter: 'RedDragon' },
+  { mobs: ['CrabEarth', 'Scorpion', 'CrabFire', 'ArmorBoar', 'Cactus', 'Orc', 'WolfRider'], boss: ['Cyclops', 'MagmaHound', 'AxeOrc', 'SandGolem', 'YellowDragon', 'RockGolem', 'RedWyvern', 'BladeMino'], mid: 'Minotaur', chapter: 'FireDrake' },
+  { mobs: ['SkelSoldier', 'EarBat', 'SkelMage', 'SkelWarrior', 'Stalker', 'SkelCaptain', 'Cerberus', 'SkeletonBow', 'Outlaw'], boss: ['BoneGolem', 'ScytheWolf', 'UndeadMage', 'UndeadMino', 'SkelGeneral', 'ClawCherub', 'NightWyvern'], mid: 'BullKnight', chapter: 'BoneLord' },
+  { mobs: ['CrabWater', 'Wolf', 'Triton', 'WolfRider', 'SkelCaptain', 'Orc', 'Cerberus'], boss: ['SnowBrute', 'GolemStone', 'Naga', 'DarkGolem', 'FrostDragon', 'GolemFire', 'EmberDragon'], mid: 'GolemIce', chapter: 'RedDragon' },
 ];
 /** From chapter 6 only the imposing ones are left; every fifth chapter ends with the dragon. */
-const HIGH = ['Ogre', 'SkelGeneral', 'OrcBerserk', 'GobKing', 'BoneGolem', 'RockGolem', 'Minotaur', 'SandGolem', 'SpiderQueen', 'UndeadMage', 'BullKnight', 'GolemStone', 'DarkGolem', 'FireDrake', 'ForestGiant', 'BuffWolf'];
+const HIGH = ['Ogre', 'SkelGeneral', 'AxeOrc', 'SnowBrute', 'OrcBerserk', 'ScytheWolf', 'GobKing', 'BoneGolem', 'MagmaHound', 'RockGolem', 'Minotaur', 'RedWyvern', 'SandGolem', 'UndeadMino', 'SpiderQueen', 'Naga', 'UndeadMage', 'ClawCherub', 'BullKnight', 'FrostDragon', 'GolemStone', 'BladeMino', 'DarkGolem', 'NightWyvern', 'FireDrake', 'ForestGiant', 'EmberDragon', 'BuffWolf'];
 const LATE_MID = ['BullKnight', 'GolemFire', 'Minotaur', 'DarkGolem', 'GolemIce'], LATE = ['BoneLord', 'FireDrake', 'GolemFire', 'BoneLord', 'RedDragon'];
 /** How mighty bosses look, 0-4: burning rim, tint and size. Rises at chapters 6, 16, 36 and 66. */
 export const bossTier = (c: number) => c < 5 ? 0 : c < 15 ? 1 : c < 35 ? 2 : c < 65 ? 3 : 4;
