@@ -113,8 +113,10 @@ export function startRun(n: number) {
 }
 
 // ---------------------------------------------------------------- spawning
+/** Bosses hit 25% harder than the plain curve: most of their attacks are meant to land between two dodge rolls. */
+const BOSS_HIT = 1.25;
 /** Stage scaling of one monster: damage and walking speed (HP is set at spawn). */
-const toughen = (i: number, k = 1) => { enemies.dmg[i] *= (enemies.boss[i] ? S.dmgMul : S.mobDmg) * k; enemies.spd[i] *= S.spd; };
+const toughen = (i: number, k = 1) => { enemies.dmg[i] *= (enemies.boss[i] ? S.dmgMul * BOSS_HIT : S.mobDmg) * k; enemies.spd[i] *= S.spd; };
 function spawnOne(initial = false) {
   const p = G.player.pos; const F = S.field - 1.5;
   for (let tries = 0; tries < 12; tries++) {
@@ -267,7 +269,7 @@ function chooseTarget() {
 }
 const _raw = new THREE.Vector3(); let chasing = true, circle = 1;
 /** Seconds between two dodge rolls; shown as the thin bar under her HP. */
-const DODGE_CD = 3;
+const DODGE_CD = 6;
 /** Dodge roll: along `way` if given, else toward the least crowded direction. */
 function dodge(p: THREE.Vector3, way?: { x: number; z: number }) {
   let best = 0, bs = 1e9;
@@ -314,9 +316,8 @@ function heroAI(dt: number) {
   // hemmed in: roll out through the widest gap, untouchable while rolling, then turn and fight again
   G.dodgeT = Math.max(0, G.dodgeT - dt); G.dodgeCd = DODGE_CD * (1 - Math.min(0.6, G.mods.dodge)); const roll = (way?: { x: number; z: number }) => { dodge(p, way); G.dodgeT = G.dodgeCd; };
   if (G.bossOut && G.player.dashT <= 0) {
-    // about to be hit: roll if it is ready, otherwise run for the edge of the marking
-    const w = threat(p.x, p.z, 0.34); if (w && G.dodgeT <= 0) roll(w);
-    else { const e = threat(p.x, p.z, 0.5); if (e) { _raw.set(e.x, 0, e.z); chasing = false; } }
+    // about to be hit: roll at the last moment if it is ready; while it recharges she stands her ground and takes the hit
+    const w = G.dodgeT <= 0 ? threat(p.x, p.z, 0.34) : null; if (w) roll(w);
   }
   if (G.dodgeT <= 0 && !(G.bossOut && cn < 7) && cn >= (st.range > 3 ? 3 : 5) && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) roll();
   if (_raw.lengthSq() > 1) _raw.normalize();
