@@ -10,6 +10,7 @@ export interface Meta {
   party: string; loadout: string[]; slots: number; v: number; gift: number; // sortie character, skills per slot ('' = empty), slots unlocked
   bag: string[]; worn: string[]; // equipment owned (one of each) and worn by the whole account
   pulls: number; runs: number;
+  exp: { from: number; at: number } | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
 
@@ -20,7 +21,7 @@ const defMeta = (): Meta => ({
   chars: { haruto: { lv: 1, star: 0 } }, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
   party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 4, gift: 0,
   bag: ['woodsword', 'buckler'], worn: ['woodsword', 'buckler', '', '', '', ''],
-  pulls: 0, runs: 0,
+  pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
 

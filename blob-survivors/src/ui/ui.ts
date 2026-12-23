@@ -3,7 +3,8 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
 import { G } from '../game/state';
-import { ui, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { EXP_OPEN, floorDef, haul, startFloor, type Haul } from '../game/expedition';
+import { ui, startExpedition, endExpedition, goStage, retryPending, applyMeta, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, STYLES, RARITY_MUL, MAX_STAR, fullStats, goldScale, lvCost, skillLv, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, MAX_STAGE,
@@ -57,6 +58,7 @@ function closeMenu() {
 export function enterField() {
   $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); 
   goStage(Math.min(MAX_STAGE, meta.cleared + 1));
+  if (meta.exp) endExpedition(); // the page was closed on the way: hand over what she had
   if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
 }
 export const isOnTitle = () => false;
@@ -276,6 +278,7 @@ function buildHud() {
     <div class="stagebar"><div class="sname"><b class="sn"></b><span class="st"></span><span class="rp"></span></div>
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
+    <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b></button><div class="exr"></div></div>
     <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="menu">${uimg('gear')}<span>せってい</span></button><button class="rb" data-a="credits">${uimg('information')}<span>クレジット</span></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
@@ -294,6 +297,7 @@ function buildHud() {
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
+    if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else openMenu(openExpe); }
     if (a === 'credits') { e.preventDefault(); click(); creditsFromPause = false; openMenu(() => show('credits')); }
     if (a === 'name') { e.preventDefault(); click(); openMenu(openName); }
     if (a === 'mission') { e.preventDefault(); if (missionDone()) claimMission(); else { click(); openTab('mission'); } }
@@ -317,13 +321,13 @@ function renderProfile() {
   chips(); renderMission(); renderRec();
 }
 /** Recommended power next to the stage name; red while she is below it. */
-function renderRec() { const p = stage(G.stage).power, e = $('.rp', hud); e.textContent = `推奨 ${num(p)}`; e.classList.toggle('low', partyPower() < p); }
+function renderRec() { const p = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).power, e = $('.rp', hud); e.textContent = `推奨 ${num(p)}`; e.classList.toggle('low', partyPower() < p); }
 function renderSkillBar() {
   const bar = $('.skillbar', hud);
   const slots: string[] = G.skills.map((s, k) => `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 1}</span></button>`);
   for (let k = slots.length; k < MAX_SLOTS; k++) slots.push(`<button class="sk empty ${k >= meta.slots ? 'lock' : ''}" data-empty="1"><span class="hex"></span>${k >= meta.slots ? lockI : '<span class="plus">+</span>'}</button>`);
   bar.innerHTML = slots.join('');
-  $('.sname .sn', hud).textContent = stageLabel(G.stage); $('.sname .st', hud).textContent = stage(G.stage).theme.name; renderRec();
+  $('.sname .sn', hud).textContent = G.exp ? `第${G.exp.floor}層` : stageLabel(G.stage); $('.sname .st', hud).textContent = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).theme.name; renderRec(); renderExb();
   renderProfile();
 }
 // ---- missions
@@ -374,7 +378,7 @@ function updateHud() {
   if (!hud) return;
   const hp = Math.max(0, G.hp) / G.stats.maxHp * 100;
   const q = $('.quota', hud); q.style.display = G.bossOut ? 'none' : 'block';
-  $('.quota .f', hud).style.width = `${Math.min(100, (G.kills / G.quota) * 100)}%`; $('.quota span', hud).textContent = `ボスまで あと ${Math.max(0, G.quota - G.kills)} 体`;
+  $('.quota .f', hud).style.width = `${Math.min(100, (G.kills / G.quota) * 100)}%`; $('.quota span', hud).textContent = `${G.exp && G.exp.floor % 5 ? 'つぎの層' : 'ボス'}まで あと ${Math.max(0, G.quota - G.kills)} 体`;
   _pv.set(G.player.pos.x, -0.05, G.player.pos.z).project(camera);
   const ph = $('.phpbar', hud); ph.style.left = `${(_pv.x * 0.5 + 0.5) * frame.w}px`; ph.style.top = `${(-_pv.y * 0.5 + 0.5) * frame.h + 6}px`;
   ph.style.display = G.state === 'play' || G.state === 'intro' ? 'block' : 'none'; $('.f', ph).style.width = `${hp}%`; ph.classList.toggle('shield', G.barrier > 0);
@@ -402,16 +406,16 @@ function buildPause() {
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
     if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') { creditsFromPause = true; show('credits'); }
-    if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.state === 'play') giveUp(); else goStage(G.stage); }
+    if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.exp) endExpedition(); else if (G.state === 'play') giveUp(); else goStage(G.stage); }
   });
   bindHover(el); app.appendChild(el); screens.pause = el;
 }
 export function openPause() {
   if (menuOpen()) return; resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 });
   const s = G.stats;
-  $('.stat-list', screens.pause).innerHTML = [['ステージ', stageLabel(G.stage)], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${num(Math.ceil(G.hp))} / ${num(s.maxHp)}`], ['攻撃', num(s.atk)], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
+  $('.stat-list', screens.pause).innerHTML = [['ステージ', G.exp ? `遠征 第${G.exp.floor}層` : stageLabel(G.stage)], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${num(Math.ceil(G.hp))} / ${num(s.maxHp)}`], ['攻撃', num(s.atk)], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
     ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  show('pause');
+  $('[data-a=quit]', screens.pause).textContent = G.exp ? '遠征から帰る' : 'やりなおす'; show('pause');
 }
 function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 
@@ -424,6 +428,45 @@ const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロ
     : `<div class="clearcard lose"><div class="ct">まけちゃった…</div><div class="cr"><span>${img('coin')}+${num(r.gold)}</span></div><div class="cp">戦力 <b>${num(partyPower())}</b> ／ 推奨 ${num(stage(r.stage).power)}</div><button class="btn primary" data-go="chars">キャラを強化</button><button class="btn" data-go="gear">そうびを見直す</button><div class="cn">そのままだと もういちど挑戦します</div></div>`);
   el.addEventListener('click', (e) => { const m = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go; if (m) { el.remove(); click(); openTab(m); } });
   app.appendChild(el); if (it) sfx('levelup', { vol: 0.5 }); setTimeout(() => el.remove(), win ? 2600 : 5000 / settings.speed);
+};
+// ------------------------------------------------------------------ endless expedition
+/** The button on the field; under way it also lists what has been earned so far. */
+function renderExb() {
+  const b = $('.exb', hud), open = meta.cleared >= EXP_OPEN; b.classList.toggle('lock', !open); b.classList.toggle('on', !!G.exp); $('b', b).textContent = G.exp ? '帰る' : '遠征';
+  const r = G.exp && meta.exp ? haul(meta, meta.exp.from, meta.exp.at, meta.expBest) : null;
+  $('.exr', hud).innerHTML = r ? `<span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span>` : '';
+}
+const loot = (r: Haul) => `<div class="exl"><span>${img('coin')}<b>${num(r.gold)}</b><small>コイン</small></span><span><i class="stone"></i><b>${num(r.stones)}</b><small>石</small></span><span><img src="assets/chars/${meta.party}_b.webp" alt=""><b>+${r.lv}</b><small>キャラレベル</small></span></div>`;
+function buildExpe() {
+  const el = h('<div id="expe" class="screen"></div>'); let sure = false;
+  el.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'), a = t?.dataset.a; if (!a) return;
+    if (a === 'back') { sure = false; closeMenu(); return; }
+    if (a === 'go') { sfx('evolve', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); startExpedition(); }
+    if (a === 'home') { if (!sure) { sure = true; click(); t!.innerHTML = '<b>もう一度おすと帰ります</b>'; return; } sure = false; click(); show(''); musicDuck(1); endExpedition(); }
+  });
+  app.appendChild(el); screens.expe = el;
+}
+function openExpe() {
+  const el = screens.expe, e = meta.exp; let body: string;
+  if (G.exp && e) {
+    body = `<p>いま</p><div class="exn">第${G.exp.floor}層</div><div class="exc"><h3>ここまでの報酬</h3>${loot(haul(meta, e.from, e.at, meta.expBest))}<small>帰っても、たおれても、報酬はぜんぶもらえます。</small></div>
+      <div class="gv-buy"><button data-a="home"><b>帰る</b></button><button class="ten" data-a="back"><b>つづける</b></button></div>`;
+  } else {
+    const f = startFloor(meta), row = (n: number) => { const r = haul(meta, f, f + n - 1, meta.expBest); return `<li><b>第${r.at}層まで</b><span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span>Lv +${r.lv}</span></li>`; };
+    body = `<p>最高記録</p><div class="exn">${meta.expBest ? `第${meta.expBest}層` : 'まだなし'}</div><div class="exc"><h3>たおれるまで進んで、着いた層で報酬がきまる</h3><ul>${row(10)}${row(20)}${row(30)}</ul>
+      <small>HPは回復しきらず、敵は1層ごとに強くなります。5層ごとにボスが出て、10層ごとの大ボスをたおすと キャラのレベルが1上がり、そうびを落とすこともあります。記録を更新すると 1層ごとに石 +5。</small></div>
+      <div class="gv-buy"><button class="ten" data-a="go"><b>第${f}層から出発</b><span>推奨 ${num(floorDef(f).power)}</span></button></div>`;
+  }
+  el.innerHTML = `<div class="ex"><button class="close" data-a="back">×</button><h2>無限遠征</h2><img class="exh" src="assets/chars/${meta.party}_f.webp" alt="">${body}</div>`; show('expe');
+}
+ui.expResult = (r, dead) => {
+  if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); renderProfile(); return; }
+  const it = r.items.map((d) => { const i = IT[d.id]; return `<div class="gitem rb-${i.rar}">${img('i_' + i.id)}<div><b>${i.name}</b><small>${rar(i.rar)} ${d.dup ? `もっているので ゴールド +${num(d.gold)}` : i.text}</small></div>${d.dup ? '' : '<span class="by">NEW!</span>'}</div>`; }).join('');
+  openMenu(() => {
+    screens.expe.innerHTML = `<div class="ex res"><h2>${dead ? '遠征おわり' : '遠征から帰ってきた'}</h2><img class="exh" src="assets/chars/${meta.party}_f.webp" alt=""><p>${r.record ? '<em>新記録！</em>' : `最高記録 第${meta.expBest}層`}</p><div class="exn">第${r.at}層 突破</div><div class="exc"><h3>もらった報酬</h3>${loot(r)}${it}${r.record ? `<small>新記録ボーナスの石 +${r.record * 5} をふくみます</small>` : ''}</div><div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div>`;
+    show('expe'); sfx('evolve', { vol: 0.5 });
+  });
 };
 ui.stageStart = () => { renderSkillBar(); syncToggles(); };
 
@@ -561,7 +604,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildChars();  buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildPause(); buildSettings(); buildCredits();
-  for (const k of ['chars', 'skills', 'gacha', 'gear', 'mission']) screens[k]?.classList.add('tabbed');
+  buildChars();  buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildCredits();
+  for (const k of ['chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
 }

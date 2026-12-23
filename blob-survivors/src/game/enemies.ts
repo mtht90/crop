@@ -66,6 +66,8 @@ export class Enemies {
 
   /** Load these monsters if needed and make them spawnable. */
   ensure(names: string[], prio = 1, each: () => void = () => {}) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n, prio); this.build1(n); each(); })); }
+  /** Take the pictures of all monsters but these off the graphics card (they go back up by themselves when needed). */
+  rest(keep: string[]) { for (const t of this.types) if (!keep.includes(t.name)) { t.mesh.count = 0; t.mesh.visible = false; (t.mesh.material as THREE.MeshLambertMaterial).map!.dispose(); } }
   private build1(name: string) {
     const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
     const cap = def.boss ? 3 : 130;
@@ -103,7 +105,7 @@ export class Enemies {
     mat.customProgramCacheKey = () => 'enemyfx';
     const geo = m.geo.clone(); geo.setAttribute('aFx', fx); geo.setAttribute('aAt', at);
     const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.customDepthMaterial = depth; mesh.receiveShadow = false; mesh.frustumCulled = false;
-    mesh.count = 0; scene.add(mesh);
+    mesh.count = 0; mesh.visible = false; scene.add(mesh);
     const t: TypeR = { def, name, mesh, fx, at, mats: m.mats, nb: m.nb, clips: m.clips, swings: ['attack', 'atk2'].filter((c) => m.clips[c] && m.clips[c].dur < 2.5), aspect: Math.min((m.aspect[0] + m.aspect[1]) / 2, def.boss && name !== 'SpiderQueen' ? 0.75 : 9), // long weapons are not part of the body
       idx: this.types.length };
     this.types.push(t); this.byName[name] = t;
@@ -279,7 +281,7 @@ export class Enemies {
       t.fx.setXYZW(k, dying ? Math.max(this.flash[i], 0) : this.flash[i], this.frost[i], ex, this.tier[i]);
       t.mesh.count++;
     }
-    for (const t of this.types) { if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; t.at.needsUpdate = true; }
+    for (const t of this.types) { t.mesh.visible = t.mesh.count > 0; if (!t.mesh.count) continue; t.mesh.instanceMatrix.needsUpdate = true; t.fx.needsUpdate = true; t.at.needsUpdate = true; }
     if (row) uploadPose(Math.ceil(row / PW));
   }
 }

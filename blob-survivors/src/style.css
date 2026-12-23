@@ -620,6 +620,22 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 @keyframes gsp { 0%, 100% { transform: translateY(2cqw) scale(0) rotate(0); opacity: 0; } 45% { transform: scale(1) rotate(30deg); opacity: 1; } }
 .gnote { position: relative; padding: 4px 14px; border-radius: 99px; background: rgba(255,255,255,.85); font-weight: 900; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .ghalo, .gbg, .gsp { animation: none; } }
+/* endless expedition: the button on the field, the departure and result screens */
+#hud .lcol { position: absolute; left: calc(6px + var(--sal)); top: calc(140px + var(--sat)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#hud .exb { pointer-events: auto; width: 72px; height: 62px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: none; }
+#hud .exb img { height: 48px; filter: drop-shadow(0 3px 3px rgba(50,20,20,.5)); } #hud .exb b { margin-top: -5px; font-size: 13px; line-height: 1.1; color: #5b3218; -webkit-text-stroke: 3.5px #fff3dc; paint-order: stroke fill; }
+#hud .exb.lock img { filter: grayscale(1) opacity(.6); } #hud .exb.on b { color: #fff; -webkit-text-stroke-color: #a8350e; } #hud .exb:active { transform: scale(.94); }
+#hud .exr { display: flex; flex-direction: column; gap: 3px; } #hud .exr span { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 9px 2px 4px; border-radius: 99px; background: rgba(40,14,40,.6); color: #fff; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
+#hud .exr img, #hud .exr .stone { width: 16px; height: 16px; margin: 0; } #hud .exr em { font-style: normal; font-size: 10px; color: #ffe27a; }
+.banner.floor .t { font-size: clamp(28px, 7cqw, 48px); }
+#expe { background: #bfe6f5; } .ex { --ink: #1f4a72; position: absolute; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; padding: calc(14px + var(--sat)) 14px 14px; color: var(--ink); background: linear-gradient(rgba(255,255,255,.1) 30%, rgba(255,255,255,.9) 78%), url(./ui/cut/sky_R.webp) 50% 40%/cover; }
+.ex .close { background: rgba(20,50,80,.5); color: #fff; width: 40px; height: 40px; top: calc(10px + var(--sat)); } .ex h2 { margin: 0; font: 700 9.5cqw/1.15 'Kaisei Decol', 'M PLUS Rounded 1c', serif; letter-spacing: .06em; color: #fff; -webkit-text-stroke: 1.3cqw var(--ink); paint-order: stroke fill; }
+.ex .exh { flex: 1 1 0; min-height: 90px; max-width: 80%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(20,60,100,.35)); margin: 6px 0; }
+.ex > p { margin: 0; font-size: 13px; font-weight: 900; } .ex > p em { font-style: normal; padding: 3px 14px; border-radius: 99px; color: #fff; background: linear-gradient(#ff8fb4, #ee4f86); } .exn { font-size: 34px; line-height: 1.15; font-weight: 900; margin-bottom: 8px; }
+.exc { width: 100%; padding: 12px; border-radius: 18px; background: rgba(255,255,255,.88); margin-bottom: 14px; } .exc h3 { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 900; } .exc > small { display: block; font-size: 11px; line-height: 1.5; font-weight: 700; margin-top: 8px; }
+.exc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .exc li { display: grid; grid-template-columns: 1.25fr 1.3fr .9fr .8fr; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 10px; background: #e6f3fb; font-size: 13px; font-weight: 900; white-space: nowrap; } .exc li span { display: inline-flex; align-items: center; gap: 3px; } .exc li img, .exc li .stone { width: 18px; height: 18px; margin: 0; }
+.exl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .exl span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: #e6f3fb; } .exl img, .exl .stone { width: 38px; height: 38px; margin: 0; object-fit: cover; border-radius: 50%; } .exl b { font-size: 18px; font-weight: 900; line-height: 1.1; } .exl small { font-size: 10px; font-weight: 800; }
+.exc .gitem { margin-top: 8px; } .ex .gv-buy { width: 100%; position: sticky; bottom: 0; }
 /* the gacha screen: a full-bleed key visual, the banner title set in gold, carved buttons from the tab bar kit */
 #gacha { background: #f3c7b4; }
 .gv { position: absolute; inset: 0; overflow: hidden; --sky: url(./ui/cut/sky_SSR.webp); --mist: 255, 238, 226; --ink: #7a2f3c; }

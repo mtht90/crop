@@ -18,7 +18,7 @@ export const G = {
   weapons: [] as WeaponSlot[], skills: [] as SkillState[], basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,
-  bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, char: 'haruto', mods: noMods() as Mods, dodgeT: 0, dodgeCd: 3, barrier: 0, // equipment effects; dodge cooldown left / full; 1 = next hit is absorbed
+  bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, char: 'haruto', mods: noMods() as Mods, dodgeT: 0, dodgeCd: 3, barrier: 0, exp: null as { from: number; floor: number } | null, // exp: endless expedition; equipment effects; dodge cooldown left / full; 1 = next hit is absorbed
 };
 
 /** Battle stats of the sortie character: level, duplicates and gear. Skills scale with ATK (might = ATK / 20). */

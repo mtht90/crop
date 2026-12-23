@@ -122,6 +122,11 @@ const LATE_MID = ['BullKnight', 'GolemFire', 'Minotaur', 'DarkGolem', 'GolemIce'
 export const bossTier = (c: number) => c < 5 ? 0 : c < 15 ? 1 : c < 35 ? 2 : c < 65 ? 3 : 4;
 export const MAX_STAGE = 1000; // 100-10
 export interface StageDef { n: number; chapter: number; theme: Theme; quota: number; cap: number; rate: number; wave: number; hpMul: number; dmgMul: number; /** multipliers for this line-up */ mobHp: number; mobDmg: number; elite: number; types: string[]; boss: string; tier: number; bossHp: number; bossScale: number; chapterBoss: boolean; midBoss: boolean; spd: number; haste: number; power: number; gold: number; stones: number; field: number }
+/** Multipliers that bring a line-up to the strength the curve was tuned with (chapter index c, stage index s in it). */
+export function mobScale(types: string[], c: number, s: number, hpMul: number, dmgMul: number) {
+  const r0 = Math.min(c * 2 + Math.floor(s / 5), REF_HP.length - 6), avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, ref = (a: number[]) => avg(a.slice(r0, r0 + 3 + Math.min(3, Math.floor(s / 3))));
+  return { mobHp: hpMul * ref(REF_HP) / avg(types.map((t) => ENEMIES[t].hp)), mobDmg: dmgMul * ref(REF_DMG) / avg(types.map((t) => ENEMIES[t].dmg)) };
+}
 /** "1-2" style label: 10 stages per chapter. */
 /** The treasure monster of a stage: the two chests take turns. */
 export const treasure = (n: number) => n % 2 ? 'Mimic' : 'ChestMimic';
@@ -150,9 +155,8 @@ export function stage(n: number): StageDef {
   const boss = chapterBoss ? (loop ? LATE[c % 5] : cast.chapter) : s === 4 ? (loop ? LATE_MID[c % 5] : cast.mid) : loop ? HIGH[((c - 5) * 4 + Math.floor(s / 2)) % HIGH.length] : cast.boss[Math.floor((s > 4 ? s - 1 : s) * cast.boss.length / 8)];
   const tier = bossTier(c), grow = 1 + Math.min(0.3, c * 0.02 + tier * 0.04);
   const hpMul = 1.6 * difficulty(k) * tough, dmgMul = 0.84 * difficulty(k, 0.2) * tough;
-  const r0 = Math.min(c * 2 + Math.floor(s / 5), REF_HP.length - 6), avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, ref = (a: number[]) => avg(a.slice(r0, r0 + 3 + Math.min(3, Math.floor(s / 3))));
   return {
-    mobHp: hpMul * ref(REF_HP) / avg(types.map((t) => ENEMIES[t].hp)), mobDmg: dmgMul * ref(REF_DMG) / avg(types.map((t) => ENEMIES[t].dmg)),
+    ...mobScale(types, c, s, hpMul, dmgMul),
     n, chapter: c + 1, theme, types, boss, tier, chapterBoss,
     quota: Math.min(90, 40 + k * 2), cap: Math.min(52, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
     hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.55, 1 + k * 0.015), power: recPower(hpMul, dmgMul, k), elite: Math.min(0.05, 0.012 + k * 0.001),
