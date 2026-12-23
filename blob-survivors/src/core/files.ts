@@ -29,15 +29,19 @@ export async function tidy() {
 }
 
 // ---------- network: four at a time, the most urgent first
-let busy = 0; const queue: { p: number; go: () => void }[] = [];
-const slot = (p: number) => new Promise<void>((go) => { if (busy < 4) { busy++; go(); } else { queue.push({ p, go }); queue.sort((a, b) => a.p - b.p); } });
-const release = () => { const n = queue.shift(); if (n) n.go(); else busy--; };
+let busy = 0; const queue: { p: number; url: string; go: () => void }[] = [];
+const slot = (p: number, url: string) => new Promise<void>((go) => { if (busy < 4 && !(yielding && p > 0)) { busy++; go(); } else { queue.push({ p, url, go }); queue.sort((a, b) => a.p - b.p); } });
+const release = () => { busy--; pump(); };
+const pump = () => { while (busy < 4 && queue.length && !(yielding && queue[0].p > 0)) { busy++; queue.shift()!.go(); } };
+/** While a menu waits for its own pictures, background files stand back (for ten seconds at most). */
+let yielding = false, yt = 0;
+export function yieldNet(on: boolean) { if (on === yielding) return; yielding = on; clearTimeout(yt); if (on) yt = window.setTimeout(() => yieldNet(false), 10000); else pump(); }
 /** A JSON file from the kept copies or the network. `got` hears the bytes so far, which never go down. */
 async function load(url: string, prio: number, got: (n: number) => void = () => {}): Promise<any> {
   const old = await ask<string>('readonly', (s) => s.get(url)); if (old) try { const v = JSON.parse(old); got(1e12); return v; } catch { /* damaged: fetch again */ }
   let best = 0;
   for (let t = 0; ; t++) {
-    await slot(prio); const stop = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = window.setTimeout(() => stop.abort(), 90000); };
+    await slot(prio, url); const stop = new AbortController(); let timer = 0; const alive = () => { clearTimeout(timer); timer = window.setTimeout(() => stop.abort(), 90000); };
     try {
       alive(); const r = await fetch(url, { signal: stop.signal }); if (!r.ok) throw new Error(`${url} ${r.status}`);
       const dec = new TextDecoder(); let s = '', n = 0;
@@ -55,6 +59,11 @@ const singles = new Map<string, Promise<any>>();
 const single = (f: string, prio: number, got?: (n: number) => void) => { let p = singles.get(f); if (!p) { p = load(list!.single[f][0], prio, got); singles.set(f, p); p.catch(() => singles.delete(f)); } return p; };
 const takeSingle = async (f: string, prio: number) => { const v = await single(f, prio); singles.delete(f); return v; };
 
+/** These files are wanted now: move them up if they are still waiting in line. */
+export function hurry(names: string[], prio = 0) {
+  if (!list) return; const want = new Set(names.map((n) => (list.files[n] ? list.packs[list.files[n][0]] : list.single[n])?.[0]));
+  for (const q of queue) if (want.has(q.url)) q.p = Math.min(q.p, prio); queue.sort((a, b) => a.p - b.p); pump();
+}
 /** Fetch these files ahead of use, with one progress figure (0..1) over all of them. */
 export async function prefetch(names: string[], progress: (k: number) => void, prio = 0) {
   if (!list) return; const jobs: [number, (got: (n: number) => void) => Promise<unknown>][] = [];
@@ -79,8 +88,7 @@ export async function pair(f: string, prio: number): Promise<[ArrayBuffer, strin
 }
 /** An address an image can be shown from. */
 export async function imageUrl(f: string, prio = 3) { if (list?.files[f] && !urls.has(f)) { const b = await bytes(f, prio); if (!urls.has(f)) urls.set(f, URL.createObjectURL(new Blob([b], { type: 'image/webp' }))); } return urls.get(f) ?? f; }
-/** Same, for images a model refers to: call `images` first. */
+/** Same, for images a model refers to: get them with `imageUrl` first. */
 export const urlOf = (f: string) => urls.get(f) ?? f;
 export const cssUrl = (f: string) => (list && !urls.has(f) ? 'none' : `url(${urlOf(f)})`);
-export const images = (dir: string, prio = 3) => Promise.all(Object.keys(list?.files ?? {}).filter((f) => f.startsWith(dir) && f.endsWith('.webp')).map((f) => imageUrl(f, prio)));
 export const json = async (f: string, prio = 3) => JSON.parse(new TextDecoder().decode(await bytes(f, prio)));

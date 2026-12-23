@@ -1,4 +1,4 @@
-import { playGacha, SHOWS, type Show, type Card } from './gacha';
+import { playGacha, gachaNeeds, SHOWS, type Show, type Card } from './gacha';
 import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons } from './icons';
@@ -11,6 +11,7 @@ import {
 import { ITEMS, IT, WEAR_AT, wearSlots } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
+import { yieldNet } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
 import { camera, applyQuality, isTouch, frame } from '../core/render';
 import { input, clearSticks } from '../core/input';
@@ -26,7 +27,13 @@ const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 /** 12,345 → 12.3万 → 4.56億, so big numbers stay readable. */
 const screens: Record<string, HTMLElement> = {};
-function show(id: string) { for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); }
+function show(id: string) { for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); makeWay(); }
+// pictures in the menus load when they are shown: a soft shimmer stands in until they are there
+const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
+const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);
+new MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n instanceof HTMLElement) for (const i of n.matches('img') ? [n as HTMLImageElement] : n.querySelectorAll('img')) if (!i.complete) i.classList.add('ld'); makeWay(); }).observe(app, { childList: true, subtree: true });
+/** When everything else is through: fetch the menus' small pictures too, so that they open complete. */
+export function preloadPics() { for (const f of [...CHARS.flatMap((c) => [`chars/${c.id}_b.webp`, `chars/${c.id}_f.webp`]), ...SKILLS.map((s) => `ui/skills/${s.id}.jpg`)]) new Image().src = 'assets/' + f; }
 function bindHover(root: HTMLElement) { root.querySelectorAll('button').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', { vol: 0.2, gap: 0.03 }))); }
 const click = () => sfx('click', { vol: 0.5 });
 const nope = () => sfx('back', { vol: 0.4 });
@@ -71,7 +78,7 @@ function buildChars() {
     const cs = meta.chars[selChar];
     const step = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (step) { lvStep = +step; sfx('toggle', { vol: 0.5 }); renderChars(); return; }
     if (a === 'lvup' && cs) { const { n, cost } = lvPlan(cs.lv); if (!n) return nope(); meta.gold -= cost; cs.lv += n; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
-    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); useChar(selChar).then(() => { G.player.playFull('idle', 0); }); return; }
+    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).then(() => { G.player.playFull('idle', 0); }).finally(() => clearTimeout(slow)); return; }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
 }
@@ -211,7 +218,7 @@ function tryShow(n: number) {
   const got = (r: Rarity): Got => ({ id: pick(r), r, isNew: false, star: 0, gold: 0 });
   present(n === 1 ? [got(RAR[tries++ % 3])] : [...(['R', 'R', 'SR', 'R', 'R', 'R', 'SR', 'R', 'R', 'SSR'] as Rarity[])].map(got), true);
 }
-function openGacha() { renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
+function openGacha() { gachaNeeds(); renderGacha(); $('.gres', screens.gacha).innerHTML = ''; show('gacha'); }
 
 // ------------------------------------------------------------------ equipment (one set for the whole account)
 const RORD = ['SSR', 'SR', 'R', 'N'];

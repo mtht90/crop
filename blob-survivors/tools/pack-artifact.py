@@ -39,14 +39,16 @@ for f in glob.glob('assets/mon2/*.bin'):
 
 core = {}  # path the game asks for -> bytes
 for f in sorted(p for d in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') for p in glob.glob(f'assets/{d}/**/*', recursive=True) if os.path.isfile(p)):
-    if 'audio/bgm' in f: continue  # music is streamed
+    if 'audio/bgm' in f or f.endswith('_Normal.webp'): continue  # music is streamed; plants are drawn without normal maps
     if f.endswith('.gltf'):
-        js = json.loads(rd(f)); (buf,) = js['buffers']; data = rd(os.path.join(os.path.dirname(f), buf.pop('uri'))); buf['byteLength'] = len(data); core[f] = glb(js, data)
+        js = json.loads(rd(f)); [m.pop('normalTexture', None) for m in js.get('materials', [])]; (buf,) = js['buffers']; data = rd(os.path.join(os.path.dirname(f), buf.pop('uri'))); buf['byteLength'] = len(data); core[f] = glb(js, data)
     elif not f.endswith('.bin'): core[f] = rd(f)
     else: assert os.path.exists(f[:-4] + '.gltf'), f
 for f in glob.glob('assets/**/*', recursive=True):
     if os.path.isfile(f) and f.split('/')[1] in ('anim', 'models', 'nature', 'potion', 'fx', 'audio') and 'audio/bgm' not in f: os.remove(f)
-GROUPS = [r'models/|anim/|fx/particles\.json|fx/splats|nature/(Rock_Medium_1|Petal_\d)\.|nature/(Rocks_Diffuse|Flowers)\.webp', r'fx/(particles|spark_\d+)\.webp|fx/(cel|soft)/(slashC|v_slash_hit|impact04|v_arrow|v_magic|v_arc)\.', r'audio/', r'nature/', r'fx/|potion/(Red|normal)']
+TREE = r'nature/(CommonTree|TwistedTree|Pine|Bark_TwistedTree|Leaves_TwistedTree|Leaf_Pine)'
+GROUPS = [r'models/|anim/|fx/particles\.json|fx/splats', rf'(?!{TREE})nature/', r'nature/CommonTree', r'fx/(particles|spark_\d+)\.webp|fx/(cel|soft)/(slashC|v_slash_hit|impact04|v_arrow|v_magic|v_arc)\.',
+          r'audio/', r'fx/|potion/(Red|normal)', r'nature/(TwistedTree|Bark_TwistedTree\.|Leaves_TwistedTree)', r'nature/(Pine|Leaf_Pine)']
 packs, files = [], {}; os.makedirs('assets/pack')
 code = open(glob.glob('assets/index-*.js')[0]).read(); names = set(re.findall(r'[A-Za-z_0-9]+', code)); left = dict(core)
 for g in GROUPS:

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene, setSky, sun, renderer, fog, hazePass, camera, hemi } from '../core/render';
 import type { Theme } from '../game/meta';
-import { assets, bakeGeo } from '../core/assets';
+import { assets, bakeGeo, loadNature, NATURE } from '../core/assets';
 import { settings } from '../core/save';
 import { patchGroundForPaint } from '../game/paint';
 const sunDir = { value: new THREE.Vector3(6, 12, 8).normalize() };
@@ -18,12 +18,12 @@ function groundTexture(cols: [string, string, string] = ['#a9dc8e', '#c4ec96', '
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const blob = (x: number, y: number, r: number, col: string) => {
     for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
-      const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); // same hue all the way out, or the edges turn muddy
       g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
     }
   };
   for (let i = 0; i < 70; i++) blob(rnd() * S, rnd() * S, 40 + rnd() * 110, rnd() < 0.5 ? hexA(cols[1], 0.35) : hexA(cols[2], 0.30));
-  for (let i = 0; i < 26; i++) blob(rnd() * S, rnd() * S, 30 + rnd() * 70, 'rgba(255,214,226,0.22)');
+  for (let i = 0; i < 26; i++) blob(rnd() * S, rnd() * S, 30 + rnd() * 70, 'rgba(236,255,206,0.30)');
   for (let i = 0; i < 18; i++) blob(rnd() * S, rnd() * S, 20 + rnd() * 50, 'rgba(255,246,190,0.22)');
   // fine grain
   const id = g.getImageData(0, 0, S, S); const d = id.data;
@@ -33,7 +33,7 @@ function groundTexture(cols: [string, string, string] = ['#a9dc8e', '#c4ec96', '
   return t;
 }
 
-interface Kind { name: string; h: [number, number]; per: [number, number]; shadow: boolean; collide?: number; meshes: THREE.InstancedMesh[]; cap: number; tree?: boolean }
+interface Kind { i: number; name: string; h: [number, number]; per: [number, number]; shadow: boolean; collide?: number; meshes: THREE.InstancedMesh[]; cap: number; tree?: boolean }
 const kinds: Kind[] = [];
 export const obstacles: { x: number; z: number; r: number }[] = [];
 let ground: THREE.Mesh; let groundMat: THREE.MeshLambertMaterial; let lastCx = 1e9, lastCz = 1e9;
@@ -82,9 +82,8 @@ export function initWorld() {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -1; scene.add(ground);
   initPetals();
 }
-/** Put the plants, trees and rocks in, once their models have arrived. */
+/** Put in the plants, trees and rocks whose models have arrived by now. */
 export function growWorld() {
-  if (kinds.length) return;
   const def: [string, [number, number], [number, number], boolean, number?][] = [
     ['CommonTree_1', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_2', [3.6, 4.8], [0, 1], true, 0.45], ['CommonTree_3', [3.4, 4.4], [0, 1], true, 0.45], ['CommonTree_5', [3.6, 4.6], [0, 1], true, 0.45],
     ['Pine_2', [4.2, 5.4], [0, 1], true, 0.4], ['Pine_3', [4.2, 5.4], [0, 1], true, 0.4], ['TwistedTree_1', [3.2, 4.0], [0, 1], true, 0.45], ['TwistedTree_2', [3.2, 4.0], [0, 1], true, 0.45],
@@ -96,21 +95,19 @@ export function growWorld() {
     ['Pebble_Round_1', [0.12, 0.2], [0, 2], false], ['Pebble_Round_2', [0.12, 0.2], [0, 2], false],
   ];
   const nCh = (RAD * 2 + 1) ** 2;
-  let greenLeaves: THREE.Texture | null = null;
-  assets.nature.CommonTree_1?.traverse((o: any) => { if (o.isMesh && !greenLeaves) for (const mm of [o.material].flat()) if (/Leaves/.test(mm.name) && mm.map) greenLeaves = mm.map; });
-  for (const [name, h, per, shadow, collide] of def) {
-    const src = assets.nature[name]; if (!src) continue;
+  for (const [i, [name, h, per, shadow, collide]] of def.entries()) {
+    const src = assets.nature[name]; if (!src || kinds.some((k) => k.name === name)) continue;
     const parts = bakeGeo(src, 1, 'base'); const tree = h[0] > 3;
     const cap = Math.ceil(nCh * per[1] * (tree ? 1.5 : 1.6)) + 4;
     const meshes = parts.map(({ geo, mat }) => {
       const m0 = (Array.isArray(mat) ? mat[0] : mat) as THREE.MeshStandardMaterial;
       // the bush ships with autumn-red leaves: give it the fresh green canopy of the common trees
-      const map = name === 'Bush_Common' && /Leaves/.test(m0.name) ? (greenLeaves ?? m0.map) : m0.map;
-      const m = new THREE.MeshLambertMaterial({ map, alphaTest: m0.alphaTest || (m0.transparent ? 0.5 : 0), transparent: false, side: THREE.DoubleSide, color: m0.color });
+      const map = name === 'Bush_Common' && /Leaves/.test(m0.name) ? (assets.leaves ?? m0.map) : m0.map;
+      const m = new THREE.MeshLambertMaterial({ map, alphaTest: m0.alphaTest || (m0.transparent ? 0.5 : 0), transparent: false, side: THREE.DoubleSide, color: m0.color.clone().multiplyScalar(1.45) });
       patchNature(m, /Leaves|Grass|Flowers|Leaf/.test(m0.name) ? (tree ? 0.012 : 0.06) : 0, tree);
       const im = new THREE.InstancedMesh(geo, m, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im;
     });
-    kinds.push({ name, h, per, shadow, collide, meshes, cap, tree });
+    kinds.push({ i, name, h, per, shadow, collide, meshes, cap, tree });
   }
   lastCx = lastCz = 1e9;
 }
@@ -126,31 +123,27 @@ function initPetals() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 /** Current stage field: theme decides the prop mix; outside the field radius a wall of trees (or rocks) closes it in. */
 let theme: Theme | null = null; let fieldR = 1e9; let seed = 0;
-const TREES: Record<Theme['set'], string[]> = {
-  meadow: ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5'], forest: ['CommonTree_1', 'CommonTree_3', 'TwistedTree_1', 'TwistedTree_2'],
-  rocky: ['TwistedTree_1', 'TwistedTree_2'], dusk: ['CommonTree_2', 'CommonTree_5', 'CommonTree_1'], pine: ['Pine_2', 'Pine_3'],
-};
 export function setField(t: Theme | null, radius = 1e9, sd = 0) {
   theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9;
+  if (t && NATURE[t.set].some((n) => !kinds.some((k) => k.name === n))) loadNature(t.set).then(growWorld, (e) => console.warn('nature', e));
   const tex = groundTexture(t?.ground); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
-  const sky = t?.set === 'dusk' ? ['#f59a7c', '#ffe2b8'] : t?.set === 'rocky' ? ['#7fc4f5', '#fff0d2'] : t?.set === 'pine' ? ['#86b6e6', '#e8f2fb'] : ['#8fcdfb', '#e4f4ff'];
+  const sky = t?.set === 'dusk' ? ['#ffb79a', '#ffe9cc'] : t?.set === 'rocky' ? ['#7fc4f5', '#fff0d2'] : t?.set === 'pine' ? ['#86b6e6', '#e8f2fb'] : ['#8fcdfb', '#e4f4ff'];
   setSky(sky[0], sky[1]); fog.color.set(sky[1]);
-  hemi.color.setHex(t?.set === 'dusk' ? 0xffe0c8 : t?.set === 'pine' ? 0xeef4ff : 0xfff0f6);
-  sun.color.setHex(t?.set === 'dusk' ? 0xffc8a0 : 0xffe6ee);
+  hemi.color.setHex(t?.set === 'dusk' ? 0xffe0c8 : t?.set === 'pine' ? 0xeef4ff : 0xf6fbff);
+  sun.color.setHex(t?.set === 'dusk' ? 0xffe0cc : 0xfff4e4);
   hazePass.uniforms.tint.value.setHex(t?.set === 'dusk' ? 0xffa070 : t?.set === 'pine' ? 0xa8c8ff : t?.set === 'forest' ? 0xb8f0b0 : 0xff9cc3);
 }
 function rebuild(cx: number, cz: number) {
   for (const k of kinds) for (const m of k.meshes) m.count = 0;
   obstacles.length = 0;
-  const trees = TREES[theme?.set ?? 'meadow'];
+  const trees = NATURE[theme?.set ?? 'meadow'];
   for (let gx = cx - RAD; gx <= cx + RAD; gx++) for (let gz = cz - RAD; gz <= cz + RAD; gz++) {
     const sx = gx + seed * 97, sz = gz + seed * 61; // hash coordinates: each stage gets its own layout
     const dc = Math.hypot((gx + 0.5) * CH, (gz + 0.5) * CH);
     const wall = dc > fieldR + CH * 0.6; // outside the field
     const clear = Math.abs(gx + 0.5) * CH < CH && Math.abs(gz + 0.5) * CH < CH; // boss arena / spawn kept open
-    let ki = 0;
     for (const k of kinds) {
-      ki++;
+      const ki = k.i + 1;
       const flowerK = /Flower/.test(k.name) ? theme?.flowers ?? 1 : 1;
       const rockK = /Rock|Pebble/.test(k.name) ? theme?.rocks ?? 1 : 1;
       let n = Math.floor((k.per[0] + hash(sx, sz, ki) * (k.per[1] - k.per[0] + 0.999)) * Math.min(flowerK, rockK) * (flowerK > 1 ? flowerK : 1) * (rockK > 1 ? rockK : 1));

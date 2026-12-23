@@ -12,8 +12,8 @@ export const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart'
 
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('shot') });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps light colours light instead of deepening them
+renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.id = 'gl';
@@ -54,10 +54,10 @@ export const hazePass = new ShaderPass({
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 tint; uniform float amt, dim, hurt, white, sat, veil; varying vec2 vUv;
     void main(){ vec4 c=texture2D(tDiffuse,vUv); float r=length(vUv-vec2(0.5,0.45))*1.35; float edge=smoothstep(0.35,0.95,r); float top=smoothstep(0.45,1.0,vUv.y);
       float k=(amt+edge*0.26+top*0.12)*veil; vec3 screen=1.0-(1.0-c.rgb)*(1.0-tint*0.55); vec3 o=mix(c.rgb,screen,k);
-      vec3 cs=clamp(o,0.0,1.0); o=mix(o, cs*cs*(3.0-2.0*cs), (1.0-veil)*0.55);
+      vec3 cs=clamp(o,0.0,1.0); o=mix(o, cs*cs*(3.0-2.0*cs), (1.0-veil)*0.08);
       o*=mix(vec3(1.0),vec3(0.7,0.72,0.86),dim);
       o=mix(o, vec3(1.0,0.25,0.42), hurt*smoothstep(0.45,1.05,r)*0.65);
-      float l=dot(o,vec3(0.299,0.587,0.114)); o=mix(vec3(l),o,sat*(1.0+(1.0-veil)*0.35));
+      float l=dot(o,vec3(0.299,0.587,0.114)); o=mix(vec3(l),o,sat*0.88);
       o=mix(o, vec3(1.0,0.97,0.99), white);
       gl_FragColor=vec4(o,1.0); }`,
 });

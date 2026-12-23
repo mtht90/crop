@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { scene, camera, setSky, skyNow, fog, renderer } from '../core/render';
-import { assets, modelClone } from '../core/assets';
-import { cssUrl, SPARKS } from '../core/files';
+import { assets, modelClone, loadNature } from '../core/assets';
+import { cssUrl, SPARKS, hurry } from '../core/files';
 import { fb, glint, flat, flash, juice, clearFx, R } from '../fx/fx';
 import { sfx } from '../core/audio';
 import type { Rarity } from '../game/meta';
@@ -23,6 +23,7 @@ const io = (k: number) => k * k * (3 - 2 * k), out = (k: number) => 1 - (1 - k) 
 let T = 0, slow = 1, slowT = 0, kick = 0;
 let evs: { t: number; f: () => void }[] = [], tws: { t: number; d: number; f: (k: number) => void }[] = [];
 let el: HTMLElement | null = null, objs: THREE.Object3D[] = [], end: (() => void) | null = null, cards: Card[] = [], ci = -1, phase: 'scene' | 'cut' = 'scene';
+let waiting = false;
 let saved: { pos: THREE.Vector3; q: THREE.Quaternion; fov: number; sky: [string, string]; fog: number; hid: THREE.Object3D[] } | null = null;
 const cam = { p: new THREE.Vector3(), l: new THREE.Vector3() };
 export const gachaOn = () => !!el;
@@ -199,8 +200,11 @@ function close() {
   const f = end; end = null; f?.();
 }
 /** Play variant `k` for these results; `cuts` get a full cut-in each. `done` runs when everything has been shown or skipped. */
+/** Its scenery and effects are fetched when the gacha tab opens. */
+export const gachaNeeds = () => { hurry(['v_ring', 'v_energy', 'v_magic', 'v_missile', 'Explosion02HD', 'impact08'].flatMap((n) => [`assets/fx/cel/${n}.webp`, `assets/fx/soft/${n}.webp`])); return Promise.all([loadNature('pine', 0), loadNature('meadow', 0)]).catch((e) => console.warn('gacha', e)); };
 export async function playGacha(k: Show, rar: Rarity[], cuts: Card[], done: () => void) {
-  if (el) return;
+  if (el || waiting) return; waiting = true;
+  await Promise.race([gachaNeeds(), new Promise((r) => setTimeout(r, 6000))]).finally(() => { waiting = false; });
   await Promise.all(cuts.map((c) => { const i = new Image(); i.src = c.img; return i.decode().catch(() => {}); })); if (el) return;
   el = document.createElement('div'); el.className = 'gshow'; el.innerHTML = '<div class="gcuts"></div><div class="gwhite"></div><button class="gskip">スキップ</button><div class="gtap">タップで進む</div>';
   const app = document.getElementById('app')!; app.appendChild(el); app.classList.add('gsh');

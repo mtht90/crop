@@ -99,7 +99,7 @@ export const THEMES: Theme[] = [
   { name: '花の草原', ground: ['#a9dc8e', '#c4ec96', '#80c470'], fog: 0xffc2d8, trees: 0.12, rocks: 1, flowers: 1, set: 'meadow' },
   { name: 'まよいの森', ground: ['#7fbf72', '#94cf7c', '#5e9e5a'], fog: 0xc8e6c8, trees: 0.45, rocks: 0.6, flowers: 0.4, set: 'forest' },
   { name: '岩の荒れ野', ground: ['#d8c99a', '#e6d8aa', '#b8a678'], fog: 0xf2dcc0, trees: 0.04, rocks: 3, flowers: 0.15, set: 'rocky' },
-  { name: '夕やけの丘', ground: ['#c9cf86', '#e0d890', '#a8b070'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk' },
+  { name: '夕やけの丘', ground: ['#cfd894', '#e6e4a6', '#b2c07c'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk' },
   { name: 'しずかな針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine' },
 ];
 /** HP and damage of the monsters the difficulty curve was tuned with; every line-up is scaled to match them on average. */
