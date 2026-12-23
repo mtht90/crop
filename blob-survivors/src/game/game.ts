@@ -39,14 +39,19 @@ let camFocus: { x: number; z: number; t: number } | null = null;
 // ---------------------------------------------------------------- characters
 const players = new Map<string, Player>();
 /** Load (once) and show the given character; the previous one leaves the scene. */
+let wanted = '';
 export async function useChar(id: string) {
+  wanted = id;
   const [{ vrm, scale }] = await Promise.all([loadChar(id), needFx(fxFor(CH[id].style, [])).catch(() => {})]);
+  if (wanted !== id) return G.player; // someone else was picked while this one was loading
   let p = players.get(id);
   if (!p) { p = new Player(vrm, clipsFor(vrm), CH[id].style, scale, CH[id].color); players.set(id, p); }
   if (G.player && G.player !== p) { scene.remove(G.player.root); scene.remove(G.player.aimPoint); }
   scene.add(p.root); scene.add(p.aimPoint);
-  const pos = G.player ? G.player.pos.clone() : new THREE.Vector3();
-  G.player = p; G.char = id; p.pos.copy(pos); refreshStats();
+  if (G.player && G.player !== p) { // steps in where the other one stood, free of any pose left from last time
+    const o = G.player; p.reset(); p.pos.copy(o.pos); p.yaw = p.root.rotation.y = o.yaw;
+  }
+  const share = G.stats ? G.hp / G.stats.maxHp : 1; G.player = p; G.char = id; refreshStats(); if (G.stats) G.hp = share * G.stats.maxHp;
   setBasic(CH[id].style, CH[id].color);
   return p;
 }

@@ -78,7 +78,7 @@ function buildChars() {
     const cs = meta.chars[selChar];
     const step = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (step) { lvStep = +step; sfx('toggle', { vol: 0.5 }); renderChars(); return; }
     if (a === 'lvup' && cs) { const { n, cost } = lvPlan(cs.lv); if (!n) return nope(); meta.gold -= cost; cs.lv += n; save(); sfx('levelup', { vol: 0.45, rate: 1.2 }); renderChars(); return; }
-    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).then(() => { G.player.playFull('idle', 0); }).finally(() => clearTimeout(slow)); return; }
+    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).finally(() => clearTimeout(slow)); return; }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
 }
