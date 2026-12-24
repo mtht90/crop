@@ -20,6 +20,7 @@ export interface Meta {
   back: [number, number] | null; // stones and gold paid back for a hero who left, told once
   note: string | null; // other news to tell once
   exp: Trip | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
+  got: string[]; news: number; // presents taken, last news read
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
 
@@ -34,6 +35,7 @@ const defMeta = (): Meta => ({
   bag: ['buckler'],
   arms: { [FIRST_ARM]: { star: 0, n: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
+  got: [], news: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
 

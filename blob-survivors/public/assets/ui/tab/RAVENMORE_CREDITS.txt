@@ -1,3 +1,6 @@
 Tab bar art by Ravenmore (http://dycha.net, https://ravenmore.itch.io), CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
 - Fantasy Icon Pack: https://opengameart.org/content/fantasy-icon-pack-by-ravenmore-0 (icons, combined into pairs/groups)
 - Fantasy UI Elements: https://opengameart.org/content/fantasy-ui-elements-by-ravenmore (panel frames, the active plate recoloured gold)
+news.webp is the envelope of the Fantasy Icon Pack.
+
+gift.webp is not by Ravenmore: a render of "Gift Box" by Elias, https://sketchfab.com/3d-models/gift-box-eb72144b83bf43d98ec1d4fcd979660a, CC BY 4.0 (rendered, outlined)

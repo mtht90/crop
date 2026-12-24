@@ -24,6 +24,7 @@ import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
 import { camera, applyQuality, isTouch, frame, lift } from '../core/render';
 import { input, clearSticks } from '../core/input';
+import { NEWS, giftsLeft, newsLeft, takeGift } from '../game/mail';
 
 /** DOM overlay UI: home, characters, skills, gacha, gear, battle HUD, pause, results, settings, credits. */
 const app = document.getElementById('app')!;
@@ -354,7 +355,8 @@ function buildHud() {
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
     <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
-    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="rest" aria-label="省電力"><i class="ph leaf"></i></button></div>
+    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="rest" aria-label="省電力"><i class="ph leaf"></i></button>
+      <div class="side"><button class="exb" data-a="gift"><img src="assets/ui/tab/gift.webp" alt="" draggable="false"><b>プレゼント</b><em></em></button><button class="exb" data-a="news"><img src="assets/ui/tab/news.webp" alt="" draggable="false"><b>お知らせ</b><em></em></button></div></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
       <div class="skillbar"></div>
@@ -374,6 +376,8 @@ function buildHud() {
     if (a === 'menu') { e.preventDefault(); openPause(); }
     if (a === 'rest') { e.preventDefault(); enterRest(); }
     if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else if (meta.exp && !G.exp && tripDone(meta.exp)) endExpedition(); else openMenu(openExpe); }
+    if (a === 'gift') { e.preventDefault(); click(); openMenu(openGifts); }
+    if (a === 'news') { e.preventDefault(); click(); openMenu(openNews); }
     if (a === 'mission') { e.preventDefault(); if (missionDone()) claimMission(); else { click(); openTab('mission'); } }
   });
   tabbar.addEventListener('click', (e) => {
@@ -392,7 +396,7 @@ const partyPower = () => combatPower(totalStats(meta.party), (meta.loadout as We
 function renderProfile() {
   ($('.face', hud) as HTMLImageElement).src = `assets/chars/${meta.party}_b.webp`;
   $('.pn', hud).textContent = meta.name; $('.pw b', hud).textContent = num(partyPower());
-  chips(); renderMission(); renderRec();
+  chips(); renderMission(); renderRec(); renderMail();
 }
 /** Recommended power next to the stage name; red while she is below it. */
 function renderRec() { const p = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).power, e = $('.rp', hud); e.textContent = `推奨 ${num(p)}`; e.classList.toggle('low', partyPower() < p); }
@@ -433,6 +437,30 @@ function renderMissions() {
   $('.mlist', screens.mission).innerHTML = rows.join('');
 }
 function openMissions() { renderMissions(); show('mission'); }
+// ---- presents and news
+function renderMail() {
+  for (const [a, n] of [['gift', giftsLeft(meta).length], ['news', newsLeft(meta)]] as const) { const e = $(`[data-a=${a}] em`, hud); e.textContent = n ? String(n) : ''; e.hidden = !n; }
+}
+function buildMail() {
+  const el = h(`<div id="gift" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>プレゼント</h2><div class="mlist"></div><div class="row"><button class="btn primary" data-a="all">まとめて うけとる</button></div></div></div>`);
+  el.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return; if (b.dataset.a === 'back') { closeMenu(); return; }
+    let st = 0, go = 0; for (const id of b.dataset.a === 'all' ? giftsLeft(meta).map((g) => g.id) : [b.dataset.id!]) { const g = takeGift(meta, id); st += g?.stones ?? 0; go += g?.gold ?? 0; }
+    if (!st && !go) return; save(); sfx('evolve', { vol: 0.5 }); toast([st && `石 +${num(st)}`, go && `ゴールド +${num(go)}`].filter(Boolean).join('　')); chips(); renderMail(); renderGifts();
+  });
+  const nw = h(`<div id="news" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>お知らせ</h2><div class="mlist"></div></div></div>`);
+  nw.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) closeMenu(); });
+  for (const x of [el, nw]) { bindHover(x); app.appendChild(x); } screens.gift = el; screens.news = nw;
+}
+function renderGifts() {
+  const l = giftsLeft(meta); $('.row', screens.gift).hidden = l.length < 2;
+  $('.mlist', screens.gift).innerHTML = l.map((g) => `<div class="mrow"><img src="assets/ui/tab/gift.webp" alt=""><div><b>${g.title}</b><span class="gw">${g.stones ? `<span>${img('ui_stone')}${num(g.stones)}</span>` : ''}${g.gold ? `<span>${img('coin')}${num(g.gold)}</span>` : ''}</span></div><button class="btn primary" data-a="take" data-id="${g.id}">うけとる</button></div>`).join('') || '<p class="none">プレゼントは ありません</p>';
+}
+function openGifts() { renderGifts(); show('gift'); }
+function openNews() {
+  $('.mlist', screens.news).innerHTML = NEWS.map((x) => `<div class="nrow"><small>${x.date}${x.n > meta.news ? '<i>NEW</i>' : ''}</small><b>${x.title}</b><p>${x.text}</p></div>`).join('');
+  meta.news = Math.max(meta.news, NEWS[0].n); save(); renderMail(); show('news');
+}
 // ---- player name
 function buildName() {
   const el = h(`<div id="name" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>プレイヤー名</h2>
@@ -732,6 +760,7 @@ const CREDITS: [string, string, string][] = [
   ['BGM Happy Adventure', 'TinyWorlds', 'CC0'],
   ['BGM Apple Cider', 'Zane Little Music', 'CC0'],
   ['BGM Happy Lullaby / Battle Theme A', 'cynicmusic', 'CC0'],
+  ['プレゼントの箱 Gift Box', 'Elias（Sketchfab・画像にして使用）', 'CC BY 4.0'],
   ['タイトルとガチャの空の背景 Three sky backgrounds', 'infitek（OpenGameArt）— 切り抜き・色調整', 'CC BY 4.0'],
   ['ガチャの星空 Perfectly Seamless Night Sky', 'Snabisch（OpenGameArt）', 'CC0'],
   ['タイトルとガチャの金の飾り Flourish / Ornamental Circle', 'GDJ（Openclipart）', 'CC0'],
@@ -776,7 +805,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildData(); buildCredits();
+  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildMail(); buildName(); buildExpe(); buildPause(); buildSettings(); buildData(); buildCredits();
   initRest({ ready: () => !gachaOn() && !['pause', 'settings', 'data', 'name', 'credits'].some((k) => screens[k]?.classList.contains('show')), unpause, item: (id) => img('i_' + id), arm: aimg, coin: img('coin') });
   for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;

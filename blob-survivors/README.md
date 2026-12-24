@@ -99,6 +99,9 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 ### Skill screen frames (`src/ui/skill`)
 Gold frame and gems from the Ruby & Gold UI Pack by JellyCat (opengameart.org/content/ruby-gold-ui-pack, **CC0**); the silver frame and the blue and purple gems are recoloured.
 
+### Presents and news (`src/game/mail.ts`)
+Both lists are in that file; new entries go on top. `gift.webp`: render of sketchfab.com/3d-models/gift-box-eb72144b83bf43d98ec1d4fcd979660a by Elias, CC BY 4.0. `news.webp`: Ravenmore, CC BY 3.0.
+
 ### Upgrade icons (`public/assets/ui/up`)
 White glyphs from game-icons.net by Lorc and Skoll (**CC BY 3.0**), recoloured on tiles; the 強化 tab icon is from Ravenmore's icon pack (CC BY 3.0). See `CREDITS.txt` there.
 
