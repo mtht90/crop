@@ -813,3 +813,11 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 #gift .row[hidden] { display: none; } #gift .mrow b { font-size: 15px; } #gift .gw { display: flex; gap: 12px; font-weight: 900; font-size: 15px; } #gift .gw span { display: inline-flex; align-items: center; gap: 4px; } #gift .gw img { width: 20px; height: 20px; }
 #gift .none { margin: 18px 0; text-align: center; font-weight: 800; color: var(--plum2); }
 .nrow { padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; text-align: left; } .nrow small { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; color: var(--plum2); } .nrow small i { font-style: normal; font-weight: 900; color: #f8457f; } .nrow b { display: block; font-size: 15px; } .nrow p { margin: 2px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
+
+/* while you were away */
+#away .panel { width: min(340px, 90cqw); padding: 0 20px 20px; overflow: visible; text-align: center; } #away h2 { margin: 6px 0 0; font-size: 26px; }
+.awf { width: 104px; height: 104px; margin: -46px auto 0; border-radius: 50%; overflow: hidden; border: 5px solid #fff; background: radial-gradient(circle at 50% 35%, #fff, #ffd9e8); box-shadow: 0 5px 14px rgba(200,60,120,.25); } .awf img { width: 100%; height: 100%; object-fit: cover; }
+.awt { font-size: 14px; font-weight: 800; color: var(--plum2); }
+.aws { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 2px; font-weight: 900; } .aws span { font-size: 20px; color: var(--plum2); } .aws b { font-size: 32px; line-height: 1; color: var(--pink); } .aws i { border: 7px solid transparent; border-left: 11px solid #ff9cc4; border-right: 0; }
+.awg { display: flex; justify-content: center; gap: 18px; margin: 14px 0; font-size: 19px; font-weight: 900; } .awg span { display: inline-flex; align-items: center; gap: 4px; } .awg img { width: 24px; height: 24px; }
+.awi { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 20px; }

@@ -7,6 +7,7 @@ import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
+import { AWAY_MIN, comeBack, type Away } from '../game/away';
 import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor, tripDone, tripTime, type Haul } from '../game/expedition';
 import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
@@ -70,12 +71,35 @@ function closeMenu() {
 }
 export function enterField() {
   $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); if (!saved.ok) toast('この画面では セーブできません');
+  const away = comeBack(meta, partyPower()); meta.seen = Date.now(); if (away) save();
   goStage(Math.min(MAX_STAGE, meta.cleared + 1));
   if (meta.exp && !meta.exp.t) Object.assign(meta.exp, { t0: Date.now(), t: Date.now(), end: Math.max(meta.exp.at, reach(partyPower())), char: meta.party, hp: 1 }); // from before it ran by the clock
   tickExpe(); setInterval(tickExpe, 1000);
   if (meta.back) { toast(`シオンは旅立ちました。ストーン +${num(meta.back[0])}${meta.back[1] ? `・ゴールド +${num(meta.back[1])}` : ''} をお返し`); meta.back = null; save(); }
   if (meta.note) { toast(meta.note); meta.note = null; save(); }
+  if (away) welcome(away);
   if (meta.gift) { toast(`そうびのしくみが変わりました！ 強化ぶんのゴールド +${num(meta.gift)} をお返し`); meta.gift = 0; save(); }
+}
+/** Called while the game runs. A gap means that it was out of sight: the stages went on meanwhile. */
+export function beat() {
+  const now = Date.now(); if (now - meta.seen < AWAY_MIN) { meta.seen = now; return; }
+  const was = meta.cleared, r = comeBack(meta, partyPower(), now); meta.seen = now; if (!r) return; save(); chips();
+  if (meta.cleared > was && !G.exp) { if (menuOpen()) closeMenu(); goStage(Math.min(MAX_STAGE, meta.cleared + 1)); }
+  if (!G.rest) welcome(r);
+}
+/** What happened while she was alone, on one card. */
+function welcome(r: Away) {
+  const m = Math.floor(r.ms / 60e3), hh = Math.floor(m / 60); armPics().catch(() => {});
+  const got = r.arms.map((d) => `<span class="exi rb-${ARM[d.id].rar}">${aimg(d.id)}<small${d.isNew ? ' class="new">NEW' : `>${spare(d)}`}</small></span>`).join('') + r.items.filter((d) => !d.dup).map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}<small class="new">NEW</small></span>`).join('');
+  $('.panel', screens.away).innerHTML = `<div class="awf">${port(meta.party)}</div><h2>おかえり！</h2><div class="awt">${hh ? `${hh}時間` : ''}${m % 60 || !hh ? `${m % 60}分` : ''}</div>
+    ${r.to > r.from ? `<div class="aws"><span>${stageLabel(Math.min(MAX_STAGE, r.from + 1))}</span><i></i><b>${stageLabel(Math.min(MAX_STAGE, r.to + 1))}</b></div>` : ''}
+    <div class="awg"><span>${img('coin')}+${num(r.gold)}</span>${r.stones ? `<span><i class="stone"></i>+${num(r.stones)}</span>` : ''}</div>${got ? `<div class="awi">${got}</div>` : ''}<button class="btn primary" data-a="back">うけとる</button>`;
+  openMenu(() => { curTab = ''; syncTabs(); show('away'); sfx('evolve', { vol: 0.5 }); });
+}
+function buildAway() {
+  const el = h('<div id="away" class="screen veil"><div class="panel"></div></div>');
+  el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) closeMenu(); });
+  app.appendChild(el); screens.away = el;
 }
 export const isOnTitle = () => false;
 
@@ -801,7 +825,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildMail(); buildName(); buildExpe(); buildPause(); buildSettings(); buildData(); buildCredits();
+  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildMail(); buildName(); buildExpe(); buildAway(); buildPause(); buildSettings(); buildData(); buildCredits();
   initRest({ ready: () => !gachaOn() && !['pause', 'settings', 'data', 'name', 'credits'].some((k) => screens[k]?.classList.contains('show')), unpause, item: (id) => img('i_' + id), arm: aimg, coin: img('coin') });
   for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;

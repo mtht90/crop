@@ -20,7 +20,7 @@ import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } fro
 import { restLoop, leaveRest } from './ui/rest';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
-import { buildUI, preloadPics, enterField, pollPause, isOnTitle } from './ui/ui';
+import { buildUI, preloadPics, enterField, pollPause, isOnTitle, beat } from './ui/ui';
 
 /** Boot: load assets with a progress bar, build the world, then run the main loop. */
 const loading = document.getElementById('loading')!;
@@ -81,6 +81,7 @@ async function boot() {
 
 /** One beat of the power-saving screen: the same fight in the same small steps, only not drawn. */
 restLoop.step = (dt) => {
+  beat();
   tt += dt; if (G.state !== 'play' && G.state !== 'intro' && G.state !== 'dead' && G.state !== 'win') return;
   const t = dt * runSpeed(), n = Math.max(1, Math.ceil(t / 0.045)); for (let i = 0; i < n && (G.state as string) !== 'pause'; i++) updateRun(t / n, false);
   updateFx(t);
@@ -88,8 +89,8 @@ restLoop.step = (dt) => {
 let tt = 0; let skipRender = false;
 function frame(dt: number) {
   tt += dt;
-  if (gachaOn()) { updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
-  pollPause(); waiting();
+  if (gachaOn()) { meta.seen = Date.now(); updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
+  pollPause(); waiting(); beat();
   if (isOnTitle()) {
     G.real += dt;
     G.player.update(dt, new THREE.Vector3(), 1);
