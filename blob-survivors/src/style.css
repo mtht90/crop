@@ -362,8 +362,6 @@ body:has(#levelup.show) .banner, body:has(#chest.show) .banner, body:has(#pause.
 .sk .ring { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
 .sk img { position: relative; width: 60px; height: 60px; pointer-events: none; }
 .sk .cdn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: #fff; text-shadow: 0 2px 4px rgba(60,20,60,.9); pointer-events: none; }
-.sk .key { position: absolute; right: 2px; top: -2px; font-size: 12px; font-weight: 900; color: #fff; background: var(--plum2); border-radius: 8px; padding: 0 5px; }
-.sk .key:empty { display: none; }
 .sk b { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(90,42,72,.9); pointer-events: none; }
 .sk.ready { animation: readyPulse 1.2s ease-in-out infinite; box-shadow: 0 5px 0 #e690b8, 0 0 0 3px #fff, 0 0 22px rgba(255,140,200,.95); }
 .sk.act { box-shadow: 0 5px 0 #d8a000, 0 0 0 3px #ffe27a, 0 0 26px rgba(255,220,100,.95); }
@@ -459,7 +457,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 #hud .sk.empty::before { background: linear-gradient(160deg, rgba(255,255,255,.6), rgba(160,120,160,.6)); }
 #hud .sk .plus { position: relative; font-size: 26px; font-weight: 900; color: rgba(255,255,255,.85); }
 #hud .sk img { position: relative; width: 44px; height: 44px; }
-#hud .sk .cdn { font-size: 22px; } #hud .sk .key { right: -2px; top: 0; font-size: 10px; }
+#hud .sk .cdn { font-size: 22px; }
 #hud .sk b { display: none; }
 #hud .sk.ready { animation: readyPulse 1.2s ease-in-out infinite; box-shadow: none; filter: drop-shadow(0 0 8px rgba(255,170,220,.95)); }
 #hud .sk.act { box-shadow: none; filter: drop-shadow(0 0 10px rgba(255,220,100,1)); }
@@ -494,7 +492,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 /* painted skill art: square paintings, framed */
 img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 0 3px 8px rgba(60,20,60,.35); background: #1a1424; }
 #hud .sk img.sp { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-#hud .sk .ring { z-index: 1; } #hud .sk .cdn, #hud .sk .key { z-index: 2; }
+#hud .sk .ring { z-index: 1; } #hud .sk .cdn { z-index: 2; }
 .gc img.sp { border-radius: 12px; }
 .castname img.sp { border-radius: 8px; }
 
@@ -736,7 +734,7 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 /* skills: picture cards in a gold frame (R and empty slots silver), five slots in a row, one text for the chosen skill */
 #skills .panel { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; } #skills .panel h2 { flex: none; }
 #skills .panel > .chip { position: absolute; left: 14px; top: 18px; padding: 5px 13px 5px 8px; background: #fff; }
-.loadout { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; width: min(100%, 560px); margin: 0 auto; }
+.loadout { flex: none; display: grid; grid-template-columns: 1fr 2px repeat(4, 1fr); gap: 9px; width: min(100%, 560px); margin: 0 auto; }
 .ski { position: relative; display: block; min-width: 0; padding: 0; background: none; text-align: center; container-type: inline-size; }
 .skf { position: relative; display: block; width: 100%; aspect-ratio: 5/6; filter: drop-shadow(0 3px 3px rgba(60,20,50,.45)); } .sgrid .skf { aspect-ratio: 3/4; }
 .skf img.sp { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 0; box-shadow: none; }
@@ -838,3 +836,7 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 @keyframes cutface { 0% { transform: translateX(-60%); } 18% { transform: none; } 100% { transform: translateX(6%); } }
 @keyframes cutname { 0% { translate: 60% 0; opacity: 0; } 20% { translate: 0 0; opacity: 1; } 100% { translate: -3% 0; } }
 @media (max-height: 700px) { #chars .cdet .note { display: none; } }
+
+/* the signature skill stands a little apart from the others */
+.sksep { flex: none; width: 2px; height: 34px; margin: 0 5px; align-self: center; border-radius: 2px; background: linear-gradient(transparent, rgba(255,255,255,.95) 25% 75%, transparent); box-shadow: 0 0 4px rgba(60,20,60,.55); }
+.loadout .sksep { margin: 0; height: 60%; background: linear-gradient(transparent, rgba(214,120,164,.75) 25% 75%, transparent); box-shadow: none; }

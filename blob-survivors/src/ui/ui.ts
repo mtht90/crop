@@ -216,7 +216,7 @@ function renderSkills(all = true) {
   const el = screens.skills;
   chips();
   const sg = SIG[meta.party];
-  $('.loadout', el).innerHTML = `<button class="ski sig ${onSig ? 'sel' : ''}" data-sg="1" aria-label="固有スキル ${sg.name}"><span class="skf">${img('g_' + meta.party)}<span class="sgt">固有</span></span></button>` + SLOT_COST.map((cost, k) => {
+  $('.loadout', el).innerHTML = `<button class="ski sig ${onSig ? 'sel' : ''}" data-sg="1" aria-label="固有スキル ${sg.name}"><span class="skf">${img('g_' + meta.party)}<span class="sgt">固有</span></span></button><i class="sksep"></i>` + SLOT_COST.map((cost, k) => {
     const next = k === meta.slots;
     if (k >= meta.slots) return `<button class="ski lock ${next ? 'next' : ''} ${next && meta.stones >= cost ? 'can' : ''}" data-sl="${k}" aria-label="スキル枠を追加 石${cost}"><span class="skf"><span class="ske">${next && buying ? '<b>もう一度<br>で追加</b>' : lockI}<span class="cost"><i class="stone"></i>${num(cost)}</span></span></span></button>`;
     const id = meta.loadout[k] as WeaponId; const sel = k === selSlot && !onSig ? 'sel' : '';
@@ -428,8 +428,8 @@ function renderProfile() {
 function renderRec() { const p = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).power, e = $('.rp', hud); e.textContent = `推奨 ${num(p)}`; e.classList.toggle('low', partyPower() < p); }
 function renderSkillBar() {
   const bar = $('.skillbar', hud);
-  const slots: string[] = !G.sig ? [] : [`<button class="sk sig" data-k="-1"><span class="hex"></span><span class="ring"></span>${img('g_' + G.sig.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : 1}</span></button>`];
-  G.skills.forEach((s, k) => slots.push( `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 2}</span></button>`));
+  const slots: string[] = !G.sig ? [] : [`<button class="sk sig" data-k="-1"><span class="hex"></span><span class="ring"></span>${img('g_' + G.sig.id)}<span class="cdn"></span></button><i class="sksep"></i>`];
+  G.skills.forEach((s, k) => slots.push( `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span></button>`));
   for (let k = G.skills.length; k < MAX_SLOTS; k++) slots.push(`<button class="sk empty ${k >= meta.slots ? 'lock' : ''}" data-empty="1"><span class="hex"></span>${k >= meta.slots ? lockI : '<span class="plus">+</span>'}</button>`);
   bar.innerHTML = slots.join('');
   $('.sname .sn', hud).textContent = G.exp ? `第${G.exp.floor}層` : stageLabel(G.stage); $('.sname .st', hud).textContent = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).theme.name; renderRec(); renderExb();
