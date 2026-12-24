@@ -347,18 +347,18 @@ const uimg = (k: string) => `<img src="assets/ui/k_${k}.png" alt="" draggable="f
 function buildHud() {
   hud = h(`<div id="hud">
     <div class="topbar">
-      <button class="prof" data-a="name"><span class="pf"><img class="face"></span><span class="pi"><span class="pn"></span><span class="pw">${img('ui_power')}<b></b></span></span></button>
+      <button class="prof" data-a="menu" aria-label="メニュー"><span class="pf"><img class="face"><i class="ph gear"></i></span><span class="pi"><span class="pn"></span><span class="pw">${img('ui_power')}<b></b></span></span></button>
       <div class="cur"><span class="chip">${img('coin')}<span class="hg">0</span></span><span class="chip gem">${img('ui_stone')}<span class="hs">0</span></span></div>
     </div>
     <div class="stagebar"><div class="sname"><b class="sn"></b><span class="st"></span><span class="rp"></span></div>
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
     <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
-    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="menu">${uimg('gear')}<span>せってい</span></button><button class="rb" data-a="rest">${uimg('rest')}<span>省電力</span></button><button class="rb" data-a="credits">${uimg('information')}<span>クレジット</span></button></div>
+    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
       <div class="skillbar"></div>
-      <div class="ctrl"><button class="tg auto" data-a="auto"><i>⟳</i>自動スキル</button></div>
+      <div class="ctrl"><button class="tg auto" data-a="auto"><i class="ph auto"></i>自動スキル</button></div>
     </div>
     <div class="phpbar"><div class="f"></div></div><div class="dodge"><div class="f"></div></div>
   </div>`);
@@ -372,10 +372,7 @@ function buildHud() {
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { if (G.exp) settings.expSpeed = ({ 1: 2, 2: 5 } as Record<number, number>)[runSpeed()] ?? 1; else settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
-    if (a === 'rest') { e.preventDefault(); enterRest(); }
     if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else if (meta.exp && !G.exp && tripDone(meta.exp)) endExpedition(); else openMenu(openExpe); }
-    if (a === 'credits') { e.preventDefault(); click(); creditsFromPause = false; openMenu(() => show('credits')); }
-    if (a === 'name') { e.preventDefault(); click(); openMenu(openName); }
     if (a === 'mission') { e.preventDefault(); if (missionDone()) claimMission(); else { click(); openTab('mission'); } }
   });
   tabbar.addEventListener('click', (e) => {
@@ -385,7 +382,7 @@ function buildHud() {
   });
   app.appendChild(hud); app.appendChild(tabbar);
 }
-let curTab = ''; let creditsFromPause = false;
+let curTab = '';
 const TAB_OPEN: Record<string, () => void> = { grow: () => openGrow(), chars: () => openChars(), skills: () => openSkills(), gacha: () => openGacha(), gear: () => openGear(), mission: () => openMissions() };
 function openTab(m: string) { openMenu(TAB_OPEN[m]); curTab = m; syncTabs(); }
 function syncTabs() { tabbar.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === curTab)); }
@@ -440,7 +437,7 @@ function buildName() {
   const el = h(`<div id="name" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>プレイヤー名</h2>
     <input class="nameinp" maxlength="10" spellcheck="false" autocomplete="off"><div class="row"><button class="btn primary" data-a="ok">けってい</button></div></div></div>`);
   const inp = $('input', el) as HTMLInputElement;
-  const done = (ok: boolean) => { if (ok) { const v = inp.value.trim(); if (v) { meta.name = v; save(); } } renderProfile(); closeMenu(); };
+  const done = (ok: boolean) => { if (ok) { const v = inp.value.trim(); if (v) { meta.name = v; save(); } } renderProfile(); renderMenu(); show('pause'); };
   el.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'back') done(false); if (a === 'ok') done(true); });
   inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') done(true); });
   app.appendChild(el); screens.name = el;
@@ -476,21 +473,24 @@ let mTick = 0;
 
 // ------------------------------------------------------------------ pause
 function buildPause() {
-  const el = h(`<div id="pause" class="screen veil"><div class="panel"><h2>ポーズ</h2><div class="stat-list"></div>
-    <div class="row"><button class="btn primary" data-a="resume">つづける</button><button class="btn" data-a="settings">せってい</button><button class="btn" data-a="credits">クレジット</button><button class="btn ghost" data-a="quit">やりなおす</button></div></div></div>`);
+  const el = h(`<div id="pause" class="screen veil"><div class="panel"><button class="pname" data-a="name"><b></b><i class="ph pen"></i></button><div class="stat-list"></div>
+    <div class="pmenu"><button class="btn" data-a="settings"><i class="ph gear"></i>せってい</button><button class="btn" data-a="rest"><i class="ph leaf"></i>省電力</button><button class="btn" data-a="credits"><i class="ph info"></i>クレジット</button><button class="btn" data-a="quit"><i class="ph redo"></i><span></span></button><button class="btn primary" data-a="resume">つづける</button></div></div></div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
-    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') { creditsFromPause = true; show('credits'); }
+    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') show('credits'); if (a === 'name') openName(); if (a === 'rest') { closePause(); enterRest(); }
     if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.exp) endExpedition(); else if (G.state === 'play') giveUp(); else goStage(G.stage); }
   });
   bindHover(el); app.appendChild(el); screens.pause = el;
 }
 export function openPause() {
-  if (menuOpen()) return; resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 });
-  const s = G.stats;
+  if (menuOpen()) return; resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 }); renderMenu(); show('pause');
+}
+/** The menu behind her picture: name, numbers, and everything that is not the fight. */
+function renderMenu() {
+  const s = G.stats; $('.pname b', screens.pause).textContent = meta.name;
   $('.stat-list', screens.pause).innerHTML = [['ステージ', G.exp ? `遠征 第${G.exp.floor}層` : stageLabel(G.stage)], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${num(Math.ceil(G.hp))} / ${num(s.maxHp)}`], ['攻撃', num(s.atk)], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
     ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('[data-a=quit]', screens.pause).textContent = G.exp ? '遠征から帰る' : 'やりなおす'; show('pause');
+  $('[data-a=quit] span', screens.pause).textContent = G.exp ? '遠征から帰る' : 'やりなおす';
 }
 function closePause() { show(''); G.state = resumeState; musicDuck(1); }
 
@@ -704,7 +704,7 @@ const CREDITS: [string, string, string][] = [
   ['アイテム・UIアイコン Ultimate RPG Items Pack', 'Quaternius', 'CC0'],
   ...ARM_CREDITS,
   ['武器 KayKit Adventurers', 'Kay Lousberg', 'CC0'],
-  ['省電力ボタンのアイコン Night sleep', 'Delapouite（game-icons.net）', 'CC BY 3.0'],
+  ['メニューのアイコン Phosphor Icons', 'Phosphor Icons', 'MIT'],
   ['ダンジョン・遠征・省電力の背景 KayKit Dungeon Pack 1.0', 'Kay Lousberg（www.kaylousberg.com・軽量化して色を変更）', 'CC0'],
   ['クリスタル Large Crystal', 'AnyRPG（OpenGameArt）', 'CC0'],
   ['ポーション Potion_1', 'OwlishMedia（OpenGameArt）', 'CC0'],
@@ -741,7 +741,7 @@ const CREDITS: [string, string, string][] = [
 function buildCredits() {
   const el = h(`<div id="credits" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>クレジット</h2><div class="credits"><table>${CREDITS.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</table>
     <p style="text-align:center">すべての素材は外部の配布物です。CC BY-SA のモンスターは、加工後のデータも同じライセンスです（creativecommons.org/licenses）。キャラクター名はゲーム内オリジナルです。</p></div></div></div>`);
-  el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) { if (creditsFromPause) { sfx('back', { vol: 0.5 }); show('pause'); } else closeMenu(); } });
+  el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); } });
   app.appendChild(el); screens.credits = el;
 }
 
