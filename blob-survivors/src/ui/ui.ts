@@ -354,9 +354,8 @@ function buildHud() {
     <div class="stagebar"><div class="sname"><b class="sn"></b><span class="st"></span><span class="rp"></span></div>
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
-    <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
-    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="rest" aria-label="省電力"><i class="ph leaf"></i></button>
-      <div class="side"><button class="exb" data-a="gift"><img src="assets/ui/tab/gift.webp" alt="" draggable="false"><b>プレゼント</b><em></em></button><button class="exb" data-a="news"><img src="assets/ui/tab/news.webp" alt="" draggable="false"><b>お知らせ</b><em></em></button></div></div>
+    <div class="lcol"><button class="exb" data-a="news"><img src="assets/ui/tab/news.webp" alt="" draggable="false"><b>お知らせ</b><em></em></button><button class="exb" data-a="gift"><img src="assets/ui/tab/gift.webp" alt="" draggable="false"><b>プレゼント</b><em></em></button><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
+    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="rest" aria-label="省電力"><i class="ph leaf"></i></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
       <div class="skillbar"></div>
@@ -539,7 +538,7 @@ const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロ
 const clock = (ms: number) => { const t = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, '0'), hh = Math.floor(t / 3600); return hh ? `${hh}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}` : `${Math.floor(t / 60)}:${p(t % 60)}`; };
 /** The button on the field: how long she has been away and which floor she is on, or that she is back. */
 function renderExb() {
-  const b = $('.exb', hud), e = meta.exp, away = !!e && !G.exp, back = away && tripDone(e); b.classList.toggle('lock', meta.cleared < EXP_OPEN); b.classList.toggle('on', away && !back); b.classList.toggle('back', back);
+  const b = $('[data-a=expe]', hud), e = meta.exp, away = !!e && !G.exp, back = away && tripDone(e); b.classList.toggle('lock', meta.cleared < EXP_OPEN); b.classList.toggle('on', away && !back); b.classList.toggle('back', back);
   $('b', b).textContent = back ? '帰還' : away ? clock(tripTime(e)) : '遠征'; if (away) $('.bar i', b).style.width = `${Math.min(100, (Date.now() - e.t) / floorTime(e.at + 1) * 100)}%`;
   const r = e && G.exp ? haul(meta, e.from, e.at, meta.expBest) : null;
   $('.exr', hud).innerHTML = r ? `<span>${img('coin')}${num(r.gold)}</span><span><i class="stone"></i>${num(r.stones)}</span><span><em>Lv</em>+${r.lv}</span>` : away ? `<span class="fl">${back ? e.at : e.at + 1}層</span>` : '';

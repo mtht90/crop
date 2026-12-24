@@ -438,7 +438,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 #hud .stagebar .quota, #hud .stagebar .boss { position: static; transform: none; width: 100%; top: auto; }
 #hud .stagebar .quota .q { height: 16px; } #hud .stagebar .quota span { line-height: 16px; font-size: 11px; }
 #hud .stagebar .boss .n { font-size: 13px; margin-bottom: 2px; }
-#hud .rcol { position: absolute; right: 13px; top: calc(134px + var(--sat)); display: flex; flex-wrap: wrap; justify-content: flex-end; width: 150px; gap: 8px; pointer-events: none; } #hud .rcol button { pointer-events: auto; }
+#hud .rcol { position: absolute; right: 13px; top: calc(134px + var(--sat)); display: flex; gap: 8px; pointer-events: auto; }
  #hud .rb img { width: 16px; height: 16px; }
 #hud .bottom { position: absolute; left: 6px; right: 6px; bottom: calc(var(--tabh) + var(--sab) + 6px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 #hud .mission { pointer-events: auto; width: min(330px, 92%); display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 14px; text-align: left; color: #fff; background: linear-gradient(90deg, rgba(60,20,60,.85), rgba(90,40,90,.72)); box-shadow: inset 0 0 0 1.5px rgba(255,210,235,.35), 0 3px 10px rgba(40,10,40,.3); }
@@ -805,10 +805,10 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 .pname { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto; padding: 4px 14px; background: none; font-size: 22px; font-weight: 900; color: var(--pink); } .pname .ph { width: 17px; height: 17px; color: var(--plum2); }
 .pmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 18px 6px 4px; } .pmenu .btn { min-width: 0; padding: 13px 8px; font-size: 16px; gap: 7px; white-space: nowrap; }
 
-/* presents and news: under the switches, in the manner of the expedition button */
-#hud .rcol .side { width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; margin: 4px -7px 0 0; }
-#hud .side .exb { position: relative; width: 76px; height: 60px; } #hud .side .exb img { height: 46px; } #hud .side .exb b { white-space: nowrap; font-size: 12px; }
-#hud .side .exb em { position: absolute; top: -3px; right: 8px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; border: 2px solid #fff; background: #f8457f; color: #fff; font: 900 11px/15px 'M PLUS Rounded 1c', sans-serif; text-align: center; } #hud .side .exb em[hidden] { display: none; }
+/* news and presents: above the expedition button and in its manner; a number while something waits */
+#hud .exb[data-a=news], #hud .exb[data-a=gift] { position: relative; }
+#hud .exb[data-a=gift] b, #hud .exb[data-a=news] b { white-space: nowrap; font-size: 12px; }
+#hud .exb em { position: absolute; top: -1px; right: 4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; border: 2px solid #fff; background: #f8457f; color: #fff; font: 900 11px/15px 'M PLUS Rounded 1c', sans-serif; text-align: center; } #hud .exb em[hidden] { display: none; }
 #gift .row[hidden] { display: none; } #gift .mrow b { font-size: 15px; } #gift .gw { display: flex; gap: 12px; font-weight: 900; font-size: 15px; } #gift .gw span { display: inline-flex; align-items: center; gap: 4px; } #gift .gw img { width: 20px; height: 20px; }
 #gift .none { margin: 18px 0; text-align: center; font-weight: 800; color: var(--plum2); }
 .nrow { padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; text-align: left; } .nrow small { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; color: var(--plum2); } .nrow small i { font-style: normal; font-weight: 900; color: #f8457f; } .nrow b { display: block; font-size: 15px; } .nrow p { margin: 2px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
