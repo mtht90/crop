@@ -22,6 +22,7 @@ import { initRest, enterRest } from './rest';
 import { toCode, fromCode, type Copy } from '../core/transfer';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
+import { edge } from './edge';
 import { camera, applyQuality, isTouch, frame, lift } from '../core/render';
 import { input, clearSticks } from '../core/input';
 import { NEWS, giftsLeft, newsLeft, takeGift } from '../game/mail';
@@ -38,7 +39,7 @@ const stars = (n: number, max = MAX_STAR) => `<span class="stars">${'★'.repeat
 const rar = (r: string) => `<span class="rar r-${r}">${r}</span>`;
 /** 12,345 → 12.3万 → 4.56億, so big numbers stay readable. */
 const screens: Record<string, HTMLElement> = {};
-function show(id: string) { lift(id === 'grow'); for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); makeWay(); }
+function show(id: string) { lift(id === 'grow'); for (const [k, el] of Object.entries(screens)) el.classList.toggle('show', k === id); makeWay(); edge(); }
 // pictures in the menus load when they are shown: a soft shimmer stands in until they are there
 const makeWay = () => yieldNet(!!app.querySelector('.screen.show img.ld'));
 const settle = (e: Event) => { (e.target as HTMLElement).classList?.remove('ld'); makeWay(); }; document.addEventListener('load', settle, true); document.addEventListener('error', settle, true);

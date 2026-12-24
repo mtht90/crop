@@ -4,6 +4,7 @@
   "lang": "ja",
   "id": "./",
   "start_url": "./",
+  "orientation": "portrait",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "background_color": "#7ab8f5",

@@ -109,6 +109,8 @@ export function resize() {
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
+// home-screen apps sometimes settle on their real size without telling the page
+let seenW = 0, seenH = 0; setInterval(() => { if (seenW === innerWidth && seenH === innerHeight) return; seenW = innerWidth; seenH = innerHeight; if (frame.w > 1) resize(); }, 400);
 
 /** A menu that covers only the lower half: the picture slides up so that the hero stays in view above it. */
 let up = 0, upTo = 0;

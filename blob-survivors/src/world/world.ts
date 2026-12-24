@@ -124,6 +124,8 @@ function initPetals() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 /** Current stage field: theme decides the prop mix; outside the field radius a wall of trees (or rocks) closes it in. */
 let theme: Theme | null = null; let fieldR = 1e9; let seed = 0; let hall: Hall | null = null;
+/** The dungeon hall on screen, if any. */
+export const hallNow = () => hall;
 const GRASS_LIGHT = hemi.groundColor.getHex();
 export function setField(t: Theme | null, radius = 1e9, sd = 0, inside = -1) {
   theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9; hall = inside >= 0 && kitReady() ? HALLS[inside % HALLS.length] : null;
