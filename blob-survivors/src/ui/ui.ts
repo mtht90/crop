@@ -480,7 +480,7 @@ function updateHud() {
   const q = $('.quota', hud); q.style.display = G.bossOut ? 'none' : 'block';
   $('.quota .f', hud).style.width = `${Math.min(100, (G.kills / G.quota) * 100)}%`; $('.quota span', hud).textContent = `${G.exp && G.exp.floor % 5 ? 'つぎの層' : 'ボス'}まで あと ${Math.max(0, G.quota - G.kills)} 体`;
   _pv.set(G.player.pos.x, -0.05, G.player.pos.z).project(camera);
-  const ph = $('.phpbar', hud); ph.style.left = `${(_pv.x * 0.5 + 0.5) * frame.w}px`; ph.style.top = `${(-_pv.y * 0.5 + 0.5) * frame.h + 6}px`;
+  const ph = $('.phpbar', hud); ph.style.left = `${(_pv.x * 0.5 + 0.5) * frame.w / frame.z}px`; ph.style.top = `${(-_pv.y * 0.5 + 0.5) * frame.h / frame.z + 6}px`;
   ph.style.display = G.state === 'play' || G.state === 'intro' ? 'block' : 'none'; $('.f', ph).style.width = `${hp}%`; ph.classList.toggle('shield', G.barrier > 0);
   const dg = $('.dodge', hud); dg.style.left = ph.style.left; dg.style.top = `${parseFloat(ph.style.top) + 9}px`; dg.style.display = ph.style.display; dg.classList.toggle('full', G.dodgeT <= 0); $('.f', dg).style.width = `${(1 - G.dodgeT / G.dodgeCd) * 100}%`;
   if (bossName) {

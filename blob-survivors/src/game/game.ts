@@ -444,7 +444,7 @@ function finishRun(win: boolean) {
 const lean = { x: 0, z: 0 };
 function updateCamera(dt: number) {
   const p = G.player.pos; const asp = camera.aspect;
-  const dist = asp < 0.8 ? 1.1 : asp < 1.2 ? 1.05 : 1;
+  const dist = asp < 0.81 ? 1.1 : asp < 1.2 ? 1.05 : 1;
   const boss = G.bossAlive > 0 ? 1.15 : 1;
   const off = _v.set(0, 4.2, 7.0).multiplyScalar(dist * boss);
   let fx = p.x, fz = p.z;

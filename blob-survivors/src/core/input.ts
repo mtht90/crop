@@ -1,4 +1,4 @@
-import { isTouch } from './render';
+import { frame, isTouch } from './render';
 
 /** Keyboard + mouse (PC) and floating dual virtual sticks (touch). */
 export const input = {
@@ -19,7 +19,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => { keys.clear(); input.pausePressed = true; });
 window.addEventListener('mousemove', (e) => {
-  input.mouse.x = ((e.clientX - (window.innerWidth - Math.min(window.innerWidth, window.innerHeight * 9 / 16)) / 2) / Math.min(window.innerWidth, window.innerHeight * 9 / 16)) * 2 - 1; input.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; input.mouse.on = true;
+  input.mouse.x = ((e.clientX - frame.x) / frame.w) * 2 - 1; input.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; input.mouse.on = true;
   input.usingTouch = false;
 });
 document.addEventListener('mouseleave', () => { input.mouse.on = false; });
@@ -49,12 +49,12 @@ export function initTouch(host: HTMLElement) {
     if (!input.enabled) return; e.preventDefault(); input.usingTouch = true;
     for (const t of Array.from(e.changedTouches)) {
       const side = 'L'; // the whole screen is a floating move stick (attacks + aiming are automatic)
-      if (!sticks[side]) sticks[side] = mk(side, t.identifier, t.clientX, t.clientY);
+      if (!sticks[side]) sticks[side] = mk(side, t.identifier, (t.clientX - frame.x) / frame.z, t.clientY / frame.z);
     }
   }, opts);
   layer.addEventListener('touchmove', (e) => {
     e.preventDefault();
-    for (const t of Array.from(e.changedTouches)) for (const s of [sticks.L, sticks.R]) if (s && s.id === t.identifier) upd(s, t.clientX, t.clientY);
+    for (const t of Array.from(e.changedTouches)) for (const s of [sticks.L, sticks.R]) if (s && s.id === t.identifier) upd(s, (t.clientX - frame.x) / frame.z, t.clientY / frame.z);
   }, opts);
   const end = (e: TouchEvent) => {
     for (const t of Array.from(e.changedTouches)) for (const side of ['L', 'R'] as const) { const s = sticks[side]; if (s && s.id === t.identifier) { s.base.remove(); sticks[side] = null; } }

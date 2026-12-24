@@ -95,18 +95,17 @@ export function applyQuality() {
   bloom.enabled = q > 0;
   resize();
 }
-/** The game lives in a portrait frame: full screen on phones, a centered 9:16 column on wide screens. */
-export const frame = { x: 0, w: 1, h: 1 };
+/** The game lives in a portrait frame: see FIT in index.html. z is how much the menus are enlarged. */
+export const frame = { x: 0, w: 1, h: 1, z: 1 };
 export function resize() {
-  const h = window.innerHeight; const w = Math.round(Math.min(window.innerWidth, h * 9 / 16));
-  frame.x = Math.round((window.innerWidth - w) / 2); frame.w = w; frame.h = h;
+  Object.assign(frame, (window as unknown as { FIT: () => typeof frame }).FIT()); const { w, h } = frame;
   renderer.domElement.style.left = `${frame.x}px`;
   renderer.setSize(w, h);
   composer.setSize(w, h);
   composer.setPixelRatio(renderer.getPixelRatio());
   camera.aspect = w / h;
   // narrow (portrait) screens: widen vertical FOV so the horizontal view stays playable
-  camera.fov = camera.aspect < 0.8 ? 58 : camera.aspect < 1.2 ? 48 : 40;
+  camera.fov = camera.aspect < 0.81 ? 58 : camera.aspect < 1.2 ? 48 : 40;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
