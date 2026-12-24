@@ -63,6 +63,9 @@ src/ui     DOM UI and icon generation
 public/assets  external assets (converted / optimized)
 ```
 
+## Power saving
+`src/ui/rest.ts`: the moon button, or 3 minutes without a touch (Settings: never / 3 / 10), stops the 3D picture and the sound and shows a dark still with the clock, the stage and what was earned. The same fight goes on five times a second in the usual small steps, skills cast by themselves, and a slide leads back. The screen is kept from locking (Screen Wake Lock) while this is on or due. Backdrop: a render of the first hall (KayKit Dungeon Pack, CC0) with Kenney's flame (CC0), graded by `tools/rest_bg.py`; button icon: Night sleep by Delapouite, game-icons.net, CC BY 3.0.
+
 ## Saving
 `src/core/save.ts`: everything is kept in the browser (localStorage), written on every purchase or result, every 5 seconds and when the page goes out of sight. The tab opened last owns the save; an older one stops instead of putting old progress back. A copy from the start of the last session steps in when the save cannot be read. Settings → セーブデータ makes a file or a code (`src/core/transfer.ts`) to take the progress to another browser; what comes in is checked field by field.
 

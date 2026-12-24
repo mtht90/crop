@@ -17,6 +17,7 @@ import { G } from './game/state';
 import { settings, meta, save, autosave } from './core/save';
 import { armOf, styleOf } from './game/arms';
 import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } from './game/meta';
+import { restLoop, leaveRest } from './ui/rest';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
 import { buildUI, preloadPics, enterField, pollPause, isOnTitle } from './ui/ui';
@@ -36,7 +37,7 @@ function waiting() {
 }
 // the game was opened in another tab: this one stops, that one goes on
 autosave(() => {
-  renderer.setAnimationLoop(null); musicDuck(0);
+  leaveRest(); renderer.setAnimationLoop(null); musicDuck(0);
   const d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); d.id = 'away'; t.textContent = 'ほかの画面で プレイ中です'; b.className = 'btn primary'; b.textContent = 'こちらで つづける';
   b.onclick = () => location.reload(); d.append(t, b); document.body.append(d);
 });
@@ -67,10 +68,16 @@ async function boot() {
   if (QS.has('fixed')) await rest; // test tools want everything in place
   (window as any).READY = true; rest.then(() => { (window as any).FULL = true; });
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 1 / 20)));
+  const clock = new THREE.Clock(), run = () => frame(Math.min(clock.getDelta(), 1 / 20));
+  restLoop.draw = (on) => { clock.getDelta(); renderer.setAnimationLoop(on ? run : null); }; renderer.setAnimationLoop(run);
 }
 
+/** One beat of the power-saving screen: the same fight in the same small steps, only not drawn. */
+restLoop.step = (dt) => {
+  tt += dt; if (G.state !== 'play' && G.state !== 'intro' && G.state !== 'dead' && G.state !== 'win') return;
+  const t = dt * runSpeed(), n = Math.max(1, Math.ceil(t / 0.045)); for (let i = 0; i < n && (G.state as string) !== 'pause'; i++) updateRun(t / n, false);
+  updateFx(t);
+};
 let tt = 0; let skipRender = false;
 function frame(dt: number) {
   tt += dt;
@@ -100,7 +107,7 @@ function gpuGone() {
   const err = document.createElement('div'); err.className = 'err'; err.textContent = 'メモリが足りず、画面を表示できませんでした。\nほかのタブを閉じてから、下のボタンを押してください。';
   const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'もういちど'; b.onclick = () => location.reload(); loading.append(err, b);
 }
-renderer.domElement.addEventListener('webglcontextlost', () => { save(); renderer.setAnimationLoop(null); gpuGone(); });
+renderer.domElement.addEventListener('webglcontextlost', () => { save(); leaveRest(); renderer.setAnimationLoop(null); gpuGone(); });
 boot().catch((e) => {
   console.error(e);
   if (gpuLost()) { gpuGone(); return; }

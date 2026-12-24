@@ -7,7 +7,7 @@ import { num } from './fmt';
 const KEY = 'puni-semiauto.v1', BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
 export const SAVE_V = 9;
 
-export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number }
+export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number; /** minutes without a touch until the power-saving screen, 0 = never */ rest: number }
 export interface Meta {
   gold: number; stones: number; cleared: number; // highest stage cleared
   chars: Record<string, { star: number }>;
@@ -24,7 +24,7 @@ export interface Meta {
 }
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1, expSpeed: 0 });
+const defSettings = (): Settings => ({ bgm: 0.55, sfx: 0.8, quality: isTouch ? 1 : 2, shake: true, dmgNum: true, auto: false, speed: 1, expSpeed: 0, rest: 3 });
 /** An expedition under way: first floor, last floor cleared, when she left, since when she is on the present floor, how deep she can get, who went, HP share. */
 export interface Trip { from: number; at: number; t0: number; t: number; end: number; char: string; hp: number }
 const defMeta = (): Meta => ({

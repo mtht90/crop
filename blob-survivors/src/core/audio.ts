@@ -67,7 +67,7 @@ const musFade: GainNode[] = [];
 let hold = true, wanted = '';
 export function allowMusic() { hold = false; if (wanted) music(wanted); }
 export function music(track: string, fade = 1.2) {
-  wanted = track; if (hold) return;
+  wanted = track; if (hold || silent) return;
   const c = ensure(); if (track === musTrack) return; musTrack = track;
   // fade out old
   if (musEl && musNode) {
@@ -83,5 +83,8 @@ export function music(track: string, fade = 1.2) {
   el.play().catch(() => { /* retried on next unlock */ });
   musEl = el; musNode = node;
 }
+let silent = false;
+/** No sound at all, and no work for it, while the power-saving screen is on. */
+export function quiet(on: boolean) { silent = on; if (!ctx) return; if (on) { musEl?.pause(); void ctx.suspend(); } else { void ctx.resume(); if (wanted) music(wanted); resumeMusic(); } }
 export function musicDuck(v: number) { if (!ctx) return; musGain.gain.setTargetAtTime(settings.bgm * 0.6 * v, ctx.currentTime, 0.15); }
 export function resumeMusic() { if (musEl && musEl.paused) musEl.play().catch(() => {}); }

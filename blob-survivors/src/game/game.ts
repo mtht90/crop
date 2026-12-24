@@ -381,7 +381,7 @@ export function updateRun(rawDt: number, last = true) {
     director(dt);
     wish = heroAI(dt);
     for (const s of G.skills) { s.cd = Math.max(0, s.cd - dt); s.slot.active = Math.max(0, s.slot.active - dt); }
-    if (settings.auto) autoCast(dt);
+    if (settings.auto || G.rest) autoCast(dt);
     if (G.mods.regen && (regenT += dt) >= 1) { regenT -= 1; G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * G.mods.regen); }
     if (G.mods.barrier && !G.barrier && (barrierT += dt) >= G.mods.barrier) { G.barrier = 1; glint('f_ring', new THREE.Vector3(G.player.pos.x, 1, G.player.pos.z), 1.8, 0x9fe8ff, 0.4, { grow: 0.6 }); }
   }

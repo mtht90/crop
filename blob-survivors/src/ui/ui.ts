@@ -1,4 +1,4 @@
-import { playGacha, gachaNeeds, type Card } from './gacha';
+import { playGacha, gachaNeeds, type Card, gachaOn } from './gacha';
 import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons, armPics } from './icons';
@@ -18,6 +18,7 @@ import { ARMS, ARM, ARM_COPIES, ARM_STARS, addStar, armMods, armOf, armSay, canS
 import { modsOf, ITEMS, IT, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save, saved, replaceMeta } from '../core/save';
+import { initRest, enterRest } from './rest';
 import { toCode, fromCode, type Copy } from '../core/transfer';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
@@ -52,6 +53,7 @@ function toast(t: string) { const el = h(`<div class="toast">${t}</div>`); app.a
 function chips() { document.querySelectorAll('.hg').forEach((e) => (e.textContent = num(meta.gold))); document.querySelectorAll('.hs').forEach((e) => (e.textContent = num(meta.stones))); }
 /** The battle field is the main screen: menus pause it, and closing one resumes the same fight with whatever was changed. */
 let resumeState: typeof G.state = 'play';
+const unpause = () => { if (screens.pause.classList.contains('show')) closePause(); else if (menuOpen()) closeMenu(); };
 function openMenu(fn: () => void) {
   if (!menuOpen()) { resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); }
   fn();
@@ -352,7 +354,7 @@ function buildHud() {
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
     <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
-    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="menu">${uimg('gear')}<span>せってい</span></button><button class="rb" data-a="credits">${uimg('information')}<span>クレジット</span></button></div>
+    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="menu">${uimg('gear')}<span>せってい</span></button><button class="rb" data-a="rest">${uimg('rest')}<span>省電力</span></button><button class="rb" data-a="credits">${uimg('information')}<span>クレジット</span></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
       <div class="skillbar"></div>
@@ -370,6 +372,7 @@ function buildHud() {
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { if (G.exp) settings.expSpeed = ({ 1: 2, 2: 5 } as Record<number, number>)[runSpeed()] ?? 1; else settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
+    if (a === 'rest') { e.preventDefault(); enterRest(); }
     if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else if (meta.exp && !G.exp && tripDone(meta.exp)) endExpedition(); else openMenu(openExpe); }
     if (a === 'credits') { e.preventDefault(); click(); creditsFromPause = false; openMenu(() => show('credits')); }
     if (a === 'name') { e.preventDefault(); click(); openMenu(openName); }
@@ -581,12 +584,13 @@ function buildSettings() {
     <label>画質<div class="seg" data-k="quality"><button data-v="0">ひくい</button><button data-v="1">ふつう</button><button data-v="2">きれい</button></div></label>
     <label>画面のゆれ<button class="tog" data-k="shake"></button></label>
     <label>ダメージ数字<button class="tog" data-k="dmgNum"></button></label>
+    <label>自動で省電力<div class="seg" data-k="rest"><button data-v="0">しない</button><button data-v="3">3分</button><button data-v="10">10分</button></div></label>
     <label class="svrow"><span>セーブデータ<small></small></span><button class="btn small" data-a="data">ひらく</button></label>
   </div></div></div>`);
   const sync = () => {
     $('.svrow small', el).innerHTML = savedText();
     el.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((r) => (r.value = String((settings as any)[r.dataset.k!])));
-    el.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.classList.toggle('on', +b.dataset.v! === settings.quality));
+    el.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.classList.toggle('on', +b.dataset.v! === (settings as any)[(b.parentNode as HTMLElement).dataset.k!]));
     el.querySelectorAll<HTMLElement>('.tog').forEach((b) => b.classList.toggle('on', !!(settings as any)[b.dataset.k!]));
   };
   el.addEventListener('input', (e) => { const r = e.target as HTMLInputElement; if (r.dataset.k) { (settings as any)[r.dataset.k] = +r.value; applyVolumes(); save(); } });
@@ -594,7 +598,7 @@ function buildSettings() {
     const t = e.target as HTMLElement;
     if (t.closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); return; }
     if (t.closest('[data-a=data]')) { click(); openData(); return; }
-    const sb = t.closest<HTMLElement>('.seg button'); if (sb) { settings.quality = +sb.dataset.v!; applyQuality(); save(); sync(); sfx('toggle', { vol: 0.5 }); return; }
+    const sb = t.closest<HTMLElement>('.seg button'); if (sb) { const k = (sb.parentNode as HTMLElement).dataset.k!; (settings as any)[k] = +sb.dataset.v!; if (k === 'quality') applyQuality(); save(); sync(); sfx('toggle', { vol: 0.5 }); return; }
     const tg = t.closest<HTMLElement>('.tog'); if (tg) { (settings as any)[tg.dataset.k!] = !(settings as any)[tg.dataset.k!]; save(); sync(); sfx('toggle', { vol: 0.5 }); }
   });
   (el as any).sync = sync; app.appendChild(el); screens.settings = el;
@@ -700,7 +704,8 @@ const CREDITS: [string, string, string][] = [
   ['アイテム・UIアイコン Ultimate RPG Items Pack', 'Quaternius', 'CC0'],
   ...ARM_CREDITS,
   ['武器 KayKit Adventurers', 'Kay Lousberg', 'CC0'],
-  ['ダンジョン・遠征の背景 KayKit Dungeon Pack 1.0', 'Kay Lousberg（www.kaylousberg.com・軽量化して色を変更）', 'CC0'],
+  ['省電力ボタンのアイコン Night sleep', 'Delapouite（game-icons.net）', 'CC BY 3.0'],
+  ['ダンジョン・遠征・省電力の背景 KayKit Dungeon Pack 1.0', 'Kay Lousberg（www.kaylousberg.com・軽量化して色を変更）', 'CC0'],
   ['クリスタル Large Crystal', 'AnyRPG（OpenGameArt）', 'CC0'],
   ['ポーション Potion_1', 'OwlishMedia（OpenGameArt）', 'CC0'],
   ['氷の質感 Ice003', 'ambientCG', 'CC0'],
@@ -770,6 +775,7 @@ export function pollPause() {
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
   buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildData(); buildCredits();
+  initRest({ ready: () => !gachaOn() && !['pause', 'settings', 'data', 'name', 'credits'].some((k) => screens[k]?.classList.contains('show')), unpause, item: (id) => img('i_' + id), arm: aimg, coin: img('coin') });
   for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
 }
