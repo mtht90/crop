@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize, gpuLost, recoverGpu } from './core/render';
 import { loadFirst, loadRest, fxFor, FLIPBOOKS, assets, bakeGeo } from './core/assets';
 import { initTouch } from './core/input';
-import { unlock, resumeMusic } from './core/audio';
+import { unlock, resumeMusic, musicDuck } from './core/audio';
 import { initFx, warmFx, clearFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
@@ -14,7 +14,7 @@ import { initGame, updateRun, runSpeed, setCameraTitle, useChar, startRun, castS
 import { enemies } from './game/enemies';
 import { COMBO } from './game/moves';
 import { G } from './game/state';
-import { settings, meta, save } from './core/save';
+import { settings, meta, save, autosave } from './core/save';
 import { armOf, styleOf } from './game/arms';
 import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } from './game/meta';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
@@ -34,6 +34,12 @@ function waiting() {
   const t = G.state !== 'play' || G.bossOut ? '' : G.kills >= G.quota ? 'ボスを よみこみ中…' : enemies.count === 0 && G.kills === 0 ? 'モンスターを よみこみ中…' : '';
   if (more.textContent !== t) more.textContent = t; if (t && !more.isConnected) document.getElementById('app')!.append(more);
 }
+// the game was opened in another tab: this one stops, that one goes on
+autosave(() => {
+  renderer.setAnimationLoop(null); musicDuck(0);
+  const d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); d.id = 'away'; t.textContent = 'ほかの画面で プレイ中です'; b.className = 'btn primary'; b.textContent = 'こちらで つづける';
+  b.onclick = () => location.reload(); d.append(t, b); document.body.append(d);
+});
 async function boot() {
   // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));

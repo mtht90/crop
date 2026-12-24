@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "fonts": "python3 tools/subset-fonts.py . src/fonts",
+    "build:site": "tsc --noEmit && VITE_PACKED=1 VITE_SITE=1 vite build --outDir .site-tmp --emptyOutDir && python3 tools/pack-artifact.py .site-tmp dist-site && rm -rf .site-tmp",
     "build:artifact": "tsc --noEmit && VITE_PACKED=1 vite build --outDir .artifact-tmp --emptyOutDir && python3 tools/pack-artifact.py .artifact-tmp dist-artifact && rm -rf .artifact-tmp"
   },
   "dependencies": {

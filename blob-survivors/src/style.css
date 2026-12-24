@@ -748,3 +748,12 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 .skset.off { font-size: 13px; -webkit-text-stroke-color: #6d5a62; } .skset.off::before { filter: grayscale(1) brightness(1.1); }
 .sgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 12px; align-content: start; margin: 6px -6px 0; padding: 10px 8px 28px; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .sgrid::-webkit-scrollbar { display: none; }
 @media (min-width: 700px) { .sgrid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 24px 16px; } .skd p > span { min-height: 0; font-size: 14px; } .skd strong { font-size: 20px; } }
+
+/* save data */
+.svrow small, .svok { color: var(--plum2); font-size: 12px; font-weight: 700; } .svrow small { display: block; margin-top: 2px; } .svrow em, .svok em { color: #d2305e; font-style: normal; }
+.sv { max-width: 460px; margin: 0 auto; text-align: center; } .sv p { margin: 0 0 12px; } .sv [hidden] { display: none; }
+.sv h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 900; } .sv .row { margin-top: 8px; gap: 10px; } .sv .btn { flex: 1; white-space: nowrap; padding: 11px 10px; cursor: pointer; }
+.sv textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid #ffd0e3; border-radius: 14px; background: #fff; color: inherit; font: 500 16px/1.4 inherit; font-family: inherit; resize: none; user-select: text; -webkit-user-select: text; }
+.svcard { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 12px; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #f7c5da; } .svcard b { font-size: 20px; font-weight: 900; color: var(--pink); } .svcard span { font-weight: 800; } .svcard small { color: var(--plum2); }
+.sv .svtip { margin: 18px 0 0; font-size: 12px; font-weight: 700; color: var(--plum2); }
+#away { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: rgba(255,236,246,.94); font-size: 20px; font-weight: 900; }

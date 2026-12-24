@@ -3,4 +3,6 @@ dist
 *.log
 dist-artifact
 .artifact-tmp
+dist-site
+.site-tmp
 __pycache__

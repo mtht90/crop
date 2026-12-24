@@ -17,7 +17,8 @@ import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
 import { ARMS, ARM, ARM_COPIES, ARM_STARS, addStar, armMods, armOf, armSay, canStar, gainArm, type GotArm } from '../game/arms';
 import { modsOf, ITEMS, IT, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
-import { meta, settings, save } from '../core/save';
+import { meta, settings, save, saved, replaceMeta } from '../core/save';
+import { toCode, fromCode, type Copy } from '../core/transfer';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
 import { sfx, music, musicDuck, applyVolumes, unlock, resumeMusic } from '../core/audio';
 import { camera, applyQuality, isTouch, frame, lift } from '../core/render';
@@ -63,7 +64,7 @@ function closeMenu() {
   renderSkillBar(); G.state = resumeState;
 }
 export function enterField() {
-  $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); 
+  $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); if (!saved.ok) toast('この画面では セーブできません');
   goStage(Math.min(MAX_STAGE, meta.cleared + 1));
   if (meta.exp && !meta.exp.t) Object.assign(meta.exp, { t0: Date.now(), t: Date.now(), end: Math.max(meta.exp.at, reach(partyPower())), char: meta.party, hp: 1 }); // from before it ran by the clock
   tickExpe(); setInterval(tickExpe, 1000);
@@ -580,8 +581,10 @@ function buildSettings() {
     <label>画質<div class="seg" data-k="quality"><button data-v="0">ひくい</button><button data-v="1">ふつう</button><button data-v="2">きれい</button></div></label>
     <label>画面のゆれ<button class="tog" data-k="shake"></button></label>
     <label>ダメージ数字<button class="tog" data-k="dmgNum"></button></label>
+    <label class="svrow"><span>セーブデータ<small></small></span><button class="btn small" data-a="data">ひらく</button></label>
   </div></div></div>`);
   const sync = () => {
+    $('.svrow small', el).innerHTML = savedText();
     el.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((r) => (r.value = String((settings as any)[r.dataset.k!])));
     el.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.classList.toggle('on', +b.dataset.v! === settings.quality));
     el.querySelectorAll<HTMLElement>('.tog').forEach((b) => b.classList.toggle('on', !!(settings as any)[b.dataset.k!]));
@@ -590,12 +593,51 @@ function buildSettings() {
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); return; }
+    if (t.closest('[data-a=data]')) { click(); openData(); return; }
     const sb = t.closest<HTMLElement>('.seg button'); if (sb) { settings.quality = +sb.dataset.v!; applyQuality(); save(); sync(); sfx('toggle', { vol: 0.5 }); return; }
     const tg = t.closest<HTMLElement>('.tog'); if (tg) { (settings as any)[tg.dataset.k!] = !(settings as any)[tg.dataset.k!]; save(); sync(); sfx('toggle', { vol: 0.5 }); }
   });
   (el as any).sync = sync; app.appendChild(el); screens.settings = el;
 }
 function openSettings(from: string) { settingsFrom = from; (screens.settings as any).sync(); show('settings'); }
+
+// ---- save data: when it was saved, taking a copy, bringing one in
+const savedText = () => { save(); return saved.ok ? `オートセーブ ${new Date(saved.at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}` : '<em>この画面では 保存できません</em>'; };
+const iosTab = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? !(navigator as { standalone?: boolean }).standalone && self === top : false;
+let copy: Copy | null = null;
+function buildData() {
+  const el = h(`<div id="data" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>セーブデータ</h2><div class="sv">
+    <p class="svok"></p>
+    <section class="svio"><h3>とっておく</h3><div class="row"><button class="btn small primary" data-a="file">ファイルに保存</button><button class="btn small" data-a="copy">コードをコピー</button></div>
+    <h3>よみこむ</h3><textarea rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="コードを ここに貼りつけ"></textarea><div class="row"><button class="btn small primary" data-a="read">コードをよみこむ</button><label class="btn small">ファイルをえらぶ<input type="file" accept=".txt,text/plain" hidden></label></div></section>
+    <section class="svask" hidden><div class="svcard"></div><p>いまのデータと 入れかわります</p><div class="row"><button class="btn small" data-a="no">やめる</button><button class="btn small primary" data-a="yes">このデータで遊ぶ</button></div></section>
+    ${iosTab ? '<p class="svtip">共有 → 「ホーム画面に追加」で遊ぶと<br>データが消えにくくなります</p>' : ''}
+  </div></div></div>`);
+  const ta = $('textarea', el) as HTMLTextAreaElement, fi = $('input[type=file]', el) as HTMLInputElement;
+  const ask = (c: Copy | null) => { copy = c; $('.svio', el).hidden = !!c; $('.svask', el).hidden = !c; if (c) { const m = c.meta, n = m.cleared; $('.svcard', el).innerHTML = `<b>${n ? `STAGE ${Math.ceil(n / 10)}-${(n - 1) % 10 + 1} クリア` : 'はじめたばかり'}</b><span>キャラ ${Object.keys(m.chars).length}・スキル ${Object.keys(m.skills).length}・武器 ${Object.keys(m.arms).length}</span><small>${new Date(c.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} のデータ</small>`; } };
+  const read = async (t: string) => { try { ask(await fromCode(t)); sfx('select', { vol: 0.5 }); } catch (e) { nope(); toast((e as Error).message); } };
+  fi.addEventListener('change', async () => { const f = fi.files?.[0]; fi.value = ''; if (f) void read(f.size < 1e5 ? await f.text() : ''); });
+  el.addEventListener('keydown', (e) => e.stopPropagation());
+  el.addEventListener('click', async (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a;
+    if (a === 'back') { sfx('back', { vol: 0.5 }); openSettings(settingsFrom); }
+    if (a === 'read') { if (ta.value.trim()) void read(ta.value); else nope(); }
+    if (a === 'no') { nope(); ask(null); }
+    if (a === 'yes' && copy) { try { replaceMeta(copy.meta); } catch { nope(); toast('この画面では 保存できません'); } }
+    if (a === 'copy') {
+      const p = toCode(meta); // (Safari only lets a page copy while the tap is still being handled, so it gets the promise)
+      try { if (typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]); else await navigator.clipboard.writeText(await p); click(); toast('コードを コピーしました'); }
+      catch { ta.value = await p; ta.focus(); ta.select(); toast(document.execCommand('copy') ? 'コードを コピーしました' : '下の枠のコードを コピーしてください'); }
+    }
+    if (a === 'file') {
+      const d = new Date(), l = document.createElement('a'), pad = (n: number) => String(n).padStart(2, '0'); l.href = URL.createObjectURL(new Blob([await toCode(meta)], { type: 'text/plain' }));
+      l.download = `punipuni-save-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 60000); click();
+    }
+  });
+  (el as any).open = () => { ask(null); ta.value = ''; $('.svok', el).innerHTML = savedText(); };
+  bindHover(el); app.appendChild(el); screens.data = el;
+}
+function openData() { (screens.data as any).open(); show('data'); }
 
 // ------------------------------------------------------------------ credits
 const CREDITS: [string, string, string][] = [
@@ -727,7 +769,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildCredits();
+  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildName(); buildExpe(); buildPause(); buildSettings(); buildData(); buildCredits();
   for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
 }

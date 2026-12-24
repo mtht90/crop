@@ -1,10 +1,11 @@
-/** Persistent settings and progress (localStorage). */
+/** Persistent settings and progress (localStorage). Saved on every change of worth, every few seconds and when the page goes out of sight. */
 import { convertGear } from '../game/items';
 import { FIRST_ARM, onlySwords, rarest, swapArms, type OwnArm } from '../game/arms';
 import { goldScale } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
-const KEY = 'puni-semiauto.v1';
+const KEY = 'puni-semiauto.v1', BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
+export const SAVE_V = 9;
 
 export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number }
 export interface Meta {
@@ -29,18 +30,19 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: 9, gift: 0, back: null,
+  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: SAVE_V, gift: 0, back: null,
   bag: ['buckler'],
   arms: { [FIRST_ARM]: { star: 0, n: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
 
+/** The save; if it cannot be read, the copy from the start of the last session (and the damaged one is put aside, not overwritten). */
 function load(): { settings: Settings; meta: Meta } {
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { settings: { ...defSettings(), ...(j.settings || {}) }, meta: { ...defMeta(), ...(j.meta ? { v: 1, ...j.meta } : {}) } };
-  } catch { return { settings: defSettings(), meta: defMeta() }; }
+  const read = (k: string) => { try { const t = localStorage.getItem(k), j = t && JSON.parse(t); return j && typeof j === 'object' && j.meta ? { t, j } : null; } catch { return null; } };
+  const now = read(KEY), old = now ?? read(BAK), j = old?.j ?? {};
+  try { const raw = localStorage.getItem(KEY); if (now) localStorage.setItem(BAK, now.t!); else if (raw) localStorage.setItem(KEY + '.broken', raw); } catch { /* no storage */ }
+  return { settings: { ...defSettings(), ...(j.settings || {}) }, meta: { ...defMeta(), ...(j.meta ? { v: 1, ...j.meta } : {}) } };
 }
 const data = load();
 export const settings = data.settings;
@@ -88,7 +90,31 @@ if (meta.v < 9) { meta.v = 9; if (onlySwords(meta, goldScale(meta.cleared))) met
 if (!meta.arms[meta.arm]) { meta.arm = FIRST_ARM; meta.arms[FIRST_ARM] ??= { star: 0, n: 0 }; }
 meta.up = { ...noUps(), ...meta.up };
 delete (meta as { worn?: unknown }).worn; // slots are gone
+
+/** When it was last written, and whether this browser lets us. */
+export const saved = { at: 0, ok: true };
+// The page opened last owns the save. One left open elsewhere stops, so that it can never put older progress back.
+const me = Math.random().toString(36).slice(2); let last = '', gone = false; let onGone = () => {};
+const giveUp = () => { if (!gone) { gone = true; onGone(); } };
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ settings, meta })); } catch { /* private mode */ }
+  if (gone) return;
+  try {
+    const o = localStorage.getItem(OWN); if (o && o !== me) return giveUp();
+    const t = JSON.stringify({ settings, meta }); if (!o) localStorage.setItem(OWN, me);
+    if (t !== last || localStorage.getItem(KEY) === null) { localStorage.setItem(KEY, t); last = t; }
+    saved.at = Date.now(); saved.ok = true;
+  } catch { saved.ok = false; }
 }
-export function resetMeta() { Object.assign(meta, defMeta()); save(); }
+/** Start saving by itself. `lost`: the game was opened in another tab, this one must stop. */
+export function autosave(lost: () => void) {
+  onGone = lost; try { localStorage.setItem(OWN, me); } catch { /* save() tells */ } save();
+  setInterval(save, 5000); window.addEventListener('pagehide', save); document.addEventListener('visibilitychange', save);
+  window.addEventListener('storage', (e) => { if (e.key === OWN && e.newValue && e.newValue !== me) giveUp(); });
+  window.addEventListener('pointerdown', () => { navigator.storage?.persist?.().catch(() => {}); }, { once: true }); // ask the browser not to clear it
+}
+/** Take over a copy: the present progress is put aside and the game starts anew. */
+export function replaceMeta(m: Meta) {
+  const now = localStorage.getItem(KEY); if (now) localStorage.setItem(PREV, now);
+  localStorage.setItem(KEY, JSON.stringify({ settings, meta: m })); gone = true; location.reload();
+}
+export const cleanMeta = defMeta;

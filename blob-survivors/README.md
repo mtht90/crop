@@ -63,6 +63,12 @@ src/ui     DOM UI and icon generation
 public/assets  external assets (converted / optimized)
 ```
 
+## Saving
+`src/core/save.ts`: everything is kept in the browser (localStorage), written on every purchase or result, every 5 seconds and when the page goes out of sight. The tab opened last owns the save; an older one stops instead of putting old progress back. A copy from the start of the last session steps in when the save cannot be read. Settings → セーブデータ makes a file or a code (`src/core/transfer.ts`) to take the progress to another browser; what comes in is checked field by field.
+
+## Web site
+`npm run build:site` writes `dist-site/` (the packed files plus `site/`: icons, manifest, link preview). Render builds it as a static site from this folder on every push to its branch: https://punipuni-survivor.onrender.com
+
 ## Credits (all external assets)
 See the in-game "クレジット" (Credits) screen for the full list. Main assets:
 VRoid Project (VRoid Studio sample models AvatarSample D/E/F/G, D_Darkness, HairSample Female/Male, Sakurada Fumiriya, Sendagaya Shino — CC0 per the OpenGameArt release and each file's embedded license) / Quaternius (UAL, monsters, nature, RPG items, CC0) / Kay Lousberg (KayKit, CC0) / Kenney (Game Icons, CC0) / Gres — Humanoid SoulsLike Animations (OpenGameArt, CC0) / Mesh2Motion (attack, magic and run motions, CC0) / J. W. Bjerk (eleazzaar) — Painterly Spell Icons (skill icons, CC-BY 3.0, www.jwbjerk.com/art) / Ravenmore — Fantasy UI Elements and Fantasy Icon Pack (gear icons, tab bar frame and icons, recoloured and combined, CC-BY 3.0, http://dycha.net) / VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 — slash, hit, magic missile, light arrow and lightning sheets (converted to WebP, two frames sets rotated, tinted) /
