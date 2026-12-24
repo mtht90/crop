@@ -209,6 +209,8 @@ From EarBat on the models are baked with `configs3.py`, which also covers these 
 | sky_R, sky_SSR | opengameart.org/content/three-sky-backgrounds-day-sunsetsunrise-night (cropped, recoloured) | infitek | CC BY 4.0 |
 | sky_SR, sky_0 | opengameart.org/content/perfectly-seamless-night-sky (cropped, recoloured) | Snabisch | CC0 |
 | halo, vine, crest, corner | openclipart.org 222493, 308076, 294542, 280584 (filled with gold) | GDJ | CC0 |
+| src/ui/title/group (title picture) | rendered from the game's own avatars and weapons (credited above); sky as in sky_R, ornament as in halo, sparkles from fx/particles | infitek / GDJ / as above | CC BY 4.0 / CC0 |
+| src/ui/title/logo | letters: github.com/fontworks-fonts/RocknRoll (converted to outlines); sword: weapon 28897c; ornament: halo | The RocknRoll Project Authors | SIL OFL 1.1 |
 | Kaisei Decol (`src/fonts`) | github.com/Font-Kai/Kaisei | The Kaisei Project Authors | SIL OFL 1.1 |
 
 Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/game/enemies.ts`), so new dark models fit in without repainting.

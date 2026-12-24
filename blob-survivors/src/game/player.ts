@@ -82,7 +82,9 @@ export class Player {
     this.held?.removeFromParent(); this.held = null; for (const b of this.blades) b.trail.dispose(); this.blades = [];
     const hand = this.vrm.humanoid.getRawBoneNode('rightHand'); if (!hand) return; const g = new THREE.Group(); g.add(w);
     const y = new THREE.Vector3(-0.35, 0, -1).normalize(), x = new THREE.Vector3(0, 1, 0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
-    const holder = this.held = new THREE.Group(); holder.add(g); holder.position.set(-0.075, -0.025, -0.01); hand.add(holder);
+    // into the palm: most of the way to the root of the middle finger, whichever way this model's hand points
+    const root = this.vrm.humanoid.getRawBoneNode('rightMiddleProximal')?.position, x0 = root ? root.x : 0.07;
+    const holder = this.held = new THREE.Group(); holder.add(g); holder.position.set(x0 * 1.05, -Math.abs(x0) * 0.3, -0.005); hand.add(holder);
     const mk = (h: number) => { const o = new THREE.Object3D(); o.position.set(0, h, 0); g.add(o); return o; };
     this.blades.push({ tip: mk(tip), inner: mk(tip * 0.35), trail: new Trail(this.trailColor) });
   }

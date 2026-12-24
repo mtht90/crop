@@ -41,6 +41,13 @@ autosave(() => {
   const d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); d.id = 'away'; t.textContent = 'ほかの画面で プレイ中です'; b.className = 'btn primary'; b.textContent = 'こちらで つづける';
   b.onclick = () => location.reload(); d.append(t, b); document.body.append(d);
 });
+/** The title picture stays until it is tapped; the rest of the files keep arriving behind it. */
+const title = () => new Promise<void>((go) => {
+  lbl.textContent = 'タップして はじめる'; loading.classList.add('ready');
+  const key = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') start(); };
+  const start = () => { loading.removeEventListener('click', start); window.removeEventListener('keydown', key); loading.classList.add('out'); setTimeout(() => { if (loading.classList.contains('out')) loading.classList.remove('show', 'out', 'ready'); }, 480); go(); };
+  loading.addEventListener('click', start); window.addEventListener('keydown', key);
+});
 async function boot() {
   // a page that is still fetching when it starts can be held back by its host until everything has arrived: let it show first
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
@@ -58,13 +65,13 @@ async function boot() {
   renderer.compile(scene, camera); render(0.016); clearFx(); G.player.reset();
   fill.style.width = '100%';
   await new Promise((r) => setTimeout(r, 250));
-  loading.classList.remove('show');
-  enterField();
+  (window as any).DBG = { renderer, playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
-  (window as any).DBG = { renderer, playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
-  const rest = loadRest((k) => { more.style.setProperty('--k', String(k)); }).then(() => view).then(growWorld).then(() => { more.remove(); preloadPics(); });
-  document.getElementById('app')!.append(more);
+  if (QS.has('fixed') && !QS.has('title')) loading.classList.remove('show'); // test tools go straight to the field
+  let full = false; const rest = loadRest((k) => { more.style.setProperty('--k', String(k)); }).then(() => view).then(growWorld).then(() => { full = true; more.remove(); preloadPics(); });
+  if (loading.classList.contains('show')) await title();
+  enterField(); if (!full) document.getElementById('app')!.append(more);
   if (QS.has('fixed')) await rest; // test tools want everything in place
   (window as any).READY = true; rest.then(() => { (window as any).FULL = true; });
   if (QS.has('fixed')) { (window as any).STEP = (n: number, dt = 1 / 30, dry = false) => { for (let i = 0; i < n; i++) { skipRender = dry || i < n - 1; frame(dt); } skipRender = false; }; return; }
@@ -102,6 +109,7 @@ function frame(dt: number) {
 }
 
 function gpuGone() {
+  loading.classList.remove('ready', 'out');
   if (recoverGpu()) { loading.classList.add('show'); fill.style.width = '100%'; lbl.textContent = '画面を立て直しています…'; return; }
   loading.classList.add('show'); lbl.innerHTML = ''; loading.querySelector('.err')?.remove();
   const err = document.createElement('div'); err.className = 'err'; err.textContent = 'メモリが足りず、画面を表示できませんでした。\nほかのタブを閉じてから、下のボタンを押してください。';

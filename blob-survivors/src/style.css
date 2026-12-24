@@ -8,6 +8,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #ffe3ee; fon
 #gl { position: fixed; top: 0; display: block; }
 #app { position: fixed; top: 0; bottom: 0; left: 50%; width: min(100vw, calc(100vh * 9 / 16)); transform: translateX(-50%); container-type: size; overflow: hidden; pointer-events: none; }
 html, body { background: radial-gradient(ellipse at 50% 30%, #ffe9f2, #f7c6db 60%, #e6b3d6); }
+html:has(#loading.show), body:has(#loading.show) { background: linear-gradient(#6fb0f3, #c4e4fc 62%, #f3f9ff); }
 #app > * { pointer-events: auto; }
 button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 
@@ -28,11 +29,21 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 .logo-wrap { position: relative; }
 .logo-wrap::before { content: ''; position: absolute; inset: -30px -60px; background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)); z-index: -1; }
 
-#loading { background: radial-gradient(ellipse at 50% 30%, #fff5fa, #ffd0e2); gap: 28px; }
-#loading .bar { width: min(360px, 70cqw); height: 16px; border-radius: 99px; background: rgba(255,255,255,.7); box-shadow: inset 0 2px 6px rgba(160,40,100,.18); overflow: hidden; }
+#loading { overflow: hidden; justify-content: flex-end; gap: 1.6cqh; padding-bottom: calc(4.5cqh + env(safe-area-inset-bottom)); background: linear-gradient(#7ab8f5, #cfeafd 60%, #f8fbff 80%); }
+#loading .kv { position: absolute; inset: 0; background: url(./ui/title/group.webp) center/cover no-repeat; transform-origin: 50% 32%; animation: kvIn 7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes kvIn { from { transform: scale(1.09); } to { transform: none; } }
+#loading .tlogo { position: absolute; left: 4cqw; width: 92cqw; aspect-ratio: 1080 / 610; bottom: 12cqh; background: url(./ui/title/logo.webp) center/contain no-repeat; animation: popIn .7s .15s cubic-bezier(.2,.9,.3,1) both; }
+#loading .bar, #loading .lbl, #loading .err { position: relative; }
+#loading.ready { cursor: pointer; }
+#loading.ready .bar { display: none; }
+#loading.ready .lbl { font-size: clamp(11px, 4.9cqw, 32px); white-space: nowrap; font-weight: 800; letter-spacing: .08em; color: #3f5f9c; text-shadow: 0 0 6px #fff, 0 0 6px #fff; padding: 1.1cqh 7cqw; margin-bottom: 1.2cqh; border: solid rgba(63,95,156,.35); border-width: 1px 0; animation: tapme 1.5s ease-in-out infinite alternate; }
+@keyframes tapme { from { opacity: .45; } to { opacity: 1; } }
+#loading.out { animation: tout .5s ease both; pointer-events: none; }
+@keyframes tout { 30% { opacity: 1; filter: brightness(1.7); } to { opacity: 0; filter: brightness(2); } }
+#loading .bar { width: min(360px, 70cqw); height: 10px; border-radius: 99px; background: rgba(255,255,255,.9); box-shadow: inset 0 1px 4px rgba(60,100,170,.35); overflow: hidden; }
 #loading .fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffb0d0, #ff5c9a, #ffb0d0); background-size: 200% 100%; animation: shine 1.6s linear infinite; transition: width .25s; }
-#loading .lbl { font-weight: 700; color: var(--plum2); font-size: 15px; }
-#loading, #loading * { font-family: "Hiragino Maru Gothic ProN", system-ui, sans-serif; } /* the game font comes later */
+#loading .lbl { font-weight: 700; color: #4a6596; font-size: 15px; }
+#loading:not(.ready), #loading:not(.ready) * { font-family: "Hiragino Maru Gothic ProN", system-ui, sans-serif; } /* the game font comes later */
 #more { position: absolute; left: 0; right: 0; top: 0; z-index: 30; pointer-events: none; text-align: center; padding-top: 46%; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 1px 4px rgba(60,20,50,.8); }
 #more::before { content: ''; position: absolute; left: 0; top: 0; height: 2px; width: calc(var(--k, 1) * 100%); background: #ff7ab0; opacity: calc(1 - var(--k, 1)); transition: width .3s; }
 #loading .err { color: #c0204a; max-width: 80cqw; font-size: 13px; white-space: pre-wrap; }
