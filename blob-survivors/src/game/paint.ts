@@ -75,11 +75,11 @@ export function updatePaint(dt: number, px: number, pz: number, t: number) {
 export function resetPaint() { data.fill(0); born.fill(0); dirty = true; live = 0; }
 
 /** Ground shader patch: glossy, thick liquid paint with soft noisy edges, rim shading and a sun glint. */
-export function patchGroundForPaint(mat: THREE.Material, sunDir: { value: THREE.Vector3 }) {
+export function patchGroundForPaint(mat: THREE.Material, sunDir: { value: THREE.Vector3 }, floor: { map: { value: THREE.Texture }; k: { value: number }; on: { value: number } }) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, paintUniforms, { uSunDir: sunDir });
+    Object.assign(sh.uniforms, paintUniforms, { uSunDir: sunDir, uFloor: floor.map, uFloorK: floor.k, uFloorOn: floor.on });
     sh.vertexShader = 'varying vec3 vPW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `uniform sampler2D uPaint; uniform float uPaintScale, uPaintTime; uniform vec3 uSunDir; varying vec3 vPW;
+    sh.fragmentShader = `uniform sampler2D uFloor; uniform float uFloorK, uFloorOn; uniform sampler2D uPaint; uniform float uPaintScale, uPaintTime; uniform vec3 uSunDir; varying vec3 vPW;
 float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(ph(i), ph(i+vec2(1,0)), f.x), mix(ph(i+vec2(0,1)), ph(i+vec2(1,1)), f.x), f.y); }
 float pfield(vec2 uv, vec2 w){ float n = pn(w*2.3)*0.6 + pn(w*6.1)*0.3 + pn(w*15.0)*0.1; return texture2D(uPaint, uv).r + (n - 0.5) * 0.22; }
@@ -87,7 +87,7 @@ float pm0 = 0.0; vec3 pNrm = vec3(0.0, 1.0, 0.0);
 ` + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
   {
-    vec2 w = vPW.xz; vec2 uv = w * uPaintScale; float e = uPaintScale * 0.25;
+    vec2 w = vPW.xz; { vec2 q = w * uFloorK + 0.5; vec4 fl = texture2D(uFloor, vec2(q.x, 1.0 - q.y)); vec2 ed = smoothstep(0.5, 0.45, abs(q - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, fl.rgb, fl.a * uFloorOn * ed.x * ed.y); } vec2 uv = w * uPaintScale; float e = uPaintScale * 0.25;
     float f0 = pfield(uv, w);
     pm0 = smoothstep(0.40, 0.50, f0);
     // thickness profile -> normal: the splat swells near its edge like a real puddle

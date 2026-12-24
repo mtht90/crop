@@ -4,7 +4,7 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
-import { loadChar, loadArm, clipsFor, fxFor, needFx } from '../core/assets';
+import { loadChar, loadArm, clipsFor, fxFor, loadNature, needFx } from '../core/assets';
 import { armOf, styleOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
 import { enemies } from './enemies';
@@ -20,6 +20,7 @@ import { CAST } from './moves';
 import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
 import { collideObstacles, resetWorld, setFadeFocus, setField } from '../world/world';
+import { sceneryNeeds } from '../world/scenery';
 import { splat, updatePaint, resetPaint } from './paint';
 import { advance, areaCast, floorDef, reach, settle, tripHp, type FloorDef, type Haul } from './expedition';
 import { loadDungeon } from '../world/dungeon';
@@ -118,6 +119,7 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   const cur = S, fill = () => { if (S === cur && !G.bossOut && G.kills === 0) while (enemies.count < Math.round(S.cap * 0.7) && spawnOne(true) >= 0); };
   const now = fd ? areaCast(fd.floor) : stageCast(S), next = fd ? areaCast(fd.floor + 10) : stageCast(stage(Math.min(MAX_STAGE, n + 1))); enemies.rest([...now, ...next]);
   enemies.ensure(now, 1, fill).then(() => enemies.ensure(next, 6)).catch((e) => console.warn('monster', e));
+  if (!fd && n < MAX_STAGE) { const N = stage(n + 1); sceneryNeeds(N.theme.look, N.field, n + 1, 6).catch(() => {}); loadNature(N.theme.set, 6).catch(() => {}); }
   camPos.set(0, 4, S.field * 0.55 + 5); camLook.set(0, 0.8, S.field * 0.55);
   G.state = 'intro'; input.enabled = true; clearSticks();
   G.player.playFull('cast', 0.1); G.player.setFace('happy', 1, 1.6);

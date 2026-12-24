@@ -31,7 +31,7 @@ export const MODEL_NAMES = ['Chest_Closed', 'Chest_Open', 'Coin', 'Coin_Star', '
 export const NATURE: Record<string, string[]> = {
   all: ['Bush_Common', 'Flower_3_Group', 'Flower_4_Group', 'Grass_Common_Tall', 'Grass_Wispy_Tall', 'Clover_1', 'Clover_2', 'Fern_1', 'Plant_1', 'Mushroom_Common', 'Mushroom_Laetiporus', 'Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3', 'Pebble_Round_1', 'Pebble_Round_2', 'Petal_1', 'Petal_2'],
   meadow: ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_5'], forest: ['CommonTree_1', 'CommonTree_3', 'TwistedTree_1', 'TwistedTree_2'],
-  rocky: ['TwistedTree_1', 'TwistedTree_2'], dusk: ['CommonTree_2', 'CommonTree_5', 'CommonTree_1'], pine: ['Pine_2', 'Pine_3'],
+  rocky: ['TwistedTree_1', 'TwistedTree_2'], dusk: ['CommonTree_2', 'CommonTree_5', 'CommonTree_1'], pine: ['Pine_2', 'Pine_3'], bare: [],
 };
 export const FLIPBOOKS: Record<string, [number, number]> = {
   Explosion02HD: [5, 5], FireBall01: [8, 8], SmallFlame01: [16, 4],
@@ -213,6 +213,8 @@ export function clipsFor(vrm: VRM) {
 const armCache = new Map<string, Promise<THREE.Object3D>>(); let steps: THREE.DataTexture | null = null;
 /** One weapon in flat, bright shades like the heroes: grip at the origin, tip along +Y, one unit tall. */
 export const loadArm = (id: string, prio = 0) => loadToon(`arms/${id}`, prio);
+/** A piece of scenery (assets/scene), as it is in the file. */
+export const loadScene = (id: string, prio = 2): Promise<THREE.Object3D> => { const f = `${A}scene/${id}.glb`; hurry([f], prio); return loadGltf(gltfL, f, prio).then((g) => g.scene); };
 /** A thing used by a signature skill (assets/sig): one unit big, centred. */
 export const loadProp = (id: string, prio = 0) => loadToon(`sig/${id}`, prio);
 function loadToon(id: string, prio: number): Promise<THREE.Object3D> {

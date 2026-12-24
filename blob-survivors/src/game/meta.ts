@@ -98,13 +98,18 @@ export function fullStats(m: Meta, id: string, up: Ups = m.up): CharStats {
 }
 
 // ------------------------------------------------------------------ stages
-export interface Theme { name: string; ground: [string, string, string]; fog: number; trees: number; rocks: number; flowers: number; set: 'meadow' | 'forest' | 'rocky' | 'dusk' | 'pine' }
+export interface Theme { name: string; ground: [string, string, string]; fog: number; trees: number; rocks: number; flowers: number; /** kind of trees */ set: 'meadow' | 'forest' | 'rocky' | 'dusk' | 'pine' | 'bare'; /** light, floor and models, see world/scenery.ts */ look: string }
 export const THEMES: Theme[] = [
-  { name: '花の草原', ground: ['#a9dc8e', '#c4ec96', '#80c470'], fog: 0xffc2d8, trees: 0.12, rocks: 1, flowers: 1, set: 'meadow' },
-  { name: 'まよいの森', ground: ['#7fbf72', '#94cf7c', '#5e9e5a'], fog: 0xc8e6c8, trees: 0.45, rocks: 0.6, flowers: 0.4, set: 'forest' },
-  { name: '岩の荒れ野', ground: ['#d8c99a', '#e6d8aa', '#b8a678'], fog: 0xf2dcc0, trees: 0.04, rocks: 3, flowers: 0.15, set: 'rocky' },
-  { name: '夕やけの丘', ground: ['#cfd894', '#e6e4a6', '#b2c07c'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk' },
-  { name: 'しずかな針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine' },
+  { name: '花の草原', ground: ['#a9dc8e', '#c4ec96', '#80c470'], fog: 0xffc2d8, trees: 0.12, rocks: 1, flowers: 1, set: 'meadow', look: 'meadow' },
+  { name: 'きらめく海辺', ground: ['#f2e0b0', '#faecc6', '#e6cf98'], fog: 0xc8f0ff, trees: 0, rocks: 0.6, flowers: 0.3, set: 'bare', look: 'beach' },
+  { name: 'まよいの森', ground: ['#7fbf72', '#94cf7c', '#5e9e5a'], fog: 0xc8e6c8, trees: 0.45, rocks: 0.6, flowers: 0.4, set: 'forest', look: 'forest' },
+  { name: '桜の里', ground: ['#b8dc98', '#d2eca8', '#94c880'], fog: 0xffd4e6, trees: 0.16, rocks: 0.6, flowers: 1, set: 'meadow', look: 'sakura' },
+  { name: '岩の荒れ野', ground: ['#d8c99a', '#e6d8aa', '#b8a678'], fog: 0xf2dcc0, trees: 0.04, rocks: 3, flowers: 0.15, set: 'rocky', look: 'rocky' },
+  { name: '黄金の砂漠', ground: ['#f0d08c', '#f8dfa4', '#e0b870'], fog: 0xffe4b0, trees: 0, rocks: 1, flowers: 0, set: 'bare', look: 'desert' },
+  { name: '夕やけの丘', ground: ['#cfd894', '#e6e4a6', '#b2c07c'], fog: 0xffb89a, trees: 0.1, rocks: 1, flowers: 1.6, set: 'dusk', look: 'dusk' },
+  { name: '夜の花畑', ground: ['#93acd8', '#aac2e6', '#7e96cc'], fog: 0xb0b2ec, trees: 0.14, rocks: 0.6, flowers: 2, set: 'dusk', look: 'night' },
+  { name: 'しずかな針葉樹林', ground: ['#9cc7a8', '#b6d8bd', '#7aa58a'], fog: 0xcfe0f0, trees: 0.35, rocks: 1.2, flowers: 0.3, set: 'pine', look: 'pine' },
+  { name: 'しろい雪原', ground: ['#e6f0fa', '#f6fbff', '#cfe0f2'], fog: 0xe4f2ff, trees: 0.2, rocks: 0.8, flowers: 0, set: 'pine', look: 'snow' },
 ];
 /** HP and damage of the monsters the difficulty curve was tuned with; every line-up is scaled to match them on average. */
 const REF_HP = [9, 7, 14, 6, 16, 22, 26, 18, 10, 46, 34, 30, 40, 70, 62, 110], REF_DMG = [6, 5, 8, 5, 8, 9, 10, 8, 6, 12, 11, 12, 12, 15, 14, 18];
@@ -150,8 +155,8 @@ const LOOP = ['', ' II', ' III', ' IV', ' V'];
  */
 export function stage(n: number): StageDef {
   const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = s === 9 ? 1.6 : s === 4 ? 1.4 : 1;
-  const base = THEMES[c % THEMES.length], loop = Math.floor(c / THEMES.length);
-  const theme = loop ? { ...base, name: base.name + (LOOP[loop] ?? ` ${loop + 1}`) } : base;
+  const base = THEMES[c % THEMES.length], loop = Math.floor(c / CAST.length), again = Math.floor(c / THEMES.length);
+  const theme = again ? { ...base, name: base.name + (LOOP[again] ?? ` ${again + 1}`) } : base;
   const cast = CAST[c % CAST.length], size = 3 + Math.min(2, Math.floor(s / 3)), from = Math.round(s / 9 * (cast.mobs.length - size));
   const types = cast.mobs.slice(from, from + size);
   if (loop) types.push(CAST[(c + 2) % CAST.length].mobs[3 + (s % 4)]); // later rounds borrow from another field

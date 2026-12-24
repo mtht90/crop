@@ -147,6 +147,67 @@ Downloaded through the Sketchfab API, licence field checked for each (2026-12). 
 
 Icons (`public/assets/ui/sig`): Painterly Spell Icons, J. W. Bjerk, CC BY 3.0.
 
+### Scenery (`public/assets/scene`)
+Models standing in the ten fields, set up in `src/world/scenery.ts`. Downloaded through the Sketchfab API, licence field checked for each (2026-12). Reduced to one centred, unit-sized model with one small colour texture.
+
+| 素材 | 元の名前 | 作者 | ライセンス | 変更 |
+|---|---|---|---|---|
+| たる | [Stylized wooden barrel](https://sketchfab.com/3d-models/stylized-wooden-barrel-b28c329eb3414cdaa55c28980857c479) | SantyFrow | CC BY 4.0 | 軽量化 |
+| ベンチ | [Bench Stylized](https://sketchfab.com/3d-models/bench-stylized-ee9269517e1441b898ae25f6128bd969) | salmonclosebeta | CC BY 4.0 | 軽量化 |
+| 青い屋根の家 | [Stylized Medieval House / FREE](https://sketchfab.com/3d-models/stylized-medieval-house-free-b43fb5db5bf646949ed77948c8291694) | Sem | CC BY 4.0 | 軽量化 |
+| ボート | [Stylized Low Poly Rowboat with Paddles](https://sketchfab.com/3d-models/stylized-low-poly-rowboat-with-paddles-f2c35c716f32474e96cce3625073e6b8) | Muyaya Concept | CC BY 4.0 | 軽量化 |
+| 赤い橋 | [Japanese Red Bridge](https://sketchfab.com/3d-models/japanese-red-bridge-e7ac6307962a49aeb2a1e306474d025d) | annazhangg | CC BY 4.0 | 軽量化 |
+| 丸太小屋 | [Log Cottage](https://sketchfab.com/3d-models/log-cottage-7bcfeb200af14a6da3ca0e20562bd930) | Duznot | CC BY 4.0 | 軽量化 |
+| サボテン | [Cactus Lowpoly](https://sketchfab.com/3d-models/cactus-lowpoly-91b5dae5005d41409fed137a1c660704) | Hene | CC BY 4.0 | 軽量化 |
+| 荷車 | [Stylized Wooden Cart](https://sketchfab.com/3d-models/stylized-wooden-cart-0c91667c8aaa417b8fcb80621ef128cf) | BartekHere | CC BY 4.0 | 軽量化 |
+| ちょうちん | [Japanese Lamp / Chōchin](https://sketchfab.com/3d-models/japanese-lamp-chochin-6fd5dcdb4702409a8be04e5f0fb2c316) | i bull your wife | CC BY 4.0 | 軽量化 |
+| 石柱 | [An Ancient Column](https://sketchfab.com/3d-models/an-ancient-column-130c275ec15f452e8bc4e9f2c24fbbb1) | anlgncr1 | CC BY 4.0 | 軽量化 |
+| わらぶきの家 | [Small Stylized House](https://sketchfab.com/3d-models/small-stylized-house-be5c115c4dca494881b87409e6246289) | catzer | CC BY 4.0 | 軽量化 |
+| カニ | [Crab Claw Attack](https://sketchfab.com/3d-models/crab-claw-attack-dcf0e226564b4ec3b18dd5a93e6e8110) | cubemelongames | CC BY 4.0 | 軽量化 |
+| 木箱 | [Stylized Wooden Crate (Box).](https://sketchfab.com/3d-models/stylized-wooden-crate-box-1745fd7ace2846bba2b34e31a448049a) | Boris | CC BY 4.0 | 軽量化 |
+| 水晶 | [Magic Crystal Cluster / Gem Rock - Low Poly](https://sketchfab.com/3d-models/magic-crystal-cluster-gem-rock-low-poly-1b59ce97e53d4c1a8dc022380588dd70) | wallstreetgoat | CC BY 4.0 | 軽量化 |
+| 柵 | [Low poly textured fence](https://sketchfab.com/3d-models/low-poly-textured-fence-04b400b2b0f5485998c7a7bd00b719b8) | dasWarder | CC BY 4.0 | 軽量化 |
+| たき火 | [Campfire](https://sketchfab.com/3d-models/campfire-a77f7cc689d04b05842ffa86fff3056f) | Callum Behrendt | CC BY 4.0 | 軽量化 |
+| あずまや | [Low Poly Garden Gazebo](https://sketchfab.com/3d-models/low-poly-garden-gazebo-c7291c7bf89944dab0af896d0392c012) | Henna Atay | CC BY 4.0 | 軽量化 |
+| プレゼントの箱 | [Rio's Presents](https://sketchfab.com/3d-models/rios-presents-75885414705440bf8c04577d79c18907) | ᖇIᗝᔕ丅ᗩᖇᒪIᑎ | CC BY 4.0 | 軽量化 |
+| 光るキノコ | [Stylized glowing mushrooms](https://sketchfab.com/3d-models/stylized-glowing-mushrooms-c041db2908ba4bf0a028af10436e1582) | RiZoRuS77 | CC BY 4.0 | 軽量化 |
+| 干し草 | [Hay bales](https://sketchfab.com/3d-models/hay-bales-d6e087f9a2a9416c94918f0503943c17) | Zbrojmistrz | CC BY 4.0 | 軽量化 |
+| 氷の柱 | [Ice Spire - Free Download](https://sketchfab.com/3d-models/ice-spire-free-download-d725330487114211a4ca05a781eab321) | chrismartin1337 | CC BY 4.0 | 軽量化 |
+| イグルー | [Igloo](https://sketchfab.com/3d-models/igloo-224f673917e6486eb08c496baf77ce84) | Vera4Art | CC BY 4.0 | 軽量化 |
+| つぼ | [Low poly Egyptian jar](https://sketchfab.com/3d-models/low-poly-egyptian-jar-c4d68970fc984fc6ac56890bfac34565) | SkyFightUltra | CC BY 4.0 | 軽量化 |
+| 和風の家 | [(DAE) Final Assignment Milestone: House](https://sketchfab.com/3d-models/dae-final-assignment-milestone-house-58a9edfc71ab4adc869061d4e5e862d1) | Joan Tieu | CC BY 4.0 | 軽量化 |
+| ラベンダー | [Flower](https://sketchfab.com/3d-models/flower-8285d71edcaf47ac9b54b5619704f8db) | PropShop™ | CC BY 4.0 | 軽量化 |
+| 灯台 | [Lighthouse / Coastal Tower - Low Poly](https://sketchfab.com/3d-models/lighthouse-coastal-tower-low-poly-1d3cea1af47b4b969ef19e4e45d63214) | wallstreetgoat | CC BY 4.0 | 軽量化 |
+| 薪 | [Log Pile (Game Ready / 2K PBR)](https://sketchfab.com/3d-models/log-pile-game-ready-2k-pbr-3f4205a30a7d4adda50c775fb8cce06c) | Meerschaum Digital | CC BY 4.0 | 軽量化 |
+| 睡蓮 | [Stylized Low Poly Exotic Plants Collection](https://sketchfab.com/3d-models/stylized-low-poly-exotic-plants-collection-e72efa3ca7ee498086b9ca8daef71723) | bcoscuor | CC BY 4.0 | 軽量化 |
+| まねき猫 | [Lucky cat with animation cute maneki neko](https://sketchfab.com/3d-models/lucky-cat-with-animation-cute-maneki-neko-23219ed332694bcd9ba8236b44f3e099) | Noth+ Studio | CC BY 4.0 | 軽量化 |
+| 砂漠の岩 | [Low poly Desert Rocks asset pack](https://sketchfab.com/3d-models/low-poly-desert-rocks-asset-pack-f4200e8f693e49a28b59dd7f18e8dc65) | Gibbonsoft | CC BY 4.0 | 軽量化 |
+| 苔の倒木 | [Fallen Log / Mossy Tree Log - Low Poly](https://sketchfab.com/3d-models/fallen-log-mossy-tree-log-low-poly-f8a3e230ad4a4b4fa98e5bd16e45e723) | wallstreetgoat | CC BY 4.0 | 軽量化 |
+| オベリスク | [Stylized Egypt Obelisk](https://sketchfab.com/3d-models/stylized-egypt-obelisk-d9d21d9bbf164d3a8500d9dca4e66011) | Wah Marco | CC BY 4.0 | 軽量化 |
+| ヤシの木 | [Stylized Palm Tree 1](https://sketchfab.com/3d-models/stylized-palm-tree-1-4856c3d5311840398790f28bb33ceef2) | andydp | CC BY 4.0 | 軽量化 |
+| パラソルと椅子 | [umbrella, wooden chair](https://sketchfab.com/3d-models/umbrella-wooden-chair-f5c2c70847bf43b9a6d2ce30126bb347) | quyrommap | CC BY 4.0 | 軽量化 |
+| かぼちゃ | [Stylized pumpkins =)](https://sketchfab.com/3d-models/stylized-pumpkins-18a2a3a46bea48389eab0cdfdb351d0e) | Snicks | CC BY 4.0 | 軽量化 |
+| 大きな骨 | [Rib-cage bones low poly prop](https://sketchfab.com/3d-models/rib-cage-bones-low-poly-prop-0390dbf638c94cefa14b2d608b015e48) | Eirik Sundby | CC BY 4.0 | 軽量化 |
+| 岩のアーチ | [Archway Rock Formation](https://sketchfab.com/3d-models/archway-rock-formation-4db2b936751a4aa89af6b2afeca05248) | NE14ABJ | CC BY 4.0 | 軽量化 |
+| 石碑 | [SunderedRuneArch](https://sketchfab.com/3d-models/sunderedrunearch-57fb25fc13784f53971f7bbffc5e16bd) | tshahrom | CC BY 4.0 | 軽量化 |
+| 桜の木 | [FREE LOW POLY SAKURA TREE](https://sketchfab.com/3d-models/free-low-poly-sakura-tree-02c5ca153e8e4e86920690b07146352b) | juansan0 | CC BY 4.0 | 軽量化 |
+| 砂の城 | [Low Poly Sandcastle](https://sketchfab.com/3d-models/low-poly-sandcastle-334d12de28f143239c376e38398a3838) | gabrielmendesm | CC BY 4.0 | 軽量化 |
+| 貝がら | [Purple Seashell](https://sketchfab.com/3d-models/purple-seashell-04d9983ba04242fe99182d4506ea0714) | Meerschaum Digital | CC BY 4.0 | 軽量化 |
+| 立て札 | [Stylized Low Poly Wooden Sign Post / Free](https://sketchfab.com/3d-models/stylized-low-poly-wooden-sign-post-free-3d108a3e9b7e4eb097ee3c35d6dbf545) | Null__ | CC BY 4.0 | 軽量化 |
+| そり | [low poly sled](https://sketchfab.com/3d-models/low-poly-sled-78e3ede6b92f4bbabf37958f4e7b0ef0) | sam | CC BY 4.0 | 軽量化 |
+| 雪だるま | [Snowman / Winter Snowman - Low Poly](https://sketchfab.com/3d-models/snowman-winter-snowman-low-poly-61766a6f250749d0a09fbf8958333769) | wallstreetgoat | CC BY 4.0 | 軽量化 |
+| 雪の木 | [Low-Poly Snow-Covered Pine Tree](https://sketchfab.com/3d-models/low-poly-snow-covered-pine-tree-b3ff9b8874304c35a54de99a1c55f271) | Msls | CC BY 4.0 | 軽量化 |
+| 石像 | [Ancient Statue Low Poly2](https://sketchfab.com/3d-models/ancient-statue-low-poly2-b122d553d6fe410ba8d675c008e418d0) | Gultch | CC BY 4.0 | 軽量化 |
+| ヒトデ | [Low Poly Starfish](https://sketchfab.com/3d-models/low-poly-starfish-4a763a1c211044089b1315f9f025b027) | gabrielmendesm | CC BY 4.0 | 軽量化 |
+| 街灯 | [Stylized Street Lamp](https://sketchfab.com/3d-models/stylized-street-lamp-ea693b08bbff413ba634f3ae5efd8969) | lazarys | CC BY 4.0 | 軽量化 |
+| ひまわり | [Sunflower Low Poly](https://sketchfab.com/3d-models/sunflower-low-poly-1980572e146045ac93f53ab83f89b7cd) | konomori | CC BY 4.0 | 軽量化 |
+| サーフボード | [Low Poly Surfboards](https://sketchfab.com/3d-models/low-poly-surfboards-b1ba04cd49ef417db7c5f5bfdd7d2ff0) | gabrielmendesm | CC BY 4.0 | 軽量化 |
+| テント | [Stylized Green Camping Tent 3D Model](https://sketchfab.com/3d-models/stylized-green-camping-tent-3d-model-1ea1bd60db43497490e8b23ae39b037d) | mata | CC BY 4.0 | 軽量化 |
+| 鳥居 | [Japanese Torii Gate](https://sketchfab.com/3d-models/japanese-torii-gate-2027a248de1b4b70985ff97e708fb50d) | Sahir Virmani | CC BY 4.0 | 軽量化 |
+| 石灯籠 | [Japanese stone lantern](https://sketchfab.com/3d-models/japanese-stone-lantern-342b700cedb2401e8ac883c2b32567c9) | Huargenn | CC BY 4.0 | 軽量化 |
+| 井戸 | [Stone Well Stylized](https://sketchfab.com/3d-models/stone-well-stylized-afcddfb8ad324492a634be9d2769062f) | Edmund 3D | CC BY 4.0 | 軽量化 |
+| 風車 | [Windmill Stylized](https://sketchfab.com/3d-models/windmill-stylized-a7780e3667954bbf97bb619cb8a3e272) | _Alexandr | CC BY 4.0 | 軽量化 |
+
 ### Weapons from Sketchfab (`public/assets/arms`)
 All **CC BY 4.0** (license field of the Sketchfab API, checked 2026-12). Turned to one pose (grip at the origin, tip along +Y), simplified to 4,000 triangles at most, textures reduced to WebP, flat shading at run time. `icons.json` holds pictures rendered from the same models. Game names are ours.
 
