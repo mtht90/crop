@@ -354,7 +354,7 @@ function buildHud() {
       <div class="quota"><div class="q"><div class="f"></div><span></span></div></div>
       <div class="boss"><div class="n"></div><div class="b"><div class="f"></div></div></div></div>
     <div class="lcol"><button class="exb" data-a="expe"><img src="assets/ui/tab/expe.webp" alt="" draggable="false"><b>遠征</b><i class="bar"><i></i></i></button><div class="exr"></div></div>
-    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button></div>
+    <div class="rcol"><button class="rb spd" data-a="spd">${uimg('fastForward')}<span>×1</span></button><button class="rb" data-a="rest" aria-label="省電力"><i class="ph leaf"></i></button></div>
     <div class="bottom">
       <button class="mission" data-a="mission"><span class="mi">${img('ui_mission')}</span><span class="mt"><small></small><b></b><em></em></span><span class="mr">${img('ui_stone')}<b></b></span></button>
       <div class="skillbar"></div>
@@ -372,6 +372,7 @@ function buildHud() {
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'spd') { if (G.exp) settings.expSpeed = ({ 1: 2, 2: 5 } as Record<number, number>)[runSpeed()] ?? 1; else settings.speed = settings.speed === 1 ? 2 : 1; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
     if (a === 'menu') { e.preventDefault(); openPause(); }
+    if (a === 'rest') { e.preventDefault(); enterRest(); }
     if (a === 'expe') { e.preventDefault(); click(); if (meta.cleared < EXP_OPEN) toast(`ステージ ${stageLabel(EXP_OPEN)} クリアで開放`); else if (meta.exp && !G.exp && tripDone(meta.exp)) endExpedition(); else openMenu(openExpe); }
     if (a === 'mission') { e.preventDefault(); if (missionDone()) claimMission(); else { click(); openTab('mission'); } }
   });
@@ -474,10 +475,10 @@ let mTick = 0;
 // ------------------------------------------------------------------ pause
 function buildPause() {
   const el = h(`<div id="pause" class="screen veil"><div class="panel"><button class="pname" data-a="name"><b></b><i class="ph pen"></i></button><div class="stat-list"></div>
-    <div class="pmenu"><button class="btn" data-a="settings"><i class="ph gear"></i>せってい</button><button class="btn" data-a="rest"><i class="ph leaf"></i>省電力</button><button class="btn" data-a="credits"><i class="ph info"></i>クレジット</button><button class="btn" data-a="quit"><i class="ph redo"></i><span></span></button><button class="btn primary" data-a="resume">つづける</button></div></div></div>`);
+    <div class="pmenu"><button class="btn" data-a="settings"><i class="ph gear"></i>せってい</button><button class="btn" data-a="credits"><i class="ph info"></i>クレジット</button><button class="btn" data-a="quit"><i class="ph redo"></i><span></span></button><button class="btn primary" data-a="resume">つづける</button></div></div></div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
-    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') show('credits'); if (a === 'name') openName(); if (a === 'rest') { closePause(); enterRest(); }
+    if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') show('credits'); if (a === 'name') openName();
     if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.exp) endExpedition(); else if (G.state === 'play') giveUp(); else goStage(G.stage); }
   });
   bindHover(el); app.appendChild(el); screens.pause = el;

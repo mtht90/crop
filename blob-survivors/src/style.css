@@ -427,7 +427,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 #hud .stagebar .quota, #hud .stagebar .boss { position: static; transform: none; width: 100%; top: auto; }
 #hud .stagebar .quota .q { height: 16px; } #hud .stagebar .quota span { line-height: 16px; font-size: 11px; }
 #hud .stagebar .boss .n { font-size: 13px; margin-bottom: 2px; }
-#hud .rcol { position: absolute; right: 13px; top: calc(134px + var(--sat)); pointer-events: auto; }
+#hud .rcol { position: absolute; right: 13px; top: calc(134px + var(--sat)); display: flex; gap: 8px; pointer-events: auto; }
  #hud .rb img { width: 16px; height: 16px; }
 #hud .bottom { position: absolute; left: 6px; right: 6px; bottom: calc(var(--tabh) + var(--sab) + 6px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 #hud .mission { pointer-events: auto; width: min(330px, 92%); display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 14px; text-align: left; color: #fff; background: linear-gradient(90deg, rgba(60,20,60,.85), rgba(90,40,90,.72)); box-shadow: inset 0 0 0 1.5px rgba(255,210,235,.35), 0 3px 10px rgba(40,10,40,.3); }
@@ -453,7 +453,7 @@ body:has(#results.show) .banner, body:has(#pause.show) .banner { visibility: hid
 /* the two switches of the fight: see-through while off, pink while on */
 #hud .tg, #hud .rb { --bg: rgba(48,24,56,.66); --tri: rgba(255,255,255,.07); --line: rgba(255,255,255,.4); position: relative; isolation: isolate; height: 32px; display: inline-flex; align-items: center; justify-content: center; background: none; color: #fff; font-weight: 900; }
 #hud .tg { padding: 0 16px; gap: 5px; font-size: 13px; }
-#hud .rb { width: 82px; height: 48px; margin: -8px; border: 8px solid transparent; gap: 5px; font-size: 15px; } /* the clear border is there for the thumb */
+#hud .rb { width: 48px; height: 48px; margin: -8px -4px; border: 8px solid transparent; border-width: 8px 4px; gap: 5px; font-size: 15px; } /* the clear border is there for the thumb */ #hud .rb.spd { width: 74px; } #hud .rb .ph { width: 18px; height: 18px; }
 #hud .tg::after, #hud .rb::after { bottom: 3px; }
 #hud .tg > *, #hud .rb > * { margin-top: -2px; } #hud .rcol .rb::after { box-shadow: none; }
 #hud .tg i { width: 15px; height: 15px; }
@@ -792,4 +792,4 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 #hud .prof .pf .gear { position: absolute; right: -4px; bottom: -3px; width: 20px; height: 20px; background: #fff; -webkit-mask: none; mask: none; border-radius: 50%; box-shadow: 0 1px 4px rgba(60,20,60,.5); }
 #hud .prof .pf .gear::before { content: ''; position: absolute; inset: 3px; background: #5a2a4c; -webkit-mask: var(--i) center/contain no-repeat; mask: var(--i) center/contain no-repeat; }
 .pname { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto; padding: 4px 14px; background: none; font-size: 22px; font-weight: 900; color: var(--pink); } .pname .ph { width: 17px; height: 17px; color: var(--plum2); }
-.pmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 18px 6px 4px; } .pmenu .btn { min-width: 0; padding: 13px 8px; font-size: 16px; gap: 7px; white-space: nowrap; } .pmenu .primary { grid-column: 1 / -1; font-size: 19px; }
+.pmenu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 18px 6px 4px; } .pmenu .btn { min-width: 0; padding: 13px 8px; font-size: 16px; gap: 7px; white-space: nowrap; }
