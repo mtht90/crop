@@ -10,6 +10,7 @@ import { stageLabel } from '../game/meta';
 import { ARM } from '../game/arms';
 import { num } from '../core/fmt';
 import torch from './rest/torch.webp';
+import flame from './rest/flame.webp';
 
 export interface RestHooks {
   /** Can it be entered by itself now? Leaves menus that only show something. */ ready(): boolean;
@@ -47,17 +48,23 @@ function tick() {
   const now = performance.now(), dt = Math.min(1, (now - lastT) / 1000); lastT = now; if (document.hidden) return;
   hooks.unpause(); restLoop.step(dt); if (now - shown > 950) { shown = now; show(); }
 }
+/** The torch burns at eleven pictures a second: only that small patch is painted again. */
+let burn = 0, beat = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function flicker() {
+  if (document.hidden || calm.matches) return; beat++; const q = (k: string) => el.querySelector<HTMLElement>(k)!.style;
+  q('.fire').backgroundPositionX = `${(beat % 32) / 31 * 100}%`; if (beat % 2) q('.glow').opacity = String(0.62 + 0.2 * Math.sin(beat * 0.9) * Math.sin(beat * 0.37) + Math.random() * 0.14);
+}
 export function enterRest() {
   if (on) return; on = true; G.rest = true; hooks.unpause(); base = { gold: meta.gold, stones: meta.stones, bag: new Set(meta.bag), arms: armCount() };
-  t0 = Date.now(); lastT = performance.now(); shown = 0; restLoop.draw(false); quiet(true); document.body.classList.add('rest'); knob(0); show(); timer = window.setInterval(tick, 200); void awake(true);
+  t0 = Date.now(); lastT = performance.now(); shown = 0; restLoop.draw(false); quiet(true); document.body.classList.add('rest'); knob(0); show(); timer = window.setInterval(tick, 200); burn = window.setInterval(flicker, 90); void awake(true);
 }
 export function leaveRest() {
-  if (!on) return; on = false; G.rest = false; clearInterval(timer); touched = Date.now(); document.body.classList.remove('rest'); quiet(false); restLoop.draw(true);
+  if (!on) return; on = false; G.rest = false; clearInterval(timer); clearInterval(burn); touched = Date.now(); document.body.classList.remove('rest'); quiet(false); restLoop.draw(true);
 }
 let x = 0; const knob = (k: number) => { x = k; const s = el.querySelector<HTMLElement>('.slide')!; s.style.setProperty('--x', String(k)); };
 export function initRest(h: RestHooks) {
   hooks = h; el = document.createElement('div'); el.id = 'rest';
-  el.innerHTML = `<img class="bg" src="${torch}" alt="" draggable="false"><div class="rb0"><div class="rt"></div><div class="rs"></div><div class="rn"></div><div class="rq"><small></small><i><i></i></i></div><div class="rg"></div><div class="rd"></div></div>
+  el.innerHTML = `<div class="bg" style="background-image:url(${torch})"><i class="glow"></i><i class="fire" style="background-image:url(${flame})"></i></div><div class="rb0"><div class="rt"></div><div class="rs"></div><div class="rn"></div><div class="rq"><small></small><i><i></i></i></div><div class="rg"></div><div class="rd"></div></div>
     <div class="slide" role="button" tabindex="0" aria-label="省電力モードを終わる"><span>スライドで もどる</span><b><img src="assets/ui/k_fastForward.png" alt="" draggable="false"></b></div>`;
   document.body.append(el); const s = el.querySelector<HTMLElement>('.slide')!; let from: number | null = null;
   s.addEventListener('pointerdown', (e) => { from = e.clientX; s.setPointerCapture(e.pointerId); s.classList.add('drag'); });

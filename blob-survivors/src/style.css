@@ -761,7 +761,9 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 /* power-saving screen */
 #rest { display: none; } body.rest { background: #000; } body.rest > canvas, body.rest #app { display: none; }
 body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6vh; padding: 0 24px calc(6vh + env(safe-area-inset-bottom)); background: #000; color: #b9b1c6; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
-#rest .bg { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 9 / 16; transform: translateX(-50%); object-fit: cover; } @media (max-aspect-ratio: 9 / 16) { #rest .bg { width: 100%; aspect-ratio: auto; } }
+#rest .bg { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 9 / 16; transform: translateX(-50%); background: center / 100% 100% no-repeat; }
+#rest .fire { position: absolute; left: 50%; top: 32%; width: 15.4%; aspect-ratio: 1 / 2; transform: translate(-50%, -100%); background: 0 0 / 3200% 100% no-repeat; }
+#rest .glow { position: absolute; left: 50%; top: 28.5%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .7; background: radial-gradient(closest-side, rgba(255,150,70,.34), rgba(255,120,50,.12) 45%, transparent); }
 #rest .rb0 { position: relative; width: min(100%, calc(340 * var(--u))); text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 #rest .rt { font-size: calc(64 * var(--u)); font-weight: 500; line-height: 1; letter-spacing: .02em; color: #d8d0e2; } #rest .rs { margin-top: calc(10 * var(--u)); font-size: calc(14 * var(--u)); }
 #rest .rn { margin-top: calc(30 * var(--u)); font-size: calc(19 * var(--u)); font-weight: 800; color: #d8d0e2; } #rest .rq { display: flex; align-items: center; justify-content: center; gap: calc(10 * var(--u)); margin-top: calc(8 * var(--u)); } #rest .rq small { font-size: calc(11 * var(--u)); width: calc(44 * var(--u)); text-align: right; }
