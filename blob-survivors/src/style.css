@@ -598,15 +598,15 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
 @media (prefers-reduced-motion: reduce) { .ghalo, .gbg, .gsp { animation: none; } }
 /* endless expedition: the button on the field, the departure and result screens */
 #hud .lcol { position: absolute; left: calc(6px + var(--sal)); top: calc(140px + var(--sat)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-#hud .exb { pointer-events: auto; width: 72px; height: 62px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: none; }
-#hud .exb img { height: 48px; filter: drop-shadow(0 3px 3px rgba(50,20,20,.5)); } #hud .exb b { margin-top: -5px; font-size: 13px; line-height: 1.1; color: #5b3218; -webkit-text-stroke: 3.5px #fff3dc; paint-order: stroke fill; }
+#hud .exb { pointer-events: auto; width: 64px; height: 52px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: none; }
+#hud .exb img { height: 38px; filter: drop-shadow(0 3px 3px rgba(50,20,20,.5)); } #hud .exb b { position: relative; z-index: 1; margin-top: -8px; font-size: 12px; line-height: 1.1; color: #5b3218; -webkit-text-stroke: 3.5px #fff3dc; paint-order: stroke fill; }
 #hud .exb.lock img { filter: grayscale(1) opacity(.6); } #hud .exb.on b { color: #fff; -webkit-text-stroke-color: #4a2a86; font-variant-numeric: tabular-nums; }
 #hud .exb .bar { display: none; width: 50px; height: 5px; margin: 2px 0 -7px; padding: 1px; border-radius: 9px; background: rgba(40,14,60,.75); } #hud .exb.on .bar { display: block; } #hud .exb .bar i { display: block; height: 100%; min-width: 3px; border-radius: 9px; background: linear-gradient(90deg, #ffb84a, #ffe27a); transition: width 1s linear; }
 #hud .exb.on img { animation: exwalk .9s ease-in-out infinite; } @keyframes exwalk { 0%, 100% { transform: rotate(-4deg); } 25%, 75% { transform: translateY(-3px); } 50% { transform: rotate(4deg); } }
 #hud .exb.back { position: relative; } #hud .exb.back b { color: #fff; -webkit-text-stroke-color: #d3306a; } #hud .exb.back img { animation: exhop 1s ease-in-out infinite; filter: drop-shadow(0 0 7px #ffe27a); } #hud .exb.back::after { content: ''; position: absolute; top: 2px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: #ff4f7e; border: 2px solid #fff; } @keyframes exhop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { #hud .exb img { animation: none !important; } } #hud .exb:active { transform: scale(.94); }
 #hud .exr { display: flex; flex-direction: column; gap: 3px; } #hud .exr span { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 9px 2px 4px; border-radius: 99px; background: rgba(40,14,40,.6); color: #fff; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
-#hud .exr img, #hud .exr .stone { width: 16px; height: 16px; margin: 0; } #hud .exr .fl { margin: 8px 0 0 36px; transform: translateX(-50%); padding: 3px 11px; font-size: 13px; } #hud .exr em { font-style: normal; font-size: 10px; color: #ffe27a; }
+#hud .exr img, #hud .exr .stone { width: 16px; height: 16px; margin: 0; } #hud .exr .fl { margin: 6px 0 0 32px; transform: translateX(-50%); padding: 3px 11px; font-size: 13px; } #hud .exr em { font-style: normal; font-size: 10px; color: #ffe27a; }
 .banner.floor .t { font-size: clamp(28px, 7cqw, 48px); }
 /* the expedition: the dungeon cut open, one room (46.65cqw high) for ten floors, the way down is the scroll */
 #expe { background: #14102c; } .ex { position: absolute; inset: 0; overflow: hidden; color: #fff; --h: 46.65cqw; --t: var(--sat); --p: 100px; } .ex.on { --p: 172px; } .ex.res { --t: calc(var(--sat) + 124px); --p: 200px; }
@@ -807,8 +807,8 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 
 /* news and presents: above the expedition button and in its manner; a number while something waits */
 #hud .exb[data-a=news], #hud .exb[data-a=gift] { position: relative; }
-#hud .exb[data-a=gift] b, #hud .exb[data-a=news] b { white-space: nowrap; font-size: 12px; }
-#hud .exb em { position: absolute; top: -1px; right: 4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; border: 2px solid #fff; background: #f8457f; color: #fff; font: 900 11px/15px 'M PLUS Rounded 1c', sans-serif; text-align: center; } #hud .exb em[hidden] { display: none; }
+#hud .exb[data-a=gift] b, #hud .exb[data-a=news] b { white-space: nowrap; font-size: 11px; }
+#hud .exb em { position: absolute; z-index: 2; top: -2px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 10px; border: 2px solid #fff; background: #f8457f; color: #fff; font: 900 10.5px/14px 'M PLUS Rounded 1c', sans-serif; text-align: center; } #hud .exb em[hidden] { display: none; }
 #gift .row[hidden] { display: none; } #gift .mrow b { font-size: 15px; } #gift .gw { display: flex; gap: 12px; font-weight: 900; font-size: 15px; } #gift .gw span { display: inline-flex; align-items: center; gap: 4px; } #gift .gw img { width: 20px; height: 20px; }
 #gift .none { margin: 18px 0; text-align: center; font-weight: 800; color: var(--plum2); }
 .nrow { padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; text-align: left; } .nrow small { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; color: var(--plum2); } .nrow small i { font-style: normal; font-weight: 900; color: #f8457f; } .nrow b { display: block; font-size: 15px; } .nrow p { margin: 2px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
