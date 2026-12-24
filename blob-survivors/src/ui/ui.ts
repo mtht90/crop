@@ -15,7 +15,7 @@ import {
 } from '../game/meta';
 import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
 import { ARMS, ARM, ARM_COPIES, ARM_STARS, addStar, armMods, armOf, armSay, canStar, gainArm, type GotArm } from '../game/arms';
-import { modsOf, ITEMS, IT, WEAR_AT, wearSlots, DROP, DROP_CHAPTER } from '../game/items';
+import { modsOf, ITEMS, IT, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
 import { meta, settings, save } from '../core/save';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
@@ -301,13 +301,12 @@ function openGacha() { gachaNeeds(); armPics(1).catch(() => {}); renderGacha(); 
 
 // ------------------------------------------------------------------ equipment (one set for the whole account)
 const RORD = ['SSR', 'SR', 'R', 'N'];
-let selWear = -1;
-/** The screen has two halves: weapons and worn equipment. */
+/** The screen has two halves: weapons and equipment. */
 let gearTab: 'arm' | 'item' = 'arm', selArm = '';
 function buildGear() {
   const el = h(`<div id="gear" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><div class="seg"><button data-g="arm">武器</button><button data-g="item">そうび</button></div>
     <div class="garms"><div class="adet"></div><button class="btn small aall" data-a="all">まとめて ★アップ</button><div class="agrid"></div></div>
-    <div class="gitems"><div class="wear"></div><div class="hint small wearhint"></div><div class="igrid"></div></div></div></div>`);
+    <div class="gitems"><div class="ihead"><b>持っているだけで ぜんぶ発動！</b><small></small></div><div class="igrid"></div></div></div></div>`);
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement, a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'back') { closeMenu(); return; }
     const g = t.closest<HTMLElement>('[data-g]')?.dataset.g; if (g) { click(); gearTab = g as typeof gearTab; renderGear(); return; }
@@ -317,17 +316,6 @@ function buildGear() {
       const ids = a === 'star' ? [selArm] : ARMS.map((d) => d.id); let up = 0; for (const id of ids) while (addStar(meta, id)) { up++; if (a === 'star') break; }
       if (!up) return nope(); save(); sfx('levelup', { vol: 0.5 }); renderGear(); const d = $('.adet', el); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); return;
     }
-    const w = t.closest<HTMLElement>('[data-w]')?.dataset.w;
-    if (w != null) { const k = +w; if (k >= wearSlots(meta.cleared)) { toast(`ステージ ${stageLabel(WEAR_AT[k])} クリアで開放`); return nope(); } if (selWear === k && meta.worn[k]) { meta.worn[k] = ''; save(); } click(); selWear = selWear === k ? -1 : k; renderGear(); return; }
-    const id = t.closest<HTMLElement>('[data-i]')?.dataset.i; if (!id) return; if (!meta.bag.includes(id)) return nope();
-    const at = meta.worn.indexOf(id);
-    if (at >= 0) { meta.worn[at] = ''; click(); }
-    else {
-      const n = wearSlots(meta.cleared); let k = selWear >= 0 ? selWear : meta.worn.findIndex((x, i) => !x && i < n);
-      if (k < 0) { toast('枠がいっぱいです。入れかえる枠を先にえらんでね'); return nope(); }
-      meta.worn[k] = id; sfx('select', { vol: 0.5 });
-    }
-    selWear = -1; save(); renderGear();
   });
   bindHover(el); app.appendChild(el); screens.gear = el;
 }
@@ -344,16 +332,11 @@ function renderArms() {
 function renderGear() {
   const el = screens.gear; chips(); el.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.g === gearTab)); $('.garms', el).hidden = gearTab !== 'arm'; $('.gitems', el).hidden = gearTab !== 'item';
   if (gearTab === 'arm') { renderArms(); bindHover(el); return; }
-  const open = wearSlots(meta.cleared);
-  $('.wear', el).innerHTML = WEAR_AT.map((at, k) => { const d = IT[meta.worn[k]]; return k >= open ? `<button class="wslot lock" data-w="${k}">${lockI}<small>${stageLabel(at)} クリア</small></button>` : `<button class="wslot ${d ? 'rb-' + d.rar : ''} ${k === selWear ? 'sel' : ''}" data-w="${k}">${d ? `${img('i_' + d.id)}<small>${k === selWear ? 'タップで外す' : d.name}</small>` : '<span class="plus">＋</span><small>あき</small>'}</button>`; }).join('');
-  $('.wearhint', el).textContent = selWear >= 0 ? '下のそうびをタップすると、この枠に入ります' : `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）`;
-  $('.igrid', el).innerHTML = ITEMS.filter((d) => meta.bag.includes(d.id)).sort((a, b) => RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => {
-    const on = meta.worn.includes(d.id);
-    return `<button class="icard rb-${d.rar} ${on ? 'on' : ''}" data-i="${d.id}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span>${on ? '<i class="wn">装備中</i>' : ''}</button>`;
-  }).join('');
+  $('.ihead small', el).textContent = `ステージクリアで たまにドロップ（${Math.round(DROP * 100)}%／x-10 は ${Math.round(DROP_CHAPTER * 100)}%）`;
+  $('.igrid', el).innerHTML = ITEMS.filter((d) => meta.bag.includes(d.id)).sort((a, b) => RORD.indexOf(a.rar) - RORD.indexOf(b.rar)).map((d) => `<div class="icard rb-${d.rar}">${img('i_' + d.id)}<span>${rar(d.rar)}<b>${d.name}</b><small>${d.text}</small></span></div>`).join('');
   bindHover(el);
 }
-function openGear() { armPics().catch(() => {}); selWear = -1; selArm = armOf(meta); renderGear(); show('gear'); }
+function openGear() { armPics().catch(() => {}); selArm = armOf(meta); renderGear(); show('gear'); }
 
 // ------------------------------------------------------------------ battle HUD (portrait layout)
 let hud: HTMLElement; let tabbar: HTMLElement;
@@ -683,7 +666,7 @@ const CREDITS: [string, string, string][] = [
   ['パーティクル Particle Pack', 'Kenney', 'CC0'],
   ['UIアイコン Game Icons', 'Kenney', 'CC0'],
   ['攻撃モーション Humanoid SoulsLike Animations', 'Gres（OpenGameArt・VRMへ変換）', 'CC0'],
-  ['攻撃・魔法・弓・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
+  ['攻撃・魔法・走りのモーション Mesh2Motion', 'Mesh2Motion / Quaternius（VRMへ変換・合成）', 'CC0'],
   ['強化のアイコン game-icons.net（broadsword / hearts / on-target / pointy-sword / saber-slash / wingfoot / cash）', 'Lorc, Skoll — game-icons.net（背景を外して使用）', 'CC-BY 3.0'],
   ['スキルタブの枠と宝石 Ruby & Gold UI Pack', 'JellyCat — OpenGameArt（一部 色変え）', 'CC0'],
   ['そうび・タブのアイコンと枠 Fantasy UI Elements / Fantasy Icon Pack', 'Ravenmore — dycha.net（色変え・組み合わせ）', 'CC-BY 3.0'],

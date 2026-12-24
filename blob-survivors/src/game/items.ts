@@ -3,8 +3,8 @@ import { upVal } from './upgrades';
 import { armMods, armOf } from './arms';
 
 /**
- * Equipment: worn by the whole account in shared slots, never upgraded. Every item has its own effect;
- * you own at most one of each, and a duplicate drop turns into gold.
+ * Equipment: every piece the account owns works for every hero, all at once; there is nothing to wear or upgrade. Each has its own
+ * effect; you own at most one of each, and a duplicate drop turns into gold.
  */
 export type ItemRarity = 'N' | 'R' | 'SR' | 'SSR';
 /** Everything equipment can change. Fractions unless noted. */
@@ -37,16 +37,13 @@ export const ITEMS: ItemDef[] = [
   I('aegis', 'SSR', 'upg_helmet', '守護者のかぶと', '最大HP +10%、12秒ごとにダメージを1回無効', { hp: 0.1, barrier: 12 }),
 ];
 export const IT = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<string, ItemDef>;
-/** Stages that must be cleared for each slot. */
-export const WEAR_AT = [0, 0, 0, 10, 20, 30];
-export const wearSlots = (cleared: number) => WEAR_AT.filter((n) => cleared >= n).length;
-/** Everything that works for a hero: worn items, the weapon, the upgrades. */
+/** Everything that works for a hero: owned items, the weapon, the upgrades. */
 export function modsOf(m: Meta): Mods {
-  const o = noMods(), add = (q: Partial<Mods>) => { for (const k in q) o[k as keyof Mods] += q[k as keyof Mods]!; }; for (const id of m.worn) if (IT[id]) add(IT[id].mods);
+  const o = noMods(), add = (q: Partial<Mods>) => { for (const k in q) o[k as keyof Mods] += q[k as keyof Mods]!; }; for (const id of m.bag) if (IT[id]) add(IT[id].mods);
   const arm = armOf(m); add(armMods(arm, m.arms[arm]?.star ?? 0));
   o.crit += upVal(m, 'crit'); o.critDmg += upVal(m, 'critd'); o.gold += upVal(m, 'gold'); o.aspd += upVal(m, 'aspd'); o.move += upVal(m, 'move'); return o;
 }
-/** What the worn items and the upgrades of the same kind are worth in the "combat power" number: [damage factor, staying factor]. */
+/** What the items and the upgrades of the same kind are worth in the "combat power" number: [damage factor, staying factor]. */
 export function modPower(o: Mods): [number, number] {
   const hit = (1 + 0.55 * o.basic + 0.45 * o.skill + 0.5 * o.mob + 0.5 * o.boss) * (1 + (0.05 + o.crit) * (1 + o.critDmg)) / 1.05 * (1 + o.dur * 0.35) * (1 + o.aspd * 0.55) * (1 + o.stun * 0.8 + o.ice * 0.3 + o.burn * 0.6 + o.boom * 0.6 + o.chain * 0.04 + o.rage * 0.3 + o.ready * 0.04);
   return [hit, 1 / (1 - Math.min(0.5, o.guard)) * (1 + o.regen * 25 + o.drain * 12 + o.revive * 0.6 + (o.barrier ? 0.2 : 0) + o.dodge * 0.3 + o.thorn * 0.03)];
@@ -75,5 +72,3 @@ export function convertGear(gear: { slot: string; rar: ItemRarity; lv: number }[
   }
   return { bag, gold };
 }
-/** Best items first, for the automatic choice. */
-export const itemRank = (id: string) => ORDER.indexOf(IT[id]?.rar ?? 'N');

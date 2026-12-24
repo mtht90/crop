@@ -300,18 +300,12 @@ body:has(#levelup.show) .banner, body:has(#chest.show) .banner, body:has(#pause.
 .cdet .nm { font-size: 28px; font-weight: 900; } .cdet .tt { font-size: 13px; font-weight: 800; color: var(--plum2); margin-top: -6px; }
 .sts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sts div { display: flex; justify-content: space-between; background: #fff; border-radius: 10px; padding: 5px 10px; font-size: 13px; font-weight: 800; } .sts b { color: var(--pink); }
-.wear { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 760px; margin: 4px auto 0; }
-.wslot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 86px; padding: 6px 2px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; min-width: 0; }
-.wslot > img { width: 46px; height: 46px; object-fit: contain; } .wslot small { font-size: 10px; font-weight: 800; color: var(--plum2); line-height: 1.15; text-align: center; } .wslot .plus { font-size: 26px; font-weight: 900; color: #f1a9c8; }
-.wslot.lock { background: rgba(255,255,255,.45); box-shadow: none; } .wslot.lock > img { width: 22px; height: 22px; opacity: .6; }
-.wslot.sel { box-shadow: 0 0 0 3px var(--pink), 0 3px 0 #f6a9c8; }
-.wslot.rb-SSR, .icard.rb-SSR { background: linear-gradient(180deg, #fff6d0, #fff); } .wslot.rb-SR, .icard.rb-SR { background: linear-gradient(180deg, #f6eaff, #fff); }
+.ihead { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 2px 0 12px; } .ihead b { color: var(--pink); font-size: 16px; font-weight: 900; } .ihead small { font-size: 11px; font-weight: 700; color: var(--plum2); }
+.icard.rb-SSR { background: linear-gradient(180deg, #fff6d0, #fff); } .icard.rb-SR { background: linear-gradient(180deg, #f6eaff, #fff); }
 .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .icard { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #f6c3d8; text-align: left; }
 .icard > img { width: 48px; height: 48px; object-fit: contain; flex: none; } .icard > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 6px; align-items: center; }
 .icard .rar { justify-self: start; } .icard b { font-size: 14px; } .icard small { grid-column: 1 / 3; font-size: 11px; font-weight: 700; color: var(--plum2); line-height: 1.35; }
-.icard.on { box-shadow: 0 0 0 3px #ffc93e, 0 3px 0 #f6c3d8; }
-.icard i { position: absolute; right: 8px; top: 6px; font-style: normal; font-size: 10px; font-weight: 900; border-radius: 8px; padding: 1px 7px; } .icard .wn { background: #ffc93e; color: #6a3a10; }
 .note { font-size: 11px; color: var(--plum2); font-weight: 700; line-height: 1.5; }
 .glist { display: flex; flex-direction: column; gap: 8px; }
 .glist.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

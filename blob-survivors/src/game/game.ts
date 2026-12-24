@@ -11,7 +11,7 @@ import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
 import { BOSS_JP, BOSS_KIT, type WeaponId } from './data';
 import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
-import { rollItem, wearSlots, type Drop } from './items';
+import { rollItem, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
 import { initBoss, addBoss, bossList, updateBoss, resetBoss, threat } from './boss';
 import { CAST } from './moves';
@@ -56,14 +56,14 @@ export async function useChar(id: string) {
     const o = G.player; p.reset(); p.pos.copy(o.pos); p.yaw = p.root.rotation.y = o.yaw;
   }
   const share = G.stats ? G.hp / G.stats.maxHp : 1; G.player = p; G.char = id; refreshStats(); if (G.stats) G.hp = share * G.stats.maxHp;
-  setBasic(p.style, CH[id].color);
+  setBasic(p.style);
   return p;
 }
 
 /** Put the chosen weapon in her hands; the old one stays until the new one is here. */
 export function takeArm() {
   const p = G.player, id = p && armOf(meta); if (!p || p.arm === id) return;
-  Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(([m]) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style, CH[G.char].color); }).catch((e) => console.warn('weapon', e));
+  Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(([m]) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style); }).catch((e) => console.warn('weapon', e));
 }
 
 export function initGame() {
@@ -107,7 +107,7 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   refreshStats(); G.hp = G.stats.maxHp * share; takeArm();
   equipSkills(G.mods.ready ? 0 : 2.5); G.barrier = G.mods.barrier ? 1 : 0; barrierT = 0; revived = used; regenT = 0;
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
-  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; G.dodgeT = G.reposition = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
+  _wish.set(0, 0, 0); chasing = true; spawnAcc = 0; G.dodgeT = 0; waveT = 4; deathT = 0; winT = 0; introT = 1.6; atkT = 0.3; autoGap = 0; target = -1; camFocus = null;
   // the field starts populated: monsters mill about until she comes near
   for (let k = 0; k < Math.round(S.cap * 0.7); k++) spawnOne(true);
   if (!fd && n >= 2 && Math.random() < (G.mods.mimic ? 0.8 : 0.4)) { const a = R(0, 6.283), i = enemies.spawn(treasure(n), Math.cos(a) * S.field * 0.7, Math.sin(a) * S.field * 0.7, S.mobHp); if (i >= 0) toughen(i); }
@@ -280,7 +280,7 @@ function chooseTarget() {
   }
   return near;
 }
-const _raw = new THREE.Vector3(); let chasing = true, circle = 1;
+const _raw = new THREE.Vector3(); let chasing = true;
 /** Seconds between two dodge rolls; shown as the thin bar under her HP. */
 const DODGE_CD = 6;
 /** Dodge roll: along `way` if given, else toward the least crowded direction. */
@@ -299,7 +299,7 @@ function dodge(p: THREE.Vector3, way?: { x: number; z: number }) {
 }
 /**
  * Movement intent, kept smooth: approach with hysteresis (start chasing past 95% of reach, settle inside
- * 70%) and ease off on arrival; ranged styles back away gradually; crowd pressure is a continuous push.
+ * 70%) and ease off on arrival; crowd pressure is a continuous push.
  * The raw intent is then low-passed so target switches and crowd shifts never snap her heading.
  */
 function heroAI(dt: number) {
@@ -308,15 +308,8 @@ function heroAI(dt: number) {
   if (target >= 0) {
     const dx = enemies.x[target] - p.x, dz = enemies.z[target] - p.z; const d = Math.hypot(dx, dz) || 1;
     const reach = st.range + enemies.rad[target] * 0.8;
-    const isBoss = enemies.boss[target] === 1; const keep = st.range > 3 ? (isBoss ? 0.6 : 0.35) : 0;
     if (chasing ? d < reach * 0.7 : d > reach * 0.95) chasing = !chasing;
     if (chasing) { const m = THREE.MathUtils.clamp((d - reach * 0.6) / 1.6, 0.3, 1); _raw.set(dx / d * m, 0, dz / d * m); }
-    else if (d < reach * keep) { const m = THREE.MathUtils.clamp((reach * keep - d) / 1.2, 0.25, 0.85); _raw.set(-dx / d * m, 0, -dz / d * m); }
-    // after a combo: circle the target, on whichever side is emptier and inside the field
-    if (G.reposition > 0) {
-      if (G.reposition >= 0.75) { const side = (q: number) => { let n = 0; const x = p.x - dz / d * q * 2.5, z = p.z + dx / d * q * 2.5; enemies.query(x, z, 1.8, () => { n++; }); return n + Math.max(0, Math.hypot(x, z) - S.field + 3) * 3; }; const a = side(1), b = side(-1); if (a !== b) circle = a < b ? 1 : -1; }
-      G.reposition -= dt; const m = G.player.plant > 0 ? 0 : 0.95, back = d < reach * 0.6 ? 0.45 : 0; _raw.set((-dz / d * circle - dx / d * back) * m, 0, (dx / d * circle - dz / d * back) * m);
-    }
     atkT -= dt;
     if (d <= reach && atkT <= 0 && G.player.fullAct == null && G.player.dashT <= 0) atkT = basicAttack(target);
   } else {
@@ -332,7 +325,7 @@ function heroAI(dt: number) {
     // about to be hit: roll at the last moment if it is ready; while it recharges she stands her ground and takes the hit
     const w = G.dodgeT <= 0 ? threat(p.x, p.z, 0.34) : null; if (w) roll(w);
   }
-  if (G.dodgeT <= 0 && !(G.bossOut && cn < 7) && cn >= (st.range > 3 ? 3 : 5) && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) roll();
+  if (G.dodgeT <= 0 && !(G.bossOut && cn < 7) && cn >= 5 && G.player.plant <= 0.12 && G.player.dashT <= 0 && !G.skills.some((s) => s.slot.active > 0 && (s.id === 'laser' || s.id === 'quake' || s.id === 'dash'))) roll();
   if (_raw.lengthSq() > 1) _raw.normalize();
   _wish.lerp(_raw, 1 - Math.exp(-dt * 7));
   return _wish;
@@ -440,7 +433,7 @@ function finishRun(win: boolean) {
   const first = win && S.n > meta.cleared;
   const rw: Rewards = { gold: Math.round(G.gold) + (win ? S.gold * (1 + G.mods.gold) : 0), stones: win ? (first ? S.stones : 10) : 0, first, item: win ? rollItem(meta, S.n, first, goldScale(S.n - 1)) : null, arm: win && S.n % 5 === 0 ? dropArm(meta, S.n, goldScale(S.n - 1)) : null, stage: S.n };
   meta.gold += rw.gold; meta.stones += rw.stones; if (rw.item) {
-    if (rw.item.dup) meta.gold += rw.item.gold; else { meta.bag.push(rw.item.id); const k = meta.worn.indexOf(''); if (k >= 0 && k < wearSlots(Math.max(meta.cleared, S.n))) meta.worn[k] = rw.item.id; } // free slots fill themselves
+    if (rw.item.dup) meta.gold += rw.item.gold; else meta.bag.push(rw.item.id);
   }
   if (rw.arm) takeArm();
   if (first) meta.cleared = S.n; meta.runs++;

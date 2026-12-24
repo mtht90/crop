@@ -4,7 +4,7 @@ import { assets, modelClone } from '../core/assets';
 import { ARM } from './arms';
 import { Trail } from '../fx/trail';
 import { scene } from '../core/render';
-import { COMBO, STANCE, CAST } from './moves';
+import { COMBO, STANCE, CAST, TRAIL_GRIP } from './moves';
 import type { Style } from './meta';
 
 /**
@@ -31,8 +31,8 @@ export class Player {
   /** seconds the feet stay planted for the current move; `ghost`: untouchable (rolls, dashes) */
   plant = 0; ghost = 0; dashT = 0; dashV = new THREE.Vector3(); blades: { tip: THREE.Object3D; inner: THREE.Object3D; trail: Trail }[] = []; private clean = new Map<string, THREE.Quaternion>();
 
-  private held: THREE.Object3D[] = []; /** weapon in hand */ arm = '';
-  constructor(vrm: VRM, clips: THREE.AnimationClip[], public style: Style = 'magic', private scale = 1, color = '#8fc8ff') {
+  private held: THREE.Object3D | null = null; /** weapon in hand */ arm = '';
+  constructor(vrm: VRM, clips: THREE.AnimationClip[], public style: Style = 'sword', private scale = 1, color = '#8fc8ff') {
     const hsl = { h: 0, s: 0, l: 0 }; new THREE.Color(color).getHSL(hsl); this.trailColor.setHSL(hsl.h, 1, 0.55);
     this.vrm = vrm; vrm.scene.scale.setScalar(scale); this.root.add(vrm.scene); scene.add(this.root); scene.add(this.aimPoint);
     this.mx = new THREE.AnimationMixer(vrm.scene);
@@ -43,7 +43,6 @@ export class Player {
       if (!loop) for (const a of [lo, up]) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       return { name: n, lo, up, dur: c.duration, w: 0, full: false, sp: 1, end: c.duration };
     };
-    const st = STANCE[style];
     this.idle = this.stand(style); this.run = M('run', true);
     for (const a of [this.run.lo, this.run.up]) { a.play(); a.setEffectiveWeight(0); }
     const names = new Set([...COMBO[style].map((s) => s.clip), ...Object.values(CAST).map((c) => c.clip), 'claw2', 'claw3', 'Roll:all']);
@@ -52,12 +51,12 @@ export class Player {
     this.full = { death: A('Death01:all', false), dance: A('Dance_Loop:all'), idle: A('Idle_Loop:all'), chest: A('Chest_Open:all', false), yes: A('Yes:upper', false), cast: A('float', false), roll: A('Roll:all', false) };
     // firmer hair/skirt: more damping and stiffness so they settle instead of flopping
     for (const j of (vrm.springBoneManager as any)?.joints ?? []) { j.settings.dragForce = Math.min(0.85, j.settings.dragForce * 2 + 0.2); j.settings.stiffness *= 2.2; j.settings.gravityPower *= 0.6; }
-    for (const side of ['right', 'left'] as const) if (st[side]) this.hold(st[side]!, side, scale);
+    this.hold();
   }
   private mk!: (n: string, loop?: boolean) => Move; private stands = new Map<string, Move>();
   /** The standing pose of a way of fighting (made once). */
   private stand(s: Style) {
-    const n = STANCE[s].idle; let m = this.stands.get(n); if (!m) { m = this.mk(n, true); this.stands.set(n, m); }
+    const n = STANCE[s]; let m = this.stands.get(n); if (!m) { m = this.mk(n, true); this.stands.set(n, m); }
     for (const a of [m.lo, m.up]) { a.play(); a.setEffectiveWeight(0); } return m;
   }
   /** Fight the way another kind of weapon asks for: its pose and its motions. */
@@ -67,29 +66,24 @@ export class Player {
     const old = this.idle; this.idle = this.stand(s); if (old !== this.idle) { this.idle.w = old.w; old.lo.stop(); old.up.stop(); }
     if (this.cur) { this.cur.lo.stop(); this.cur.up.stop(); this.cur.w = 0; this.cur = null; this.plant = 0; }
   }
-  /** Take another weapon in hand (both hands for throwers). `model`: from loadArm. */
+  /** Take another weapon in hand. `model`: from loadArm (grip at the origin, tip along +Y, one unit tall). */
   wield(id: string, model: THREE.Object3D) {
-    if (this.arm === id) return; this.arm = id; this.setStyle(ARM[id].style); for (const o of this.held) o.removeFromParent(); for (const b of this.blades) b.trail.dispose(); this.held = []; this.blades = [];
-    const st = STANCE[this.style], len = { sword: 0.985, magic: 1.31, bow: 1.155, throw: 0.55 }[this.style] * ARM[id].len / this.scale;
-    for (const side of ['right', 'left'] as const) if (st[side]) { const w = new THREE.Group(); w.add(model.clone()); w.scale.setScalar(len); if (this.style === 'bow') w.rotation.x = Math.PI / 2; this.fist(w, side, this.style === 'bow', new THREE.Box3().setFromObject(model).max.y * len * 0.95); }
+    if (this.arm === id) return; this.arm = id; this.setStyle(ARM[id].style);
+    const len = (this.style === 'heavy' ? 1.1 : 0.985) * ARM[id].len / this.scale, w = new THREE.Group(); w.add(model.clone()); w.scale.setScalar(len);
+    this.fist(w, new THREE.Box3().setFromObject(model).max.y * len * 0.95);
   }
-  /** Put a weapon in a fist. Model +Y is the blade; it leaves the fist on the thumb side, leaning out along the fingers. */
-  private hold(prop: string, side: 'left' | 'right', scale: number) {
-    const hand = this.vrm.humanoid.getRawBoneNode(`${side}Hand`); if (!hand || !assets.models[prop]) return;
-    const len: Record<string, number> = { kk_sword_1handed: 0.88, kk_staff: 1.25, kk_bow: 1.05, kk_dagger: 0.46 };
-    // the models are authored with the grip at the origin, so keep it (no recentering)
-    const w = modelClone(prop, 1, 'raw'); const sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.multiplyScalar((len[prop] ?? 0.5) / scale / Math.max(sz.x, sz.y, sz.z, 1e-4));
-    this.fist(w, side, prop === 'kk_bow', (len[prop] ?? 0.5) / scale * (prop === 'kk_staff' ? 0.56 : 0.78));
+  /** The plain sword, for when a weapon's file did not arrive. */
+  private hold() {
+    if (!assets.models.kk_sword_1handed) return; const len = 0.88 / this.scale;
+    const w = modelClone('kk_sword_1handed', 1, 'raw'), sz = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); w.scale.multiplyScalar(len / Math.max(sz.x, sz.y, sz.z, 1e-4)); this.fist(w, len * 0.78);
   }
-  /** `tip`: height of the end that leaves the trail. */
-  private fist(w: THREE.Object3D, side: 'left' | 'right', bow: boolean, tip: number) {
-    const hand = this.vrm.humanoid.getRawBoneNode(`${side}Hand`); if (!hand) return;
-    const s = side === 'right' ? -1 : 1; const g = new THREE.Group(); g.add(w);
-    if (bow) g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-s, 0, 0), new THREE.Vector3(0, s, 0), new THREE.Vector3(0, 0, -1)));
-    else { const y = new THREE.Vector3(s * 0.35, 0, -1).normalize(), x = new THREE.Vector3(0, 1, 0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))); }
-    const holder = new THREE.Group(); holder.add(g); holder.position.set(s * 0.075, -0.025, -0.01); hand.add(holder); this.held.push(holder);
-    if (bow) return;
-    const mk = (y: number) => { const o = new THREE.Object3D(); o.position.set(0, y, 0); g.add(o); return o; };
+  /** Put a weapon in the right fist. Model +Y is the blade; it leaves the fist on the thumb side, leaning out along the fingers. `tip`: height of the end that leaves the trail. */
+  private fist(w: THREE.Object3D, tip: number) {
+    this.held?.removeFromParent(); this.held = null; for (const b of this.blades) b.trail.dispose(); this.blades = [];
+    const hand = this.vrm.humanoid.getRawBoneNode('rightHand'); if (!hand) return; const g = new THREE.Group(); g.add(w);
+    const y = new THREE.Vector3(-0.35, 0, -1).normalize(), x = new THREE.Vector3(0, 1, 0); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+    const holder = this.held = new THREE.Group(); holder.add(g); holder.position.set(-0.075, -0.025, -0.01); hand.add(holder);
+    const mk = (h: number) => { const o = new THREE.Object3D(); o.position.set(0, h, 0); g.add(o); return o; };
     this.blades.push({ tip: mk(tip), inner: mk(tip * 0.35), trail: new Trail(this.trailColor) });
   }
   get pos() { return this.root.position; }
@@ -182,6 +176,7 @@ export class Player {
     for (const m of Object.values(this.moves)) if (m.w > 0) { m.up.setEffectiveWeight(m.w * F); m.lo.setEffectiveWeight(m.w * this.legK * F); }
     this.run.lo.timeScale = this.run.up.timeScale = THREE.MathUtils.clamp(speed / 3.7, 0.62, 1.3);
     for (const [m, k] of [[this.idle, 1 - this.moveW], [this.run, this.moveW]] as const) { m.lo.setEffectiveWeight(k * lo); m.up.setEffectiveWeight(k * up); }
+    if (this.held) this.held.rotation.y = TRAIL_GRIP * this.moveW * up;
     // the mixer skips bones whose result did not change, so undo last frame's polish before it runs
     const h = this.vrm.humanoid;
     for (const b of POLISHED) { const n = h.getNormalizedBoneNode(b), c = this.clean.get(b); if (n && c) n.quaternion.copy(c); }

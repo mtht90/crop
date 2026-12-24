@@ -14,7 +14,7 @@ export interface SkillState { id: WeaponId; slot: WeaponSlot; cd: number; cdMax:
 
 export const G = {
   state: 'title' as 'title' | 'play' | 'pause' | 'dead' | 'win' | 'intro',
-  t: 0, real: 0, hp: 100, kills: 0, reposition: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
+  t: 0, real: 0, hp: 100, kills: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
   weapons: [] as WeaponSlot[], skills: [] as SkillState[], basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,
@@ -62,7 +62,7 @@ export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, 
   if (o.sound !== false && G.real - hitSfxT > 0.05) { hitSfxT = G.real; sfx(['squish1', 'squish2', 'squish3', 'squish4'], { vol: 0.32, gap: 0.05, max: 3, jitter: 0.15 }); }
   return died;
 }
-// effects of worn equipment; hits they cause never set off further ones
+// effects of equipment; hits they cause never set off further ones
 let proc = false;
 const quietly = (f: () => void) => { proc = true; try { f(); } finally { proc = false; } };
 function chain(i: number, base: number, n: number, slot?: WeaponSlot) {

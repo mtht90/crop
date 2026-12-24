@@ -10,24 +10,24 @@ export interface ArmDef { id: string; style: Style; rar: Rarity; name: string; m
 const A = (id: string, style: Style, rar: Rarity, name: string, mods: Partial<Mods>, len = 1): ArmDef => ({ id, style, rar, name, mods, len });
 /** Model: assets/arms/<id>.glb, grip at the origin, tip along +Y, one unit tall. Pictures: assets/arms/icons.json. */
 export const ARMS: ArmDef[] = [
-  A('28897c', 'sword', 'SSR', 'ルーンの大剣', { skill: 0.35, ready: 1 }),
-  A('f12a0a', 'sword', 'SSR', '氷夜の大剣', { ice: 0.2, crit: 0.1 }),
+  A('28897c', 'heavy', 'SSR', 'ルーンの大剣', { skill: 0.35, ready: 1 }),
+  A('f12a0a', 'heavy', 'SSR', '氷夜の大剣', { ice: 0.2, crit: 0.1 }),
   A('4bba1d', 'sword', 'SSR', '血薔薇の剣', { drain: 0.015, rage: 0.4 }),
   A('61983d', 'sword', 'SSR', '深淵の剣', { crit: 0.08, critDmg: 0.8 }),
-  A('e53f00', 'sword', 'SSR', '紫電の機械剣', { crit: 0.1, chain: 3 }),
+  A('e53f00', 'heavy', 'SSR', '紫電の機械剣', { crit: 0.1, chain: 3 }),
   A('cb3b3d', 'sword', 'SR', '炎の剣', { burn: 0.2 }),
   A('b731f5', 'sword', 'SR', '古代の氷剣', { ice: 0.18 }),
   A('9583b8', 'sword', 'SR', '氷の魔剣', { crit: 0.05, ice: 0.1 }),
   A('0b98e4', 'sword', 'SR', '水晶の剣', { skill: 0.22 }),
-  A('5134d3', 'sword', 'SR', '蒼割れの大剣', { boss: 0.2 }),
-  A('5134d3b', 'sword', 'SR', '溶岩の大剣', { boom: 0.12 }),
+  A('5134d3', 'heavy', 'SR', '蒼割れの大剣', { boss: 0.2 }),
+  A('5134d3b', 'heavy', 'SR', '溶岩の大剣', { boom: 0.12 }),
   A('b910e4', 'sword', 'SR', '紫水晶の剣', { cdr: 0.1 }),
-  A('b91d50', 'sword', 'SR', '黒と黄の大剣', { aspd: 0.12 }),
-  A('d3a1f4', 'sword', 'SR', '古王国の聖剣', { hp: 0.15 }),
+  A('b91d50', 'heavy', 'SR', '黒と黄の大剣', { aspd: 0.12 }),
+  A('d3a1f4', 'heavy', 'SR', '古王国の聖剣', { hp: 0.15 }),
   A('3f52be', 'sword', 'SR', '黒の魔剣', { critDmg: 0.5 }),
   A('931fed', 'sword', 'SR', '白銀の氷剣', { guard: 0.06, ice: 0.08 }),
   A('1176c4', 'sword', 'SR', '青水晶の剣', { regen: 0.006 }),
-  A('3dff7f', 'sword', 'SR', '騎士の両手剣', { guard: 0.1 }),
+  A('3dff7f', 'heavy', 'SR', '騎士の両手剣', { guard: 0.1 }),
   A('54d55f', 'sword', 'SR', '波刃の剣', { crit: 0.1 }),
   A('2a3381', 'sword', 'R', 'つぎはぎの剣', { basic: 0.12 }),
   A('0a2e5d', 'sword', 'R', 'ずんぐり剣', { hp: 0.06 }),
@@ -36,9 +36,9 @@ export const ARMS: ArmDef[] = [
   A('66b884', 'sword', 'SR', '白刃の刀', { crit: 0.1 }),
   A('7ee603', 'sword', 'SR', '紺の直刀', { aspd: 0.12 }),
   A('bee693', 'sword', 'R', '赤柄の刀', { crit: 0.05 }),
-  A('35ab76', 'sword', 'SSR', '黒鴉の大鎌', { mob: 0.3, boom: 0.25 }, 1.15),
-  A('d67ee1', 'sword', 'SR', '花飾りの大鎌', { mob: 0.25 }, 1.15),
-  A('0c7496', 'sword', 'R', '古びた大鎌', { mob: 0.12 }, 1.15),
+  A('35ab76', 'heavy', 'SSR', '黒鴉の大鎌', { mob: 0.3, boom: 0.25 }, 1.08),
+  A('d67ee1', 'heavy', 'SR', '花飾りの大鎌', { mob: 0.25 }, 1.08),
+  A('0c7496', 'heavy', 'R', '古びた大鎌', { mob: 0.12 }, 1.08),
 ];
 export const ARM = Object.fromEntries(ARMS.map((a) => [a.id, a])) as Record<string, ArmDef>;
 /** What everybody starts with. */
@@ -94,7 +94,7 @@ export const WAS_ARM: Record<string, Rarity> = { woodsword: 'R', dagger: 'R', sw
 export function swapArms(m: Meta): number {
   const old = m.bag.filter((id) => WAS_ARM[id]).sort((a, b) => RANK[WAS_ARM[b]] - RANK[WAS_ARM[a]]);
   for (const id of old) gainArm(m, unowned(m, WAS_ARM[id]) ?? rollArm(WAS_ARM[id]), 0);
-  m.bag = m.bag.filter((id) => !WAS_ARM[id]); m.worn = m.worn.map((id) => (WAS_ARM[id] ? '' : id)); return old.length;
+  m.bag = m.bag.filter((id) => !WAS_ARM[id]); return old.length;
 }
 /** Staves, bows and thrown weapons that left the game. */
 const GONE: Record<Rarity, string> = {
@@ -102,12 +102,15 @@ const GONE: Record<Rarity, string> = {
   SR: 'e447d8 a5918c 371b07 a172d0 be18e1 e2c5a4 f27375 0dfda2 8da607 543509 e3b58d 3b290f c52fdd 72ae97 a0bf95 2f482d',
   R: '428f67 3cd150 be964c a461e2 5f68ed 6e1b81 26eafd 3b7a9f c3bfcd c8cbe6 01db68 2046fe 456b38 5674d7 8e47c2',
 };
+const goneRar = (id: string) => (['SSR', 'SR', 'R'] as Rarity[]).find((r) => GONE[r].split(' ').includes(id));
+/** The rarest of some weapons, also of those that left. */
+export const rarest = (ids: string[]) => { const q = (id: string) => RANK[ARM[id]?.rar ?? goneRar(id) ?? 'R']; return [...ids].sort((a, b) => q(b) - q(a))[0] as string | undefined; };
 /**
  * Each of them turns into a sword of the same rarity that is not owned yet, stars and copies included, the one in hand first. When there is none left, all its
  * copies go to the owned swords of that rarity, and what does not fit turns into gold.
  */
 export function onlySwords(m: Meta, goldUnit: number): number {
-  const rar = (id: string) => (['SSR', 'SR', 'R'] as Rarity[]).find((r) => GONE[r].split(' ').includes(id));
+  const rar = goneRar;
   const old = Object.keys(m.arms).filter(rar).sort((a, b) => +(b === m.arm) - +(a === m.arm) || RANK[rar(b)!] - RANK[rar(a)!] || m.arms[b].star - m.arms[a].star);
   for (const id of old) {
     const o = m.arms[id], r = rar(id)!; let to = unowned(m, r); delete m.arms[id];

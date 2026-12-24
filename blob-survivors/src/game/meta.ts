@@ -6,53 +6,48 @@ import { UP_GROW, type Ups } from './upgrades';
 /**
  * Out-of-battle data: characters, skills (gacha), equipment, stages and their formulas.
  * Strength comes from the upgrades shared by all heroes (upgrades.ts), rarity, duplicates (凸) and gear. Within one rarity every character has
- * the same total power; only the style of the normal attack differs.
+ * the same total power.
  */
 export type Rarity = 'R' | 'SR' | 'SSR';
-export type Style = 'sword' | 'magic' | 'bow' | 'throw';
+/** How a weapon is swung: in one hand, or a big one in both. */
+export type Style = 'sword' | 'heavy';
 export const RARITY_MUL: Record<Rarity, number> = { R: 1, SR: 1.35, SSR: 1.8 };
 export const MAX_STAR = 5;
 
-export interface CharDef { id: string; name: string; title: string; rarity: Rarity; style: Style; color: string; line: string }
+export interface CharDef { id: string; name: string; title: string; rarity: Rarity; color: string; line: string }
 export const CHARS: CharDef[] = [
-  { id: 'mint', name: 'ミント', title: '森のまほうつかい', rarity: 'SR', style: 'magic', color: '#8fd16a', line: 'いっしょに がんばろうね！' },
-  { id: 'nene', name: 'ネネ', title: 'ねこみみナイフ使い', rarity: 'SR', style: 'throw', color: '#c9b8ff', line: 'すばやさなら まけないにゃ。' },
-  { id: 'sora', name: 'ソラ', title: 'パーカーの剣士', rarity: 'SR', style: 'sword', color: '#9ec8ff', line: 'まとめて 切りはらう！' },
-  { id: 'nagi', name: 'ナギ', title: '放課後のアーチャー', rarity: 'R', style: 'bow', color: '#ff9f6a', line: 'ねらった的は はずさないよ。' },
-  { id: 'haruto', name: 'ハルト', title: '見習い剣士', rarity: 'R', style: 'sword', color: '#ffb47a', line: 'まだまだ 強くなれる！' },
-  { id: 'yukino', name: 'ユキノ', title: 'ひかえめな魔法使い', rarity: 'R', style: 'magic', color: '#7fd0ff', line: 'えっと……魔法、いきます。' },
-  { id: 'aoi', name: 'アオイ', title: '蒼光の射手', rarity: 'SSR', style: 'bow', color: '#4fe0ff', line: '光の矢で つらぬく。' },
-  { id: 'lumina', name: 'ルミナ', title: '星のアイドル魔導士', rarity: 'SSR', style: 'magic', color: '#ffa8d8', line: 'きらきら、いっくよ〜！' },
-  { id: 'nox', name: 'ノクス', title: '黒衣のエルフ騎士', rarity: 'SSR', style: 'sword', color: '#d0c0ff', line: '闇夜の剣を 見せてあげる。' },
-  { id: 'kuroha', name: 'クロハ', title: '路地裏のはぐれ剣士', rarity: 'R', style: 'sword', color: '#6f8cff', line: '……べつに、ひまだっただけ。' },
-  { id: 'leaf', name: 'リーフ', title: '森ガス研究員', rarity: 'R', style: 'throw', color: '#7fd98a', line: 'この試作品、投げていい？' },
-  { id: 'gabu', name: 'ガブ', title: 'ほね柄きょうりゅう', rarity: 'SR', style: 'sword', color: '#3fa8ff', line: 'がおー！ まるかじりだぞ！' },
-  { id: 'mofi', name: 'モフィ', title: 'げんこつうさぎの魔術師', rarity: 'SR', style: 'magic', color: '#ff8f9c', line: 'まほうも パンチも とくいなの。' },
-  { id: 'buzz', name: 'バズ', title: 'はちみつドラゴン', rarity: 'SR', style: 'bow', color: '#ffd23f', line: 'ぶんぶん！ 針の矢 いくよ！' },
-  { id: 'yura', name: 'ユラ', title: 'ねむらない夢追い人', rarity: 'SR', style: 'throw', color: '#a88cff', line: 'ぐるぐる……目が さめちゃった。' },
-  { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SR', style: 'magic', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
-  { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SR', style: 'bow', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
-  { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', style: 'throw', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
-  { id: 'ren', name: 'レン', title: '背負い刀の旅剣士', rarity: 'R', style: 'sword', color: '#5fa8e8', line: '一歩ずつ、強くなる。' },
-  { id: 'riri', name: 'リリ', title: '夕焼け髪の弓使い', rarity: 'SR', style: 'bow', color: '#ff9a4a', line: 'つぎの町まで 競争だよ！' },
-  { id: 'miya', name: 'ミヤ', title: 'くろねこ剣客', rarity: 'SR', style: 'sword', color: '#ffc94a', line: 'おひるねの じゃま、しないで。' },
-  { id: 'meri', name: 'メリ', title: 'まきづのの若葉魔女', rarity: 'R', style: 'magic', color: '#b6d96a', line: 'ふわぁ……芽が でてきたよ。' },
-  { id: 'roro', name: 'ロロ', title: 'イルカ尾の機械技師', rarity: 'SR', style: 'sword', color: '#4fd68a', line: 'こわれたら 直してあげる！' },
-  { id: 'seres', name: 'セレス', title: '白銀の姫騎士', rarity: 'SR', style: 'sword', color: '#8f7ae8', line: '白銀の剣に かけて、守ります。' },
-  { id: 'jin', name: 'ジン', title: '灰衣の傭兵', rarity: 'R', style: 'sword', color: '#8fb4d8', line: '報酬ぶんは はたらく。' },
-  { id: 'pote', name: 'ポテ', title: 'はぐれガンマンいも', rarity: 'R', style: 'throw', color: '#ff8a4a', line: 'ほくほくに してやるぜ！' },
+  { id: 'mint', name: 'ミント', title: '森のまほうつかい', rarity: 'SR', color: '#8fd16a', line: 'いっしょに がんばろうね！' },
+  { id: 'nene', name: 'ネネ', title: 'ねこみみナイフ使い', rarity: 'SR', color: '#c9b8ff', line: 'すばやさなら まけないにゃ。' },
+  { id: 'sora', name: 'ソラ', title: 'パーカーの剣士', rarity: 'SR', color: '#9ec8ff', line: 'まとめて 切りはらう！' },
+  { id: 'nagi', name: 'ナギ', title: '放課後のアーチャー', rarity: 'R', color: '#ff9f6a', line: 'ねらった的は はずさないよ。' },
+  { id: 'haruto', name: 'ハルト', title: '見習い剣士', rarity: 'R', color: '#ffb47a', line: 'まだまだ 強くなれる！' },
+  { id: 'yukino', name: 'ユキノ', title: 'ひかえめな魔法使い', rarity: 'R', color: '#7fd0ff', line: 'えっと……魔法、いきます。' },
+  { id: 'aoi', name: 'アオイ', title: '蒼光の射手', rarity: 'SSR', color: '#4fe0ff', line: '光の矢で つらぬく。' },
+  { id: 'lumina', name: 'ルミナ', title: '星のアイドル魔導士', rarity: 'SSR', color: '#ffa8d8', line: 'きらきら、いっくよ〜！' },
+  { id: 'nox', name: 'ノクス', title: '黒衣のエルフ騎士', rarity: 'SSR', color: '#d0c0ff', line: '闇夜の剣を 見せてあげる。' },
+  { id: 'kuroha', name: 'クロハ', title: '路地裏のはぐれ剣士', rarity: 'R', color: '#6f8cff', line: '……べつに、ひまだっただけ。' },
+  { id: 'leaf', name: 'リーフ', title: '森ガス研究員', rarity: 'R', color: '#7fd98a', line: 'この試作品、投げていい？' },
+  { id: 'gabu', name: 'ガブ', title: 'ほね柄きょうりゅう', rarity: 'SR', color: '#3fa8ff', line: 'がおー！ まるかじりだぞ！' },
+  { id: 'mofi', name: 'モフィ', title: 'げんこつうさぎの魔術師', rarity: 'SR', color: '#ff8f9c', line: 'まほうも パンチも とくいなの。' },
+  { id: 'buzz', name: 'バズ', title: 'はちみつドラゴン', rarity: 'SR', color: '#ffd23f', line: 'ぶんぶん！ 針の矢 いくよ！' },
+  { id: 'yura', name: 'ユラ', title: 'ねむらない夢追い人', rarity: 'SR', color: '#a88cff', line: 'ぐるぐる……目が さめちゃった。' },
+  { id: 'piko', name: 'ピコ', title: '電波天使DJ', rarity: 'SR', color: '#ff8fc8', line: 'ボリューム、最大で いこっか！' },
+  { id: 'tica', name: 'ティカ', title: '星釣りの宇宙っ子', rarity: 'SR', color: '#6fd4ff', line: 'おさかなアンテナ、感度よし！' },
+  { id: 'yomi', name: 'ヨミ', title: '鎖の一つ目悪魔', rarity: 'SR', color: '#ff5a5a', line: 'きみの運命、のぞいてあげる。' },
+  { id: 'ren', name: 'レン', title: '背負い刀の旅剣士', rarity: 'R', color: '#5fa8e8', line: '一歩ずつ、強くなる。' },
+  { id: 'riri', name: 'リリ', title: '夕焼け髪の弓使い', rarity: 'SR', color: '#ff9a4a', line: 'つぎの町まで 競争だよ！' },
+  { id: 'miya', name: 'ミヤ', title: 'くろねこ剣客', rarity: 'SR', color: '#ffc94a', line: 'おひるねの じゃま、しないで。' },
+  { id: 'meri', name: 'メリ', title: 'まきづのの若葉魔女', rarity: 'R', color: '#b6d96a', line: 'ふわぁ……芽が でてきたよ。' },
+  { id: 'roro', name: 'ロロ', title: 'イルカ尾の機械技師', rarity: 'SR', color: '#4fd68a', line: 'こわれたら 直してあげる！' },
+  { id: 'seres', name: 'セレス', title: '白銀の姫騎士', rarity: 'SR', color: '#8f7ae8', line: '白銀の剣に かけて、守ります。' },
+  { id: 'jin', name: 'ジン', title: '灰衣の傭兵', rarity: 'R', color: '#8fb4d8', line: '報酬ぶんは はたらく。' },
+  { id: 'pote', name: 'ポテ', title: 'はぐれガンマンいも', rarity: 'R', color: '#ff8a4a', line: 'ほくほくに してやるぜ！' },
 ];
 export const CH = Object.fromEntries(CHARS.map((c) => [c.id, c])) as Record<string, CharDef>;
 
-/** Normal attack per style; the motions, timing and damage per hit are in moves.ts (equal damage per second). */
-/** `guard`: share of damage taken; heroes who fight up close are tougher, so all styles clear a stage at about the same power. */
-export interface StyleDef { name: string; range: number; guard: number }
-export const STYLES: Record<Style, StyleDef> = {
-  sword: { name: '剣（近接・範囲）', range: 1.9, guard: 0.45 },
-  magic: { name: '魔法（遠距離・追尾）', range: 7.0, guard: 0.82 },
-  bow: { name: '弓（遠距離・貫通）', range: 8.5, guard: 1.0 },
-  throw: { name: 'ナイフ（中距離・連射）', range: 5.5, guard: 1 },
-};
+/** Normal attack per way of swinging; the motions, timing and damage per hit are in moves.ts (equal damage per second). `guard`: share of damage taken, as heroes fight up close. */
+export interface StyleDef { range: number; guard: number }
+export const STYLES: Record<Style, StyleDef> = { sword: { range: 1.9, guard: 0.45 }, heavy: { range: 2.05, guard: 0.45 } };
 
 export interface CharStats { hp: number; atk: number; def: number; cdr: number; crit: number }
 export function charStats(id: string, up: Ups, star: number): CharStats {
