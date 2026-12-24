@@ -10,7 +10,7 @@ import { Player } from './player';
 import { enemies } from './enemies';
 import { G, refreshStats, thorns, type WeaponSlot } from './state';
 import { BOSS_JP, BOSS_KIT, type WeaponId } from './data';
-import { CH, STYLES, SK, skillLv, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
+import { CH, STYLES, SK, skillLv, skillMul, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
 import { rollItem, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
 import { initBoss, addBoss, bossList, updateBoss, resetBoss, threat } from './boss';
@@ -83,8 +83,8 @@ function equipSkills(cd: number) {
   const was = G.skills, ids = meta.loadout.slice(0, meta.slots).filter((id) => SK[id as WeaponId]) as WeaponId[];
   for (const s of was) if (!ids.includes(s.id)) s.slot.inst.dispose();
   G.skills = ids.map((id) => {
-    const d = SK[id], lv = skillLv(meta.skills[id]?.star ?? 0), old = was.find((s) => s.id === id); if (old) { old.slot.lv = lv; return old; }
-    const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst }; slot.inst = makeWeapon(slot);
+    const d = SK[id], plus = meta.skills[id]?.star ?? 0, lv = skillLv(plus), mul = skillMul(plus), old = was.find((s) => s.id === id); if (old) { old.slot.lv = lv; old.slot.mul = mul; return old; }
+    const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst, mul }; slot.inst = makeWeapon(slot);
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
   G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));

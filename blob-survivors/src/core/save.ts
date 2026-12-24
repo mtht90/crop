@@ -5,7 +5,7 @@ import { goldScale } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
 const KEY = 'puni-semiauto.v1', BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
-export const SAVE_V = 9;
+export const SAVE_V = 10;
 
 export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number; /** minutes without a touch until the power-saving screen, 0 = never */ rest: number }
 export interface Meta {
@@ -33,7 +33,7 @@ const defMeta = (): Meta => ({
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
   party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: SAVE_V, gift: 0, back: null,
   bag: ['buckler'],
-  arms: { [FIRST_ARM]: { star: 0, n: 0 } }, arm: FIRST_ARM,
+  arms: { [FIRST_ARM]: { star: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
   got: [], news: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
@@ -46,9 +46,18 @@ function load(): { settings: Settings; meta: Meta } {
   try { const raw = localStorage.getItem(KEY); if (now) localStorage.setItem(BAK, now.t!); else if (raw) localStorage.setItem(KEY + '.broken', raw); } catch { /* no storage */ }
   return { settings: { ...defSettings(), ...(j.settings || {}) }, meta: { ...defMeta(), ...(j.meta ? { v: 1, ...j.meta } : {}) } };
 }
+/**
+ * v10: one step per copy (+1 … +15) instead of five stars. A star of a hero or skill counts three; weapons, which took five copies per star,
+ * get one step for every copy they ever swallowed.
+ */
+export function toPlus(m: { chars?: any; skills?: any; arms?: any }) {
+  for (const t of [m.chars, m.skills]) for (const o of Object.values(t ?? {}) as any[]) if (o) o.star = 3 * Math.min(5, o.star || 0);
+  for (const o of Object.values(m.arms ?? {}) as any[]) if (o) { o.star = Math.min(15, 5 * (o.star || 0) + (o.n || 0)); delete o.n; }
+}
 const data = load();
 export const settings = data.settings;
 export const meta = data.meta;
+const plus = meta.v < 10; if (plus) for (const o of Object.values(meta.arms) as any[]) { o.star = Math.min(15, 5 * o.star + (o.n || 0)); delete o.n; } // the older steps below already count weapons that way
 while (meta.loadout.length < 5) meta.loadout.push('');
 // saves from before slots were bought: keep the first equipped skill, empty the locked slots
 if (!meta.loadout.slice(0, meta.slots).some(Boolean)) meta.loadout[0] = meta.loadout.find(Boolean) ?? '';
@@ -89,7 +98,8 @@ if (meta.v < 7) {
 if (oldArm) meta.v = 8;
 // v9: swords only
 if (meta.v < 9) { meta.v = 9; if (onlySwords(meta, goldScale(meta.cleared))) meta.note = [meta.note, '武器は 剣だけに！<br>ほかの武器は 同じレア度の剣へ'].filter(Boolean).join('<br>'); }
-if (!meta.arms[meta.arm]) { meta.arm = FIRST_ARM; meta.arms[FIRST_ARM] ??= { star: 0, n: 0 }; }
+if (plus) { meta.v = 10; toPlus({ chars: meta.chars, skills: meta.skills }); if (meta.pulls) meta.note = [meta.note, '★は +1〜+15 に<br>変わりました！'].filter(Boolean).join('<br>'); }
+if (!meta.arms[meta.arm]) { meta.arm = FIRST_ARM; meta.arms[FIRST_ARM] ??= { star: 0 }; }
 meta.up = { ...noUps(), ...meta.up };
 delete (meta as { worn?: unknown }).worn; // slots are gone
 

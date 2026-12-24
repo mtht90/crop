@@ -261,7 +261,7 @@ body:has(#levelup.show) .banner, body:has(#chest.show) .banner, body:has(#pause.
 .iconbtn { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.75); font-size: 20px; box-shadow: 0 3px 10px rgba(200,60,120,.15); }
 .rar { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 12px; font-weight: 900; color: #fff; letter-spacing: .04em; }
 .r-N { background: #b9a9b4; } .r-R { background: linear-gradient(90deg, #6aa8ff, #8fd0ff); } .r-SR { background: linear-gradient(90deg, #b06aff, #ff7fd0); } .r-SSR { background: linear-gradient(90deg, #ffb000, #ff5c9a, #b06aff); background-size: 200% 100%; animation: shine 2.5s linear infinite; }
-.stars { color: #ffb000; font-size: 13px; letter-spacing: -1px; } .stars i { color: #f1d6e3; font-style: normal; }
+.stars { display: inline-block; min-height: 1.3em; color: #f08a00; font-size: 17px; font-weight: 900; line-height: 1.3; font-variant-numeric: tabular-nums; } .stars.mx { color: #f0408c; }
 
 /* home */
 #title { justify-content: space-between; }
@@ -551,7 +551,7 @@ img.sp { object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 2px #f3cf7a, 
   .cdet .hero { gap: 8px; } .cdet .nm { font-size: 22px; } .cdet .info { gap: 6px; }
   .sts { grid-template-columns: minmax(0, 1fr); gap: 4px; } .sts div { padding: 3px 10px; }
 }
-.cdet .info > .rar { align-self: flex-start; }
+.cdet .rs { display: flex; align-items: center; gap: 8px; }
 
 /* ---- gacha show ---- */
 #app.gsh > :not(.gshow) { visibility: hidden !important; }
@@ -717,12 +717,10 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 .adet p { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px; } .adet p span { padding: 2px 9px; border-radius: 99px; background: #fff0f6; font-size: 12px; font-weight: 800; color: var(--plum); white-space: nowrap; }
 .adet .ab { display: flex; align-items: center; gap: 12px; padding-left: 4px; } .adet .ab .btn { min-width: 0; white-space: nowrap; } .adet .up small { font-size: 12px; } .adet em { font-style: normal; font-weight: 900; font-size: 14px; color: #c9861a; }
 .adet.hit .ap img { animation: ahit .5s cubic-bezier(.2,1.6,.4,1); } @keyframes ahit { 0% { transform: scale(1.35) rotate(-8deg); filter: brightness(2.4); } 100% { transform: none; } }
-.aall { display: block; margin: 0 auto 12px; background: linear-gradient(#ffd866, #ffab2e); color: #6a3a10; }
 .agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; }
 .acard { position: relative; aspect-ratio: .8; border-radius: 14px; padding: 0; background: linear-gradient(#e4f0ff, #fff); box-shadow: 0 0 0 2px #a9cdf5, 0 3px 0 2px #86b2e4; } .acard.rb-SR { background: linear-gradient(#efdfff, #fff); box-shadow: 0 0 0 2px #cfa6ff, 0 3px 0 2px #b183ee; } .acard.rb-SSR { background: linear-gradient(#ffe9ae, #fff6f0); box-shadow: 0 0 0 2px #ffc23a, 0 3px 0 2px #f0962a; }
 .acard > img { position: absolute; left: 9%; top: 9%; width: 82%; aspect-ratio: 1; object-fit: contain; } .acard .rar { position: absolute; left: 3px; top: 3px; font-size: 10px; padding: 0 5px; border-radius: 6px; z-index: 1; }
-.acard .stars { position: absolute; left: 0; right: 0; bottom: 19px; text-align: center; font-size: 11px; line-height: 1; letter-spacing: 0; -webkit-text-stroke: 2.5px #fff; paint-order: stroke fill; }
-.acard .cnt { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 12px; border-radius: 9px; overflow: hidden; background: rgba(90,42,72,.55); } .acard .cnt i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8fd6ff, #4aa8f0); } .acard .cnt.go i { background: linear-gradient(#ffe27a, #ffab2e); } .acard .cnt b { position: absolute; inset: 0; font-size: 10px; line-height: 12px; color: #fff; text-shadow: 0 1px 1px rgba(60,20,50,.8); }
+.acard .stars { position: absolute; right: 5px; bottom: 4px; font-size: 17px; line-height: 1; -webkit-text-stroke: 3px #fff; paint-order: stroke fill; }
 .acard .wn { position: absolute; right: -3px; top: -5px; z-index: 1; font-style: normal; font-size: 10px; font-weight: 900; border-radius: 8px; padding: 1px 6px; background: var(--pink); color: #fff; } .acard.sel { outline: 3px solid var(--pink); outline-offset: 3px; }
 @media (max-width: 380px) { .gt span { font-size: 12px; gap: 0 4px; } .gt strong { font-size: 15px; } }
 @media (max-width: 520px) { .adet .ap { width: 104px; height: 104px; } .adet .ap img { width: 92px; height: 92px; } .adet .ai > b { font-size: 17px; } .adet .ab .btn { padding: 8px 11px; font-size: 13px; } }
@@ -745,7 +743,7 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 .skf::after { content: ''; position: absolute; inset: 0; border: 9px solid transparent; border-image: url(./ui/skill/gold.webp) 26; pointer-events: none; } .rb-R .skf::after, .lock .skf::after, .none .skf::after { border-image-source: url(./ui/skill/silver.webp); }
 .skf .gem { position: absolute; z-index: 2; left: 50%; bottom: -10px; width: 22px; height: 22px; margin-left: -11px; background: url(./ui/skill/gem_SR.webp) center/contain no-repeat; } .rb-R .skf .gem { background-image: url(./ui/skill/gem_R.webp); } .rb-SSR .skf .gem { background-image: url(./ui/skill/gem_SSR.webp); } .sgrid .skf .gem { bottom: -12px; width: 29px; height: 29px; margin-left: -14.5px; }
 .skt { position: absolute; left: 5px; right: 5px; bottom: 5px; height: 52%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 9%; background: linear-gradient(transparent, rgba(28,8,36,.94) 62%); color: #fff; }
-.skt b { font-size: 11px; font-size: min(16px, calc(92cqw / var(--n))); line-height: 1.3; letter-spacing: -.05em; white-space: nowrap; } .skt .stars { font-size: 12px; font-size: clamp(11px, 11cqw, 15px); line-height: 1.3; letter-spacing: 0; } .skt .stars i { color: rgba(255,255,255,.3); }
+.skt b { font-size: 11px; font-size: min(16px, calc(92cqw / var(--n))); line-height: 1.3; letter-spacing: -.05em; white-space: nowrap; } .skt .stars { font-size: 14px; font-size: clamp(12px, 14cqw, 19px); line-height: 1.3; color: #ffd75a; } .skt .stars.mx { color: #ff9cc8; }
 .ski.sel .skf { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ff5c9a) drop-shadow(0 0 4px #ff5c9a); }
 .ske { position: absolute; inset: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: linear-gradient(#6d5679, #4a3558); color: #fff; } .ske b { font-size: 11px; line-height: 1.2; letter-spacing: -.05em; }
 .ske .lk { width: 34%; opacity: .85; } .ske .plus { font-size: 28px; font-weight: 900; line-height: 1; } .ske .cost { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-size: min(15px, 18cqw); font-weight: 900; letter-spacing: -.03em; } .ske .cost .stone { width: 11px; height: 11px; margin: 0; }

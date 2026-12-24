@@ -9,7 +9,7 @@ import { sfx } from '../core/audio';
 import { beam, dmgNum, fb, fbPop, glint, R, hitstop, shake } from '../fx/fx';
 
 export interface Stats { might: number; area: number; cd: number; speed: number; luck: number; maxHp: number; armor: number; move: number; atk: number; def: number; cdr: number; crit: number }
-export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number; active: number; burst: number }
+export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number; active: number; burst: number; /** damage by its plus */ mul: number }
 export interface SkillState { id: WeaponId; slot: WeaponSlot; cd: number; cdMax: number; dur: number; casts: number }
 
 export const G = {
@@ -41,7 +41,7 @@ export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, 
   if (!enemies.alive[i] || enemies.dying[i] > 0) return false;
   const m = G.mods, crit = Math.random() < G.stats.crit;
   const x = enemies.x[i], z = enemies.z[i];
-  const dmg = base * G.stats.might * (crit ? 2 + m.critDmg : 1) * (0.92 + Math.random() * 0.16) * (1 + (slot ? m.skill : m.basic)) * (1 + (enemies.boss[i] ? m.boss : m.mob)) * (m.rage ? 1 + m.rage * (1 - G.hp / G.stats.maxHp) : 1);
+  const dmg = base * G.stats.might * (crit ? 2 + m.critDmg : 1) * (0.92 + Math.random() * 0.16) * (1 + (slot ? m.skill : m.basic)) * (slot?.mul ?? 1) * (1 + (enemies.boss[i] ? m.boss : m.mob)) * (m.rage ? 1 + m.rage * (1 - G.hp / G.stats.maxHp) : 1);
   const died = enemies.damage(i, dmg, x - fromX, z - fromZ, o.kb ?? 4);
   if (slot) slot.dmgDone += dmg;
   if (o.frost) enemies.frost[i] = Math.max(enemies.frost[i], o.frost);

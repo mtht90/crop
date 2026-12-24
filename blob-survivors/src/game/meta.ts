@@ -5,14 +5,15 @@ import { UP_GROW, type Ups } from './upgrades';
 
 /**
  * Out-of-battle data: characters, skills (gacha), equipment, stages and their formulas.
- * Strength comes from the upgrades shared by all heroes (upgrades.ts), rarity, duplicates (凸) and gear. Within one rarity every character has
+ * Strength comes from the upgrades shared by all heroes (upgrades.ts), rarity, duplicates (+1 … +15) and gear. Within one rarity every character has
  * the same total power.
  */
 export type Rarity = 'R' | 'SR' | 'SSR';
 /** How a weapon is swung: in one hand, or a big one in both. */
 export type Style = 'sword' | 'heavy';
 export const RARITY_MUL: Record<Rarity, number> = { R: 1, SR: 1.35, SSR: 1.8 };
-export const MAX_STAR = 5;
+/** Characters, skills and weapons: every copy of something owned makes it one step stronger (`star`: +1 … +15). */
+export const MAX_STAR = 15;
 
 export interface CharDef { id: string; name: string; title: string; rarity: Rarity; color: string; line: string }
 export const CHARS: CharDef[] = [
@@ -51,7 +52,7 @@ export const STYLES: Record<Style, StyleDef> = { sword: { range: 1.9, guard: 0.4
 
 export interface CharStats { hp: number; atk: number; def: number; cdr: number; crit: number }
 export function charStats(id: string, up: Ups, star: number): CharStats {
-  const r = RARITY_MUL[CH[id].rarity] * (1 + 0.1 * star);
+  const r = RARITY_MUL[CH[id].rarity] * (1 + 0.1 / 3 * star);
   return { hp: 320 * r * Math.pow(UP_GROW, up.hp), atk: 20 * r * Math.pow(UP_GROW, up.atk), def: 5 * r * (1 + 0.015 * up.hp), cdr: 0, crit: 0.05 };
 }
 /** Gold inflation: what a stage pays grows at the same pace as what the next levels cost. */
@@ -85,10 +86,11 @@ export const SKILLS: SkillDef[] = [
 /** Skill slots: the first is free, the rest are bought with stones, each dearer than the last. */
 export const SLOT_COST = [0, 100, 300, 800, 2000], MAX_SLOTS = SLOT_COST.length;
 export const SK = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as Record<WeaponId, SkillDef>;
-/** Skill (weapon) level from duplicates: 0凸 = Lv1 … 5凸 = Lv8. */
-export const skillLv = (star: number) => [1, 3, 4, 5, 7, 8][Math.min(5, star)];
+/** Inner level of a skill (more bullets, wider …) from its plus: +0 = 1 … +15 = 8. In between every step adds to its damage. */
+export const skillLv = (star: number) => [1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 8][Math.min(MAX_STAR, star)];
+export const skillMul = (star: number) => 1 + 0.02 * star;
 
-/** Final stats of a character: upgrades and 凸, then the account's equipment and weapon. */
+/** Final stats of a character: upgrades and plus, then the account's equipment and weapon. */
 export function fullStats(m: Meta, id: string, up: Ups = m.up): CharStats {
   const s = charStats(id, up, m.chars[id]?.star ?? 0), o = modsOf(m);
   s.atk *= 1 + o.atk; s.hp = Math.round(s.hp * (1 + o.hp)); s.def = Math.round(s.def); s.cdr += o.cdr; s.crit += o.crit; return s;
@@ -162,7 +164,7 @@ export function stage(n: number): StageDef {
     quota: Math.min(90, 40 + k * 2), cap: Math.min(52, 26 + Math.floor(k * 0.8)), rate: Math.min(6, 3 + k * 0.05), wave: Math.min(14, 6 + Math.floor(k * 0.15)),
     hpMul, dmgMul, spd: Math.min(1.35, 1 + k * 0.008), haste: Math.min(1.55, 1 + k * 0.015), power: recPower(hpMul, dmgMul, k), elite: Math.min(0.05, 0.012 + k * 0.001),
     midBoss: s === 4, bossHp: 730 * hpMul / ENEMIES[boss].hp, bossScale: (chapterBoss ? 1.22 : s === 4 ? 1.05 : 0.86 + s * 0.012) * grow,
-    gold: Math.round(72 * goldScale(k) * (chapterBoss ? 6 : s === 4 ? 3 : 1.5)), stones: chapterBoss ? 200 : 60, field: 24,
+    gold: Math.round(72 * goldScale(k) * (chapterBoss ? 6 : s === 4 ? 3 : 1.5)), stones: chapterBoss ? 300 : s === 4 ? 120 : 60, field: 24,
   };
 }
 
@@ -177,7 +179,7 @@ export function rollRarity(): Rarity {
 import type { Meta } from '../core/save';
 export interface Mission { text: string; goal: number; cur: (m: Meta) => number; reward: number }
 export function mission(i: number): Mission {
-  const k = Math.floor(i / 5); const reward = Math.min(120, 30 + k * 10);
+  const k = Math.floor(i / 5); const reward = Math.min(150, 50 + k * 10);
   switch (i % 5) {
     case 0: { const g = 150 * (k + 1) + k * k * 50; return { text: `敵を合計 ${g} 体たおす`, goal: g, cur: (m) => m.kills, reward }; }
     case 1: { const g = Math.min(MAX_STAGE, 2 + k * 2); return { text: `STAGE ${stageLabel(g)} をクリア`, goal: g, cur: (m) => m.cleared, reward }; }
@@ -189,7 +191,7 @@ export function mission(i: number): Mission {
 /** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character without upgrades is about 1,000. */
 export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[], m: Meta) {
   const [hit, stay] = modPower(modsOf(m));
-  const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)), 0) / (1 - Math.min(0.4, st.cdr));
+  const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)) * skillMul(s.star), 0) / (1 - Math.min(0.4, st.cdr));
   return Math.round(1000 * Math.sqrt(st.atk / 20 * hit * (1 + sk) * st.hp / 320 * stay * (100 + st.def * 4) / 120));
 }
 /** Recommended power of stage index k: the same scale, from monster toughness and damage. Defence also grows with level and inflates the number without adding damage, so that part is added back. */

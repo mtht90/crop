@@ -1,10 +1,10 @@
 import type { Meta } from '../core/save';
-import type { Rarity, Style } from './meta';
+import { MAX_STAR, type Rarity, type Style } from './meta';
 import type { Mods } from './items';
 
 /**
- * Weapons: swords, owned by the whole account, one in use, whoever goes out. Copies of a weapon raise its
- * stars; there is nothing to pay. Strength = attack by rarity plus the weapon's own effect, both growing with the stars.
+ * Weapons: swords, owned by the whole account, one in use, whoever goes out. Every copy of a weapon makes
+ * it one step stronger (+1 … +15). Strength = attack by rarity plus the weapon's own effect, both growing with the plus.
  */
 export interface ArmDef { id: string; style: Style; rar: Rarity; name: string; mods: Partial<Mods>; /** length compared with the usual weapon of the style */ len: number }
 const A = (id: string, style: Style, rar: Rarity, name: string, mods: Partial<Mods>, len = 1): ArmDef => ({ id, style, rar, name, mods, len });
@@ -44,15 +44,12 @@ export const ARM = Object.fromEntries(ARMS.map((a) => [a.id, a])) as Record<stri
 /** What everybody starts with. */
 export const FIRST_ARM = '0a2e5d';
 export const ARM_ATK: Record<Rarity, number> = { R: 0.1, SR: 0.22, SSR: 0.45 };
-export const ARM_STARS = 5;
-/** Spare copies one more star takes. */
-export const ARM_COPIES = 5;
-export interface OwnArm { star: number; /** spare copies */ n: number }
+export interface OwnArm { /** the plus */ star: number }
 
-/** Counts and yes/no effects stay as they are; the rest grows by a tenth per star, attack by a fifth. */
+/** Counts and yes/no effects stay as they are; the rest grows by half up to +15, attack doubles. */
 const FIXED = new Set<keyof Mods>(['chain', 'barrier', 'ready', 'thorn', 'revive', 'mimic']);
 export function armMods(id: string, star: number): Partial<Mods> {
-  const d = ARM[id], o: Partial<Mods> = { atk: ARM_ATK[d.rar] * (1 + 0.2 * star) }; for (const k in d.mods) { const q = k as keyof Mods, v = d.mods[q]!; o[q] = (o[q] ?? 0) + (FIXED.has(q) ? v : v * (1 + 0.1 * star)); } return o;
+  const d = ARM[id], o: Partial<Mods> = { atk: ARM_ATK[d.rar] * (1 + star / 15) }; for (const k in d.mods) { const q = k as keyof Mods, v = d.mods[q]!; o[q] = (o[q] ?? 0) + (FIXED.has(q) ? v : v * (1 + star / 30)); } return o;
 }
 const p = (v: number) => `${+(v * 100).toFixed(1)}%`;
 const SAY: Partial<Record<keyof Mods, (v: number) => string>> = {
@@ -67,17 +64,15 @@ export const armSay = (id: string, star: number) => { const m = armMods(id, star
 /** The weapon in use, and the way of fighting that comes with it. */
 export const armOf = (m: Meta) => (m.arms[m.arm] && ARM[m.arm] ? m.arm : FIRST_ARM);
 export const styleOf = (m: Meta): Style => ARM[armOf(m)].style;
-export const canStar = (m: Meta, id: string) => { const o = m.arms[id]; return !!o && o.star < ARM_STARS && o.n >= ARM_COPIES; };
-export function addStar(m: Meta, id: string) { if (!canStar(m, id)) return false; const o = m.arms[id]; o.n -= ARM_COPIES; o.star++; return true; }
 /** Copies that can still be used; what comes on top turns into gold. */
-const room = (o: OwnArm) => (ARM_STARS - o.star) * ARM_COPIES - o.n;
+const room = (o: OwnArm) => MAX_STAR - o.star;
 export interface GotArm { id: string; isNew: boolean; gold: number }
 const RANK: Record<Rarity, number> = { R: 0, SR: 1, SSR: 2 };
 /** Add one weapon. The starting sword gives way to the first one of a higher rarity. */
 export function gainArm(m: Meta, id: string, goldUnit: number): GotArm {
   const d = ARM[id], o = m.arms[id];
-  if (!o) { m.arms[id] = { star: 0, n: 0 }; const now = armOf(m); if (now === FIRST_ARM && RANK[d.rar] > RANK[ARM[now].rar]) m.arm = id; return { id, isNew: true, gold: 0 }; }
-  if (room(o) > 0) { o.n++; return { id, isNew: false, gold: 0 }; }
+  if (!o) { m.arms[id] = { star: 0 }; const now = armOf(m); if (now === FIRST_ARM && RANK[d.rar] > RANK[ARM[now].rar]) m.arm = id; return { id, isNew: true, gold: 0 }; }
+  if (room(o) > 0) { o.star++; return { id, isNew: false, gold: 0 }; }
   const gold = Math.round({ R: 60, SR: 250, SSR: 1600 }[d.rar] * goldUnit); m.gold += gold; return { id, isNew: false, gold };
 }
 export function rollArm(rar: Rarity) { const l = ARMS.filter((a) => a.rar === rar); return l[(Math.random() * l.length) | 0].id; }
@@ -106,7 +101,7 @@ const goneRar = (id: string) => (['SSR', 'SR', 'R'] as Rarity[]).find((r) => GON
 /** The rarest of some weapons, also of those that left. */
 export const rarest = (ids: string[]) => { const q = (id: string) => RANK[ARM[id]?.rar ?? goneRar(id) ?? 'R']; return [...ids].sort((a, b) => q(b) - q(a))[0] as string | undefined; };
 /**
- * Each of them turns into a sword of the same rarity that is not owned yet, stars and copies included, the one in hand first. When there is none left, all its
+ * Each of them turns into a sword of the same rarity that is not owned yet, its plus included, the one in hand first. When there is none left, all its
  * copies go to the owned swords of that rarity, and what does not fit turns into gold.
  */
 export function onlySwords(m: Meta, goldUnit: number): number {
@@ -115,7 +110,7 @@ export function onlySwords(m: Meta, goldUnit: number): number {
   for (const id of old) {
     const o = m.arms[id], r = rar(id)!; let to = unowned(m, r); delete m.arms[id];
     if (to) m.arms[to] = o;
-    else for (let n = 1 + o.star * ARM_COPIES + o.n; n > 0; n--) {
+    else for (let n = 1 + o.star; n > 0; n--) {
       const l = ARMS.filter((d) => d.rar === r), best = l.filter((d) => room(m.arms[d.id]) > 0).sort((a, b) => m.arms[b.id].star - m.arms[a.id].star)[0] ?? l[0]; to ??= best.id; gainArm(m, best.id, goldUnit);
     }
     if (m.arm === id) m.arm = to!;

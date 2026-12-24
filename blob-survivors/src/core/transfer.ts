@@ -1,7 +1,7 @@
 /** Progress as a short text, to keep a copy of it or to take it to another browser or device: PUNI1-<gzip, base64url>-<check>. */
-import { cleanMeta, SAVE_V, type Meta } from './save';
+import { cleanMeta, SAVE_V, toPlus, type Meta } from './save';
 import { CH, MAX_STAGE, MAX_STAR, SK } from '../game/meta';
-import { ARM, ARM_STARS } from '../game/arms';
+import { ARM } from '../game/arms';
 import { IT } from '../game/items';
 import { UP, type UpId } from '../game/upgrades';
 
@@ -22,6 +22,7 @@ export async function fromCode(text: string): Promise<Copy> {
   try { const s = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); j = JSON.parse(new TextDecoder().decode((await zip()).gunzipSync(Uint8Array.from(s, (c) => c.charCodeAt(0))))); } catch { throw new Error('コードを 読みとれませんでした'); }
   if (!(j?.meta?.v >= 9)) throw new Error('コードを 読みとれませんでした');
   if (j.meta.v > SAVE_V) throw new Error('新しいゲームのデータです。ページを 読み込みなおしてください');
+  if (j.meta.v < 10) toPlus(j.meta);
   return { at: num(j.at, 0), meta: tidy(j.meta) };
 }
 
@@ -34,7 +35,7 @@ function tidy(x: any): Meta {
   for (const k of ['pulls', 'runs', 'expBest', 'mission', 'kills'] as const) m[k] = int(x[k], 0, 1e15);
   m.cleared = int(x.cleared, 0, MAX_STAGE); m.slots = Math.max(1, int(x.slots, 1, 5));
   m.chars = { ...m.chars, ...pick(x.chars, CH, (v) => ({ star: int(v.star, 0, MAX_STAR) })) }; m.skills = { ...m.skills, ...pick(x.skills, SK, (v) => ({ star: int(v.star, 0, MAX_STAR) })) };
-  m.arms = { ...m.arms, ...pick(x.arms, ARM, (v) => ({ star: int(v.star, 0, ARM_STARS), n: int(v.n, 0, 1e6) })) }; if (has(m.arms, x.arm)) m.arm = x.arm;
+  m.arms = { ...m.arms, ...pick(x.arms, ARM, (v) => ({ star: int(v.star, 0, MAX_STAR) })) }; if (has(m.arms, x.arm)) m.arm = x.arm;
   if (Array.isArray(x.bag)) m.bag = [...new Set(x.bag.filter((i: unknown) => has(IT, i)) as string[])];
   if (has(m.chars, x.party)) m.party = x.party;
   if (Array.isArray(x.loadout)) m.loadout = m.loadout.map((_, i) => (i < m.slots && has(m.skills, x.loadout[i]) && x.loadout.indexOf(x.loadout[i]) === i ? x.loadout[i] : ''));

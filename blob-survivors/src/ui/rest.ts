@@ -31,7 +31,7 @@ async function awake(want: boolean) {
   asking = false;
 }
 const two = (n: number) => String(n).padStart(2, '0');
-const armCount = () => Object.fromEntries(Object.entries(meta.arms).map(([k, a]) => [k, a.n + 1]));
+const armCount = () => Object.fromEntries(Object.entries(meta.arms).map(([k, a]) => [k, a.star + 1]));
 const set = (q: string, t: string) => { const e = el.querySelector<HTMLElement>(q)!; if (e.innerHTML !== t) e.innerHTML = t; };
 function show() {
   const d = new Date(), s = Math.floor((Date.now() - t0) / 1000);
@@ -39,7 +39,7 @@ function show() {
   set('.rn', G.exp ? `遠征 第${G.exp.floor}層` : `STAGE ${stageLabel(G.stage)}`);
   const boss = G.bossOut, bi = G.finalBoss, hp = boss && bi >= 0 && enemies.alive[bi] ? enemies.hp[bi] / enemies.maxHp[bi] : 0; set('.rq small', boss ? 'ボス戦' : G.exp && G.exp.floor % 5 ? '次の層' : 'ボスまで'); el.querySelector<HTMLElement>('.rq i i')!.style.width = `${boss ? Math.round(hp * 100) : Math.min(100, Math.round(G.kills / G.quota * 100))}%`; el.querySelector('.rq')!.classList.toggle('boss', boss);
   set('.rg', `<span>${hooks.coin}+${num(Math.max(0, meta.gold - base.gold))}</span><span><i class="stone"></i>+${num(Math.max(0, meta.stones - base.stones))}</span>`);
-  const got = [...Object.keys(meta.arms).map((k): [string, number] => [k, meta.arms[k].n + 1 - (base.arms[k] ?? 0)]).filter(([k, n]) => n > 0 && ARM[k]).map(([k, n]) => `<b>${hooks.arm(k)}${n > 1 ? `<em>×${n}</em>` : ''}</b>`), ...meta.bag.filter((k) => !base.bag.has(k)).map((k) => `<b>${hooks.item(k)}</b>`)];
+  const got = [...Object.keys(meta.arms).map((k): [string, number] => [k, meta.arms[k].star + 1 - (base.arms[k] ?? 0)]).filter(([k, n]) => n > 0 && ARM[k]).map(([k, n]) => `<b>${hooks.arm(k)}${n > 1 ? `<em>×${n}</em>` : ''}</b>`), ...meta.bag.filter((k) => !base.bag.has(k)).map((k) => `<b>${hooks.item(k)}</b>`)];
   set('.rd', got.slice(0, 10).join('') + (got.length > 10 ? `<em>+${got.length - 10}</em>` : ''));
   const m = Math.floor(s / 60); el.querySelector<HTMLElement>('.rb0')!.style.transform = `translate(${[0, 5, 8, 5, 0, -5, -8, -5][m % 8]}px, ${[0, 4, 0, -4][m % 4]}px)`; // spares the screen
 }
