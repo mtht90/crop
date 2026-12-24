@@ -763,7 +763,7 @@ img.ld { background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255
 .sv textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid #ffd0e3; border-radius: 14px; background: #fff; color: inherit; font: 500 16px/1.4 inherit; font-family: inherit; resize: none; user-select: text; -webkit-user-select: text; }
 .svcard { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 12px; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 #f7c5da; } .svcard b { font-size: 20px; font-weight: 900; color: var(--pink); } .svcard span { font-weight: 800; } .svcard small { color: var(--plum2); }
 .sv .svtip { margin: 18px 0 0; font-size: 12px; font-weight: 700; color: var(--plum2); }
-#away { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: rgba(255,236,246,.94); font-size: 20px; font-weight: 900; }
+#elsewhere { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: rgba(255,236,246,.94); font-size: 20px; font-weight: 900; }
 
 /* power-saving screen */
 #rest { display: none; } body.rest { background: var(--edge); } body.rest > canvas, body.rest #app { display: none; }

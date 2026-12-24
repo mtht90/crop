@@ -38,7 +38,7 @@ function waiting() {
 // the game was opened in another tab: this one stops, that one goes on
 autosave(() => {
   leaveRest(); renderer.setAnimationLoop(null); musicDuck(0);
-  const d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); d.id = 'away'; t.textContent = 'ほかの画面で プレイ中です'; b.className = 'btn primary'; b.textContent = 'こちらで つづける';
+  const d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('b'); d.id = 'elsewhere'; t.textContent = 'ほかの画面で プレイ中です'; b.className = 'btn primary'; b.textContent = 'こちらで つづける';
   b.onclick = () => location.reload(); d.append(t, b); document.body.append(d);
 });
 /** The title picture stays until it is tapped; the rest of the files keep arriving behind it. */
