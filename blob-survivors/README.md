@@ -14,7 +14,7 @@ npm run build    # outputs to dist/ (static files; works under any path)
 | | PC | Mobile |
 |---|---|---|
 | Movement & normal attacks | Automatic (walks to the nearest enemy) | Automatic |
-| Skills (1–5 slots) | Click the buttons or keys 1–5 | Tap the buttons |
+| Skills (signature + 1–4 slots) | Click the buttons or keys 1–5 | Tap the buttons |
 | AUTO (skills fire on their own) / ×2 speed | Buttons at the bottom right (A toggles AUTO) | Buttons |
 | Pause / settings / credits | Esc / P | ⏸ button |
 | Menus | Buttons on the left of the field | Buttons |
@@ -22,7 +22,8 @@ npm run build    # outputs to dist/ (static files; works under any path)
 ## Game overview
 - **Battle**: the hero walks to the nearest enemy and attacks on her own. Each skill has a cooldown and an active window (the old weapons, now cast on demand). AUTO fires charged skills whenever enemies are close.
 - **Portrait layout** (phones full screen; on PC a centered 9:16 frame): top profile (player name, tap to rename, combat power, gold/stones), stage ribbon with boss gauge, right-side buttons (×2 speed, settings, credits), mission bar, 5 hexagonal skill slots with an auto-skill toggle, and a bottom tab bar (characters / skills / gacha in the center / gear / missions).
-- **Skill slots**: one slot is free; the others are bought with stones on the skill screen, each dearer than the last (100 / 300 / 800 / 2000).
+- **Signature skill**: every hero has one of their own (`src/game/sigdata.ts` texts and timing, `src/game/sigs.ts` what they do). It is there from the start, changes with the hero and grows at +5, +10 and +15.
+- **Skill slots**: four besides that; one is free; the others are bought with stones on the skill screen, each dearer than the last (100 / 300 / 800).
 - **Missions**: one at a time, endless (kills, stage clears, character level, gacha pulls, battles fought); tap the bar to claim stones.
 - **Main screen = the battle field**: there is no title screen. Menus (characters, skills, gacha, gear) open on top of the field and pause it; closing them resumes the same stage, and changes to the party, skills or gear apply on the spot.
 - **Auto progress**: clearing a stage shows a reward card and moves on to the next one by itself (stages are numbered 1-1 … 1-10, 2-1 …). A defeat retries the same stage.
@@ -127,6 +128,24 @@ Baked by `tools/mon_bake` (Blender): converted, simplified, clips refitted to a 
 | Outlaw | skeleton-outlaw-3d-character | KevDev | CC0 |
 
 The CC BY-SA files above, as modified here, stay under the same CC BY-SA license.
+
+### Signature skill props (`public/assets/sig`)
+Downloaded through the Sketchfab API, licence field checked for each (2026-12). Reduced to one centred, unit-sized model with small textures.
+
+| 用途 | 素材 | 作者 | ライセンス | 変更 |
+|---|---|---|---|---|
+| 固有スキルのグローブ | [Boxing Glove](https://sketchfab.com/3d-models/none-5b464201104949e09f77f2d1cf8b60c3) | Incg5764（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルのドローン | [Free Stylized Sci-Fi Scout Bot](https://sketchfab.com/3d-models/none-c7e12dcc8f4d417f92c46767eb13a27a) | PolyOne Studio（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルのスピーカー | [Stylised Kawaii Cat Speaker](https://sketchfab.com/3d-models/none-0437ed1658d04a70bc09ff00846ca2d7) | Biya（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルのイモ | [Potato yellow](https://sketchfab.com/3d-models/none-b7ca70145a904a58a8752eca4912bc89) | zufari4（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルのハチ | [Beee ,  bumblebee](https://sketchfab.com/3d-models/none-816b3d1876434439bb02b6046d51ca32) | i.deal3d（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルの魚 | [Fish Animated](https://sketchfab.com/3d-models/none-665ab73155a44d91908519d84e5fd002) | Pia Krensel（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルの木の根 | [Branches with leaves on it](https://sketchfab.com/3d-models/none-03af19ef7ec8447cba662debe4c7ed74) | anyaachan（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルの月 | [MOON model](https://sketchfab.com/3d-models/none-c26ae86c07404779a54f3621170714bf) | CookieDough（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルの鎖 | [CHAIN](https://sketchfab.com/3d-models/none-9796edb9c68f4220b4491e5cf14eeca0) | Kroko.blend（Sketchfab） | CC BY 4.0 | 軽量化 |
+| 固有スキルのアゴ | [Dinosaur Skull](https://sketchfab.com/3d-models/none-177bf60237e4480b908af659afef61e1) | UJJWAL CHAUHAN（Sketchfab） | CC BY 4.0 | 軽量化、上下のアゴに分割 |
+
+Icons (`public/assets/ui/sig`): Painterly Spell Icons, J. W. Bjerk, CC BY 3.0.
 
 ### Weapons from Sketchfab (`public/assets/arms`)
 All **CC BY 4.0** (license field of the Sketchfab API, checked 2026-12). Turned to one pose (grip at the origin, tip along +Y), simplified to 4,000 triangles at most, textures reduced to WebP, flat shading at run time. `icons.json` holds pictures rendered from the same models. Game names are ours.

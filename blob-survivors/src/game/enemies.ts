@@ -44,7 +44,7 @@ export class Enemies {
   rad = new Float32Array(CAP); scale = new Float32Array(CAP); phase = new Float32Array(CAP);
   flash = new Float32Array(CAP); frost = new Float32Array(CAP); squash = new Float32Array(CAP); dying = new Float32Array(CAP);
   slow = new Float32Array(CAP); yaw = new Float32Array(CAP); elite = new Uint8Array(CAP); boss = new Uint8Array(CAP);
-  burn = new Float32Array(CAP); stun = new Float32Array(CAP); xpv = new Float32Array(CAP);
+  burn = new Float32Array(CAP); stun = new Float32Array(CAP); /** seconds left: takes double damage; shares what it takes with the others so marked */ weak = new Float32Array(CAP); link = new Float32Array(CAP); xpv = new Float32Array(CAP);
   /** aggro: idle enemies mill about until the hero comes within aggroR (or hits them) */
   agg = new Uint8Array(CAP); aggroR = 1e9;
   /** attack: progress 0..1 (0 = not attacking), time to the next one, and which clip */
@@ -128,7 +128,7 @@ export class Enemies {
     this.maxHp[i] = this.hp[i] = d.hp * hpMul * (o.elite ? 6 : 1); this.spd[i] = d.spd * (0.9 + Math.random() * 0.2) * (o.elite ? 0.85 : 1); this.dmg[i] = d.dmg * (o.elite ? 1.5 : 1);
     this.scale[i] = d.h * sc; this.rad[i] = d.h * sc * t.aspect * 0.42; this.phase[i] = Math.random() * 10;
     this.flash[i] = 0; this.frost[i] = 0; this.squash[i] = 0; this.dying[i] = 0; this.slow[i] = 0; this.elite[i] = o.elite ? 1 : 0; this.boss[i] = d.boss ? 1 : 0;
-    this.atk[i] = 0; this.atkCd[i] = Math.random() * 0.5; this.burn[i] = 0; this.stun[i] = 0; this.agg[i] = 0; this.hurt[i] = 0; this.gait[i] = 0; this.tier[i] = o.tier ?? 0; this.px_[i] = x; this.pz_[i] = z; this.clip[i] = ''; this.fade[i] = 0; this.act[i] = 'attack'; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
+    this.atk[i] = 0; this.atkCd[i] = Math.random() * 0.5; this.burn[i] = 0; this.stun[i] = 0; this.weak[i] = 0; this.link[i] = 0; this.agg[i] = 0; this.hurt[i] = 0; this.gait[i] = 0; this.tier[i] = o.tier ?? 0; this.px_[i] = x; this.pz_[i] = z; this.clip[i] = ''; this.fade[i] = 0; this.act[i] = 'attack'; this.xpv[i] = d.xp * (o.elite ? 8 : 1); this.yaw[i] = 0;
     for (const a of this.hitCd.values()) a[i] = 0;
     this.count++;
     return i;
@@ -197,7 +197,7 @@ export class Enemies {
       }
       if (this.hurt[i] > 0) { this.hurt[i] += dt; if (this.hurt[i] > 0.38) this.hurt[i] = 0; }
       this.flash[i] = Math.max(0, this.flash[i] - dt * 6); this.squash[i] = Math.max(0, this.squash[i] - dt * 4);
-      this.frost[i] = Math.max(0, this.frost[i] - dt * 0.5); this.slow[i] = Math.max(0, this.slow[i] - dt); this.stun[i] = Math.max(0, this.stun[i] - dt); this.burn[i] = Math.max(0, this.burn[i] - dt);
+      this.frost[i] = Math.max(0, this.frost[i] - dt * 0.5); this.slow[i] = Math.max(0, this.slow[i] - dt); this.stun[i] = Math.max(0, this.stun[i] - dt); this.weak[i] = Math.max(0, this.weak[i] - dt); this.link[i] = Math.max(0, this.link[i] - dt); this.burn[i] = Math.max(0, this.burn[i] - dt);
       const handled = this.boss[i] && this.ctrl ? this.ctrl(i, dt) : false;
       const dx = px - this.x[i], dz = pz - this.z[i]; const d = Math.hypot(dx, dz) || 1;
       if (!handled) {

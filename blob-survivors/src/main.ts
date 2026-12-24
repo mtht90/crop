@@ -10,7 +10,7 @@ import { unlock, resumeMusic, musicDuck } from './core/audio';
 import { initFx, warmFx, clearFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
-import { initGame, updateRun, runSpeed, setCameraTitle, useChar, startRun, castSkill, ui } from './game/game';
+import { initGame, updateRun, runSpeed, setCameraTitle, useChar, startRun, castSkill, castSig, ui } from './game/game';
 import { enemies } from './game/enemies';
 import { COMBO } from './game/moves';
 import { G } from './game/state';
@@ -65,7 +65,7 @@ async function boot() {
   renderer.compile(scene, camera); render(0.016); clearFx(); G.player.reset();
   fill.style.width = '100%';
   await new Promise((r) => setTimeout(r, 250));
-  (window as any).DBG = { renderer, playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
+  (window as any).DBG = { renderer, playGacha, G, enemies, icons, assets, bakeGeo, paint, meta, useChar, startRun, castSkill, castSig, settings, ui, boss, stage: { stage, stageCast, power: (m: typeof meta) => combatPower(fullStats(m, m.party), m.loadout.filter((id) => id && m.skills[id]).map((id) => ({ id: id as any, star: m.skills[id].star })), m) }, fx: { fb, glint, fbPop } };
   const first = () => { unlock(); resumeMusic(); window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); };
   window.addEventListener('pointerdown', first); window.addEventListener('keydown', first);
   if (QS.has('fixed') && !QS.has('title')) loading.classList.remove('show'); // test tools go straight to the field

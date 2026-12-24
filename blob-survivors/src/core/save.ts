@@ -5,7 +5,7 @@ import { goldScale } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
 const KEY = 'puni-semiauto.v1', BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
-export const SAVE_V = 10;
+export const SAVE_V = 11;
 
 export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number; /** minutes without a touch until the power-saving screen, 0 = never */ rest: number }
 export interface Meta {
@@ -21,6 +21,7 @@ export interface Meta {
   note: string | null; // other news to tell once
   exp: Trip | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
   got: string[]; news: number; // presents taken, last news read
+  fifth?: boolean; // only while an old save is brought up to date
   seen: number; // when the game last ran in sight (what was missed is made up for, see away.ts)
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
@@ -32,7 +33,7 @@ export interface Trip { from: number; at: number; t0: number; t: number; end: nu
 const defMeta = (): Meta => ({
   gold: 1200, stones: 600, cleared: 0,
   chars: { haruto: { star: 0 } }, up: noUps(), note: null, skills: { star: { star: 0 }, knife: { star: 0 }, bow: { star: 0 } },
-  party: 'haruto', loadout: ['star', '', '', '', ''], slots: 1, v: SAVE_V, gift: 0, back: null,
+  party: 'haruto', loadout: ['star', '', '', ''], slots: 1, v: SAVE_V, gift: 0, back: null,
   bag: ['buckler'],
   arms: { [FIRST_ARM]: { star: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
@@ -59,10 +60,13 @@ const data = load();
 export const settings = data.settings;
 export const meta = data.meta;
 const plus = meta.v < 10; if (plus) for (const o of Object.values(meta.arms) as any[]) { o.star = Math.min(15, 5 * o.star + (o.n || 0)); delete o.n; } // the older steps below already count weapons that way
-while (meta.loadout.length < 5) meta.loadout.push('');
+// v11: every hero has a skill of their own; four slots are left for the others. A bought fifth one is paid back
+if (meta.v < 11 && meta.slots > 4) { meta.stones += 2000; meta.fifth = true; }
+meta.slots = Math.min(4, meta.slots); { const x = meta.loadout[4]; if (x) { const k = meta.loadout.findIndex((y, i) => !y && i < meta.slots); if (k >= 0) meta.loadout[k] = x; } meta.loadout.length = Math.min(4, meta.loadout.length); }
+while (meta.loadout.length < 4) meta.loadout.push('');
 // saves from before slots were bought: keep the first equipped skill, empty the locked slots
 if (!meta.loadout.slice(0, meta.slots).some(Boolean)) meta.loadout[0] = meta.loadout.find(Boolean) ?? '';
-for (let k = meta.slots; k < 5; k++) meta.loadout[k] = '';
+for (let k = meta.slots; k < 4; k++) meta.loadout[k] = '';
 // v2 (steeper difficulty, upgrades compound): older saves get the gold their cleared stages would have paid
 if (meta.v < 2) { meta.v = 2; meta.gift = Math.round(250 * (Math.pow(1.135, meta.cleared) - 1) / 0.135); meta.gold += meta.gift; }
 // v3 (equipment is shared by all characters, is not upgraded, and every item has its own effect): old pieces are exchanged, upgrade gold is paid back
@@ -100,6 +104,8 @@ if (oldArm) meta.v = 8;
 // v9: swords only
 if (meta.v < 9) { meta.v = 9; if (onlySwords(meta, goldScale(meta.cleared))) meta.note = [meta.note, '武器は 剣だけに！<br>ほかの武器は 同じレア度の剣へ'].filter(Boolean).join('<br>'); }
 if (plus) { meta.v = 10; toPlus({ chars: meta.chars, skills: meta.skills }); if (meta.pulls) meta.note = [meta.note, '★は +1〜+15 に<br>変わりました！'].filter(Boolean).join('<br>'); }
+if (meta.v < 11) { meta.v = 11; if (meta.runs) meta.note = [meta.note, `キャラごとの<br>固有スキルが つきました！${meta.fifth ? '<br>5つ目の枠の 石2,000を お返し' : ''}`].filter(Boolean).join('<br>'); }
+delete meta.fifth;
 if (!meta.arms[meta.arm]) { meta.arm = FIRST_ARM; meta.arms[FIRST_ARM] ??= { star: 0 }; }
 meta.up = { ...noUps(), ...meta.up };
 delete (meta as { worn?: unknown }).worn; // slots are gone

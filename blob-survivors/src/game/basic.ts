@@ -27,7 +27,7 @@ let step = 0, lastAt = -9;
 export function basicAttack(tgt: number) {
   const pl = G.player, P = pl.pos; const S = STYLES[style], combo = COMBO[style];
   if (G.real - lastAt > 1.6) step = 0; lastAt = G.real;
-  const k = step % combo.length, sp = combo[k].sp * (1 + G.mods.aspd), m = { ...combo[k], sp }; step++; const last = k === combo.length - 1;
+  const k = step % combo.length, sp = combo[k].sp * (1 + G.mods.aspd + (G.buf.aspdT > 0 ? G.buf.aspd : 0)), m = { ...combo[k], sp }; step++; const last = k === combo.length - 1;
   const dx = enemies.x[tgt] - P.x, dz = enemies.z[tgt] - P.z, dist = Math.hypot(dx, dz) || 1; const a = Math.atan2(dz, dx);
   pl.play(m.clip, m.sp, m.next / m.sp * 0.9);
   // step in with the swing; it closes the gap but never runs past the target

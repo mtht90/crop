@@ -8,8 +8,10 @@ import { loadChar, loadArm, clipsFor, fxFor, needFx } from '../core/assets';
 import { armOf, styleOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
 import { enemies } from './enemies';
-import { G, refreshStats, thorns, type WeaponSlot } from './state';
+import { G, noBuf, refreshStats, thorns, type WeaponSlot } from './state';
 import { BOSS_JP, BOSS_KIT, type WeaponId } from './data';
+import { SIG } from './sigdata';
+import { doSig, makeSig, resetSigs, sigNeeds, tickBuf } from './sigs';
 import { CH, STYLES, SK, skillLv, skillMul, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
 import { rollItem, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
@@ -87,6 +89,7 @@ function equipSkills(cd: number) {
     const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst, mul }; slot.inst = makeWeapon(slot);
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
+  G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e));
   G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));
 }
 /** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */
@@ -101,9 +104,9 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   const share = on ? G.hp / G.stats.maxHp : 1, used = on && revived;
   nextRun = 0; if (!fd) G.exp = null;
   S = fd ?? stage(n);
-  resetWeapons(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
+  resetWeapons(); resetSigs(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
   setField(S.theme, S.field, fd ? 5000 + fd.floor : n, fd ? fd.hall : -1); resetWorld(); enemies.aggroR = 9.5;
-  Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
+  Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], sig: null, buf: noBuf(), basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp * share; takeArm();
   equipSkills(G.mods.ready ? 0 : 2.5); G.barrier = G.mods.barrier ? 1 : 0; barrierT = 0; revived = used; regenT = 0;
   G.player.reset(); G.player.pos.set(0, 0, S.field * 0.55); G.player.yaw = Math.PI; G.player.root.rotation.y = Math.PI;
@@ -192,7 +195,7 @@ function onDeath(i: number) {
     const g = 24 * goldScale(S.n - 1) * (1 + G.mods.gold) * (1 + G.mods.mimic); G.gold += g; ui.banner('ミミックをたおした！', `ゴールド +${num(g)}`, 'good'); sfx('gong', { vol: 0.3, rate: 1.6 });
     for (let k = 0; k < 14; k++) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.7, 0xffd257, 0.8, { vel: new THREE.Vector3(R(-3, 3), R(3, 6), R(-3, 3)), g: 9, grow: -0.3 });
   }
-  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * (0.008 + G.mods.drain)); G.gold += (enemies.elite[i] ? 6 : 1) * 216 * goldScale(S.n - 1) * (1 + G.mods.gold) / S.quota;
+  G.kills++; meta.kills++; if (G.state === 'play') G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * (0.008 + G.mods.drain)); G.gold += (enemies.elite[i] ? 6 : 1) * 216 * goldScale(S.n - 1) * (1 + G.mods.gold) * (1 + G.buf.gold) / S.quota;
   if (G.kills % 3 === 0) sfx(['pop1', 'pop2', 'bubble3'], { vol: 0.28, gap: 0.04, max: 3, jitter: 0.2 });
   if (G.kills % 4 === 0) glint('f_sparkle', new THREE.Vector3(x, 0.8, z), 0.5, 0xffd257, 0.4, { vel: new THREE.Vector3(0, 1.5, 0), grow: -0.3 });
   if (Math.random() < 0.06) G.player.setFace('happy', 0.8, 0.6);
@@ -216,6 +219,7 @@ function bossDeath(i: number) {
 let lastHurt = 0;
 export function damagePlayer(d: number, fx: number, fz: number) {
   if (G.state !== 'play' || G.player.inv > 0 || G.player.ghost > 0 || G.hp <= 0) return;
+  if (G.buf.guardT > 0) { const q = G.player.pos; if (G.real - lastHurt > 0.2) { lastHurt = G.real; glint('f_ring', new THREE.Vector3(q.x, 1, q.z), 3, 0xffffff, 0.25, { grow: 0.3 }); sfx('tink1', { vol: 0.35, gap: 0.1 }); } return; }
   if (G.barrier) { // guardian helmet: this hit does nothing
     G.barrier = 0; barrierT = 0; G.player.inv = 0.6; const q = G.player.pos; glint('f_ring', new THREE.Vector3(q.x, 1, q.z), 2.4, 0x9fe8ff, 0.4, { grow: 1 }); sfx('glass1', { vol: 0.4 }); return;
   }
@@ -255,11 +259,20 @@ export function castSkill(k: number) {
   ui.skillCast(k);
   return true;
 }
+/** The hero's own skill. */
+export function castSig() {
+  const s = G.sig; if (!s || s.cd > 0 || G.state !== 'play') return false; const d = SIG[s.id];
+  s.slot.active = s.dur; s.cd = s.cdMax * G.stats.cd; s.casts++; const p = G.player.pos;
+  flat(new THREE.Vector3(p.x, 0.06, p.z), 'magic_04', 5, d.color, 0.8, { spin: 3, normal: true, grow: 0.3, follow: G.player.root }); decal(p, 7, { ring: true, color: d.color, life: 0.6, alpha: 0.9, follow: G.player.root });
+  glint('f_nova', new THREE.Vector3(p.x, 1.2, p.z), 2.4, d.color, 0.4, { grow: 0.8 }); flash(new THREE.Vector3(p.x, 1.5, p.z), d.color, 8, 0.4, 8);
+  G.player.play(d.clip, d.sp, 0.55, true); atkT = Math.max(atkT, 0.7); G.player.setFace('happy', 1, 1); sfx('magic1', { vol: 0.5, rate: 1.1 }); doSig(s); ui.skillCast(-1); return true;
+}
 function autoCast(dt: number) {
   autoGap -= dt; if (autoGap > 0) return;
   const p = G.player.pos; let near = 0; enemies.query(p.x, p.z, 6.5, () => { near++; });
   const bossNear = G.bossAlive > 0 && Math.hypot(p.x, p.z) < 9;
   if (near < 2 && !bossNear) return;
+  if (G.sig && G.sig.cd <= 0 && (near > 3 || bossNear) && castSig()) { autoGap = 0.9; return; }
   for (let k = 0; k < G.skills.length; k++) if (G.skills[k].cd <= 0 && G.skills[k].slot.active <= 0) { if (castSkill(k)) { autoGap = 0.7; return; } }
 }
 
@@ -380,6 +393,7 @@ export function updateRun(rawDt: number, last = true) {
     G.t += dt;
     director(dt);
     wish = heroAI(dt);
+    if (G.sig) { G.sig.cd = Math.max(0, G.sig.cd - dt); G.sig.slot.active = Math.max(0, G.sig.slot.active - dt); } tickBuf(dt);
     for (const s of G.skills) { s.cd = Math.max(0, s.cd - dt); s.slot.active = Math.max(0, s.slot.active - dt); }
     if (settings.auto || G.rest) autoCast(dt);
     if (G.mods.regen && (regenT += dt) >= 1) { regenT -= 1; G.hp = Math.min(G.stats.maxHp, G.hp + G.stats.maxHp * G.mods.regen); }
@@ -469,5 +483,5 @@ export function setCameraTitle(t: number) {
   else { camera.position.set(p.x + Math.sin(a) * 4.4 + 1.1, 1.4, p.z + Math.cos(a) * 4.4); camera.lookAt(p.x + 1.1, 0.95, p.z); }
   setFadeFocus(null);
 }
-export function homeWorld() { setField(null); resetWorld(); enemies.reset(); resetBoss(); resetWeapons(); resetBasic(); clearFx(); resetPaint(); if (G.player) { G.player.reset(); } }
+export function homeWorld() { setField(null); resetWorld(); enemies.reset(); resetBoss(); resetWeapons(); resetSigs(); resetBasic(); clearFx(); resetPaint(); if (G.player) { G.player.reset(); } }
 export { renderer };

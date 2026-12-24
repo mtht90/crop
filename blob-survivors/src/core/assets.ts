@@ -212,8 +212,11 @@ export function clipsFor(vrm: VRM) {
 // ------------------------------------------------------------------ weapons, loaded when a hero takes them in hand
 const armCache = new Map<string, Promise<THREE.Object3D>>(); let steps: THREE.DataTexture | null = null;
 /** One weapon in flat, bright shades like the heroes: grip at the origin, tip along +Y, one unit tall. */
-export function loadArm(id: string, prio = 0): Promise<THREE.Object3D> {
-  const f = `${A}arms/${id}.glb`; hurry([f], prio); let p = armCache.get(id); if (p) return p;
+export const loadArm = (id: string, prio = 0) => loadToon(`arms/${id}`, prio);
+/** A thing used by a signature skill (assets/sig): one unit big, centred. */
+export const loadProp = (id: string, prio = 0) => loadToon(`sig/${id}`, prio);
+function loadToon(id: string, prio: number): Promise<THREE.Object3D> {
+  const f = `${A}${id}.glb`; hurry([f], prio); let p = armCache.get(id); if (p) return p;
   p = (async () => {
     const g = (await loadGltf(gltfL, f, prio)).scene, done = new Map<THREE.Material, THREE.Material>();
     if (!steps) { steps = new THREE.DataTexture(new Uint8Array([150, 200, 235, 255].flatMap((x) => [x, x, x, 255])), 4, 1); steps.minFilter = steps.magFilter = THREE.LinearFilter; steps.needsUpdate = true; }

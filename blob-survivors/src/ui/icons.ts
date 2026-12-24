@@ -1,3 +1,4 @@
+import { SIG } from '../game/sigdata';
 import * as THREE from 'three';
 import { renderer } from '../core/render';
 import { assets, bakeGeo } from '../core/assets';
@@ -54,6 +55,7 @@ export function buildIcons() {
   renderer.toneMapping = THREE.NoToneMapping;
   // skill icons: painted spell art (Painterly Spell Icons, J. W. Bjerk, CC-BY 3.0)
   for (const w of WEAPONS) { icons['w_' + w.id] = `assets/ui/skills/${w.id}.jpg`; }
+  for (const id of Object.keys(SIG)) icons['g_' + id] = `assets/ui/sig/${id}.jpg`;
   // equipment: painted item icons (Fantasy Icon Pack, Ravenmore, CC-BY 3.0)
   for (const i of ITEMS) icons['i_' + i.id] = `assets/ui/items/${i.icon}.webp`;
   shot('coin', model('Coin_Star', 0xffd257, 0.25), [0.15, 0.4, 0]);

@@ -12,10 +12,15 @@ export interface Stats { might: number; area: number; cd: number; speed: number;
 export interface WeaponSlot { id: WeaponId; lv: number; evo: boolean; inst: any; dmgDone: number; active: number; burst: number; /** damage by its plus */ mul: number }
 export interface SkillState { id: WeaponId; slot: WeaponSlot; cd: number; cdMax: number; dur: number; casts: number }
 
+/** The hero's own skill, see sigs.ts. */
+export interface SigState { id: string; slot: WeaponSlot; cd: number; cdMax: number; dur: number; casts: number; tier: number }
+/** Passing effects of signature skills: strength and seconds left. `guard`: nothing hurts. */
+export const noBuf = () => ({ atk: 0, atkT: 0, aspd: 0, aspdT: 0, gold: 0, goldT: 0, guardT: 0 });
+
 export const G = {
   state: 'title' as 'title' | 'play' | 'pause' | 'dead' | 'win' | 'intro',
   t: 0, real: 0, hp: 100, kills: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
-  weapons: [] as WeaponSlot[], skills: [] as SkillState[], basicDmg: 0,
+  weapons: [] as WeaponSlot[], skills: [] as SkillState[], sig: null as SigState | null, buf: noBuf(), basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
   aim: new THREE.Vector3(0, 0, 1), aimPoint: new THREE.Vector3(), aimTarget: -1,
   bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, char: 'haruto', mods: noMods() as Mods, dodgeT: 0, dodgeCd: 3, rest: false, // rest: power-saving screen
@@ -35,13 +40,13 @@ export function refreshStats() {
 // ---------------------------------------------------------------- hits
 const _p = new THREE.Vector3();
 let hitSfxT = 0;
-export interface HitOpt { kb?: number; frost?: number; fx?: number | null; stop?: number; shake?: number; slow?: number; noNum?: boolean; sound?: boolean; burn?: number; stun?: number }
+export interface HitOpt { kb?: number; frost?: number; fx?: number | null; stop?: number; shake?: number; slow?: number; noNum?: boolean; sound?: boolean; burn?: number; stun?: number; /** always a critical hit */ crit?: boolean }
 /** Damage an enemy with player stats applied (might, crit). Returns true when it died. */
 export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, o: HitOpt = {}, slot?: WeaponSlot) {
   if (!enemies.alive[i] || enemies.dying[i] > 0) return false;
-  const m = G.mods, crit = Math.random() < G.stats.crit;
+  const m = G.mods, crit = o.crit || Math.random() < G.stats.crit;
   const x = enemies.x[i], z = enemies.z[i];
-  const dmg = base * G.stats.might * (crit ? 2 + m.critDmg : 1) * (0.92 + Math.random() * 0.16) * (1 + (slot ? m.skill : m.basic)) * (slot?.mul ?? 1) * (1 + (enemies.boss[i] ? m.boss : m.mob)) * (m.rage ? 1 + m.rage * (1 - G.hp / G.stats.maxHp) : 1);
+  const dmg = base * G.stats.might * (crit ? 2 + m.critDmg : 1) * (0.92 + Math.random() * 0.16) * (1 + (slot ? m.skill : m.basic)) * (slot?.mul ?? 1) * (G.buf.atkT > 0 ? 1 + G.buf.atk : 1) * (enemies.weak[i] > 0 ? 2 : 1) * (1 + (enemies.boss[i] ? m.boss : m.mob)) * (m.rage ? 1 + m.rage * (1 - G.hp / G.stats.maxHp) : 1);
   const died = enemies.damage(i, dmg, x - fromX, z - fromZ, o.kb ?? 4);
   if (slot) slot.dmgDone += dmg;
   if (o.frost) enemies.frost[i] = Math.max(enemies.frost[i], o.frost);
@@ -54,6 +59,7 @@ export function hitEnemy(i: number, base: number, fromX: number, fromZ: number, 
     if (Math.random() < m.ice) enemies.frost[i] = Math.max(enemies.frost[i], enemies.boss[i] ? 0.5 : 1.6);
     if (Math.random() < m.burn) enemies.burn[i] = Math.max(enemies.burn[i], 2.5);
   }
+  if (!proc && enemies.link[i] > 0) quietly(() => { for (let j = 0; j < enemies.n; j++) if (j !== i && enemies.alive[j] && enemies.link[j] > 0 && enemies.dying[j] === 0) { enemies.damage(j, dmg * 0.35, 0, 0, 0); if (Math.random() < 0.5) dmgNum(_p.set(enemies.x[j], enemies.scale[j] * 0.9 + 0.3, enemies.z[j]), dmg * 0.35, false, 0xff7a7a); } });
   if (!proc && m.chain && crit) chain(i, base * 0.7, m.chain, slot);
   if (!proc && died && m.boom && Math.random() < m.boom) boom(x, z, base * 2.2);
   if (!o.noNum) dmgNum(_p.set(x, h * 0.9 + 0.3, z), dmg, crit);

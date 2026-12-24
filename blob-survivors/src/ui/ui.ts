@@ -3,13 +3,14 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons, armPics } from './icons';
 import { ARM_CREDITS } from './arm-credits';
+import { SIG, faceCss } from '../game/sigdata';
 import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
 import { AWAY_MIN, comeBack, type Away } from '../game/away';
 import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor, tripDone, tripTime, type Haul } from '../game/expedition';
-import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, useChar, type Rewards } from '../game/game';
+import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, castSig, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, RARITY_MUL, MAX_STAR, fullStats, goldScale, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, type Style, MAX_STAGE,
@@ -32,7 +33,7 @@ import { NEWS, giftsLeft, newsLeft, takeGift } from '../game/mail';
 const app = document.getElementById('app')!;
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
-const img = (k: string, cls = '') => `<img class="${cls}${k.startsWith('w_') ? ' sp' : ''}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
+const img = (k: string, cls = '') => `<img class="${cls}${/^[wg]_/.test(k) ? ' sp' : ''}" src="${icons[k] ?? ''}" alt="" draggable="false">`;
 const aimg = (id: string) => `<img data-arm="${id}"${icons['a_' + id] ? ` src="${icons['a_' + id]}"` : ''} alt="" draggable="false">`;
 const port = (id: string, kind: 'b' | 'f' = 'b', cls = '') => `<img class="${cls}" src="assets/chars/${id}_${kind}.webp" alt="" draggable="false">`;
 const lockI = '<img class="lk" src="assets/ui/k_locked.png" alt="" draggable="false">';
@@ -130,6 +131,7 @@ function renderChars() {
   d.innerHTML = `<div class="hero">${port(c.id, 'f')}<div class="info"><div class="rs">${rar(c.rarity)}${stars(own?.star ?? 0)}</div><div class="nm">${c.name}</div><div class="tt">${c.title}</div>
     <div class="sts"><div><span>HP</span><b>${num(s.hp)}</b></div><div><span>攻撃</span><b>${num(s.atk)}</b></div><div><span>防御</span><b>${num(s.def)}</b></div><div><span>CD短縮</span><b>${Math.round(s.cdr * 100)}%</b></div></div>
     <button class="btn small ${meta.party === c.id ? '' : 'primary'}" data-a="party" ${meta.party === c.id ? 'disabled' : ''}>${meta.party === c.id ? '出撃中' : 'このキャラで出撃'}</button>
+    <div class="sigrow"><span class="skf">${img('g_' + c.id)}</span><p><small>固有スキル</small><b>${SIG[c.id].name}</b><span>${SIG[c.id].desc}</span></p></div>
     <div class="note">レア度が高いほど強い（R ×1.0／SR ×${RARITY_MUL.SR}／SSR ×${RARITY_MUL.SSR}）。武器は どのキャラでも使えます。</div></div></div>`;
   bindHover(el); chips();
 }
@@ -184,6 +186,7 @@ function openGrow() { step = 1; renderGrow(); $('.grows', screens.grow).scrollTo
 // ------------------------------------------------------------------ skills
 let selSlot = 0;
 let pick: WeaponId = 'star'; // the skill whose text is shown
+let onSig = false; // the hero's own skill is shown instead
 function buildSkills() {
   const el = h(`<div id="skills" class="screen veil"><div class="panel wide"><button class="close" data-a="back">×</button><h2>スキル</h2>
     <span class="chip gem"><i class="stone"></i><span class="hs">0</span></span><div class="loadout"></div><div class="skd"></div><div class="sgrid"></div></div></div>`);
@@ -191,10 +194,11 @@ function buildSkills() {
     const t = e.target as HTMLElement; const a = t.closest<HTMLElement>('[data-a]')?.dataset.a;
     if (a === 'back') { closeMenu(); return; }
     if (a === 'set') { setSkill(); return; }
+    if (t.closest('[data-sg]')) { click(); buying = false; onSig = true; renderSkills(false); return; }
     const sl = t.closest<HTMLElement>('[data-sl]')?.dataset.sl;
-    if (sl) { if (+sl >= meta.slots) return unlockSlot(); click(); buying = false; selSlot = +sl; if (meta.loadout[selSlot]) pick = meta.loadout[selSlot] as WeaponId; renderSkills(false); return; }
+    if (sl) { if (+sl >= meta.slots) return unlockSlot(); click(); buying = onSig = false; selSlot = +sl; if (meta.loadout[selSlot]) pick = meta.loadout[selSlot] as WeaponId; renderSkills(false); return; }
     const id = t.closest<HTMLElement>('[data-s]')?.dataset.s; if (!id) return;
-    click(); buying = false; pick = id as WeaponId; renderSkills(false);
+    click(); buying = onSig = false; pick = id as WeaponId; renderSkills(false);
   });
   bindHover(el); app.appendChild(el); screens.skills = el;
 }
@@ -211,20 +215,22 @@ const skCard = (id: WeaponId, text: boolean) => `<span class="skf">${img('w_' + 
 function renderSkills(all = true) {
   const el = screens.skills;
   chips();
-  $('.loadout', el).innerHTML = SLOT_COST.map((cost, k) => {
+  const sg = SIG[meta.party];
+  $('.loadout', el).innerHTML = `<button class="ski sig ${onSig ? 'sel' : ''}" data-sg="1" aria-label="固有スキル ${sg.name}"><span class="skf">${img('g_' + meta.party)}<span class="sgt">固有</span></span></button>` + SLOT_COST.map((cost, k) => {
     const next = k === meta.slots;
     if (k >= meta.slots) return `<button class="ski lock ${next ? 'next' : ''} ${next && meta.stones >= cost ? 'can' : ''}" data-sl="${k}" aria-label="スキル枠を追加 石${cost}"><span class="skf"><span class="ske">${next && buying ? '<b>もう一度<br>で追加</b>' : lockI}<span class="cost"><i class="stone"></i>${num(cost)}</span></span></span></button>`;
-    const id = meta.loadout[k] as WeaponId; const sel = k === selSlot ? 'sel' : '';
+    const id = meta.loadout[k] as WeaponId; const sel = k === selSlot && !onSig ? 'sel' : '';
     return id ? `<button class="ski rb-${SK[id].rarity} ${sel}" data-sl="${k}" aria-label="${W[id].name}">${skCard(id, false)}</button>`
       : `<button class="ski none ${sel}" data-sl="${k}" aria-label="スキル枠${k + 1} からっぽ"><span class="skf"><span class="ske"><span class="plus">+</span></span></span></button>`;
   }).join('');
   const d = SK[pick], at = meta.loadout.indexOf(pick);
   $('.skd', el).innerHTML = `<p><strong>${rar(d.rarity)}${W[pick].name}</strong><span>${W[pick].desc}</span><em>CT ${d.cd}秒・効果 ${d.dur}秒</em></p><button class="skset ${at === selSlot ? 'off' : ''}" data-a="set">${at === selSlot ? 'セット中' : at >= 0 ? '入れかえ' : 'セット'}</button>`;
+  if (onSig) $('.skd', el).innerHTML = `<p><strong>${sg.name}</strong><span>${sg.desc}</span><em>CT ${sg.cd}秒・${CH[meta.party].name}が +5、+10、+15で 強くなる</em></p>`;
   if (all) {
     const order: Rarity[] = ['SSR', 'SR', 'R'];
     $('.sgrid', el).innerHTML = SKILLS.filter((k) => meta.skills[k.id]).sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity)).map((k) => `<button class="ski rb-${k.rarity}" data-s="${k.id}">${skCard(k.id, true)}</button>`).join('');
   }
-  for (const b of el.querySelectorAll<HTMLElement>('.sgrid .ski')) b.classList.toggle('sel', b.dataset.s === pick);
+  for (const b of el.querySelectorAll<HTMLElement>('.sgrid .ski')) b.classList.toggle('sel', !onSig && b.dataset.s === pick);
   bindHover(el);
 }
 /** Buy the next skill slot with stones (always in order). */
@@ -388,7 +394,7 @@ function buildHud() {
   tabbar = h(`<nav class="tabbar">${tab('grow', 'grow', '強化')}${tab('chars', 'char', 'キャラ')}${tab('gacha', 'gacha', 'ガチャ', 'center')}${tab('skills', 'skill', 'スキル')}${tab('gear', 'gear', 'そうび')}</nav>`);
   hud.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
-    const k = t.closest<HTMLElement>('[data-k]')?.dataset.k; if (k != null) { e.preventDefault(); if (!castSkill(+k)) sfx('back', { vol: 0.25 }); return; }
+    const k = t.closest<HTMLElement>('[data-k]')?.dataset.k; if (k != null) { e.preventDefault(); if (!(+k < 0 ? castSig() : castSkill(+k))) sfx('back', { vol: 0.25 }); return; }
     if (t.closest('[data-empty]')) { e.preventDefault(); click(); openTab('skills'); return; }
     const a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; unlock(); resumeMusic();
     if (a === 'auto') { settings.auto = !settings.auto; save(); syncToggles(); sfx('toggle', { vol: 0.5 }); }
@@ -422,8 +428,9 @@ function renderProfile() {
 function renderRec() { const p = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).power, e = $('.rp', hud); e.textContent = `推奨 ${num(p)}`; e.classList.toggle('low', partyPower() < p); }
 function renderSkillBar() {
   const bar = $('.skillbar', hud);
-  const slots: string[] = G.skills.map((s, k) => `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 1}</span></button>`);
-  for (let k = slots.length; k < MAX_SLOTS; k++) slots.push(`<button class="sk empty ${k >= meta.slots ? 'lock' : ''}" data-empty="1"><span class="hex"></span>${k >= meta.slots ? lockI : '<span class="plus">+</span>'}</button>`);
+  const slots: string[] = !G.sig ? [] : [`<button class="sk sig" data-k="-1"><span class="hex"></span><span class="ring"></span>${img('g_' + G.sig.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : 1}</span></button>`];
+  G.skills.forEach((s, k) => slots.push( `<button class="sk" data-k="${k}"><span class="hex"></span><span class="ring"></span>${img('w_' + s.id)}<span class="cdn"></span><span class="key">${isTouch ? '' : k + 2}</span></button>`));
+  for (let k = G.skills.length; k < MAX_SLOTS; k++) slots.push(`<button class="sk empty ${k >= meta.slots ? 'lock' : ''}" data-empty="1"><span class="hex"></span>${k >= meta.slots ? lockI : '<span class="plus">+</span>'}</button>`);
   bar.innerHTML = slots.join('');
   $('.sname .sn', hud).textContent = G.exp ? `第${G.exp.floor}層` : stageLabel(G.stage); $('.sname .st', hud).textContent = (G.exp ? floorDef(G.exp.floor) : stage(G.stage)).theme.name; renderRec(); renderExb();
   renderProfile();
@@ -509,8 +516,8 @@ function updateHud() {
     $('.boss .f', hud).style.width = `${maxSum ? (hpSum / maxSum) * 100 : 0}%`;
   }
   const btns = hud.querySelectorAll<HTMLElement>('.sk');
-  G.skills.forEach((s, k) => {
-    const b = btns[k]; if (!b || b.dataset.k == null) return; const ready = s.cd <= 0; const act = s.slot.active > 0;
+  [G.sig, ...G.skills].forEach((s, k) => {
+    if (!s) return; const b = btns[k]; if (!b || b.dataset.k == null) return; const ready = s.cd <= 0; const act = s.slot.active > 0;
     b.classList.toggle('ready', ready && !act); b.classList.toggle('act', act);
     const f = act ? s.slot.active / (s.dur * (1 + G.mods.dur)) : s.cd / (s.cdMax * G.stats.cd);
     ($('.ring', b)).style.background = act ? `conic-gradient(rgba(255,226,122,.55) ${f * 360}deg, rgba(0,0,0,0) 0)` : ready ? '' : `conic-gradient(rgba(40,14,40,.62) ${f * 360}deg, rgba(0,0,0,0) 0)`;
@@ -538,7 +545,7 @@ export function openPause() {
 function renderMenu() {
   const s = G.stats; $('.pname b', screens.pause).textContent = meta.name;
   $('.stat-list', screens.pause).innerHTML = [['ステージ', G.exp ? `遠征 第${G.exp.floor}層` : stageLabel(G.stage)], ['たおした数', `${G.kills} / ${G.quota}`], ['HP', `${num(Math.ceil(G.hp))} / ${num(s.maxHp)}`], ['攻撃', num(s.atk)], ['防御', s.def], ['通常攻撃ダメージ', num(Math.round(G.basicDmg))],
-    ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+    ...(G.sig ? [[SIG[G.sig.id].name, `${num(Math.round(G.sig.slot.dmgDone))}`]] : []), ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('[data-a=quit] span', screens.pause).textContent = G.exp ? '遠征から帰る' : 'やりなおす';
 }
 function closePause() { show(''); G.state = resumeState; musicDuck(1); }
@@ -694,6 +701,16 @@ function openData() { (screens.data as any).open(); show('data'); }
 
 // ------------------------------------------------------------------ credits
 const CREDITS: [string, string, string][] = [
+  ['固有スキルのグローブ — Boxing Glove', 'Incg5764（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルのドローン — Free Stylized Sci-Fi Scout Bot', 'PolyOne Studio（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルのスピーカー — Stylised Kawaii Cat Speaker', 'Biya（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルのイモ — Potato yellow', 'zufari4（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルのハチ — Beee ,  bumblebee', 'i.deal3d（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルの魚 — Fish Animated', 'Pia Krensel（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルの木の根 — Branches with leaves on it', 'anyaachan（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルの月 — MOON model', 'CookieDough（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルの鎖 — CHAIN', 'Kroko.blend（Sketchfab・軽量化）', 'CC BY 4.0'],
+  ['固有スキルのアゴ — Dinosaur Skull', 'UJJWAL CHAUHAN（Sketchfab・軽量化し、上下のアゴに分割）', 'CC BY 4.0'],
   ['キャラクター VRoid Studio サンプルモデル（AvatarSample D/E/F/G, D_Darkness, HairSample, 桜田/千駄ヶ谷）', 'VRoid Project（pixiv）', 'CC0'],
   ['キャラクター クロハ / リーフ / ガブ / モフィ / バズ / ユラ / ピコ / ティカ / ヨミ — wlily\'s characters', 'wlily / teru64（OpenGameArt・名前と武器はこのゲームで追加）', 'CC0'],
   ['キャラクター レン — Free - Spiky-Haired Anime Swordsman (Rigged)', 'NiloJoe（Sketchfab・VRMへ変換し、質感を調整、モーションを追加）', 'CC BY 4.0'],
@@ -807,14 +824,17 @@ ui.banner = (t, s, c) => { bannerQ.push({ t, s, c }); if (bannerQ.length > 3) ba
 ui.bossBar = (name) => { bossName = name; const b = $('.boss', hud); b.classList.toggle('show', !!name); if (name) $('.n', b).textContent = BOSS_JP[name] ?? name; };
 ui.hud = updateHud;
 ui.skillCast = (k) => {
-  const b = hud.querySelectorAll<HTMLElement>('.sk')[k]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  const b = hud.querySelectorAll<HTMLElement>('.sk')[k + 1]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  if (k < 0) { // her own skill: a band with her face
+    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')}"><div class="cb"><img src="assets/chars/${id}_c.webp" style="${faceCss(id, 92)}" alt=""></div><b>${SIG[id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1150); return;
+  }
   const s = G.skills[k]; const el = h(`<div class="castname">${img('w_' + s.id)}<b>${W[s.id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1300);
 };
 
 window.addEventListener('keydown', (e) => {
   if (G.state === 'play') {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
-    const n = parseInt(e.key); if (n >= 1 && n <= 5) castSkill(n - 1);
+    const n = parseInt(e.key); if (n === 1) castSig(); else if (n >= 2 && n <= 5) castSkill(n - 2);
     if (e.key === 'a' || e.key === 'A') ($('.tg.auto', hud) as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   }
 });

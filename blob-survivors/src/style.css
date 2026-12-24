@@ -821,3 +821,20 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 .aws { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 2px; font-weight: 900; } .aws span { font-size: 20px; color: var(--plum2); } .aws b { font-size: 32px; line-height: 1; color: var(--pink); } .aws i { border: 7px solid transparent; border-left: 11px solid #ff9cc4; border-right: 0; }
 .awg { display: flex; justify-content: center; gap: 18px; margin: 14px 0; font-size: 19px; font-weight: 900; } .awg span { display: inline-flex; align-items: center; gap: 4px; } .awg img { width: 24px; height: 24px; }
 .awi { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 0 20px; }
+
+/* ---- the skill only this hero has */
+.ski.sig .skf { filter: drop-shadow(0 0 5px rgba(255,190,60,.9)) drop-shadow(0 3px 3px rgba(60,20,50,.45)); } .ski.sig.sel .skf { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ff5c9a) drop-shadow(0 0 4px #ff5c9a); }
+.sgt { position: absolute; left: 0; right: 0; bottom: 5px; padding: 8px 0 1px; margin: 0 5px; background: linear-gradient(transparent, rgba(28,8,36,.9) 60%); color: #ffe08a; font-size: 12px; font-weight: 900; line-height: 1.3; }
+.sigrow { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; text-align: left; } .sigrow .skf { flex: none; width: 52px; } .sigrow .skf img.sp { width: calc(100% - 8px); height: calc(100% - 8px); }
+.sigrow p { margin: 0; min-width: 0; } .sigrow small { display: block; font-size: 10px; font-weight: 900; color: #c06090; } .sigrow b { display: block; font-size: 15px; font-weight: 900; line-height: 1.3; } .sigrow p > span { display: block; font-size: 12px; font-weight: 700; line-height: 1.4; }
+#hud .sk.sig::before { background: linear-gradient(160deg, #fff, #ffd24a 40%, #ff8a3a); } #hud .sk.sig { filter: drop-shadow(0 0 6px rgba(255,190,60,.95)); }
+.cutin { position: absolute; z-index: 30; left: 0; right: 0; top: 17%; height: 92px; pointer-events: none; animation: cutin 1.15s both; }
+.cutin .cb { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 16%, 100% 0, 100% 84%, 0 100%); background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 45%, #fff) 55%, var(--c)); }
+.cutin .cb::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(94deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.35) 15px 17px, rgba(255,255,255,0) 19px 31px); animation: cutline .35s linear infinite; mix-blend-mode: screen; }
+.cutin img { position: absolute; z-index: 1; animation: cutface 1.15s both; }
+.cutin b { position: absolute; right: 5%; top: 50%; transform: translateY(-50%) rotate(-1.5deg); max-width: 62%; font-size: clamp(20px, 6vw, 32px); font-weight: 900; line-height: 1.15; text-align: right; color: #fff; -webkit-text-stroke: 5px rgba(50,20,60,.85); paint-order: stroke fill; animation: cutname 1.15s both; }
+@keyframes cutin { 0% { transform: scaleY(0); } 12%, 82% { transform: none; opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
+@keyframes cutline { to { transform: translateX(-31px); } }
+@keyframes cutface { 0% { transform: translateX(-60%); } 18% { transform: none; } 100% { transform: translateX(6%); } }
+@keyframes cutname { 0% { translate: 60% 0; opacity: 0; } 20% { translate: 0 0; opacity: 1; } 100% { translate: -3% 0; } }
+@media (max-height: 700px) { #chars .cdet .note { display: none; } }

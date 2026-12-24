@@ -7,6 +7,7 @@ export const GIFTS: Gift[] = [
 /** News, newest first. `n` counts up: everything above the last one read is new. */
 export interface News { n: number; date: string; title: string; text: string }
 export const NEWS: News[] = [
+  { n: 6, date: '12/25', title: '固有スキルが つきました', text: 'キャラごとに ひとつ。ほかのスキルは 4枠です。' },
   { n: 5, date: '12/25', title: '閉じている間も 進みます', text: '勝てるステージまで 自動で進みます（12時間まで）。' },
   { n: 4, date: '12/25', title: '+1〜+15 に なりました', text: '同じものが出るたびに +1。石も 少し多く もらえます。' },
   { n: 3, date: '12/24', title: 'タイトル画面ができました', text: 'きねんの プレゼントを おくりました。' },

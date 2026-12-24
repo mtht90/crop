@@ -21,8 +21,8 @@ const P = () => G.player.pos;
 // ------------------------------------------------------------ timers & temp updaters
 const timers: { fn: () => void; t: number }[] = [];
 const ticks: ((dt: number) => boolean)[] = [];
-const later = (fn: () => void, t: number) => timers.push({ fn, t });
-const every = (fn: (dt: number) => boolean) => ticks.push(fn);
+export const later = (fn: () => void, t: number) => timers.push({ fn, t });
+export const every = (fn: (dt: number) => boolean) => ticks.push(fn);
 
 // ------------------------------------------------------------ instanced mesh pools
 class Pool {
@@ -62,7 +62,7 @@ export function initWeaponAssets() {
   const petal = assets.nature.Petal_2 ?? assets.nature.Petal_1;
   if (petal) { const pg = bakeGeo(petal, 0.16, 'mid')[0]; debrisPool('petal', pg.geo, new THREE.MeshLambertMaterial({ map: (pg.mat as any).map, alphaTest: 0.4, side: THREE.DoubleSide, color: 0xffc4dc, emissive: 0xff7fb0, emissiveIntensity: 0.35 }), 260); }
 }
-const nearestT = (x: number, z: number, r = 14, skip?: Set<number>) => enemies.nearest(x, z, r, skip);
+export const nearestT = (x: number, z: number, r = 14, skip?: Set<number>) => enemies.nearest(x, z, r, skip);
 const handPos = () => V(P().x + Math.sin(G.player.yaw) * 0.3, 1.15, P().z + Math.cos(G.player.yaw) * 0.3);
 
 // ------------------------------------------------------------ shared hit / trail / lightning helpers
@@ -80,7 +80,7 @@ export function streak(x: number, y: number, z: number, vx: number, vy: number, 
   glint('trace_06', _p.set(x, y, z), w, color, life, { velAxis: true, vel: V(vx * 1e-4, vy * 1e-4, vz * 1e-4), aspect, grow: -0.4, opacity, bright: 1.3 });
 }
 /** Jagged lightning: a chain of flickering beam segments with a wide blue glow. Returns the kink points. */
-function bolt(a: THREE.Vector3, b: THREE.Vector3, segs: number, jit: number, w: number, life: number) {
+export function bolt(a: THREE.Vector3, b: THREE.Vector3, segs: number, jit: number, w: number, life: number) {
   const pts = [a.clone()];
   for (let i = 1; i < segs; i++) pts.push(a.clone().lerp(b, i / segs).add(V(R(-jit, jit), R(-jit, jit) * 0.3, R(-jit, jit))));
   pts.push(b.clone());
@@ -716,13 +716,13 @@ class Friend extends Weapon {
 }
 
 // ============================================================ new skills: claws, waves, healing, dashes, quake, tornado, beam, gravity
-const aimA = () => Math.atan2(G.aim.z, G.aim.x);
+export const aimA = () => Math.atan2(G.aim.z, G.aim.x);
 /** Drag nearby monsters toward a point (bosses and elites resist). */
-function pull(x: number, z: number, r: number, v: number, dt: number) {
+export function pull(x: number, z: number, r: number, v: number, dt: number) {
   enemies.query(x, z, r, (j) => { if (enemies.boss[j]) return; const dx = x - enemies.x[j], dz = z - enemies.z[j], d = Math.hypot(dx, dz); if (d < 0.25) return; const k = Math.min(d, v * dt * (enemies.elite[j] ? 0.4 : 1)); enemies.x[j] += dx / d * k; enemies.z[j] += dz / d * k; });
 }
 /** A steady thick ray made of layered streaks (redrawn every frame). */
-function ray(a: THREE.Vector3, dir: THREE.Vector3, len: number, w: number, color: number) {
+export function ray(a: THREE.Vector3, dir: THREE.Vector3, len: number, w: number, color: number) {
   const vel = V(dir.x * 1e-3, 0, dir.z * 1e-3);
   for (let s = 0; s < len; s += w * 0.9) { const m = V(a.x + dir.x * s, a.y, a.z + dir.z * s), k = w * R(0.92, 1.08) * Math.min(1, 0.6 + s, (len - s) * 0.6 + 0.3); glint('circle_05', m, k * 2.3, color, 0.05, { velAxis: true, vel, aspect: 1.8, grow: 0, fadeIn: 0.01, opacity: 0.5 }); glint('circle_05', m, k * 1.15, 0xffffff, 0.05, { velAxis: true, vel, aspect: 2.4, grow: 0, fadeIn: 0.01, opacity: 0.8, bright: 1.3 }); }
 }
@@ -923,7 +923,7 @@ export function resetWeapons() {
   timers.length = 0;
   // finish any in-flight temp updaters quickly (meteor groups, ice spikes) by running them to completion
   for (let n = 0; n < 200 && ticks.length; n++) for (let i = ticks.length - 1; i >= 0; i--) if (ticks[i](0.1)) ticks.splice(i, 1);
-  ticks.length = 0;
+  ticks.length = 0; timers.length = 0;
   for (const w of protoCache.values()) w.dispose();
   for (const p of pools) { p.n = 0; p.end(); }
 }

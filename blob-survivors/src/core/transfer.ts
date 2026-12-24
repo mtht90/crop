@@ -33,7 +33,7 @@ function tidy(x: any): Meta {
   const m = cleanMeta(), pick = <T>(from: unknown, table: object, f: (v: any) => T) => Object.fromEntries(Object.entries(obj(from)).filter(([k]) => has(table, k)).map(([k, v]) => [k, f(obj(v))])) as Record<string, T>;
   for (const k of ['gold', 'stones'] as const) m[k] = num(x[k], 0);
   for (const k of ['pulls', 'runs', 'expBest', 'mission', 'kills'] as const) m[k] = int(x[k], 0, 1e15);
-  m.cleared = int(x.cleared, 0, MAX_STAGE); m.slots = Math.max(1, int(x.slots, 1, 5));
+  m.cleared = int(x.cleared, 0, MAX_STAGE); m.slots = Math.max(1, int(x.slots, 1, 4)); if (int(x.slots, 1) > 4) m.stones += 2000;
   m.chars = { ...m.chars, ...pick(x.chars, CH, (v) => ({ star: int(v.star, 0, MAX_STAR) })) }; m.skills = { ...m.skills, ...pick(x.skills, SK, (v) => ({ star: int(v.star, 0, MAX_STAR) })) };
   m.arms = { ...m.arms, ...pick(x.arms, ARM, (v) => ({ star: int(v.star, 0, MAX_STAR) })) }; if (has(m.arms, x.arm)) m.arm = x.arm;
   if (Array.isArray(x.bag)) m.bag = [...new Set(x.bag.filter((i: unknown) => has(IT, i)) as string[])];

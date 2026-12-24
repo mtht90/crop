@@ -1,6 +1,7 @@
 import { BOSS_KIT, ENEMIES } from './data';
 import type { WeaponId } from './data';
 import { modPower, modsOf } from './items';
+import { SIG_MUL, sigTier } from './sigdata';
 import { UP_GROW, type Ups } from './upgrades';
 
 /**
@@ -84,7 +85,7 @@ export const SKILLS: SkillDef[] = [
   { id: 'hole', rarity: 'SSR', cd: 16, dur: 1, burst: 1, kind: '吸引・爆発' },
 ];
 /** Skill slots: the first is free, the rest are bought with stones, each dearer than the last. */
-export const SLOT_COST = [0, 100, 300, 800, 2000], MAX_SLOTS = SLOT_COST.length;
+export const SLOT_COST = [0, 100, 300, 800], MAX_SLOTS = SLOT_COST.length;
 export const SK = Object.fromEntries(SKILLS.map((s) => [s.id, s])) as Record<WeaponId, SkillDef>;
 /** Inner level of a skill (more bullets, wider …) from its plus: +0 = 1 … +15 = 8. In between every step adds to its damage. */
 export const skillLv = (star: number) => [1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 8][Math.min(MAX_STAR, star)];
@@ -191,7 +192,7 @@ export function mission(i: number): Mission {
 /** One number for "how strong": the geometric mean of damage output (ATK, skills) and staying power (HP, defence). A bare R character without upgrades is about 1,000. */
 export function combatPower(st: { hp: number; atk: number; def: number; cdr: number }, skills: { id: WeaponId; star: number }[], m: Meta) {
   const [hit, stay] = modPower(modsOf(m));
-  const sk = skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)) * skillMul(s.star), 0) / (1 - Math.min(0.4, st.cdr));
+  const sk = (skills.reduce((a, s) => a + ({ R: 0.25, SR: 0.32, SSR: 0.4 })[SK[s.id].rarity] * (1 + 0.15 * (skillLv(s.star) - 1)) * skillMul(s.star), 0) + { R: 0.35, SR: 0.42, SSR: 0.5 }[CH[m.party].rarity] * SIG_MUL[sigTier(m.chars[m.party]?.star ?? 0)]) / (1 - Math.min(0.4, st.cdr));
   return Math.round(1000 * Math.sqrt(st.atk / 20 * hit * (1 + sk) * st.hp / 320 * stay * (100 + st.def * 4) / 120));
 }
 /** Recommended power of stage index k: the same scale, from monster toughness and damage. Defence also grows with level and inflates the number without adding damage, so that part is added back. */
