@@ -15,6 +15,7 @@ export const GIFTS: Gift[] = [
 /** News, newest first. `n` counts up: everything above the last one read is new. */
 export interface News { n: number; date: string; title: string; text: string }
 export const NEWS: News[] = [
+  { n: 14, date: '12/26', title: 'マジックミサイルが 流れ星に', text: 'くるくる回る星が 敵を追いかけて、当たると はじけます。' },
   { n: 13, date: '12/26', title: '敵の技が ふえました', text: 'ボスに 新しい技が 14種類。雑魚も 突進や 弓矢、爆弾で 攻めてきます。' },
   { n: 12, date: '12/26', title: '固有スキルの演出を 小さく', text: '大きいカットインを やめて、画面の上に 細く出します。' },
   { n: 11, date: '12/26', title: '3章から もっと強敵に', text: '章が進むほど 差がひらきます。5章からは ゴールドも ふえます。' },

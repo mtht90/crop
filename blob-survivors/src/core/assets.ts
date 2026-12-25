@@ -132,7 +132,7 @@ function lazy(name: string, file: string, o: { srgb?: boolean; repeat?: boolean;
 const FX_ALWAYS = ['slashC', 'v_slash_hit', 'impact04', 'v_crit'];
 const FX_OF: Record<string, string[]> = {
   'style:sword': ['v_heavy', 'v_arc', 'v_ring'], 'style:heavy': ['v_heavy', 'v_arc', 'v_ring'],
-  star: ['impact07', 'v_energy', 'v_magic'], thunder: ['ElectricRing', 'impact08', 'v_zap', 'v_strike'], slash: ['v_heavy'], ice: ['iceN', 'iceCol'], meteor: ['Explosion02HD', 'FireBall01', 'SmallFlame01'],
+  star: ['v_ring'], thunder: ['ElectricRing', 'impact08', 'v_zap', 'v_strike'], slash: ['v_heavy'], ice: ['iceN', 'iceCol'], meteor: ['Explosion02HD', 'FireBall01', 'SmallFlame01'],
   book: ['FireBall01g'], bow: ['v_ring', 'v_arrow'], potion: ['FireBall01', 'SmallFlame01', 'Flame02', 'potion', 'potionE', 'potionN'], friend: ['FireBall01g'], claw: ['v_arc'], wave: ['v_arc', 'v_heavy'], heal: ['v_ring'], dash: ['v_arc'],
   quake: ['impact07', 'v_heavy'], tornado: ['v_ring'], laser: ['v_magic'], hole: ['v_energy', 'v_magic', 'v_ring'],
 };

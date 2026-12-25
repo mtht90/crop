@@ -7,7 +7,7 @@ export type PassiveId = 'ring' | 'necklace' | 'crown' | 'glove' | 'tome' | 'chal
 
 export interface WeaponDef { id: WeaponId; name: string; evo: string; with: PassiveId; icon: string; tint?: number; desc: string; evoDesc: string; lv: string[] }
 export const WEAPONS: WeaponDef[] = [
-  { id: 'star', name: 'マジックミサイル', evo: '流星群', with: 'crown', icon: 'kk_wand', desc: 'いちばん近い敵へ、追いかける光の魔弾を放つ。', evoDesc: '空から青い流星が次々と降りそそぐ。',
+  { id: 'star', name: 'マジックミサイル', evo: '流星群', with: 'crown', icon: 'kk_wand', desc: 'いちばん近い敵へ、追いかける流れ星を放つ。', evoDesc: '空から流星が次々と降りそそぐ。',
     lv: ['魔弾 +1', 'ダメージ +5', '魔弾 +1', 'クールダウン -15%', '魔弾 +1', 'ダメージ +8', '貫通 +1'] },
   { id: 'heart', name: 'オービットソード', evo: '千剣の結界', with: 'necklace', icon: 'kk_sword_1handed', desc: '光る剣が体のまわりを回り、ふれた敵を斬る。', evoDesc: '剣が六本に増え、結界から衝撃波を放つ。',
     lv: ['剣 +1', '範囲 +20%', 'ダメージ +4', '剣 +1', '回転速度 +25%', 'ダメージ +6', '剣 +1'] },

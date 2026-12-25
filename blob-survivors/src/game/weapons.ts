@@ -8,6 +8,7 @@ import { enemies } from './enemies';
 import { G, hitEnemy, hitArea, type WeaponSlot } from './state';
 import type { WeaponId } from './data';
 import { SK } from './meta';
+import { StarShot, starCast, starHit, fadeRibbons, dropRibbons } from './missile';
 
 /**
  * The skills: swords, lightning, energy slashes, fire, arcane light, dashes, tornadoes and gravity.
@@ -53,6 +54,7 @@ export function initWeaponAssets() {
   M.drop = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.1 });
   M.water = hq ? new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, roughness: 0.05, transmission: 0.9, thickness: 0.3, ior: 1.33, clearcoat: 1, emissive: 0x2a7ab8, emissiveIntensity: 0.1, transparent: true })
     : new THREE.MeshStandardMaterial({ color: 0xbfe8ff, roughness: 0.05, emissive: 0x2a7ab8, emissiveIntensity: 0.3, transparent: true, opacity: 0.8 });
+  new StarShot(1).end(); // compiled with the rest
   debrisPool('iceShard', crystalGeo, M.ice, 260);
   debrisPool('magma', rockGeo, M.magma, 160);
   { const m = (Array.isArray(rk.mat) ? rk.mat[0] : rk.mat) as THREE.MeshStandardMaterial; debrisPool('rock', rockGeo, new THREE.MeshLambertMaterial({ map: m.map, color: m.color }), 120); }
@@ -116,7 +118,7 @@ export abstract class Weapon {
 }
 
 // ============================================================ 1. Magic Missile (homing arcane bolts)
-interface Star { x: number; y: number; z: number; vx: number; vy: number; vz: number; tgt: number; life: number; pierce: number; hit: Set<number>; core: any; halo: any; big: boolean; fall?: boolean; tx?: number; tz?: number }
+interface Star { x: number; y: number; z: number; vx: number; vy: number; vz: number; tgt: number; life: number; pierce: number; hit: Set<number>; shot: StarShot; big: boolean; fall?: boolean; tx?: number; tz?: number }
 class StarWand extends Weapon {
   stars: Star[] = []; skyT = 0;
   cd() { return this.evo ? 0.9 : 1.1 * (this.lv >= 5 ? 0.85 : 1); }
@@ -124,7 +126,7 @@ class StarWand extends Weapon {
   fire() {
     const n = this.evo ? 4 : 1 + this.L(2) + this.L(4) + this.L(6);
     if (nearestT(P().x, P().z, 16) < 0) return false;
-    for (let k = 0; k < n; k++) later(() => this.spawn(), 0.12 + k * 0.07);
+    later(() => starCast(handPos()), 0.06); for (let k = 0; k < n; k++) later(() => this.spawn(), 0.12 + k * 0.07);
     sfx(['spell1', 'spell2'], { vol: 0.35, rate: 1.25, gap: 0.08 });
     return true;
   }
@@ -134,13 +136,12 @@ class StarWand extends Weapon {
     if (fromSky) {
       const ti = enemies.randomNear(P().x, P().z, 9); const tx = ti >= 0 ? enemies.x[ti] : P().x + R(-5, 5), tz = ti >= 0 ? enemies.z[ti] : P().z + R(-5, 5);
       const sx = tx - 4.5, sz = tz - 3.0, sy = 9; const d = V(tx - sx, -sy, tz - sz).normalize().multiplyScalar(17);
-      st = { x: sx, y: sy, z: sz, vx: d.x, vy: d.y, vz: d.z, tgt: -1, life: 2, pierce: 99, hit: new Set(), core: null, halo: null, big: true, fall: true, tx, tz };
-    } else st = { x: h.x, y: h.y, z: h.z, vx: Math.sin(a) * sp, vy: 1.5, vz: Math.cos(a) * sp, tgt: -1, life: 2.6, pierce: 1 + this.L(8) + (this.evo ? 2 : 0), hit: new Set(), core: null, halo: null, big: this.evo };
-    const s = st.big ? 1.4 : 1;
-    _p.set(st.x, st.y, st.z); st.core = ball(_p, 0.25 * s, 0x2f7bff); st.halo = glint('light_02', _p, 1.1 * s, 0x3f86ff, 99, { grow: 0, fadeIn: 0.001, opacity: 0.35 });
+      st = { x: sx, y: sy, z: sz, vx: d.x, vy: d.y, vz: d.z, tgt: -1, life: 2, pierce: 99, hit: new Set(), shot: new StarShot(1.35), big: true, fall: true, tx, tz };
+    } else st = { x: h.x, y: h.y, z: h.z, vx: Math.sin(a) * sp, vy: 1.5, vz: Math.cos(a) * sp, tgt: -1, life: 2.6, pierce: 1 + this.L(8) + (this.evo ? 2 : 0), hit: new Set(), shot: new StarShot(this.evo ? 1.3 : 1), big: this.evo };
     this.stars.push(st);
   }
   tick(dt: number) {
+    fadeRibbons(dt);
     if (this.evo) { this.skyT -= dt; if (this.skyT <= 0) { this.skyT = 0.22 / this.ps; if (enemies.count) this.spawn(true); } }
     for (let i = this.stars.length - 1; i >= 0; i--) {
       const s = this.stars[i]; s.life -= dt;
@@ -152,40 +153,28 @@ class StarWand extends Weapon {
         } else s.vy -= dt * 2;
       }
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-      s.core.x = s.halo.x = s.x; s.core.y = s.halo.y = s.y; s.core.z = s.halo.z = s.z;
-      // energy trail: a velocity streak plus drifting motes
-      const bs = s.big ? 1.5 : 1;
-      streak(s.x - s.vx * 0.025, s.y - s.vy * 0.025, s.z - s.vz * 0.025, s.vx, s.vy, s.vz, 0.4 * bs, 0x4f9cff, 0.14, 4.5);
-      if (Math.random() < 0.6) glint('star_07', _p.set(s.x + R(-0.1, 0.1), s.y + R(-0.1, 0.1), s.z + R(-0.1, 0.1)), R(0.1, 0.2) * bs, 0xbfe6ff, R(0.2, 0.4), { vel: V(R(-0.4, 0.4), R(-0.2, 0.4), R(-0.4, 0.4)), grow: -0.6 });
+      s.shot.move(s.x, s.y, s.z, dt);
       let end = s.life <= 0 || s.y < -0.2;
       if (s.fall) {
         if (s.y <= 0.15) { this.skyImpact(s.x, s.z); end = true; }
       } else {
         enemies.query(s.x, s.z, 0.25, (j) => {
           if (s.hit.has(j) || Math.abs(enemies.scale[j] * 0.5 - s.y) > enemies.scale[j] * 0.7 + 0.3) return;
-          s.hit.add(j); hitEnemy(j, this.dmg(), s.x - s.vx, s.z - s.vz, { kb: 3, fx: 0x9fd4ff }, this.s);
-          sparks(s.x, s.y, s.z, 0xa8dcff, 5, 4);
-          fbPop('v_magic', _p.set(s.x, s.y, s.z), 1.9, 0x3f86ff); fbPop('v_energy', _p.set(s.x, s.y, s.z), 1.5, 0x6a5cff, { frames: 36 });
+          s.hit.add(j); hitEnemy(j, this.dmg(), s.x - s.vx, s.z - s.vz, { kb: 3, fx: 0xffd98a }, this.s);
+          starHit(s.x, s.y, s.z, s.big ? 1.2 : 1);
           sfx(['tink1', 'tink2'], { vol: 0.18, rate: 1.6, gap: 0.05 });
           if (--s.pierce <= 0) { end = true; return true; }
           s.tgt = -1;
         });
       }
-      if (end) { stopFx(s.core); stopFx(s.halo); this.stars.splice(i, 1); }
+      if (end) { s.shot.end(); this.stars.splice(i, 1); }
     }
   }
   skyImpact(x: number, z: number) {
-    const p = V(x, 0.2, z); const r = 1.5 * this.area;
-    glint('f_nova', _p.set(x, 0.5, z), 2.4 * this.area, 0x9fd0ff, 0.25, { grow: 0.6 });
-    fb('impact07', _p.set(x, 0.6, z), 2.2 * this.area, { add: true, color: 0xb8e0ff, fps: 60, frames: 40 });
-    flat(_p.set(x, 0.05, z), 'circle_03', 0.8, 0x8fc8ff, 0.4, { grow: 3.5 * this.area, alpha: 0.9 });
-    flat(_p.set(x, 0.04, z), 'scorch_02', 1.6 * this.area, 0x223048, 1.6, { normal: true, alpha: 0.45 });
-    sparks(p.x, 0.3, p.z, 0xbfe4ff, 7, 5);
-    flash(_p.set(x, 1.2, z), 0x8fc8ff, 6, 0.25, 7);
-    hitArea(x, z, r, this.dmg(), { kb: 4, fx: 0xa8d8ff }, this.s);
-    sfx(['tink1', 'tink2'], { vol: 0.2, rate: 1.2, gap: 0.06 });
+    const r = 1.5 * this.area; starHit(x, 0.6, z, 1.3 * this.area); flat(_p.set(x, 0.05, z), 'circle_03', 0.8, 0xffd98a, 0.4, { grow: 3.5 * this.area, alpha: 0.9 });
+    hitArea(x, z, r, this.dmg(), { kb: 4, fx: 0xffe0a0 }, this.s); sfx(['tink1', 'tink2'], { vol: 0.2, rate: 1.2, gap: 0.06 });
   }
-  dispose() { for (const s of this.stars) { stopFx(s.core); stopFx(s.halo); } this.stars.length = 0; }
+  dispose() { for (const s of this.stars) s.shot.end(); this.stars.length = 0; dropRibbons(); }
 }
 
 // ============================================================ 2. Orbit Swords
