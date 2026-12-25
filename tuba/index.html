@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>キーボードチューバ</title>
-<meta name="claude:search" content="パソコンのキーボードで吹くチューバ。右手の J K L ; が4本のピストン、左手は息で、スペースを押しながらホイールやトラックパッドで息を強めると高い音に上がる。8種類の音色、管の調、強さを切り替えられ、運指表もある。真鍮色の画面の中央に大きなベルがあり、音名と五線譜が出る。バーチャル楽器、金管シンセ。">
+<meta name="claude:search" content="パソコンのキーボードで吹くチューバ。右手の J K L ; が4本のピストン、左手は息で、スペースを押しながら F と D(またはホイール)で息を強め弱めすると音が上下する。8種類の音色、管の調、強さを切り替えられ、運指表もある。真鍮色の画面の中央に大きなベルがあり、音名と五線譜が出る。バーチャル楽器、金管シンセ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -37,10 +37,15 @@ kbd{font:inherit;font-weight:900}
 
 #keys{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:10px 8px;align-items:center}
 #gauge{position:relative;display:grid;gap:3px;padding-right:22px;cursor:pointer;touch-action:none}
-.zone{height:clamp(32px,3.3vw,40px);display:flex;align-items:center;padding-left:14px;border-radius:8px;background:var(--panel);font-weight:700;font-size:16px}
+.zone{height:clamp(28px,2.5vw,32px);display:flex;align-items:center;padding-left:14px;border-radius:8px;background:var(--panel);font-weight:700;font-size:16px}
 .zone.r1{background:var(--key);font-weight:900;font-size:19px}.zone.r2{opacity:.8;font-size:14px}
 .zone.aim{outline:3px solid var(--on);outline-offset:-3px}.zone.on{background:var(--on);color:var(--onink);opacity:1}
 #mark{position:absolute;right:0;width:0;height:0;border:9px solid transparent;border-right:15px solid var(--on);transform:translateY(50%);transition:bottom .06s;pointer-events:none}
+#air{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 22px 0 0;text-align:center;font-size:13px;font-weight:700;line-height:1.25}
+#air kbd{display:block;border-radius:9px;background:var(--key);box-shadow:0 4px 0 var(--line);font-size:20px;line-height:42px;margin-bottom:8px}
+#air .space{grid-column:1/-1}#air .space kbd{font-size:16px;line-height:34px}
+#air kbd.on{background:var(--on);color:var(--onink);transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.direct #air{display:none}
 details{margin-top:34px}summary{font-size:22px;font-weight:900;cursor:pointer;min-height:44px}#keys{max-width:460px;margin-top:12px;user-select:none;-webkit-user-select:none}
 .side{grid-column:1;font-size:14px;font-weight:700;line-height:1.2}.key.r2{height:58px}
 .key{height:clamp(72px,6.6vw,84px);border-radius:10px;background:var(--key);box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;line-height:1.2}
@@ -72,9 +77,9 @@ section{margin-top:34px}
 #how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 32px}
 #how h2{grid-column:1/-1}
 #chart{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-#chart li{display:grid;grid-template-columns:3.2em 1fr 28px;align-items:center;gap:2px 4px;padding:8px 10px;border-radius:9px;background:var(--panel);line-height:1.3}
+#chart li{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:2px 4px;padding:8px 10px;border-radius:9px;background:var(--panel);line-height:1.3}
 #chart em{font-style:normal;font-size:14px}
-#chart kbd{background:var(--key);border-radius:6px;text-align:center}
+#chart kbd{padding:0 7px;font-size:14px;background:var(--key);border-radius:6px;text-align:center}
 .dots{grid-column:1/-1;display:flex;gap:4px}
 .dots i{font-style:normal;font-size:13px;font-weight:700;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);opacity:.45}
 .dots i.on{background:var(--on);border-color:var(--on);color:var(--onink);opacity:1}
@@ -83,9 +88,10 @@ section{margin-top:34px}
 @media(max-width:940px){
 #stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"b b" "k v";gap:14px 22px;align-items:end}
 #bell{max-width:min(320px,56vw)}#note{font-size:clamp(30px,7vw,46px)}
-.key{height:64px}.case{height:76px}.zone{height:28px}
+.key{height:64px}.case{height:76px}.zone{height:26px}
 #how{grid-template-columns:1fr}}
 @media(max-width:560px){
+#air{display:none}
 #stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"b" "k" "v"}
 .set{padding:16px}
 .case{height:58px}.stem{height:40px}#chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -94,10 +100,10 @@ section{margin-top:34px}
 </head>
 <body>
 <main>
-<header><h1>キーボードチューバ</h1><p>スペースを押している間、息が入って鳴る。ホイールで息を強めると音が上がる。</p></header>
+<header><h1>キーボードチューバ</h1><p>左手の親指でスペースを押すと鳴る。F で息を強めると上の音へ、D で弱めると下の音へ。</p></header>
 
 <div id="stage">
-  <div id="left"><div class="hand">左手:息の強さ</div><div id="gauge"></div></div>
+  <div id="left"><div class="hand">左手:息の強さ</div><div id="gauge"></div><div id="air"></div></div>
   <div id="bell">
     <svg viewBox="0 0 400 400" aria-hidden="true">
       <defs>
@@ -120,14 +126,15 @@ section{margin-top:34px}
   <div><b>管の調</b><div class="opts" id="tubes"></div></div>
   <div><b>全体の高さ(オクターブ)</b><div class="opts" id="octs"></div></div>
   <div><b>強さ(V 弱く / B 強く)</b><div class="opts" id="dyns"></div></div>
+  <div><b>左手の操作</b><div class="opts"><button type="button" data-left="air">息を上げ下げ</button><button type="button" data-left="direct">キーで直接</button></div></div>
   <div><b>ホイールの向き</b><div class="opts"><button type="button" id="flip">上下を逆にする</button></div></div>
   <div class="wide"><label for="vol">音量</label><input type="range" id="vol" min="0" max="100"></div>
 </div>
 
 <section id="how">
   <h2>吹き方のこつ</h2>
-  <p><b>ノートパソコン</b> 左手の親指でスペースを押し、ほかの指で2本指スクロール。</p>
-  <p><b>マウス</b> 左手でベルをクリックしたまま、ホイールを回すか上下に動かす。</p>
+  <p><b>キーだけで</b> 左手の親指はスペース、人差し指は F、中指は D。スペースを押したまま F を1回たたくと、1段上の音へなめらかに移る。</p>
+  <p><b>ホイールで</b> スペースを押しながらホイールか2本指スクロール。ベルをクリックしたまま動かしてもよい。</p>
   <p><b>スマホ</b> 息のメーターを押さえ、上下にすべらせる。</p>
   <p><b>なめらかに</b> 鳴らしたまま息とピストンを動かす。</p>
   <p><b>同じ音を区切る</b> スペースを押し直す。</p>
@@ -136,12 +143,12 @@ section{margin-top:34px}
 
 <section>
   <h2>運指表</h2>
-  <p>色のついた丸が右手で押すピストン。四角は、息のかわりに使えるキー。いま鳴っている音に枠がつく。</p>
+  <p>色のついた丸が右手で押すピストン。四角は左手で、息の段(ピストンなしで鳴る音)か、直接鳴らすときのキー。いま鳴っている音に枠がつく。</p>
   <ol id="chart"></ol>
 </section>
 
 <details>
-  <summary>息のかわりにキーで選ぶ</summary>
+  <summary>「キーで直接」のときの左手</summary>
   <p>押すと、書いてある音がすぐ鳴る。横がオクターブ、縦が開放の音。</p>
   <div id="keys"></div>
 </details>

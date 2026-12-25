@@ -10,7 +10,7 @@
   const en = m => EN[mod(m)] + oct(m);
 
   // ---- 設定(このブラウザに覚えておく)
-  const set = { tone: 'tuba', tube: 'Bb', oct: 0, dyn: 2, vol: 70, flip: false };
+  const set = { tone: 'tuba', tube: 'Bb', oct: 0, dyn: 2, vol: 70, flip: false, left: 'air' };
   try {
     const s = JSON.parse(localStorage.getItem('tuba.v1')) || {};
     if (TONES.some(t => t.id === s.tone)) set.tone = s.tone;
@@ -18,6 +18,7 @@
     if ([-1, 0, 1, 2].includes(s.oct)) set.oct = s.oct;
     if (DYNAMICS[s.dyn]) set.dyn = s.dyn;
     set.flip = s.flip === true;
+    if (s.left === 'direct') set.left = s.left;
     if (s.vol >= 0 && s.vol <= 100) set.vol = s.vol;
   } catch { /* 保存できない環境では毎回はじめの設定 */ }
   const save = () => { try { localStorage.setItem('tuba.v1', JSON.stringify(set)); } catch { /* 同上 */ } };
@@ -73,15 +74,24 @@
     airs.forEach(id => blow(id, LADDER[step]));
     paint();
   }
+  function push({ by, oct }) { // キーで息を動かす。オクターブは、12半音先を越えないいちばん近い段へ
+    if (by) return setLevel(step + by);
+    const to = BLOWS[LADDER[step]].up + oct * 12;
+    setLevel(Math.max(0, LADDER.findLastIndex(i => BLOWS[i].up <= to)));
+  }
   function puff(id) { airs.add(id); level = step; blow(id, LADDER[step]); }
   function rest(id) { airs.delete(id); unblow(id); }
 
-  function allOff() { airs.clear(); breath.clear(); valves.clear(); synth?.release(); paint(); }
+  function allOff() {
+    document.querySelectorAll('[data-a].on').forEach(el => el.classList.remove('on'));
+    airs.clear(); breath.clear(); valves.clear(); synth?.release(); paint(); }
 
   // ---- 画面を組み立てる
   $('keys').innerHTML = [0, 1, 2].map(r => `<div class="side" data-r="${r}"></div>` + BLOWS.map((p, i) =>
     p.row === r ? `<div class="key r${r}" style="grid-column:${p.col + 2}" data-p="${i}"><kbd>${p.key}</kbd><span></span></div>` : '').join('')).join('');
   $('gauge').innerHTML = LADDER.map((p, i) => `<div class="zone r${BLOWS[p].row}" data-g="${i}"></div>`).reverse().join('') + '<i id="mark"></i>';
+  $('air').innerHTML = AIR_KEYS.map(a => `<div><kbd data-a="${a.code}">${a.key}</kbd><span>${a.label}</span></div>`).join('') +
+    '<div class="space"><kbd data-a="Space">スペース</kbd><span>押している間、吹く</span></div>';
   $('valves').innerHTML = VALVES.map((v, i) =>
     `<div class="valve" data-v="${i}"><i class="cap">${v.no}</i><i class="stem"></i><i class="case"><kbd>${v.key}</kbd></i><span>${v.finger}</span></div>`).join('');
   $('tones').innerHTML = TONES.map((t, i) => `<button type="button" data-tone="${t.id}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${t.name}</button>`).join('');
@@ -98,7 +108,7 @@
     const b = base(), sorted = [...BLOWS].sort((x, y) => x.up - y.up), li = [];
     for (let up = 1; up <= 43; up++) {
       const p = sorted.find(x => x.up >= up), c = COMBOS[p.up - up], m = b + up;
-      li.push(`<li data-m="${m}"><b>${en(m)}</b><em>${JA[mod(m)]}</em><kbd>${p.key}</kbd><span class="dots" role="img" aria-label="${c ? c.split('').join('と') + '番' : '開放'}">${VALVES.map(v =>
+      li.push(`<li data-m="${m}"><b>${en(m)}</b><em>${JA[mod(m)]}</em><kbd>${set.left === 'air' ? en(b + p.up) : p.key}</kbd><span class="dots" role="img" aria-label="${c ? c.split('').join('と') + '番' : '開放'}">${VALVES.map(v =>
         `<i class="${c.includes(v.no) ? 'on' : ''}">${v.no}</i>`).join('')}</span></li>`);
     }
     $('chart').innerHTML = li.join('');
@@ -153,8 +163,9 @@
     if (m !== undefined && !raf) raf = requestAnimationFrame(rings);
   }
   function marks() {
-    for (const k of ['tone', 'tube', 'oct', 'dyn'])
+    for (const k of ['tone', 'tube', 'oct', 'dyn', 'left'])
       document.querySelectorAll(`[data-${k}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === String(set[k])));
+    document.body.classList.toggle('direct', set.left === 'direct');
     $('flip').setAttribute('aria-pressed', set.flip);
     $('vol').value = set.vol;
     save();
@@ -186,10 +197,13 @@
   const nudge = d => choose('dyn', Math.min(DYNAMICS.length - 1, Math.max(0, set.dyn + d)));
   const P = Object.fromEntries(BLOWS.map((p, i) => [p.code, i]));
   const V = Object.fromEntries(VALVES.map((v, i) => [v.code, i]));
+  const A = Object.fromEntries(AIR_KEYS.map(a => [a.code, a]));
+  const light = (c, on) => document.querySelector(`[data-a="${c}"]`)?.classList.toggle('on', on);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code, digit = /^Digit([1-9])$/.exec(c)?.[1];
-    const act = c in P ? () => { level = step = LADDER.indexOf(P[c]); blow(c, P[c]); }
+    const act = set.left === 'air' && c in A ? () => push(A[c])
+      : set.left === 'direct' && c in P ? () => { level = step = LADDER.indexOf(P[c]); blow(c, P[c]); }
       : c in V ? () => valve(c, V[c])
       : c === 'Space' ? () => (blown() === undefined ? puff(c) : tongue())
       : c === 'KeyV' ? () => nudge(-1)
@@ -197,10 +211,11 @@
       : digit && TONES[digit - 1] ? () => choose('tone', TONES[digit - 1].id) : null;
     if (!act) return;
     e.preventDefault();
-    if (!e.repeat) act();
+    if (!e.repeat) { act(); light(c, true); }
   });
   addEventListener('keyup', e => {
     if (e.code === 'Space') e.preventDefault();
+    light(e.code, false);
     rest(e.code);
     valve(e.code);
     // macOS は Command を押している間に離したキーの keyup が来ない
@@ -267,6 +282,7 @@
     if (d.tone) choose('tone', d.tone);
     if (d.tube) choose('tube', d.tube);
     if (d.oct) choose('oct', +d.oct);
+    if (d.left) choose('left', d.left);
     if (b.id === 'flip') { set.flip = !set.flip; marks(); }
     if (d.dyn) choose('dyn', +d.dyn);
   });

@@ -24,6 +24,14 @@ const BLOWS = [
   { code: 'KeyC', key: 'C', row: 2, col: 2, up: 40 },
 ];
 
+// 息をキーで動かすとき(左手)。by = 段の数、oct = オクターブの数
+const AIR_KEYS = [
+  { code: 'KeyS', key: 'S', by: 0, oct: -1, label: '1オクターブ弱く' },
+  { code: 'KeyD', key: 'D', by: -1, oct: 0, label: '弱く' },
+  { code: 'KeyF', key: 'F', by: 1, oct: 0, label: '強く' },
+  { code: 'KeyG', key: 'G', by: 0, oct: 1, label: '1オクターブ強く' },
+];
+
 // 管の調。base = 何も押さないときの基音(MIDI 番号)
 const TUBES = [
   { id: 'Bb', name: 'B♭管', base: 22 },
