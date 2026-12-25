@@ -34,7 +34,8 @@ npm run build    # outputs to dist/ (static files; works under any path)
 - **While the page is closed** (`src/game/away.ts`): the stages go on for up to twelve hours, one per 100 s, as long as the hero has 75% of the recommended power (what fights in tests need); then she earns gold at a quarter of the rate. A card sums it up on return, also after the page was only out of sight.
 - **Growth**: seven stats bought with gold on the 強化 sheet (`src/game/upgrades.ts`: attack, HP, crit rate, crit damage, attack speed, move speed, gold; ×1 / ×10 / MAX, hold to keep buying). They are shared by every character; attack and HP have no cap. Duplicates add +1 each, up to +15: a hero gains 50% in all, a skill 2% damage per step and its inner level (1 → 8). Gear is shared by the whole account: 17 items (`src/game/items.ts`), each with its own effect and no enhancement; every owned item works at once, no slots. They drop from cleared stages.
 - **Dodge**: she rolls out of telegraphed boss attacks by herself, with a 6 s cooldown (thin bar under the HP bar). While it recharges she stands her ground, so a good part of the boss attacks land.
-- **Bosses**: 16 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
+- **Small enemies**: seven techniques with ground markings (arrows, fans of orbs, rushes, bombs, bursts, jumps, cone smashes), a few at a time from stage 1-3 on (`src/game/mobs.ts`).
+- **Bosses**: 29 attacks with ground markings (`src/game/boss.ts`), a second phase, and stronger looking bosses the further you go. The last stage is 100-10.
 - **Kill splats**: every defeated enemy leaves a glossy pink splat that dries up after about 9 s (cosmetic).
 
 ### Skills

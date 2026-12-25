@@ -15,7 +15,8 @@ import { doSig, makeSig, onlySig, resetSigs, sigNeeds, tickBuf } from './sigs';
 import { CH, STYLES, SK, skillLv, skillMul, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
 import { rollItem, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
-import { initBoss, addBoss, bossList, updateBoss, resetBoss, threat } from './boss';
+import { initBoss, addBoss, bossList, updateBoss, resetBoss, threat, pools as puddles } from './boss';
+import { initMobs, setMobs, updateMobs } from './mobs';
 import { CAST } from './moves';
 import { basicAttack, updateBasic, resetBasic, setBasic } from './basic';
 import { fb, glint, flat, decal, flash, juice, shake, hitstop, clearFx, R, dmgNum } from '../fx/fx';
@@ -25,6 +26,8 @@ import { splat, updatePaint, resetPaint } from './paint';
 import { advance, areaCast, floorDef, reach, settle, tripHp, type FloorDef, type Haul } from './expedition';
 import { loadDungeon } from '../world/dungeon';
 
+/** Sheets the enemies' attacks are drawn with. */
+const FOE_FX = ['impact07', 'v_ring', 'v_magic', 'v_arc', 'v_energy', 'Explosion02HD'];
 /**
  * Semi-auto battle. The hero walks to the nearest enemy and attacks on her own; the player picks
  * when to fire the three skills (or turns AUTO on). Each stage is a closed field: defeat the quota
@@ -83,6 +86,7 @@ export function initGame() {
     glint('slash_03', _v.set(enemies.x[i] + dx / d * (r + 0.45), y, enemies.z[i] + dz / d * (r + 0.45)), 1.7, 0xff1030, 0.28, { normal: true, grow: 0.5, fadeIn: 0.05 });
     if (d < r + 1.2) damagePlayer(enemies.dmg[i] * 1.8, enemies.x[i], enemies.z[i]);
   };
+  initMobs(damagePlayer);
   initBoss(damagePlayer, (k, x, z) => { const call = BOSS_KIT[S.boss]?.call ?? S.types; const i = enemies.spawn(call[k % call.length], x, z, S.mobHp); if (i >= 0) { toughen(i); enemies.agg[i] = 1; } }, () => ui.banner('ボスが怒りだした！', 'はやく たおそう', 'boss'));
 }
 
@@ -96,7 +100,7 @@ function equipSkills(cd: number) {
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
   G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e)); new Image().src = `assets/chars/${meta.party}_c.webp`;
-  G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));
+  G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e)); needFx(FOE_FX, 1).catch((e) => console.warn('fx', e));
 }
 /** Just the numbers: attack, HP and so on. */
 export function applyStats() { const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; }
@@ -112,7 +116,7 @@ export function startRun(n: number, fd?: FloorDef, on = false) {
   const share = on ? G.hp / G.stats.maxHp : 1, used = on && revived;
   nextRun = 0; if (!fd) G.exp = null;
   S = fd ?? stage(n);
-  resetWeapons(); resetSigs(); enemies.reset(); resetPaint(); resetBoss(); clearFx(); resetBasic();
+  resetWeapons(); resetSigs(); enemies.reset(); resetPaint(); resetBoss(); setMobs(S.n); clearFx(); resetBasic();
   setField(S.theme, S.field, fd ? 5000 + fd.floor : n, fd ? fd.hall : -1); resetWorld(); enemies.aggroR = 9.5;
   Object.assign(G, { t: 0, kills: 0, gold: 0, stage: n, quota: S.quota, bossOut: false, bossDown: false, weapons: [], skills: [], sig: null, buf: noBuf(), basicDmg: 0, bossAlive: 0, finalBoss: -1, dmgTaken: 0, timeScale: 1, aimTarget: -1, drops: [] });
   refreshStats(); G.hp = G.stats.maxHp * share; takeArm();
@@ -343,7 +347,9 @@ function heroAI(dt: number) {
   if (cn >= 2) { const L = Math.hypot(cx, cz) || 1, w = Math.min(0.8, (cn - 1) * 0.12); _raw.x -= cx / L * w; _raw.z -= cz / L * w; }
   // hemmed in: roll out through the widest gap, untouchable while rolling, then turn and fight again
   G.dodgeT = Math.max(0, G.dodgeT - dt); G.dodgeCd = DODGE_CD * (1 - Math.min(0.6, G.mods.dodge)); const roll = (way?: { x: number; z: number }) => { dodge(p, way); G.dodgeT = G.dodgeCd; };
-  if (G.bossOut && G.player.dashT <= 0) {
+  // puddles on the ground: she walks out of them
+  puddles(p.x, p.z, (x, z) => { _raw.x += x * 1.6; _raw.z += z * 1.6; });
+  if (G.player.dashT <= 0) {
     // about to be hit: roll at the last moment if it is ready; while it recharges she stands her ground and takes the hit
     const w = G.dodgeT <= 0 ? threat(p.x, p.z, 0.34) : null; if (w) roll(w);
   }
@@ -400,7 +406,7 @@ export function updateRun(rawDt: number, last = true) {
   const active = G.state === 'play';
   if (active) {
     G.t += dt;
-    director(dt);
+    director(dt); updateMobs(dt);
     wish = heroAI(dt);
     if (G.sig) { G.sig.cd = Math.max(0, G.sig.cd - dt); G.sig.slot.active = Math.max(0, G.sig.slot.active - dt); } tickBuf(dt);
     for (const s of G.skills) { s.cd = Math.max(0, s.cd - dt); s.slot.active = Math.max(0, s.slot.active - dt); }
@@ -417,7 +423,7 @@ export function updateRun(rawDt: number, last = true) {
   updateAim(dt);
   if (active || G.state === 'intro' || G.state === 'win') { updateWeapons(dt); updateBasic(dt); }
   enemies.update(G.state === 'dead' || G.state === 'win' ? dt * 0.3 : dt, G.player.pos.x, G.player.pos.z, G.real);
-  if (active) enemies.query(G.player.pos.x, G.player.pos.z, 0.3, (i) => { if (!enemies.boss[i]) return; damagePlayer(enemies.dmg[i], enemies.x[i], enemies.z[i]); return true; });
+  if (active) enemies.query(G.player.pos.x, G.player.pos.z, 0.3, (i) => { if (!enemies.boss[i] || enemies.y[i] < -0.5) return; damagePlayer(enemies.dmg[i], enemies.x[i], enemies.z[i]); return true; });
   updateBoss(dt);
   updateCamera(rawDt);
   if (last) ui.hud();
