@@ -840,3 +840,8 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 /* the signature skill stands a little apart from the others */
 .sksep { flex: none; width: 2px; height: 34px; margin: 0 5px; align-self: center; border-radius: 2px; background: linear-gradient(transparent, rgba(255,255,255,.95) 25% 75%, transparent); box-shadow: 0 0 4px rgba(60,20,60,.55); }
 .loadout .sksep { margin: 0; height: 60%; background: linear-gradient(transparent, rgba(214,120,164,.75) 25% 75%, transparent); box-shadow: none; }
+/* test mode */
+#test form input { width: 100%; box-sizing: border-box; padding: 11px 14px; border: 2px solid #ffd0e3; border-radius: 14px; background: #fff; color: inherit; font: inherit; font-size: 16px; font-weight: 700; text-align: center; }
+#test .set label { flex-wrap: wrap; } #test .set > .btn { margin-top: 4px; }
+.tst { display: flex; align-items: center; gap: 6px; } .tst input { width: 58px; padding: 8px 4px; border: 2px solid #ffd0e3; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 16px; text-align: center; }
+.tmark { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 172px); padding: 2px 9px; border-radius: 9px; background: rgba(210,48,94,.88); color: #fff; font-size: 11px; font-weight: 900; pointer-events: none; }

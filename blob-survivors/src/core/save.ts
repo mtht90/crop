@@ -4,7 +4,10 @@ import { FIRST_ARM, onlySwords, rarest, swapArms, type OwnArm } from '../game/ar
 import { goldScale } from '../game/meta';
 import { noUps, type Ups } from '../game/upgrades';
 import { num } from './fmt';
-const KEY = 'puni-semiauto.v1', BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
+const REAL = 'puni-semiauto.v1', TEST = 'puni-semiauto.test', MODE = 'puni-semiauto.mode';
+/** Playing on the separate save of the test mode (see testmode.ts). */
+export const testing = (() => { try { return localStorage.getItem(MODE) === 'test'; } catch { return false; } })();
+const KEY = testing ? TEST : REAL, BAK = KEY + '.bak', OWN = KEY + '.own', PREV = KEY + '.prev';
 export const SAVE_V = 11;
 
 export interface Settings { bgm: number; sfx: number; quality: number; shake: boolean; dmgNum: boolean; auto: boolean; speed: number; /** on an expedition: 1, 2 or 5 (0 = as in the stages until chosen) */ expSpeed: number; /** minutes without a touch until the power-saving screen, 0 = never */ rest: number }
@@ -23,6 +26,7 @@ export interface Meta {
   got: string[]; news: number; // presents taken, last news read
   fifth?: boolean; // only while an old save is brought up to date
   seen: number; // when the game last ran in sight (what was missed is made up for, see away.ts)
+  full?: boolean; // test mode: gold and stones never run out
   name: string; mission: number; kills: number; // player name, sequential mission index, lifetime kills
 }
 
@@ -117,6 +121,7 @@ const me = Math.random().toString(36).slice(2); let last = '', gone = false; let
 const giveUp = () => { if (!gone) { gone = true; onGone(); } };
 export function save() {
   if (gone) return;
+  if (testing && meta.full) { meta.gold = Math.max(meta.gold, 9.999e63); meta.stones = Math.max(meta.stones, 9999999); }
   try {
     const o = localStorage.getItem(OWN); if (o && o !== me) return giveUp();
     const t = JSON.stringify({ settings, meta }); if (!o) localStorage.setItem(OWN, me);
@@ -137,3 +142,8 @@ export function replaceMeta(m: Meta) {
   localStorage.setItem(KEY, JSON.stringify({ settings, meta: m })); gone = true; location.reload();
 }
 export const cleanMeta = defMeta;
+/** Go over to the test save (`first`: what it starts with when there is none yet) or back; the page starts anew. */
+export function switchSave(test: boolean, first?: Meta) {
+  save(); if (test) { if (!localStorage.getItem(TEST) && first) localStorage.setItem(TEST, JSON.stringify({ settings, meta: first })); localStorage.setItem(MODE, 'test'); } else localStorage.removeItem(MODE);
+  gone = true; location.reload();
+}

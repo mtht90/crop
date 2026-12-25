@@ -19,7 +19,8 @@ import { UPS, UP, buyUp, upPlan, upVal, type UpId } from '../game/upgrades';
 import { ARMS, ARM, armMods, armOf, armSay, gainArm, type GotArm } from '../game/arms';
 import { modsOf, ITEMS, IT, DROP, DROP_CHAPTER } from '../game/items';
 import { enemies } from '../game/enemies';
-import { meta, settings, save, saved, replaceMeta } from '../core/save';
+import { meta, settings, save, saved, replaceMeta, testing, cleanMeta } from '../core/save';
+import { enterTest, leaveTest, rightPassword, unlockAll } from '../core/testmode';
 import { initRest, enterRest } from './rest';
 import { toCode, fromCode, type Copy } from '../core/transfer';
 import { yieldNet, cssUrl, SPARKS } from '../core/files';
@@ -642,6 +643,7 @@ function buildSettings() {
     <label>ダメージ数字<button class="tog" data-k="dmgNum"></button></label>
     <label>自動で省電力<div class="seg" data-k="rest"><button data-v="0">しない</button><button data-v="3">3分</button><button data-v="10">10分</button></div></label>
     <label class="svrow"><span>セーブデータ<small></small></span><button class="btn small" data-a="data">ひらく</button></label>
+    <label><span>テストモード</span><button class="btn small" data-a="test">ひらく</button></label>
   </div></div></div>`);
   const sync = () => {
     $('.svrow small', el).innerHTML = savedText();
@@ -654,6 +656,7 @@ function buildSettings() {
     const t = e.target as HTMLElement;
     if (t.closest('[data-a=back]')) { sfx('back', { vol: 0.5 }); show('pause'); return; }
     if (t.closest('[data-a=data]')) { click(); openData(); return; }
+    if (t.closest('[data-a=test]')) { click(); openTest(); return; }
     const sb = t.closest<HTMLElement>('.seg button'); if (sb) { const k = (sb.parentNode as HTMLElement).dataset.k!; (settings as any)[k] = +sb.dataset.v!; if (k === 'quality') applyQuality(); save(); sync(); sfx('toggle', { vol: 0.5 }); return; }
     const tg = t.closest<HTMLElement>('.tog'); if (tg) { (settings as any)[tg.dataset.k!] = !(settings as any)[tg.dataset.k!]; save(); sync(); sfx('toggle', { vol: 0.5 }); }
   });
@@ -698,6 +701,40 @@ function buildData() {
   bindHover(el); app.appendChild(el); screens.data = el;
 }
 function openData() { (screens.data as any).open(); show('data'); }
+
+// ---- test mode: the password outside, the tools inside
+function buildTest() {
+  const el = h(`<div id="test" class="screen veil"><div class="panel"><button class="close" data-a="back">×</button><h2>テストモード</h2>${testing ? `<div class="set">
+    <label>キャラ・スキル・武器<div class="seg">${[0, 5, 10, 15].map((n) => `<button data-star="${n}">+${n}</button>`).join('')}</div></label>
+    <label>強化<div class="seg">${[['0', 'なし'], ['0.8', '弱め'], ['1', 'ちょうど'], ['5', '強い']].map(([k, t]) => `<button data-pw="${k}">${t}</button>`).join('')}</div></label>
+    <label>ステージ<span class="tst"><input type="number" inputmode="numeric" min="1" max="${MAX_STAGE / 10}" aria-label="章"><b>-</b><input type="number" inputmode="numeric" min="1" max="10" aria-label="ステージ"><button class="btn small primary" data-a="go">いく</button></span></label>
+    <label>石とゴールドを減らさない<button class="tog" data-a="full"></button></label>
+    <label>はじめたばかりにする<button class="btn small" data-a="new">する</button></label>
+    <button class="btn primary" data-a="leave">もとのデータに もどる</button></div>` : `<form class="sv">
+    <p>もとのデータは そのまま のこります</p><input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="パスワード" aria-label="パスワード"><div class="row"><button class="btn small primary" type="submit">はじめる</button></div></form>`}</div></div>`);
+  const sync = () => { if (!testing) return; $('.tog', el).classList.toggle('on', !!meta.full); const [c, s] = el.querySelectorAll<HTMLInputElement>('input'), n = Math.min(MAX_STAGE, meta.cleared + 1); c.value = String(Math.ceil(n / 10)); s.value = String((n - 1) % 10 + 1); };
+  const done = (t: string) => { save(); chips(); sfx('select', { vol: 0.5 }); toast(t); };
+  el.addEventListener('keydown', (e) => e.stopPropagation());
+  el.addEventListener('submit', async (e) => {
+    e.preventDefault(); const i = $('input', el) as HTMLInputElement; if (!i.value.trim()) return nope(); let ok = false; try { ok = await rightPassword(i.value); } catch { /* no crypto here */ }
+    i.value = ''; if (!ok) { nope(); toast('パスワードが ちがいます'); return; } try { enterTest(); } catch { nope(); toast('この画面では 保存できません'); }
+  });
+  el.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return; const { a, star, pw } = b.dataset;
+    if (a === 'back') { sfx('back', { vol: 0.5 }); openSettings(settingsFrom); }
+    if (star) { unlockAll(meta, +star); done(`ぜんぶ +${star} に しました`); }
+    if (pw) { // upgrades until her power is that share of what the stage recommends
+      const want = stage(Math.min(MAX_STAGE, meta.cleared + 1)).power * +pw, put = (lv: number) => { for (const u of UPS) meta.up[u.id] = Math.min(u.max, lv); return partyPower(); };
+      let lo = 0, hi = 1; if (+pw) { while (hi < 1e6 && put(hi) < want) { lo = hi; hi *= 2; } while (hi - lo > 1) { const c = (lo + hi) >> 1; if (put(c) < want) lo = c; else hi = c; } } put(+pw ? hi : 0); done(`戦力 ${num(partyPower())}`);
+    }
+    if (a === 'full') { meta.full = !meta.full; if (!meta.full) { meta.gold = 100000; meta.stones = 3000; } done(meta.full ? '減らなくなりました' : 'ふつうに減ります'); sync(); }
+    if (a === 'go') { const [c, s] = [...el.querySelectorAll<HTMLInputElement>('input')].map((i) => Math.floor(+i.value) || 1), n = Math.max(1, Math.min(MAX_STAGE, (c - 1) * 10 + Math.max(1, Math.min(10, s)))); meta.cleared = n - 1; save(); closeMenu(); goStage(n); }
+    if (a === 'new') { const m = cleanMeta(); m.name = meta.name; try { replaceMeta(m); } catch { nope(); } }
+    if (a === 'leave') leaveTest();
+  });
+  (el as any).sync = sync; bindHover(el); app.appendChild(el); screens.test = el; if (testing) $('#hud').append(h('<div class="tmark">テスト中</div>'));
+}
+function openTest() { (screens.test as any).sync(); show('test'); }
 
 // ------------------------------------------------------------------ credits
 const CREDITS: [string, string, string][] = [
@@ -900,7 +937,7 @@ export function pollPause() {
 
 export function buildUI() {
   document.documentElement.style.setProperty('--stone-img', `url(${icons.ui_stone})`);
-  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildMail(); buildName(); buildExpe(); buildAway(); buildPause(); buildSettings(); buildData(); buildCredits();
+  buildGrow(); buildChars(); buildSkills(); buildGacha(); buildGear(); buildHud(); buildMissions(); buildMail(); buildName(); buildExpe(); buildAway(); buildPause(); buildSettings(); buildData(); buildTest(); buildCredits();
   initRest({ ready: () => !gachaOn() && !['pause', 'settings', 'data', 'name', 'credits'].some((k) => screens[k]?.classList.contains('show')), unpause, item: (id) => img('i_' + id), arm: aimg, coin: img('coin') });
   for (const k of ['grow', 'chars', 'skills', 'gacha', 'gear', 'mission', 'expe']) screens[k]?.classList.add('tabbed');
   void THEMES; void toast;
