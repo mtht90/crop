@@ -23,7 +23,7 @@ export interface Meta {
   back: [number, number] | null; // stones and gold paid back for a hero who left, told once
   note: string | null; // other news to tell once
   exp: Trip | null; expBest: number; // expedition under way (first floor, last floor cleared), deepest floor cleared
-  got: string[]; news: number; // presents taken, last news read
+  got: string[]; news: number; since: string; // presents taken, last news read, first day with daily presents
   fifth?: boolean; // only while an old save is brought up to date
   seen: number; // when the game last ran in sight (what was missed is made up for, see away.ts)
   full?: boolean; // test mode: gold and stones never run out
@@ -41,7 +41,7 @@ const defMeta = (): Meta => ({
   bag: ['buckler'],
   arms: { [FIRST_ARM]: { star: 0 } }, arm: FIRST_ARM,
   pulls: 0, runs: 0, exp: null, expBest: 0,
-  got: [], news: 0, seen: 0,
+  got: [], news: 0, since: '', seen: 0,
   name: 'プレイヤー', mission: 0, kills: 0,
 });
 
