@@ -24,12 +24,12 @@
   const base = () => TUBES.find(t => t.id === set.tube).base + set.oct * 12;
 
   // ---- 演奏の状態。押しているもの(キーや指)ごとに覚え、左手はあとから押したほうが鳴る
-  const breath = new Map(); // 押しているもの → OCTAVES の添字
+  const breath = new Map(); // 押しているもの → BLOWS の添字
   const valves = new Map(); // 押しているもの → VALVES の添字
-  const octave = () => [...breath.values()].at(-1);
+  const blown = () => [...breath.values()].at(-1);
   const pressed = i => [...valves.values()].includes(i);
   const drop = () => VALVES.reduce((s, v, i) => s + (pressed(i) ? v.down : 0), 0);
-  const midi = p => base() + OCTAVES[p].up - drop();
+  const midi = p => base() + BLOWS[p].up - drop();
 
   let synth, settle;
   const audio = () => {
@@ -37,11 +37,11 @@
     if (synth.ctx.state !== 'running') synth.ctx.resume();
     return synth;
   };
-  const tongue = () => { if (octave() !== undefined) audio().attack(tone(), midi(octave()), set.dyn); };
+  const tongue = () => { if (blown() !== undefined) audio().attack(tone(), midi(blown()), set.dyn); };
 
   function blow(id, i) {
     if (breath.get(id) === i) return;
-    const was = octave();
+    const was = blown();
     breath.delete(id);
     breath.set(id, i);
     if (was === undefined) tongue(); else audio().move(midi(i), true);
@@ -49,7 +49,7 @@
   }
   function unblow(id) {
     if (!breath.delete(id)) return;
-    if (octave() === undefined) synth?.release(); else synth?.move(midi(octave()), true);
+    if (blown() === undefined) synth?.release(); else synth?.move(midi(blown()), true);
     paint();
   }
   function valve(id, i) {
@@ -57,14 +57,14 @@
     if (i !== undefined) valves.set(id, i);
     // 2本以上を同時に押したつもりのわずかなずれで、途中の音が鳴らないように少し待つ
     clearTimeout(settle);
-    settle = setTimeout(() => { if (octave() !== undefined) synth?.move(midi(octave()), false); }, 15);
+    settle = setTimeout(() => { if (blown() !== undefined) synth?.move(midi(blown()), false); }, 15);
     paint();
   }
   function allOff() { breath.clear(); valves.clear(); synth?.release(); paint(); }
 
   // ---- 画面を組み立てる
-  $('keys').innerHTML = OCTAVES.map((p, i) =>
-    `<div><div class="key" data-p="${i}"><kbd>${p.key}</kbd><span></span></div><small>${p.finger}</small></div>`).join('');
+  $('keys').innerHTML = [0, 1, 2].map(r => `<div class="side" data-r="${r}"></div>` + BLOWS.map((p, i) =>
+    p.row === r ? `<div class="key r${r}" style="grid-column:${p.col + 2}" data-p="${i}"><kbd>${p.key}</kbd><span></span></div>` : '').join('')).join('');
   $('valves').innerHTML = VALVES.map((v, i) =>
     `<div class="valve" data-v="${i}"><i class="cap">${v.no}</i><i class="stem"></i><i class="case"><kbd>${v.key}</kbd></i><span>${v.finger}</span></div>`).join('');
   $('tones').innerHTML = TONES.map((t, i) => `<button type="button" data-tone="${t.id}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${t.name}</button>`).join('');
@@ -75,11 +75,18 @@
   const keyEls = [...document.querySelectorAll('[data-p]')].sort((a, b) => a.dataset.p - b.dataset.p);
   const valveEls = [...document.querySelectorAll('[data-v]')];
 
-  // 運指表: 指使いはどのオクターブでも同じなので12音だけ。低いほうから並べる
+  // 運指表: 各音を、下げる量がいちばん少ない開放音から吹く(=ふつうのチューバの運指)
   function chart() {
-    $('chart').innerHTML = COMBOS.map((c, d) => ({ c, n: mod(base() - d) })).reverse().map(({ c, n }) =>
-      `<li data-n="${n}"><b>${EN[n]}</b><em>${JA[n]}</em><span class="dots" role="img" aria-label="${c ? c.split('').join('と') + '番' : '開放'}">${VALVES.map(v =>
-        `<i class="${c.includes(v.no) ? 'on' : ''}">${v.no}</i>`).join('')}</span></li>`).join('');
+    const b = base(), sorted = [...BLOWS].sort((x, y) => x.up - y.up), li = [];
+    for (let up = 1; up <= 43; up++) {
+      const p = sorted.find(x => x.up >= up), c = COMBOS[p.up - up], m = b + up;
+      li.push(`<li data-m="${m}"><b>${en(m)}</b><em>${JA[mod(m)]}</em><kbd>${p.key}</kbd><span class="dots" role="img" aria-label="${c ? c.split('').join('と') + '番' : '開放'}">${VALVES.map(v =>
+        `<i class="${c.includes(v.no) ? 'on' : ''}">${v.no}</i>`).join('')}</span></li>`);
+    }
+    $('chart').innerHTML = li.join('');
+    document.querySelectorAll('.side').forEach(el => {
+      el.textContent = JA[mod(b + BLOWS.find(p => p.row === +el.dataset.r).up)] + '側';
+    });
   }
 
   // 五線譜(ヘ音記号)。はみ出す高さはオクターブ記号でずらす
@@ -103,7 +110,7 @@
 
   let shown;
   function paint() {
-    const p = octave(), m = p === undefined ? undefined : midi(p);
+    const p = blown(), m = p === undefined ? undefined : midi(p);
     keyEls.forEach((el, i) => {
       el.classList.toggle('on', i === p);
       el.querySelector('span').textContent = en(midi(i));
@@ -117,7 +124,7 @@
     }
     document.body.classList.toggle('sounding', m !== undefined);
     document.querySelector('#chart li.on')?.classList.remove('on');
-    if (m !== undefined) document.querySelector(`#chart [data-n="${mod(m)}"]`)?.classList.add('on');
+    if (m !== undefined) document.querySelector(`#chart [data-m="${m}"]`)?.classList.add('on');
     if (m !== undefined && !raf) raf = requestAnimationFrame(rings);
   }
   function marks() {
@@ -136,7 +143,7 @@
     synth.meter.getFloatTimeDomainData(wave);
     const lv = Math.min(1, Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length) * 5);
     $('glow').style.transform = `scale(${1 + lv * .16})`;
-    if (octave() !== undefined || lv > .004) raf = requestAnimationFrame(rings);
+    if (blown() !== undefined || lv > .004) raf = requestAnimationFrame(rings);
     else $('glow').style.transform = '';
   }
 
@@ -144,14 +151,14 @@
     set[k] = v;
     if (k === 'dyn') synth?.setDyn(v);
     else if (k === 'tone') tongue();
-    else { if (octave() !== undefined) synth?.move(midi(octave()), true); chart(); }
+    else { if (blown() !== undefined) synth?.move(midi(blown()), true); chart(); }
     marks();
     paint();
   }
 
   // ---- キーボード(e.code なので日本語入力がオンでも、配列が違っても位置で効く)
   const nudge = d => choose('dyn', Math.min(DYNAMICS.length - 1, Math.max(0, set.dyn + d)));
-  const P = Object.fromEntries(OCTAVES.map((p, i) => [p.code, i]));
+  const P = Object.fromEntries(BLOWS.map((p, i) => [p.code, i]));
   const V = Object.fromEntries(VALVES.map((v, i) => [v.code, i]));
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -159,8 +166,8 @@
     const act = c in P ? () => blow(c, P[c])
       : c in V ? () => valve(c, V[c])
       : c === 'Space' ? tongue
-      : c === 'KeyX' ? () => nudge(-1)
-      : c === 'KeyC' ? () => nudge(1)
+      : c === 'KeyV' ? () => nudge(-1)
+      : c === 'KeyB' ? () => nudge(1)
       : digit && TONES[digit - 1] ? () => choose('tone', TONES[digit - 1].id) : null;
     if (!act) return;
     e.preventDefault();
