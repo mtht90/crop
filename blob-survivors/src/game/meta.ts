@@ -57,7 +57,8 @@ export function charStats(id: string, up: Ups, star: number): CharStats {
   return { hp: 320 * r * Math.pow(UP_GROW, up.hp), atk: 20 * r * Math.pow(UP_GROW, up.atk), def: 5 * r * (1 + 0.015 * up.hp), cdr: 0, crit: 0.05 };
 }
 /** Gold inflation: what a stage pays grows at the same pace as what the next levels cost. */
-export const goldScale = (cleared: number) => Math.pow(1.135, Math.max(0, cleared));
+/** From chapter 6 on gold climbs a little faster: that keeps the pace even up to chapter 100 (1.135 alone falls behind the monsters). */
+export const goldScale = (cleared: number) => Math.pow(1.135, Math.max(0, cleared)) * Math.exp(0.016 * Math.max(0, cleared - 50));
 
 // ------------------------------------------------------------------ skills (the weapons, cast on demand)
 export interface SkillDef { id: WeaponId; rarity: Rarity; cd: number; dur: number; burst: number; kind: string }
@@ -148,13 +149,21 @@ export const stageLabel = (n: number) => `${Math.ceil(n / 10)}-${((n - 1) % 10) 
  * above the curve and usually take a few tries and upgrades (checked with an economy model and headless fights).
  */
 export const difficulty = (k: number, lin = 0.25) => (1 + lin * k) * Math.pow(1.118, k);
+/** The stages climb steeply from chapter 3 to 6 (four times the curve above in the end), then a little faster than it. Expeditions keep the plain curve. */
+const SURGE = [20, 40, 0.035, 0.002];
+export const surge = (k: number) => { const x = Math.max(0, k - SURGE[0]), y = Math.min(x, SURGE[1]); return Math.exp(SURGE[2] * y + SURGE[3] * (x - y)); };
+/** The stage index whose monsters are as strong as the plain curve at k: what an expedition floor is worth. */
+export function likeStage(k: number) {
+  const x = k - SURGE[0], g = Math.log(1.118), a = 1 + SURGE[2] / g, b = 1 + SURGE[3] / g; if (x <= 0) return k;
+  return SURGE[0] + (x <= SURGE[1] * a ? x / a : SURGE[1] + (x - SURGE[1] * a) / b);
+}
 const LOOP = ['', ' II', ' III', ' IV', ' V'];
 /**
  * 1000 stages (100-10 is the last one for now), 10 per chapter. A chapter keeps one theme and a monster line-up that grows during the
  * chapter; stage x-10 is the chapter boss. Packs stay small enough that she can always move and fight.
  */
 export function stage(n: number): StageDef {
-  const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = s === 9 ? 1.6 : s === 4 ? 1.4 : 1;
+  const k = n - 1, c = Math.floor(k / 10), s = k % 10, tough = (s === 9 ? 1.6 : s === 4 ? 1.4 : 1) * surge(k);
   const base = THEMES[c % THEMES.length], loop = Math.floor(c / CAST.length), again = Math.floor(c / THEMES.length);
   const theme = again ? { ...base, name: base.name + (LOOP[again] ?? ` ${again + 1}`) } : base;
   const cast = CAST[c % CAST.length], size = 3 + Math.min(2, Math.floor(s / 3)), from = Math.round(s / 9 * (cast.mobs.length - size));

@@ -826,15 +826,25 @@ body.rest #rest { --u: clamp(.55px, .1185vh, 1.5px); position: fixed; inset: 0; 
 .sigrow { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; text-align: left; } .sigrow .skf { flex: none; width: 52px; } .sigrow .skf img.sp { width: calc(100% - 8px); height: calc(100% - 8px); }
 .sigrow p { margin: 0; min-width: 0; } .sigrow small { display: block; font-size: 10px; font-weight: 900; color: #c06090; } .sigrow b { display: block; font-size: 15px; font-weight: 900; line-height: 1.3; } .sigrow p > span { display: block; font-size: 12px; font-weight: 700; line-height: 1.4; }
 #hud .sk.sig::before { background: linear-gradient(160deg, #fff, #ffd24a 40%, #ff8a3a); } #hud .sk.sig { filter: drop-shadow(0 0 6px rgba(255,190,60,.95)); }
-.cutin { position: absolute; z-index: 30; left: 0; right: 0; top: 17%; height: 92px; pointer-events: none; animation: cutin 1.15s both; }
-.cutin .cb { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 16%, 100% 0, 100% 84%, 0 100%); background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 45%, #fff) 55%, var(--c)); }
-.cutin .cb::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(94deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.35) 15px 17px, rgba(255,255,255,0) 19px 31px); animation: cutline .35s linear infinite; mix-blend-mode: screen; }
-.cutin img { position: absolute; z-index: 1; animation: cutface 1.15s both; }
-.cutin b { position: absolute; right: 5%; top: 50%; transform: translateY(-50%) rotate(-1.5deg); max-width: 62%; font-size: clamp(20px, 6vw, 32px); font-weight: 900; line-height: 1.15; text-align: right; color: #fff; -webkit-text-stroke: 5px rgba(50,20,60,.85); paint-order: stroke fill; animation: cutname 1.15s both; }
-@keyframes cutin { 0% { transform: scaleY(0); } 12%, 82% { transform: none; opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
-@keyframes cutline { to { transform: translateX(-31px); } }
-@keyframes cutface { 0% { transform: translateX(-60%); } 18% { transform: none; } 100% { transform: translateX(6%); } }
-@keyframes cutname { 0% { translate: 60% 0; opacity: 0; } 20% { translate: 0 0; opacity: 1; } 100% { translate: -3% 0; } }
+.cutin { position: absolute; z-index: 30; inset: 0; overflow: hidden; pointer-events: none; --y: 46cqh; --l: color-mix(in srgb, var(--c) 35%, #fff); }
+.cutin > * { position: absolute; }
+.cutin .cd { inset: 0; background: rgba(0,0,0,.55); animation: ct-dim 1.5s both; }
+.cutin .ch { inset: 0; clip-path: polygon(-90px 0, calc(100% + 90px) 0, calc(100% + 90px) calc(var(--y) - var(--h) * .45 - var(--k) + 1px), -90px calc(var(--y) + var(--h) * .45 + var(--k) + 1px)); animation: ct-up 1.5s both; }
+.cutin .ch.lo { clip-path: polygon(-90px calc(var(--y) + var(--h) * .45 + var(--k)), calc(100% + 90px) calc(var(--y) - var(--h) * .45 - var(--k)), calc(100% + 90px) 100%, -90px 100%); animation-name: ct-lo; }
+.cutin .ce { position: absolute; left: -90px; right: -90px; top: calc(var(--y) - var(--h) / 2); height: var(--h); overflow: hidden; border-block: 5px solid #fff; background: linear-gradient(90deg, var(--c), var(--l), var(--c)); animation: ct-open 1.5s both; }
+.cutin .ce i { position: absolute; inset: 0 -60px 0 0; background: repeating-linear-gradient(94deg, rgba(255,255,255,0) 0 14px, rgba(255,255,255,.45) 15px 17px, rgba(255,255,255,0) 19px 31px); animation: ct-line .3s linear infinite; }
+.cutin .ce img { position: absolute; left: 50%; top: 50%; height: calc(var(--h) * 1.18); max-width: none; translate: -50% -50%; -webkit-mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); animation: ct-pan 1.5s both linear; }
+.cutin .cs { left: -20%; right: -20%; top: var(--y); height: 14px; margin-top: -7px; rotate: var(--a); background: linear-gradient(90deg, transparent, #fff 20% 80%, transparent); box-shadow: 0 0 22px 6px var(--c); animation: ct-cut 1.5s both; }
+.cutin b { left: 0; right: 0; top: var(--y); translate: 0 -50%; rotate: var(--a); text-align: center; white-space: nowrap; font: 400 var(--f)/1.1 'Reggae One', 'M PLUS Rounded 1c', sans-serif; color: #fff; -webkit-text-stroke: calc(var(--f) * .17) color-mix(in srgb, var(--c) 42%, #1a0826); paint-order: stroke fill; animation: ct-name 1.5s both; }
+@keyframes ct-dim { 0%, 100% { opacity: 0; } 10%, 84% { opacity: 1; } }
+@keyframes ct-line { to { transform: translateX(-31px); } }
+@keyframes ct-open { 0% { clip-path: inset(50% 0); } 12%, 100% { clip-path: inset(0); } }
+@keyframes ct-pan { 0% { transform: translateX(70px); } 40%, 100% { transform: translateX(-8px); } }
+@keyframes ct-up { 0%, 42% { transform: none; } 56%, 84% { transform: translate(26px, calc(var(--h) * -.46)); opacity: 1; } 100% { transform: translate(60px, calc(var(--h) * -1.1)); opacity: 0; } }
+@keyframes ct-lo { 0%, 42% { transform: none; } 56%, 84% { transform: translate(-26px, calc(var(--h) * .46)); opacity: 1; } 100% { transform: translate(-60px, calc(var(--h) * 1.1)); opacity: 0; } }
+@keyframes ct-cut { 0%, 36% { clip-path: inset(-40px 100% -40px 0); } 43% { clip-path: inset(-40px 0 -40px 0); opacity: 1; } 58%, 100% { clip-path: inset(-40px 0 -40px 0); opacity: 0; } }
+@keyframes ct-name { 0%, 44% { scale: .7; opacity: 0; } 54% { scale: 1.08; opacity: 1; } 62%, 86% { scale: 1; opacity: 1; } 100% { scale: 1.25; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cutin .ce i, .cutin .ce img { animation: none; } }
 @media (max-height: 700px) { #chars .cdet .note { display: none; } }
 
 /* the signature skill stands a little apart from the others */

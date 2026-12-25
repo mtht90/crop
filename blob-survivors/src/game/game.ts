@@ -95,7 +95,7 @@ function equipSkills(cd: number) {
     const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst, mul }; slot.inst = makeWeapon(slot);
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
-  G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e));
+  G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e)); new Image().src = `assets/chars/${meta.party}_e.webp`;
   G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));
 }
 /** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */

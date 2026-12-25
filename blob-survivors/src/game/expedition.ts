@@ -6,7 +6,7 @@
  * gets. One can look in at any time; then the floor is really fought, and the clock takes over again afterwards.
  */
 import type { Meta, Trip } from '../core/save';
-import { bossTier, difficulty, goldScale, mobScale, recPower, stage, type StageDef } from './meta';
+import { bossTier, difficulty, goldScale, likeStage, mobScale, recPower, stage, type StageDef } from './meta';
 import { BOSS_KIT, ENEMIES } from './data';
 import { HALLS } from '../world/dungeon';
 import { dropArm, type GotArm } from './arms';
@@ -16,6 +16,8 @@ export const EXP_OPEN = 5; // stage that opens it (1-5)
 export interface FloorDef extends StageDef { floor: number; /** which of the five halls */ hall: number; bossFloor: boolean }
 /** Strength of a floor on the stage scale, as a stage index. */
 const depth = (f: number) => (f - 1) / 2;
+/** Its gold is that of the stage with monsters just as strong. */
+const worth = (f: number) => likeStage(depth(f));
 
 export function floorDef(f: number): FloorDef {
   const k = depth(f), area = Math.floor((f - 1) / 10), i = (f - 1) % 10, c = Math.min(99, area % 5 + 5 * Math.floor(area / 10)), late = area % 10 >= 5;
@@ -57,7 +59,7 @@ export interface Haul { char: string; from: number; at: number; gold: number; st
 /** What floors `from`..`at` are worth; `best` is the record before this trip. */
 export function haul(m: Meta, from: number, at: number, best: number): Haul {
   const r: Haul = { char: m.exp?.char ?? m.party, from, at, gold: 0, stones: 0, lv: 0, record: Math.max(0, at - Math.max(best, from - 1)), items: [], arms: [] };
-  for (let f = from; f <= at; f++) { r.gold += 120 * goldScale(depth(f)); r.stones += 3 + Math.min(5, Math.floor(f / 40)); if (f % 5 === 0) r.stones += f % 10 ? 10 : 20; if (f % 10 === 0) r.lv += 4; }
+  for (let f = from; f <= at; f++) { r.gold += 120 * goldScale(worth(f)); r.stones += 3 + Math.min(5, Math.floor(f / 40)); if (f % 5 === 0) r.stones += f % 10 ? 10 : 20; if (f % 10 === 0) r.lv += 4; }
   r.gold = Math.round(r.gold * (1 + modsOf(m).gold)); r.stones += r.record * 5; return r;
 }
 /** Bank the trip noted in the save. */
@@ -65,8 +67,8 @@ export function settle(m: Meta): Haul | null {
   const e = m.exp; if (!e) return null; const r = haul(m, e.from, e.at, m.expBest); m.exp = null;
   if (e.at < e.from) return r;
   for (let f = e.from; f <= e.at; f++) if (f % 10 === 0) { // each big boss may leave a piece of equipment, like a chapter boss
-    const n = Math.max(20, Math.ceil(depth(f) / 10) * 10), arm = dropArm(m, n, goldScale(depth(f))); if (arm) r.arms.push(arm);
-    const it = rollItem(m, n, false, goldScale(depth(f))); if (!it) continue;
+    const n = Math.max(20, Math.ceil(depth(f) / 10) * 10), arm = dropArm(m, n, goldScale(worth(f))); if (arm) r.arms.push(arm);
+    const it = rollItem(m, n, false, goldScale(worth(f))); if (!it) continue;
     r.items.push(it); if (it.dup) m.gold += it.gold; else m.bag.push(it.id);
   }
   m.gold += r.gold; m.stones += r.stones; m.up.atk += r.lv; m.up.hp += r.lv; m.expBest = Math.max(m.expBest, e.at); return r;

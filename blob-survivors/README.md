@@ -287,6 +287,9 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 
 From EarBat on the models are baked with `configs3.py`, which also covers these CC0 ones: ZombieSquirrel and ForestGiant (opengameart.org/content/undead-squirrel-animated, forest-monster; CDmir, textures with TinyWorlds) and BuffWolf (vtubeme.com/free-vrm-avatars/cc0/buffedwolf; Polygonal Mind, the .vrm says CC0). SnowBrute to ClawCherub are baked with `configs4.py`; the two dragon models each hold two colours, used as separate bosses.
 
+### Signature cut-in
+On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) the hero's eyes appear on a band, a slash cuts it in two and the skill's name shows between the halves. `public/assets/chars/<id>_e.webp` (1060×380) are close-ups rendered from the game's own avatars.
+
 ### Gacha cut-in art (`src/ui/cut`)
 | Files | Source | Author | License |
 |---|---|---|---|
@@ -296,6 +299,7 @@ From EarBat on the models are baked with `configs3.py`, which also covers these 
 | src/ui/title/group (title picture) | rendered from the game's own avatars and weapons (credited above); sky as in sky_R, ornament as in halo, sparkles from fx/particles | infitek / GDJ / as above | CC BY 4.0 / CC0 |
 | site/icon-*, apple-touch-icon (home-screen icon) | Mofi (credited above) on a drawn two-colour background | wlily | CC0 |
 | src/ui/title/logo | letters: github.com/fontworks-fonts/RocknRoll (converted to outlines); sword: weapon 28897c; ornament: halo | The RocknRoll Project Authors | SIL OFL 1.1 |
+| Reggae One (`src/fonts`, names in the signature cut-in) | github.com/fontworks-fonts/Reggae | The Reggae Project Authors | SIL OFL 1.1 |
 | Kaisei Decol (`src/fonts`) | github.com/Font-Kai/Kaisei | The Kaisei Project Authors | SIL OFL 1.1 |
 
 Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/game/enemies.ts`), so new dark models fit in without repainting.
@@ -305,7 +309,7 @@ Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/
 - **Gear drops rarely**, only when a stage is cleared: 8%, or 25% on the tenth stage of a chapter. The first clear of 1-10 always gives one.
 - **Enemy attacks are always red**: ground markings (white line, dark outline, blinking just before the blow), solid red bullets, and a red mark and slash for small enemies. Small enemies hurt with their swing, not by touch.
 - **Strength comes from upgrades only.** Levels multiply HP and ATK by 1.08 (no cap, cost ×1.1 per level), gear adds a percentage, duplicates and skills come from the gacha. Clearing stages by itself gives no stats; upgrades bought during a fight apply at once.
-- Difficulty compounds: `D(k) = (1 + 0.25k) · 1.118^k` drives monster HP, damage and boss HP; gold grows by 1.135 per stage. x-5 (mid boss, ×1.4) and x-10 (chapter boss, ×1.6) are walls that need upgrades. Monsters also get faster and bosses attack more often. After 45 s a boss gets furious (damage and speed rise every 10 s).
+- Difficulty compounds: `D(k) = (1 + 0.25k) · 1.118^k` drives monster HP, damage and boss HP; gold grows by 1.135 per stage (a further e^0.016 per stage after 5-10, which keeps the pace even up to 100-10). Normal stages are multiplied by `surge(k)`: flat in chapters 1–2, e^0.035 per stage from 3-1 to 6-10 (×4), then e^0.002. Expeditions keep the plain curve and pay the gold of the stage that is as strong (`likeStage`). x-5 (mid boss, ×1.4) and x-10 (chapter boss, ×1.6) are walls that need upgrades. Monsters also get faster and bosses attack more often. After 45 s a boss gets furious (damage and speed rise every 10 s).
 - Each stage shows a **recommended power** on the same scale as the player's combat power (yellow while she is below it); the defeat card links straight to the upgrade screens.
 - Readable packs: quota 40 → 90, 26 → 60 on the field, plus a **wave** from one side every 8 s, so there is always a way out. Hemmed-in heroes roll out through the widest gap, and they also roll out of telegraphed boss attacks and bullets. 
 - Hero movement: acceleration-limited velocity, approach hysteresis with arrival easing, low-passed intent and a critically damped heading spring.
