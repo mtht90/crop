@@ -4,6 +4,7 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
+import { sigPic } from './sigpic';
 import { loadChar, loadArm, clipsFor, fxFor, loadNature, keepChars, dropToons, needFx } from '../core/assets';
 import { armOf, styleOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
@@ -73,7 +74,7 @@ let recent: string[] = [];
 
 /** Put the chosen weapon in her hands; the old one stays until the new one is here. */
 export function takeArm() {
-  const p = G.player, id = p && armOf(meta); if (!p || p.arm === id) return;
+  sigPic(meta.party, armOf(meta)); const p = G.player, id = p && armOf(meta); if (!p || p.arm === id) return;
   Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(() => loadArm(id)).then((m) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style); dropToons('arms/', [id]); }).catch((e) => console.warn('weapon', e));
 }
 
@@ -99,7 +100,7 @@ function equipSkills(cd: number) {
     const slot: WeaponSlot = { id, lv, evo: false, inst: null, dmgDone: 0, active: 0, burst: d.burst, mul }; slot.inst = makeWeapon(slot);
     return { id, slot, cd: cd < 0 ? d.cd * G.stats.cd : cd, cdMax: d.cd, dur: d.dur, casts: 0 };
   });
-  G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e)); new Image().src = `assets/chars/${meta.party}_c.webp`;
+  G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e)); sigPic(meta.party, armOf(meta)); new Image().src = `assets/chars/${meta.party}_c.webp`;
   G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e)); needFx(FOE_FX, 1).catch((e) => console.warn('fx', e));
 }
 /** Just the numbers: attack, HP and so on. */

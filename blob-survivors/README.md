@@ -289,7 +289,7 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 From EarBat on the models are baked with `configs3.py`, which also covers these CC0 ones: ZombieSquirrel and ForestGiant (opengameart.org/content/undead-squirrel-animated, forest-monster; CDmir, textures with TinyWorlds) and BuffWolf (vtubeme.com/free-vrm-avatars/cc0/buffedwolf; Polygonal Mind, the .vrm says CC0). SnowBrute to ClawCherub are baked with `configs4.py`; the two dragon models each hold two colours, used as separate bosses.
 
 ### Signature skill band
-On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) two brush strokes in the hero's colour run across near the top, the hero leaps onto them with a drawn sword and the skill's name is written in Reggae One; it lasts 1.5 seconds and the fight stays visible. `public/assets/chars/<id>_s.webp` (1260×448, white edge baked in) are rendered from the game's own avatars.
+On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) two brush strokes in the hero's colour run across near the top, the hero leaps onto them with a drawn sword and the skill's name is written in Reggae One; it lasts 1.5 seconds and the fight stays visible. She holds the weapon in use: `src/game/sigpic.ts` puts `public/assets/cut/<hero>.webp` and the weapon from `arms0–2.webp` (rendered from the game's own models in the same pose) together at the grip, once whenever one of them changes.
 
 ### Gacha cut-in art (`src/ui/cut`)
 | Files | Source | Author | License |

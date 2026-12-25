@@ -35,7 +35,7 @@ function put(o: THREE.Object3D | null) { if (!o || !used.delete(o)) return; scen
 /** Everything a hero's signature needs, ahead of the first use. */
 export function sigNeeds(id: string, prio = 0): Promise<unknown> {
   const d = SIG[id]; if (!d) return Promise.resolve();
-  new Image().src = `assets/chars/${id}_s.webp`; document.fonts.load('400 40px "Reggae One"', d.name).catch(() => {}); // the band
+  document.fonts.load('400 40px "Reggae One"', d.name).catch(() => {}); // the band
   if (id === 'mint' || id === 'meri') loadNature('meadow', prio + 1).catch(() => {});
   if (id === 'nene') shade('nene', 0x7a4cff).end();
   return Promise.all([needFx(d.fx, prio), ...(d.props ?? []).map(async (n) => { const g = await loadProp(n, prio); if (n.startsWith('jaw')) g.traverse((o: any) => { if (o.isMesh) o.material = new THREE.MeshToonMaterial({ color: 0xd6efff, emissive: 0x2a6ab0, emissiveIntensity: 0.18 }); }); if (n === 'moon') g.traverse((o: any) => { if (o.isMesh) o.material = new THREE.MeshToonMaterial({ color: 0xfff0b8, emissive: 0xffd76a, emissiveIntensity: 0.55 }); }); src[n] = g; })]);

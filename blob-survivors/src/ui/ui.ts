@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { icons, armPics } from './icons';
 import { ARM_CREDITS } from './arm-credits';
 import { SIG } from '../game/sigdata';
+import { sigPic, sigShot } from '../game/sigpic';
 import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
@@ -944,7 +945,7 @@ ui.skillCast = (k) => {
   const b = hud.querySelectorAll<HTMLElement>('.sk')[k + 1]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   if (menuOpen()) return;
   if (k < 0) { // her own skill: a brush stroke across the top, the hero with a drawn sword, the name on it
-    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--n:${[...SIG[id].name].length}"><i class="s1"></i><i class="s3"></i><i class="s2"></i><div class="hw"><img src="assets/chars/${id}_s.webp" alt=""></div><b>${SIG[id].name}</b><b aria-hidden="true">${SIG[id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1500); return;
+    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--n:${[...SIG[id].name].length}"><i class="s1"></i><i class="s3"></i><i class="s2"></i><div class="hw"></div><b>${SIG[id].name}</b><b aria-hidden="true">${SIG[id].name}</b></div>`); const pic = sigShot(id); if (pic) $('.hw', el).append(pic); sigPic(id, armOf(meta)); app.appendChild(el); setTimeout(() => el.remove(), 1500); return;
   }
   const s = G.skills[k]; const el = h(`<div class="castname">${img('w_' + s.id)}<b>${W[s.id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1300);
 };
