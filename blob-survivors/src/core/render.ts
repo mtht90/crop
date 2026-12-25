@@ -18,6 +18,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.id = 'gl';
 
+/** The neutral tone curve takes a fixed amount off every colour, which turned dark clothes, rocks and shaded sides plain black.
+ *  Here it lets go of the dark ones, and the darkest tones are raised a little toward plum. Bright colours stay as they were. */
+const SOFT = 'c += vec3( 0.026, 0.022, 0.033 ) * exp( -14.0 * dot( max( c, vec3( 0.0 ) ), vec3( 0.3, 0.59, 0.11 ) ) );';
+const chunk = THREE.ShaderChunk as Record<string, string>;
+chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace('color -= offset;', 'color -= offset * smoothstep( 0.12, 0.6, max( color.r, max( color.g, color.b ) ) );');
+// without post effects each solid material does this itself
+chunk.opaque_fragment += `\n#if defined( OPAQUE ) && defined( TONE_MAPPING )\n { vec3 c = gl_FragColor.rgb; ${SOFT} gl_FragColor.rgb = c; }\n#endif\n`;
+
 export const scene = new THREE.Scene();
 const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 256; const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 /** Clear sky: `top` fades to `low` at the horizon. */
@@ -42,12 +50,17 @@ export const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 160);
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }';
 export const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-// guard against NaN/inf from additive stacks before bloom (otherwise black flashes)
+// a broken pixel (NaN or infinite, from additive stacks) takes the colour beside it, never black
 composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: VS,
-  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); if(any(isnan(c))||any(isinf(c))) c=vec4(0.0); gl_FragColor=min(c,vec4(12.0)); }' }));
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; bool bad(vec4 c){ return !(c.r >= 0.0 && c.g >= 0.0 && c.b >= 0.0 && c.r + c.g + c.b < 60000.0); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      if (bad(c)) { vec2 s = 1.0 / vec2(textureSize(tDiffuse, 0)); vec4 q = vec4(0.0); for (int i = 1; i <= 4; i++) { float r = float(i * i); for (int k = 0; k < 4; k++) { vec2 o = k == 0 ? vec2(r, 0.0) : k == 1 ? vec2(-r, 0.0) : k == 2 ? vec2(0.0, r) : vec2(0.0, -r); vec4 v = texture2D(tDiffuse, vUv + o * s); if (!bad(v)) q += vec4(v.rgb, 1.0); } if (q.a > 0.0) break; } c = q.a > 0.0 ? vec4(q.rgb / q.a, 1.0) : vec4(1.0); }
+      gl_FragColor = min(c, vec4(12.0)); }` }));
 export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.45, 0.93);
 composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const out = new OutputPass(); // with post effects it is done once, on the finished picture
+out.material.fragmentShader = out.material.fragmentShader.replace(/(gl_FragColor = texture2D\( tDiffuse, vUv \);)/, `$1 { vec3 c = gl_FragColor.rgb; ${SOFT} gl_FragColor.rgb = c; }`);
+composer.addPass(out);
 export const hazePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, tint: { value: new THREE.Color(0xff9cc3) }, amt: { value: 0.12 }, dim: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, sat: { value: 1 }, veil: { value: 0 } },
   vertexShader: VS,

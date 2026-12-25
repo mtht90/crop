@@ -3,7 +3,7 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons, armPics } from './icons';
 import { ARM_CREDITS } from './arm-credits';
-import { SIG, faceCss } from '../game/sigdata';
+import { SIG } from '../game/sigdata';
 import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
@@ -916,6 +916,8 @@ const CREDITS: [string, string, string][] = [
   ['タイトルとガチャの空の背景 Three sky backgrounds', 'infitek（OpenGameArt）— 切り抜き・色調整', 'CC BY 4.0'],
   ['ガチャの星空 Perfectly Seamless Night Sky', 'Snabisch（OpenGameArt）', 'CC0'],
   ['タイトルとガチャの金の飾り Flourish / Ornamental Circle', 'GDJ（Openclipart）', 'CC0'],
+  ['固有スキルの帯の筆あと Brush stroke', 'Openclipart 211152 / 213817', 'CC0'],
+  ['フォント Reggae One', 'The Reggae Project Authors', 'SIL OFL 1.1'],
   ['タイトルロゴの文字 RocknRoll One', 'The RocknRoll Project Authors', 'SIL OFL 1.1'],
   ['フォント Kaisei Decol（解星デコール）', 'The Kaisei Project Authors', 'SIL OFL 1.1'],
   ['フォント M PLUS Rounded 1c', 'M+ FONTS Project', 'SIL OFL 1.1'],
@@ -941,8 +943,8 @@ ui.hud = updateHud;
 ui.skillCast = (k) => {
   const b = hud.querySelectorAll<HTMLElement>('.sk')[k + 1]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   if (menuOpen()) return;
-  if (k < 0) { // her own skill: a band with her face
-    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--n:${[...SIG[id].name].length}"><div class="cb"><img src="assets/chars/${id}_c.webp" style="${faceCss(id, 92)}" alt=""></div><b>${SIG[id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1150); return;
+  if (k < 0) { // her own skill: a brush stroke across the top, the hero with a drawn sword, the name on it
+    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--n:${[...SIG[id].name].length}"><i class="s1"></i><i class="s3"></i><i class="s2"></i><div class="hw"><img src="assets/chars/${id}_s.webp" alt=""></div><b>${SIG[id].name}</b><b aria-hidden="true">${SIG[id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1500); return;
   }
   const s = G.skills[k]; const el = h(`<div class="castname">${img('w_' + s.id)}<b>${W[s.id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1300);
 };

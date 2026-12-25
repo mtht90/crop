@@ -47,10 +47,9 @@ function mark(): THREE.Mesh {
         else if (sh == 2) { float an = abs(atan(q.x, q.y)); e = min(1.0 - d, (w - an) * max(d, 0.15)); f = step(d, k); }
         else { e = min(1.0 - d, d - w); f = step(d, w + (1.0 - w) * k); }
         if (e < 0.0) discard;
-        float px = fwidth(e) * 1.5, edge = 1.0 - smoothstep(px * 1.0, px * 1.8, e), rim = (1.0 - smoothstep(px * 3.2, px * 4.6, e)) * (1.0 - edge), soft = 1.0 - smoothstep(0.0, 0.22, e);
-        // dark outline, white line, then red that fills up; hot whitens it just before the blow
-        float al = 0.5 + 0.24 * f + 0.14 * soft; vec3 c = mix(col, vec3(1.0, 0.5, 0.42), hot * 0.8); al = mix(al, 0.92, hot * 0.7);
-        c = mix(c, vec3(1.0), rim); al = mix(al, 1.0, rim); c = mix(c, vec3(0.3, 0.0, 0.06), edge); al = mix(al, 0.85, edge); gl_FragColor = vec4(c, al * a); }`,
+        // no lines around it: red that fills up, a little stronger toward its edge; hot brightens it just before the blow
+        float soft = 1.0 - smoothstep(0.0, 0.2, e), al = 0.4 + 0.27 * f + 0.2 * soft; vec3 c = mix(col, vec3(1.0, 0.5, 0.42), hot * 0.8); al = mix(al, 0.88, hot * 0.7) * smoothstep(0.0, fwidth(e) * 1.5, e);
+        gl_FragColor = vec4(c, al * a); }`,
   }));
   m.renderOrder = 5; scene.add(m); return m;
 }

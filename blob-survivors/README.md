@@ -289,7 +289,7 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 From EarBat on the models are baked with `configs3.py`, which also covers these CC0 ones: ZombieSquirrel and ForestGiant (opengameart.org/content/undead-squirrel-animated, forest-monster; CDmir, textures with TinyWorlds) and BuffWolf (vtubeme.com/free-vrm-avatars/cc0/buffedwolf; Polygonal Mind, the .vrm says CC0). SnowBrute to ClawCherub are baked with `configs4.py`; the two dragon models each hold two colours, used as separate bosses.
 
 ### Signature skill band
-On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) a slim band near the top shows the hero's face (`public/assets/chars/<id>_c.webp`, placed by `faceCss`) and the skill's name for about a second; the fight stays visible.
+On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) two brush strokes in the hero's colour run across near the top, the hero leaps onto them with a drawn sword and the skill's name is written in Reggae One; it lasts 1.5 seconds and the fight stays visible. `public/assets/chars/<id>_s.webp` (1260×448, white edge baked in) are rendered from the game's own avatars.
 
 ### Gacha cut-in art (`src/ui/cut`)
 | Files | Source | Author | License |
@@ -300,6 +300,8 @@ On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) a slim band near the top
 | src/ui/title/group (title picture) | rendered from the game's own avatars and weapons (credited above); sky as in sky_R, ornament as in halo, sparkles from fx/particles | infitek / GDJ / as above | CC BY 4.0 / CC0 |
 | site/icon-*, apple-touch-icon (home-screen icon) | Mofi (credited above) on a drawn two-colour background | wlily | CC0 |
 | src/ui/title/logo | letters: github.com/fontworks-fonts/RocknRoll (converted to outlines); sword: weapon 28897c; ornament: halo | The RocknRoll Project Authors | SIL OFL 1.1 |
+| src/ui/cut/stroke, dry (band of the signature skills) | openclipart.org 211152, 213817 (recoloured, cut) | Openclipart | CC0 |
+| Reggae One (`src/fonts`) | github.com/fontworks-fonts/Reggae | The Reggae Project Authors | SIL OFL 1.1 |
 | Kaisei Decol (`src/fonts`) | github.com/Font-Kai/Kaisei | The Kaisei Project Authors | SIL OFL 1.1 |
 
 Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/game/enemies.ts`), so new dark models fit in without repainting.

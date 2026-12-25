@@ -11,6 +11,15 @@ import { PACKED, bytes, json, urlOf, imageUrl, pair, prefetch, hurry, dropPacks,
 const A = 'assets/';
 const gltfL = new GLTFLoader();
 const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
+/** Small on the screen, thin dark outlines break up into black specks and deep shade colours read as holes: both move toward the lit colour. */
+function softShade(root: THREE.Object3D) {
+  const seen = new Set<unknown>(), lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, plum = new THREE.Color(0x9c7480);
+  root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+    if (!m?.isMToonMaterial || seen.has(m)) continue; seen.add(m);
+    if (m.isOutline) { if (m.outlineWidthFactor < 0.0015) m.outlineColorFactor.lerp(plum, 0.75); }
+    else if (lum(m.shadeColorFactor) < lum(m.color) * 0.7) m.shadeColorFactor.lerp(m.color, 0.4);
+  } });
+}
 const texL = new THREE.TextureLoader();
 /** Phones and tablets get half-size textures (tools/make_lite.py): the full set needs about 1 GB of GPU memory, which mobile Safari answers by killing the WebGL context. */
 export const LITE = isTouch || settings.quality === 0 || new URLSearchParams(location.search).has('lite');
@@ -189,7 +198,7 @@ export function loadChar(id: string) {
   if (!p) {
     p = (async () => {
       const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`, 0), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)).then(lean) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
-      const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm);
+      const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm); softShade(g.scene);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;
       return { vrm, scale: TARGET_H / Math.max(1, h) };
