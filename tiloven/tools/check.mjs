@@ -39,8 +39,11 @@ for (const { at, data } of loadJson('texts')) for (const x of [].concat(data)) {
 // レッスンなど: どこにあっても {t:"..."} は記法とみなす
 let lessonLines = 0;
 for (const { at, data } of loadJson('lessons')) (function walk(o, p) { if (o && typeof o === 'object') { if (typeof o.t === 'string') { lessonLines++; use(o.t, `${at} ${p}`); } for (const k in o) walk(o[k], p + '/' + k); } })(data, '');
+import { readFileSync, existsSync } from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs';
+let gLines = 0; const gp = path.join(ROOT, 'data/grammar.json');
+if (existsSync(gp)) JSON.parse(readFileSync(gp, 'utf8')).sections.forEach(s => s.blocks.forEach((b, i) => { if (typeof b.t === 'string') { gLines++; use(b.t, `data/grammar.json ${s.id}/${i}`); } }));
 const show = a => only.length ? a.filter(m => only.some(o => m.includes(o.replace(/^.*tiloven\//, '')))) : a;
 const E = show(errs), W = show(warns);
 W.slice(0, 40).forEach(m => console.log('注意 ' + m)); E.slice(0, 120).forEach(m => console.log('✗ ' + m));
-console.log(`語 ${entries.length}(根 ${entries.filter(e => e.proto).length} / 派生・合成 ${entries.filter(e => e.from).length})例文 ${entries.filter(e => e.ex).length} 読み物の行 ${lines} 教材の文 ${lessonLines} 同形 ${homo} / エラー ${E.length} 注意 ${W.length}`);
+console.log(`語 ${entries.length}(根 ${entries.filter(e => e.proto).length} / 派生・合成 ${entries.filter(e => e.from).length})例文 ${entries.filter(e => e.ex).length} 読み物の行 ${lines} 教材の文 ${lessonLines} 文法書の文 ${gLines} 同形 ${homo} / エラー ${E.length} 注意 ${W.length}`);
 process.exit(E.length ? 1 : 0);

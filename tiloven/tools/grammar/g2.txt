@@ -1,0 +1,567 @@
+# gojun | 語順:動くものから先に
+> give.EBB mother:s bread:o to child:g in morning:g . || 朝、母が子どもに焼き餅をあげた。 || 日本語とほとんど逆さまになる。
+日本語は「朝、母が、子どもに、焼き餅を、あげた」と、最後まで聞かないと何が起きたか分からない。ティロヴェンはまず出来事を置き、それから、だれが、何を、だれに、いつ、と広げていく。
+| 順番 | 役目 | 上の文では |
+| 1 | 何が起きたか(動詞) | {{give.EBB}} |
+| 2 | だれが(主) | {{mother:s}} |
+| 3 | 何を(対) | {{bread:o}} |
+| 4 | だれに、どこで(前置詞) | {{to child:g}} |
+| 5 | いつ | {{in morning:g}} |
+## 標があっても、順番は守る
+標を見れば「が」と「を」は分かる。それなら日本語のように並べかえてよさそうだが、ふだんは動詞・主・対の順を崩さない。乱れると、聞き手は「何か強めたいのだな」と受けとる。
+> see.EBB child:s bird:o . || 子どもが鳥を見た。
+> see.EBB bird:s child:o . || 鳥が子どもを見た。
+## 時を頭に出す
+時の語は、話の舞台を決めたいときだけ頭に出し、「,」で切る。
+> go.FLOW I:s to town:g tomorrow . || 私はあした町へ行く。
+> tomorrow , go.FLOW I:s to town:g . || あしたはね、町へ行くんだ。
+## 向きをそえる
+{{landward}}(陸のほうへ)、{{seaward}}(沖のほうへ)は動詞のすぐうしろに立つ。サナルでは右や左よりよく使う。
+> row.EBB landward father:s . || 父は陸のほうへこいだ。
+> sit.FLOW seaward . || 沖のほうにすわって。 || 食卓でもこう言う。
+> say seaward he_she:s . || あの人は沖へ向かって話す。 || 相手を見ずに話す、という決まった言い方。
+## 「AはBだ」
+名詞と名詞を「〜だ」で結ぶときだけ {{be}} を使う。**B が先、A があと**。新しく分かることから言う。
+> be teacher:s he_she:s . || あの人は先生だ。
+> be word:s tide:g it_dry:s . || それは潮のことばだ。
+> be.EBB teacher:s mother:s I:g . || 母は先生だった。
+## 「ある・いる・持っている」
+生きものでも物でも {{dwell}} ひとつ。「いる」と「ある」を分ける日本語より、ここは大ざっぱだ。
+> dwell cat:s on house:g . || 家の上に猫がいる。
+> dwell salt:s in soup:g . || 汁に塩が入っている。
+「持つ」という動詞では言わない。「私といっしょに舟がある」と言う。
+> dwell boat:s small with I:g . || 私は小さな舟を持っている。
+> dwell child:s three with he_she:g . || あの人には子どもが3人いる。
+
+# shuushoku | 修飾:だいじなものが先、説明はあと
+> book:s old mother:g I:g || 私の母の古い本 || 本・古い・母の・私の。日本語をうしろから読む感じ。
+説明することばは、すべて名詞の**うしろ**につく。何の話かを先に出し、そのあと絞っていく。
+> see.EBB I:s boat:o small . || 小さな舟を見た。
+> see.EBB I:s boat:o father:g . || 父の舟を見た。
+> see.EBB I:s boat:o three . || 舟を3艘見た。
+> see.EBB I:s boat:o this . || この舟を見た。
+> see.EBB I:s boat:o that give.EBB father:s to I:g . || 父がくれた舟を見た。
+## いくつも重ねるとき
+順番は、数、形容詞、持ち主、「この・あの」、最後に長い説明。名詞のそばほど、そのものに近い性質が来る。
+> dwell boat:s three small red here . || ここに小さな赤い舟が3艘ある。
+> old boat:s father:g this . || 父のこの舟は古い。 || 頭の {{old}} は述語、うしろは全部「舟」の説明。
+> lose.EBB I:s boat:o small father:g . || 父の小さな舟をなくした。
+## 「の」は持ち主だけではない
+日本語の「の」と同じように広く使う。持ち主、材料、中身、出どころ。
+> dwell house:s stone:g on mountain:g . || 山の上に石の家がある。
+> drink.FLOW I:s soup:o crab:g . || かにの汁を飲んでいる。
+> hear.EBB I:s story:o island:g . || 島の話を聞いた。
+ただし場所を示す「海の鳥」のようなものは、前置詞で言うほうがはっきりする。
+> beautiful bird.PL:s on sea:g . || 海の上の鳥たちは美しい。
+## 「の」が続くとき
+持ち主はうしろへうしろへと続く。日本語とは逆の向きに読む。
+> be name:s dog:g friend:g I:g it_dry:s . || それは私の友だちの犬の名前だ。 || 名前・犬の・友だちの・私の。
+
+# zenchishi | 前置詞:場所とあいだがら
+> dwell crab:s under stone:g . || かには石の下にいる。
+> dwell crab:s on stone:g . || かには石の上にいる。
+> dwell crab:s near stone:g . || かには石のそばにいる。
+日本語の「石の下に」は、石のうしろに説明が来る。ティロヴェンでは前に来る。そして、うしろの名詞は**必ず属の形**(nas・los・tes)になる。
+| 前置詞 | 意味 | 使いかた | 日本語 |
+| {{in}} | 〜の中に、〜で | {{in house:g}} | 家の中で |
+| {{on}} | 〜の上に | {{on water:g}} | 水の上に |
+| {{under}} | 〜の下に | {{under tree:g}} | 木の下に |
+| {{to}} | 〜へ、〜に | {{to sea:g}} | 海へ |
+| {{from}} | 〜から | {{from island:g}} | 島から |
+| {{near}} | 〜の近くに | {{near road:g}} | 道の近くに |
+| {{over}} | 〜を越えて、〜より | {{over mountain:g}} | 山を越えて |
+| {{between}} | 〜のあいだに | {{between hand.DU:g}} | 両手のあいだに |
+| {{with}} | 〜といっしょに | {{with friend:g}} | 友だちと |
+| {{without}} | 〜なしに | {{without salt:g}} | 塩なしで |
+| {{for}} | 〜のために | {{for child:g}} | 子どものために |
+| {{about}} | 〜について | {{about sea:g}} | 海について |
+| {{like}} | 〜のように | {{like bird:g}} | 鳥のように |
+| {{by}} | 〜で(手段) | {{by boat:g}} | 舟で |
+## 「に」と「で」を分けて考える
+日本語の「に」「で」は守備範囲が広い。訳すときは、何を言いたいのかに戻る。
+> go.FLOW I:s to school:g . || 学校に行く。(行き先)
+> dwell I:s in school:g . || 学校にいる。(場所)
+> work I:s in school:g . || 学校で働く。(場所)
+> come.EBB I:s by boat:g . || 舟で来た。(手段)
+> weep.EBB I:s because come.EBB letter:s . || 手紙が来たので泣いた。 || 「うれしさで泣く」のような理由の「で」は、前置詞でなく文で言う。
+## 「〜と」
+いっしょにする相手は {{with}}。物を並べるだけの「と」は {{and}}。並べるときは、両方に標をつける。
+> eat.FLOW I:s with grandmother:g . || 祖母といっしょに食べる。
+> eat.FLOW I:s rice:o and fish:o . || ごはんと魚を食べる。
+## 感情の向き
+だれかへの気持ちには {{to}}、何かをめぐる考えには {{about}}。
+> say.EBB he_she:s about boat:g to I:g . || あの人は舟のことを私に話した。
+> think.FLOW I:s about you:g . || あなたのことを考えている。
+> sing.EBB we_us:s for grandfather:g!dry . || 私たちは亡き祖父のために歌った。
+
+# hitei | 否定:「ない」は一度だけ
+> not eat I:s fish:o . || 私は魚を食べない。
+> not eat.FLOW I:s fish:o . || 私は(今は)魚を食べない。
+> not eat.EBB I:s fish:o . || 私は魚を食べなかった。
+{{not}} を動詞の前に置く。形容詞でも同じ。動詞の形は変わらない。
+> not far school:s . || 学校は遠くない。
+> not be teacher:s I:s . || 私は先生ではない。
+> not dwell water:s here . || ここには水がない。
+## 確かさは消えない
+否定にも、どうして知っているかが残る。
+> not come.EBB he_she:s . || あの人は来なかった。(私は待っていた)
+> not come.EBB.HEAR he_she:s . || あの人は来なかったそうだ。
+> not come.EBB.TRACE he_she:s . || あの人は来なかったらしい。 || 皿が使われていない。
+## もともと「ない」を含む語
+次の語は、それだけで打ち消しになる。{{not}} を**重ねる**のではなく、{{not}} の**かわりに**使う。だから副詞でも、立つ席は {{not}} と同じ動詞の前になる。名詞の2つは、ふつうの名詞の席に立つ。
+| 語 | 意味 |
+| {{never}} | けっして〜ない |
+| {{rarely}} | めったに〜ない |
+| {{not_yet}} | まだ〜ない |
+| {{no_longer}} | もう〜ない |
+| {{not_at_all}} | ちっとも〜ない |
+| {{nobody}} | だれも〜ない(名詞) |
+| {{nothing}} | 何も〜ない(名詞) |
+> never forget.FLOW I:s you:o . || あなたをけっして忘れない。
+> rarely laugh he_she:s . || あの人はめったに笑わない。
+> not_at_all cold water:s . || 水はちっとも冷たくない。
+> not_yet come.EBB boat:s . || 舟はまだ来ていない。
+> no_longer dwell he_she:s here . || あの人はもうここには住んでいない。
+> know nobody:s name:o he_she:g . || あの人の名前はだれも知らない。
+> say.EBB he_she:s nothing:o . || あの人は何も言わなかった。
+日本語は「だれも」と「ない」を必ず組にする。その癖で {{not}} を足すと、「知らない人はいない」のような、ややこしい文だと思われてしまう。
+## 「まだ」と「もう」
+打ち消しの2つは動詞の前、{{still}} と {{already}} はふつうの副詞なので動詞のあと。席の違いが、そのまま打ち消しかどうかの違いになる。
+| 日本語 | ティロヴェン | どんなとき |
+| まだ〜している | {{sleep.FLOW still}} | 続いている |
+| まだ〜していない | {{not_yet sleep.EBB}} | これから |
+| もう〜した | {{sleep.EBB already}} | 終わった |
+| もう〜していない | {{no_longer sleep}} | やめた |
+## すべてが、ではない
+{{not}} が打ち消すのは文全体。「みな来なかった」と「みなが来たわけではない」は分けて言う。
+> not come.EBB child.PL:s all . || 子どもたちみなが来たわけではない。
+> come.EBB nobody:s . || だれも来なかった。
+
+# toi | 問いと答え
+> q love you:s sea:o ? || 海は好き?
+> yes , love I:s it:o . || はい、好きです。
+> q go.FLOW you:s tomorrow ? || あした行く?
+> not go.FLOW . || 行かない。 || 答えは「はい」でなく、動詞をくり返すほうがふつう。
+はい・いいえで答える問いは、文の**頭**に {{q}} を置く。日本語の「か」は最後なので、聞きおわるまで問いかどうか分からない。こちらは一音目で分かる。だから声の終わりを上げなくてもよい。
+## 否定で聞かれたら
+> q not come.FLOW you:s ? || 来ないの?
+> no , not come.FLOW I:s . || うん、行かない。 || 日本語なら「うん」。ここでは「行かない」の側に合わせて「いいえ」。
+迷ったら「はい」も「いいえ」も言わず、動詞だけで答える。誤解のしようがない。
+## 相手の確かさをたずねる
+問いにつける確かさは、**答える人がどうして知っているか**を先回りする。
+> q come.EBB boat:s ? || 舟は来た? || あなたは見ていたでしょう、という問い。
+> q come.EBB.HEAR boat:s ? || 舟は来たって? || だれかから聞いていない?
+> q come.EBB.TRACE boat:s ? || 舟は来たみたい? || 何か跡はある?
+答えるほうは、自分の確かさに言いかえてよい。
+> come.EBB.TRACE . || 来たみたいだよ。 || 見たかと聞かれて、跡なら見た、と答える。
+## 疑問詞で聞く
+疑問詞も文の頭に出す。{{q}} はつけない。
+| 疑問詞 | 意味 |
+| {{who:s}} | だれが |
+| {{who:o}} | だれを |
+| {{who:g}} | だれの |
+| {{what:s}} | 何が |
+| {{what:o}} | 何を |
+| {{where}} | どこ |
+| {{when_q}} | いつ |
+| {{why}} | なぜ |
+| {{how}} | どうやって |
+| {{how_many}} | いくつ |
+> who:s come.EBB ? || だれが来たの?
+> who:o see.EBB you:s ? || だれを見たの? || 文頭にあっても、役目は語尾で分かる。
+> what:o eat.FLOW you:s ? || 何を食べているの?
+> where dwell he_she:s ? || あの人はどこに住んでいるの?
+> when_q return.FLOW father:s ? || お父さんはいつ帰るの?
+> why weep.FLOW child:s ? || なぜ子どもは泣いているの?
+> how make.EBB you:s boat:o this ? || この舟はどうやって作ったの?
+> how_many bird:s in tree:g ? || 木に鳥は何羽いる? || 数をたずねるときは名詞は単数で、すぐうしろに置く。「いる」は省ける。
+## どちら
+「どちら」という語はない。{{what:o}}(何を)や {{what:s}}(何が)でたずねて、選ぶものを {{or}} でつなぐ。
+> what:o want you:s , tea:o or water:o ? || お茶と水、どちらがいい?
+## 前置詞つきの疑問詞
+前置詞は疑問詞といっしょに頭へ動く。
+> with who:g go.FLOW you:s ? || だれと行くの?
+> about what:g say.FLOW they:s ? || 何の話をしているの?
+> be book:s who:g it_dry:s ? || それはだれの本? || 「だれの」だけは、本からはなれない。
+## ひとりごとの問い
+夢の形にすると、答えを求めない問いになる。
+> where dwell.DREAM he_she:s now ? || あの人は今ごろどこにいるのだろう。
+> q come.FLOW.DREAM boat:s ? || 舟は来るのかなあ。
+
+# jodoushi | できる・したい・しなければ
+> can I:s row boat:o . || 私は舟をこげる。
+> want I:s row boat:o . || 私は舟をこぎたい。
+> must I:s row boat:o . || 私は舟をこがなければならない。 || 頭の一語だけが変わる。
+{{can}}(できる)、{{want}}(したい)、{{must}}(しなければ)は、自分が動詞の席にすわり、もうひとつの動詞を主語のうしろに従える。
+
+並びは **助ける語・主語・動詞・目的語**。日本語の「こぐ・ことが・できる」とは逆に、できるかどうかが先に来る。
+## 潮と確かさは前の語だけ
+うしろの動詞はいつも憩いのまま。時や確かさは、頭の一語がすべて引き受ける。
+| 意味 | ティロヴェン |
+| こげる | {{can I:s row}} |
+| こげるようになる | {{can.FLOW I:s row}} |
+| こげた | {{can.EBB I:s row}} |
+| (あの人は)こげるそうだ | {{can.HEAR he_she:s row}} |
+| (あの人は)こげるらしい | {{can.TRACE he_she:s row}} |
+| こげたらなあ | {{can.DREAM I:s row}} |
+> can.EBB I:s row boat:o to island:g . || 島まで舟をこげた。
+> want.EBB child:s see sea:o . || 子どもは海を見たがった。
+> must.FLOW we_all:s go . || もう行かなければ。
+## 否定
+{{not}} も頭につく。
+> not can I:s sleep . || 眠れない。
+> not want he_she:s say . || あの人は話したがらない。
+> not must you:s wait . || 待たなくていいよ。 || 「待ってはいけない」ではない。禁止は {{not}} と満ちの命令で言う。
+## 同じ並びをとる動詞
+始める、続ける、終える、忘れる、学ぶ。日本語なら「歌いはじめる」と動詞をくっつけるところを、離して言う。
+> begin.EBB he_she:s sing . || あの人は歌いはじめた。
+> end.EBB I:s write letter:o . || 手紙を書きおえた。
+> forget.EBB I:s close door:o . || 戸を閉めわすれた。
+> learn.FLOW child:s read . || 子どもは読むことを習っている。
+> not_yet can he_she:s walk . || その子はまだ歩けない。
+## 主語がちがうとき
+「私が、あなたに、してほしい」のように、望む人とする人がちがうなら、{{that}} で文をつなぐ。
+> want I:s go . || 私は行きたい。
+> want I:s that go.FLOW.DREAM you:s . || 私はあなたに行ってほしい。 || まだ起きていないので、うしろは夢の形。
+> want mother:s that sleep.FLOW.DREAM child:s . || 母は子どもに眠ってほしい。
+## 主語がないとき
+だれのことでもない決まりや、呼びかけの命令では、動詞がそのまま続く。
+> begin.FLOW sing ! || 歌いはじめて!
+> not can walk on water:g . || 水の上は歩けない。
+
+# fukubun | 文をつなぐ:that とその仲間
+> know I:s that love you:s sea:o . || あなたが海を好きなのを知っている。
+> know I:s person:o that love sea:o . || 海の好きな人を知っている。 || どちらも {{that}}。前が動詞か名詞かで働きが分かれる。
+{{that}} は「ここから、もうひとつ文が始まる」という合図だ。
+## 「〜と」「〜ということ」
+言う、思う、知る、聞くのあとに文を続ける。
+> say.EBB mother:s that come.FLOW rainfall:s . || 雨になると母が言った。
+> think I:s that good boat:s this . || この舟はよいと思う。
+> hear.EBB I:s that return.EBB he_she:s . || あの人が帰ったと聞いた。
+中の文の潮は、**言った時・思った時**から見て選ぶ。上の「雨になる」は、母にとってこれからのことなので満ちになる。英語のように、前の動詞にそろえて昔の形にする必要はない。
+
+中の文の確かさは、言った人、思った人のもの。
+> say.EBB.HEAR he_she:s that sink.EBB boat:s . || あの人は、舟が沈むのを見たと話したそうだ。 || 私はそれを人から聞いた。あの人自身は「見た」と言っている。
+> say.EBB he_she:s that sink.EBB.HEAR boat:s . || あの人は、舟が沈んだそうだと言った。 || 私は本人から聞いた。あの人も人から聞いただけ。
+## 名詞を文でかざる
+関係節も {{that}} で始め、名詞のうしろに置く。中の文から、その名詞の席だけを**空ける**。
+> be person:s he_she:s that give.EBB book:o to I:g . || その人が、私に本をくれた人だ。 || 「だれが」の席が空いている。
+> read.FLOW I:s book:o that give.EBB he_she:s to I:g . || あの人がくれた本を読んでいる。 || 「何を」の席が空いている。
+> sing.EBB child:s that dwell near sea:g . || 海の近くに住む子どもが歌った。
+日本語は「海の近くに住む子ども」と、説明を先に聞かせる。ティロヴェンは、まず子どもを見せてから説明する。
+## 空けてはいけない席
+前置詞のうしろと、持ち主の席は空けない。そこには代名詞を残しておく。
+> be house:s it_dry:s that dwell.EBB I:s in it_dry:g . || それは私が住んでいた家だ。 || 直訳は「私がその中に住んでいた、家」。
+> know I:s person:o that go.FLOW you:s with he_she:g . || あなたがいっしょに行く人を知っている。
+> see.EBB I:s child:o that small hand.DU:s he_she:g . || 両手の小さな子どもを見た。
+## 分からないことをつなぐ
+疑問詞のある文は、{{that}} を使わずそのまま続ける。
+> not know I:s where dwell he_she:s . || あの人がどこに住んでいるのか知らない。
+> ask.EBB child:s why cold sea:s . || 海はなぜ冷たいのかと、子どもがたずねた。
+## 目的の「ために」
+名詞なら {{for}}、文なら {{in_order}}。文のほうは、まだかなっていないので夢の形になる。
+> work I:s for child.PL:g . || 子どもたちのために働く。
+> write.EBB I:s it_dry:o in_order not forget.DREAM I:s . || 忘れないように書いておいた。
+
+# setsuzoku | もし・なぜなら・〜するとき
+> if come.DREAM you:s , laugh.DREAM mother:s . || あなたが来たら、母は喜んで笑うだろう。
+> because come.EBB you:s , laugh.FLOW mother:s . || あなたが来たので、母は笑っている。
+> when come you:s , laugh mother:s . || あなたが来ると、母はいつも笑う。 || 「来たら」「来たので」「来ると」。
+つなぐ語は、その文の頭に立つ。日本語の「たら」「ので」は文の終わりにつくので、向きが逆になる。つないだ文は先でもあとでもよい。先に置いたら「,」で切る。
+## もし
+{{if}} のあとは夢の形、その結果も夢の形。どちらもまだ世界に起きていないからだ。潮を変えると、見こみが変わる。
+> if rain.FLOW.DREAM , dwell.FLOW.DREAM we_all:s here . || 雨になったら、ここにいよう。 || ありそうなこと。
+> if be.DREAM bird:s I:s , fly.DREAM I:s to you:g . || もし私が鳥だったら、あなたのところへ飛んでいくのに。 || 今とはちがう世界。
+> if come.EBB.DREAM he_she:s , not lose.EBB.DREAM we_us:s boat:o . || あの人が来ていたら、舟をなくさずにすんだのに。 || もう間に合わない。
+結果が命令なら、命令のままでよい。
+> if come.FLOW.DREAM wind:s , close.FLOW door:o . || 風が来たら、戸を閉めなさい。
+## たとえ・〜でないかぎり・まるで
+次の語も、うしろに夢の形を求める。
+> even_if rain.DREAM , go.FLOW I:s . || たとえ雨でも行くよ。 || 決心のほうは現実なので、夢にしない。
+> not go.FLOW I:s unless go.DREAM you:s . || あなたが行かないかぎり、私は行かない。
+> laugh.EBB he_she:s as_if know.DREAM he_she:s . || あの人は、まるで知っているかのように笑った。
+| 語 | 意味 | うしろの形 |
+| {{if}} | もし | 夢 |
+| {{even_if}} | たとえ〜でも | 夢 |
+| {{unless}} | 〜でないかぎり | 夢 |
+| {{as_if}} | まるで〜かのように | 夢 |
+| {{in_order}} | 〜するために | 夢 |
+| {{because}} | なぜなら、〜ので | 事実の形 |
+| {{when}} | 〜するとき | 事実の形 |
+| {{until}} | 〜するまで | 事実の形 |
+| {{although}} | 〜けれども | 事実の形 |
+## なぜなら・だから
+理由は {{because}}、結果は {{so}}。一つの文に両方は使わない。
+> not go.EBB we_us:s because bad wind:s . || 風が悪かったので、私たちは行かなかった。
+> bad.EBB wind:s , so not go.EBB we_us:s . || 風が悪かった。だから私たちは行かなかった。
+## とき・まで
+> when small I:s , fear I:s night:o . || 小さいころ、私は夜がこわかった。
+> when come.EBB I:s , sleep.FLOW child:s . || 私が来たとき、子どもは眠っていた。 || 来たのは一度きり、眠りはその最中。
+{{until}} は名詞も直接とれる。そのときは前置詞と同じで、うしろは属になる。
+> sing.EBB they:s until morning:g . || その人たちは朝まで歌った。
+> wait.FLOW until return.EBB tide:s . || 潮が帰るまで待って。 || 帰りきった時が目印なので、引き。
+## 前とあと
+{{before}} と {{after}} は前置詞。名詞ならそのまま、文を続けるなら {{that}} をはさむ。
+> eat.FLOW we_all:s after work_n:g . || 仕事のあとで食べよう。
+> eat.FLOW we_all:s after that return.EBB father:s . || 父が帰ったあとで食べよう。
+> close.FLOW door:o before that go you:s . || 行く前に戸を閉めて。
+> sing.EBB he_she:s before sleep_n:g . || 眠る前に、あの人は歌った。
+## けれど・それでも
+> love I:s sea:o , but fear I:s it:o . || 海は好きだが、こわくもある。
+> although old boat:s , strong it:s . || 舟は古いけれど、丈夫だ。
+## 並べる
+「そして」の {{and}}、「または」の {{or}} は、語も文もつなぐ。
+> go.EBB he_she:s and not return.EBB . || あの人は行って、帰らなかった。
+> q go.FLOW you:s by boat:g or by road:g ? || 舟で行く? それとも道を行く?
+
+# kuraberu | 比べる
+> big more sea:s over land:g . || 海は陸より大きい。
+「より大きい」は、「大きい・もっと」と言ってから、相手を {{over}} で示す。この語のもとの意味は「〜を越えて」。石を越えて大きい、という絵が残っている。
+> old more house:s this over town:g . || この家は町よりも古い。
+> love more I:s fish:o over rice:g . || 私はごはんより魚が好きだ。 || 動詞にも {{more}} がつく。すぐうしろに置く。
+> row quickly more he_she:s over I:g . || あの人は私より速くこぐ。 || 速さを比べるなら {{more}} は「速く」のすぐうしろ。
+## より小さく、より少なく
+「〜ほど〜ない」は、反対の語で言うか、「〜のように〜ではない」と言う。
+> small more river:s over sea:g . || 川は海より小さい。
+> not big river:s like sea:g . || 川は海ほど大きくない。
+## いちばん
+{{most}} を形容詞のうしろに置く。範囲は {{in}} や {{between}} で示す。
+> high most mountain:s this in island:g . || この山は島でいちばん高い。
+> give.FLOW fish:o small most to cat:g . || いちばん小さい魚は猫にあげて。
+## 同じくらい
+> big child:s like mother:g . || 子どもは母と同じくらい大きい。
+> same length:s oar.DU:g . || 二本の櫂は長さが同じだ。
+> same voice:s he_she:g with voice:g mother:g . || あの人の声は母親と同じだ。
+## だんだん
+満ちに {{more}} をそえると、ゆっくり増していく感じが出る。
+> cold.FLOW more wind:s . || 風がだんだん冷たくなる。
+> big.FLOW more child:s , and small.FLOW more house:s . || 子どもは大きくなり、家は小さくなっていく。
+
+# kazoekata | 数の言い方
+> sell.EBB I:s fish:o eight and two . || 魚を10匹売った。 || 「八と二」。十という区切りはない。
+サナルの人は、指ではなく**指のあいだ**で数えてきた。片手に4つ、両手で8つ。だから八で一まわりになる。
+| 数 | 語 | 数 | 語 |
+| 1 | {{one}} | 5 | {{five}} |
+| 2 | {{two}} | 6 | {{six}} |
+| 3 | {{three}} | 7 | {{seven}} |
+| 4 | {{four}} | 8 | {{eight}} |
+## 九から六十三
+「八がいくつ、と、いくつ」。八のかたまりが2つ以上なら、その数を前に置く。余りがなければ「と」はいらない。
+| 数 | 組み立て | 言い方 |
+| 9 | 8と1 | {{eight and one}} |
+| 10 | 8と2 | {{eight and two}} |
+| 16 | 2×8 | {{two eight}} |
+| 20 | 2×8と4 | {{two eight and four}} |
+| 23 | 2×8と7 | {{two eight and seven}} |
+| 40 | 5×8 | {{five eight}} |
+| 63 | 7×8と7 | {{seven eight and seven}} |
+## 六十四から上
+64がひとつの大きな区切りで、専用の語 {{sixty_four}} がある。日本語の「百」のような手ざわりの数だ。大きい束から順に「と」でつなぐ。
+| 数 | 組み立て | 言い方 |
+| 64 | 64 | {{sixty_four}} |
+| 100 | 64と4×8と4 | {{sixty_four and four eight and four}} |
+| 200 | 3×64と8 | {{three sixty_four and eight}} |
+| 512 | 8×64 | {{five_hundred_twelve}} |
+| 4096 | 8×512 | {{four_thousand_ninety_six}} |
+## 名詞といっしょに
+数詞は名詞のうしろ。名詞は単数のまま。
+> need we_us:s stone:o two eight . || 石が16個要る。
+> live.EBB grandmother:s!dry year:o sixty_four and three . || 祖母は67年生きた。
+> dwell island:s seven near town:g . || 町の近くに島が7つある。
+## 何番目
+順番は「数の」を足して言う。{{day:s number:g three}} で「三日目」、直訳は「数三の日」。
+> return.EBB he_she:s in day:g number:g three . || あの人は三日目に帰った。
+> be child:s number:g two I:s . || 私は二番目の子です。
+最初と最後だけは、別の語 {{first}} と {{last_adj}} がある。
+> remember I:s day:o first in school:g . || 学校での最初の日をおぼえている。
+## 半分と分けまえ
+> eat.EBB dog:s half:o fish:g I:g ! || 犬が私の魚を半分食べた!
+> take.EBB we_us:s part:o three from eight . || 私たちは八分の三を受けとった。 || 八つに分けたうちの三つ。
+## 七日と、あまりの一日
+一週間は七日。大潮の週と小潮の週が交互に来る。
+| 日 | 名前 | 意味 |
+| 1 | {{day_waking}} | 起き日 |
+| 2 | {{day_boat}} | 舟日。郵便舟が出る |
+| 3 | {{day_market}} | 市日 |
+| 4 | {{day_net}} | 網日 |
+| 5 | {{day_learning}} | 学び日 |
+| 6 | {{day_washing}} | 水日 |
+| 7 | {{day_sitting}} | すわり日 |
+> go.FLOW we_us:s to town:g in day_market:g . || 市日に町へ行く。
+新月のときには、どの週にも入らない「あまりの日」({{day_left_over}})がはさまる。長い月なら、満月のときにもう一日ある。
+## 十三の月
+月は12あって、それぞれ29日か30日。それだけでは一年に足りないので、残りの十日あまりを13番目の「小さい月」({{month_small}})と呼ぶ。月の名は名詞としてふるまい、時を言うには {{in}} をつける。
+> return bird.PL:s in month_bird:g . || 鳥たちは鳥の月に帰ってくる。
+> return.CAUS person.PL:s debt:o in month_small:g . || 人は小さい月に借りを返す。 || 年をまたぐ前に、貸し借りをなくす習わし。
+## 年をたずねる
+> how_many year:s with you:g ? || 年はいくつ? || 直訳は「あなたには年がいくつあるか」。
+> dwell year:s two eight and two with I:g . || 18歳です。
+八で割りきれる年は節目になり、16歳と64歳は町をあげて祝う。
+
+# teinei | 頼む・断る・あいさつする
+> give.FLOW water:o ! || 水をちょうだい!
+> give.FLOW.DREAM water:o . || 水をいただけますか。
+> give.FLOW.DREAM water:o , please . || どうか水をください。 || 上から下へ、ていねいになる。
+敬語にあたる特別な動詞はない。目上か目下かで代名詞が変わることもない。ていねいさは、**夢の形**で作る。「くれたらいいな」と心の中の願いとして差しだすので、相手は断りやすい。
+## 命令と禁止
+主語なしの満ちが命令。{{not}} をつければ禁止になる。
+> come.FLOW ! || おいで!
+> wait.FLOW here . || ここで待って。
+> not go.FLOW seaward now ! || 今は沖へ行くな!
+> not fear.FLOW . || こわがらないで。
+家族や友だちには、これで少しもきつくない。知らない人には夢をそえる。
+> not play.FLOW.DREAM here . || ここでは遊ばないでいただけますか。
+## さそう
+「あなたも」入る {{we_all:s}} を使う。夢をつけると、相手の気持ちをうかがう言い方になる。
+> eat.FLOW we_all:s ! || 食べよう!
+> walk.FLOW.DREAM we_all:s together ? || いっしょに歩きませんか。
+## 断る
+{{no}} だけで断ると強すぎる。できないこと、望みはあることを言う。
+> want I:s go , but not can I:s . || 行きたいのですが、行けません。
+> not can.FLOW I:s tomorrow . || あしたは無理そうです。
+## あいさつ
+| 言い方 | 意味 | いつ |
+| {{hello}} | こんにちは | 一日じゅう。もとは「潮」の語から |
+| {{thanks}} | ありがとう | 「よい」と同じ根 |
+| {{please}} | どうか | 「ほしい」と同じ根 |
+> hello ! how dwell you:s ? || こんにちは。お元気ですか。 || 直訳は「どんなふうにいますか」。
+> good I:s , thanks . || 元気です、ありがとう。
+> return.FLOW with tide:g . || またね。 || 直訳は「潮といっしょに帰ってきて」。別れるとき、見送る側が言う。
+> return.FLOW I:s with tide:g . || またね。 || 出かける側の答え。
+> quiet.FLOW.DREAM night:s . || おやすみなさい。 || 夜が静かでありますように。
+## お悔やみ
+亡くなった人の名を te で呼ぶ家族には、こう言って返す。
+> remember.FLOW we_all:s it_dry:o . || いっしょにおぼえていましょう。
+「私たち」は相手を含むほう。{{we_us:s}} と言うと、家族を外に置いてしまう。
+
+# tsukuru | 語の作り方
+> be teacher:s he_she:s that teach.EBB I:o . || その人が、私を教えた先生だ。 || {{teach}}(教える)から {{teacher}}(先生)。
+根になる語さえ知っていれば、はじめて見る語でもたいてい見当がつく。
+## 語尾をつける
+| 語尾 | はたらき | もと | できた語 |
+| -ak | すること、した結果 | {{sleep}} 眠る | {{sleep_n}} 眠り |
+| -ne | する人 | {{learn}} 学ぶ | {{student}} 生徒 |
+| -tu | 道具 | {{write}} 書く | {{pen}} ペン |
+| -mil | 場所 | {{heal}} 治す | {{hospital}} 病院 |
+| -el | 小さい、いとしい | {{wave}} 波 | {{ripple}} さざ波 |
+| -ha | 〜さ | {{beautiful}} 美しい | {{beauty}} 美しさ |
+| -os | 〜の多い、〜のような | {{salt}} 塩 | {{salty}} 塩からい |
+| -is | させる | {{see}} 見る | {{show}} 見せる |
+| -om | おのずと | {{hear}} 聞く | {{be_heard}} 聞こえる |
+| he- | ほどく、逆 | {{tie}} 結ぶ | {{untie}} ほどく |
+できた語の類は語尾で決まる。人の -ne は息、道具の -tu は濡、こと・場所・性質の -ak・-mil・-ha は乾。小ささの -el だけは、もとの類を引きつぐ。
+
+沈む子音は、ここでも浮かび上がる。{{beautiful}} のように最後まで子音が聞こえる語もあれば、{{sleep}} → {{sleep_n}} のように、沈んでいた k が g になって出てくる語もある。
+> long sleep_n:s cat:g . || 猫の眠りは長い。
+> salty soup:s this . || この汁は塩からい。
+> untie.EBB he_she:s rope:o . || あの人は綱をほどいた。
+## 語と語をつなぐ
+二つの名詞をつなぐと新しい語になる。**主役が先**、説明があと。日本語の「本屋」「朝ごはん」とは逆の順だ。
+| できた語 | 組み立て | 意味 |
+| {{tiloven}} | ことば+潮 | ティロヴェン |
+| {{library}} | 家+本 | 図書館 |
+| {{homework}} | 仕事+夜 | 宿題 |
+| {{storm_tide}} | 潮+わるい | 高潮 |
+| {{day_boat}} | 日+舟 | 舟日(週の二日目) |
+つなぎ目では音が混ざるので、もとの語が見えにくくなることもある。{{homework}} のなかに {{night}} が隠れているのを探してみてほしい。
+> go.FLOW I:s to library:g . || 図書館へ行ってくる。
+> forget.EBB child:s homework:o . || 子どもは宿題を忘れた。
+## 文にするか、語にするか
+その場かぎりの説明なら、語を作らず「の」でつなぐ。くり返し使うものだけが一語になる。
+> be house:s book:g old it_dry:s . || それは古い本の家だ。 || 本が山積みの家。図書館ではない。
+> be library:s it_dry:s . || それは図書館だ。
+
+# machigai | よくあるまちがい
+> be bird:s I:s . || 私は鳥だ。
+> be I:s bird:s . || 鳥は私だ。 || 「AはBだ」は B が先。日本語の順で並べると、こうなってしまう。
+日本語話者がつまずく所を、よくある順に並べた。まちがいの形には × をつけてある。
+## 一、動詞に「です」を足す
+形容詞の述語に {{be}} はいらない。
+| | 言い方 | 意味 |
+| × | {{be good soup:s}} | |
+| ○ | {{good soup:s}} | 汁はおいしい |
+> good soup:s . || 汁はおいしい。
+## 二、標を落とす
+標のない名詞は呼びかけになる。
+| | 言い方 | 意味 |
+| × | {{come.EBB friend}} | 来たよ、友よ |
+| ○ | {{come.EBB friend:s}} | 友だちが来た |
+> come.EBB friend:s . || 友だちが来た。
+## 三、前置詞のあとを「主」にする
+前置詞のあとは、いつも属。
+| | 言い方 | 意味 |
+| × | {{in house:s}} | |
+| ○ | {{in house:g}} | 家の中で |
+> sleep.FLOW dog:s in house:g . || 犬は家の中で眠っている。
+## 四、数詞と複数を重ねる
+| | 言い方 | 意味 |
+| × | {{boat.PL:s three}} | |
+| ○ | {{boat:s three}} | 舟が3艘 |
+> come.EBB boat:s three . || 舟が3艘来た。
+## 五、「している」を何でも満ちにする
+「知っている」「住んでいる」「好きだ」は動きの途中ではない。憩いで言う。
+| | 言い方 | 意味 |
+| × | {{know.FLOW I:s}} | 分かりはじめている |
+| ○ | {{know I:s}} | 知っている |
+> know I:s town:o this . || この町を知っている。
+> dwell I:s near sea:g . || 私は海の近くに住んでいる。
+## 六、聞いた話を言い切る
+通じるが、「どこで見たの」と聞き返される。ニュースも人のうわさも聞きの形で。
+> begin.EBB.HEAR rainfall:s in island:g . || 島では雨が始まったそうだ。
+## 七、「ない」を重ねる
+| | 言い方 | 意味 |
+| × | {{not know nobody:s}} | |
+| ○ | {{know nobody:s}} | だれも知らない |
+> know nobody:s . || だれも知らない。
+## 八、うしろの動詞にも潮をつける
+| | 言い方 | 意味 |
+| × | {{can.EBB I:s row.EBB}} | |
+| ○ | {{can.EBB I:s row}} | こげた |
+> not can.EBB I:s sleep . || 眠れなかった。
+## 九、「私たち」を取りちがえる
+聞いている人を誘うなら {{we_all:s}}。まちがえると、相手を置いていくことになる。
+> go.FLOW we_all:s together ! || いっしょに行こう!
+## 十、主語を省きすぎる
+日本語は主語をよく省く。ティロヴェンで満ちの動詞だけを言うと、命令に聞こえる。
+> go.FLOW . || 行きなさい。
+> go.FLOW I:s . || (私が)行きます。
+
+# bunseki | 短い文を三つ、とことん読む
+> lose.EBB.TRACE sea:s!breath name:o self:g . || 海は、自分の名を忘れてしまったらしい。 || 一つめの文は、この詩の一行から。
+最後に、短い文を三つだけ選んで、一語ずつ止まって読む。ここまでの章がすべて出てくる。
+## 一、海が名をなくす
+| 語 | 中身 | 読みどころ |
+| {{lose.EBB.TRACE}} | 失う・引き・跡 | もう起こったことで、見ていた人はいない。何かの跡から、そうと知った |
+| {{art:sea:s!breath}} | 標、息・主 | 海はふつう濡で {{art:sea:s}}。ここでは生きものとして扱っている |
+| {{sea}} | 海 | 沈んだ k がある。語尾がつけば {{sea.PL}} |
+| {{art:name:o}} | 標、乾・対 | 名前はことばなので乾、つまり残るもののはず |
+| {{name}} | 名前 | |
+| {{self:g}} | 自分・属 | 海自身の名。ほかのだれかの名ではない |
+ふつうの標なら、海がどこかの名札をなくした、という落としものの話になる。息に移したとたん、海は記憶をなくした人になる。残るはずのもの(乾)を、生きているもの(息)が失う。標を二つ見るだけで、文のさびしさの骨組みが分かる。
+
+「跡」もきいている。作者は、海が名をなくすところを見たとは言わない。静かすぎる朝の海を見て、そう思っただけだ。
+> lose.EBB sea:s name:o self:g . || 海は自分の名を失った。 || 飾りを取った形。比べると、上の二つの語尾と標の重さが分かる。
+## 二、食卓の一言
+> dwell.DREAM it_dry:s here , laugh.DREAM it_dry:s . || あの人がここにいたら、笑うだろうね。
+| 語 | 中身 | 読みどころ |
+| {{dwell.DREAM}} | いる・夢 | 潮がない。過ぎた一日ではなく、今と違う世界の話 |
+| {{it_dry:s}} | 乾の三人称・主 | 亡くなった人を指す |
+| {{here}} | ここ | この食卓 |
+| {{laugh.DREAM}} | 笑う・夢 | 結果も夢の形 |
+「もし」にあたる {{if}} がない。家族どうしの会話では、夢の形を二つ並べるだけで「もし〜なら」になる。
+
+名前も出てこない。{{it_dry:s}} と言えば、この家ではだれのことか分かる。もし引きの夢 {{laugh.EBB.DREAM}} を使えば、「あのとき笑っていただろうに」と、取りかえしのつかなさが前に出る。憩いの夢なので、悲しみよりも、今もいっしょに食卓を囲む気持ちが勝っている。
+> dwell.EBB.DREAM it_dry:s here , laugh.EBB.DREAM it_dry:s . || あの人があのときここにいたら、笑っただろうに。
+## 三、潮のことわざ
+> not wait tide:s person:o , but return it:s . || 潮は人を待たないが、帰ってくる。
+| 語 | 中身 | 読みどころ |
+| {{not}} | 〜ない | 文の頭で打ち消しだと分かる |
+| {{wait}} | 待つ・憩い | 語尾がない。きのうの潮ではなく、潮というもの |
+| {{art:tide:s}} {{tide}} | 潮・主 | 濡の類。変わるものの代表 |
+| {{art:person:o}} {{person}} | 人・対 | 単数だが、だれでもあてはまる |
+| {{but}} | けれど | ここで向きが変わる |
+| {{return}} | 帰る・憩い | これも語尾がない。いつもそうだ |
+| {{it:s}} | 濡の三人称・主 | 潮を指す |
+二つの動詞はどちらも憩いで、確かさの語尾もない。だれもが自分の目で毎日見ている、動かない事実として言い切っている。聞きの形 {{return.HEAR}} にすれば「帰ってくるそうだ」と、干潟を知らないよその人の言い方になってしまう。
+
+乗りおくれた人への厳しさと、次があるというなぐさめが、語尾の**なさ**だけで同じ重さに並ぶ。何もつけないことにも、これだけの意味がある。

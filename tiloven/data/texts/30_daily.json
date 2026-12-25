@@ -1,0 +1,1846 @@
+[
+{
+ "id": "radio_tide",
+ "title": {
+  "t": "broadcast:s tide:g",
+  "ja": "潮の放送"
+ },
+ "kind": "ラジオ",
+ "by": "アルネア(アンガックマル放送所)",
+ "about": "毎朝、その日最初の満ちの前に流れる。潮見表はどの家にもあるが、みんなこれを聞く。",
+ "lines": [
+  {
+   "t": "morning_greeting , sanal_land .",
+   "ja": "おはようございます、サナルのみなさん。"
+  },
+  {
+   "t": "be day_boat:s today .",
+   "ja": "今日は舟日です。"
+  },
+  {
+   "t": "rise.FLOW tide:s slowly now in town_big_bridge:g .",
+   "ja": "アンガックマルでは、ただいま潮がゆっくりと満ちています。"
+  },
+  {
+   "t": "arrive.FLOW flood_tide:s to town_quiet_water:g before noon:g .",
+   "ja": "ヤンムレルには、正午前に満ち潮が届きます。"
+  },
+  {
+   "t": "blow.FLOW wind:s strong from sea:g , but clear sky:s .",
+   "ja": "沖から強い風が吹いていますが、空は澄んでいます。"
+  },
+  {
+   "t": "rain.FLOW perhaps in evening:g .",
+   "ja": "夕方には雨になるでしょう、たぶん。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "muddy channel_soup:s today also .",
+   "ja": "ヤッポグル水路は、今日も濁っています。"
+  },
+  {
+   "t": "muddy channel_soup:s yesterday . muddy channel_soup:s tomorrow .",
+   "ja": "きのうも濁っていました。あしたも濁っています。"
+  },
+  {
+   "t": "lose.EBB.HEAR postman:s oar:o in channel_cat:g yesterday .",
+   "ja": "きのう、ヤンミウ水路で、郵便屋さんが櫂をなくしたそうです。"
+  },
+  {
+   "t": "if find.DREAM you_all:s oar:o , give.FLOW.DREAM oar:o to he_she:g .",
+   "ja": "櫂を見つけた方は、郵便屋さんに渡してあげてください。"
+  },
+  {
+   "t": "until find he_she:s oar:o , be_late.FLOW letter.PL:s .",
+   "ja": "見つかるまでは、手紙が遅れます。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "end.FLOW here broadcast:s tide:g .",
+   "ja": "潮の放送は、ここまでです。"
+  },
+  {
+   "t": "good_luck . not forget.FLOW hat:o !",
+   "ja": "よい風を。帽子をお忘れなく。"
+  }
+ ]
+},
+{
+ "id": "dog_notice",
+ "title": {
+  "t": "word.PL:s about dog:g",
+  "ja": "犬についてのお知らせ"
+ },
+ "kind": "張り紙",
+ "by": "市場の一同",
+ "about": "アンガックマルの市場の柱に貼ってある。終わりの三行は、それぞれ別の筆跡。",
+ "lines": [
+  {
+   "t": "be_called pogul:s dog:s brown that sit under table.PL:g .",
+   "ja": "台の下にすわっている茶色い犬は、ポグルといいます。"
+  },
+  {
+   "t": "eat.EBB he_she:s today already .",
+   "ja": "今日の分は、もう食べました。"
+  },
+  {
+   "t": "if look.DREAM he_she:s to you:g with eye.DU:g sad , not believe.FLOW eye.DU:o .",
+   "ja": "悲しい目で見つめてきても、その目を信じないでください。"
+  },
+  {
+   "t": "not give.FLOW fish:o to he_she:g !",
+   "ja": "魚をやらないこと!"
+  },
+  {
+   "t": "not give.FLOW bread:o to he_she:g also .",
+   "ja": "焼き餅もだめです。"
+  },
+  {
+   "t": "be owner:s he_she:g n_chiroma:s , that make salt:o in town_salt_light:g .",
+   "ja": "飼い主は、サアディレンで塩を作っているチロマです。"
+  },
+  {
+   "t": "know pogul:s road:o to house:g , but not want he_she:s go .",
+   "ja": "ポグルは帰り道を知っています。帰りたくないだけです。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "give.EBB I:s bread:o one only . sorry .",
+   "ja": "(別の字で)ひとつだけ、焼き餅をやりました。ごめんなさい。"
+  },
+  {
+   "t": "give.EBB I:s also .",
+   "ja": "(また別の字で)わたしも。"
+  },
+  {
+   "t": "be good dog:s .",
+   "ja": "(低いところに、子どもの字で)いい犬だよ。"
+  }
+ ]
+},
+{
+ "id": "news_fish",
+ "title": {
+  "t": "disappear.EBB.HEAR dried_fish:s eight",
+  "ja": "干し魚八枚、消える"
+ },
+ "kind": "記事",
+ "by": "ヴィゲス(八町新聞)",
+ "about": "八町新聞の三面。記者が自分で見ていないことは、かならず「聞き」の形で書く。書かないと読者から手紙が来る。",
+ "lines": [
+  {
+   "t": "disappear.EBB.HEAR dried_fish:s eight from market:g town_big_bridge:g in day_market:g .",
+   "ja": "市日、アンガックマルの市場から干し魚八枚が消えた。"
+  },
+  {
+   "t": "hang.EBB.HEAR n_rumalo:s fish:o in_front shop:g he_she:g in morning:g .",
+   "ja": "魚屋のルマロが、朝、店先につるしたものだという。"
+  },
+  {
+   "t": "go.EBB.HEAR he_she:s then to friend:g , in_order drink.DREAM he_she:s tea:o .",
+   "ja": "そのあとルマロは、茶を飲みに友人のところへ行った。"
+  },
+  {
+   "t": "return.EBB.HEAR he_she:s . dwell.HEAR rope:s . not dwell.HEAR fish:s .",
+   "ja": "戻ると、綱はあった。魚はなかった。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "see.EBB I:s rope:o . broken rope:s , and wet_adj .",
+   "ja": "記者は綱を見た。ちぎれて、濡れていた。"
+  },
+  {
+   "t": "say.EBB n_rumalo:s to I:g : “ be thief:s dog:s . ”",
+   "ja": "ルマロは記者に「泥棒は犬です」と語った。"
+  },
+  {
+   "t": "say.EBB n_chiroma:s to I:g : “ sleep.EBB dog:s I:g all_day . ”",
+   "ja": "犬の飼い主チロマは「うちの犬は一日じゅう寝ていました」と語った。"
+  },
+  {
+   "t": "not say.EBB dog:s .",
+   "ja": "犬は語らなかった。"
+  },
+  {
+   "t": "say.EBB.HEAR gull.PL:s , but not know person:s what:o .",
+   "ja": "かもめたちは何か言っていたというが、内容は誰にも分からない。"
+  },
+  {
+   "t": "judge_v.FLOW.HEAR court:s matter:o this after neap_tide:g .",
+   "ja": "この件は、小潮のあとに裁きの場で扱われるという。"
+  }
+ ]
+},
+{
+ "id": "market",
+ "title": {
+  "t": "day_market:s",
+  "ja": "市日"
+ },
+ "kind": "会話",
+ "by": "市場で",
+ "about": "魚屋のルマロと、買い物に来た渡し守のミラソ。二人は三十年来の仲で、三十年来、値段でもめている。",
+ "lines": [
+  {
+   "t": "come.FLOW , come.FLOW ! fresh fish:s .",
+   "ja": "さあさあ、来た来た! とれたてだよ。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "fresh ? look.FLOW to I:g fish:s this .",
+   "ja": "とれたて? この魚、あたしを見てるけど。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "look he_she:s to you:g because beautiful you:s .",
+   "ja": "あんたが美人だから見てるのさ。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "die.EBB.TRACE he_she:s yesterday .",
+   "ja": "死んだのはきのうみたいだね。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "this_morning ! see.EBB I:s that jump.FLOW he_she:s in boat:g .",
+   "ja": "けさだよ! 舟の中で跳ねてるのを、この目で見た。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "how_many coin:s for fish:g two ?",
+   "ja": "二匹で硬貨いくつ?",
+   "who": "ミラソ"
+  },
+  {
+   "t": "seven .",
+   "ja": "七つ。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "four .",
+   "ja": "四つ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "four ! want you:s that eat.FLOW.DREAM child.PL:s I:g sand:o ?",
+   "ja": "四つ! うちの子に砂を食べさせる気かい。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "big already child.PL:s you:g . sell they:s fish:o in shop:g near .",
+   "ja": "あんたの子はもう大きいよ。隣の店で魚を売ってる。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "… five . and not say.FLOW to they:g .",
+   "ja": "……五つ。あの子らには言うなよ。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "five , and bone.PL:s for soup:g .",
+   "ja": "五つ。それと、汁にする骨も。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "always bone.PL:s !",
+   "ja": "いつも骨だ!",
+   "who": "ルマロ"
+  },
+  {
+   "t": "always five .",
+   "ja": "いつも五つさ。",
+   "who": "ミラソ"
+  }
+ ]
+},
+{
+ "id": "ferry",
+ "title": {
+  "t": "in ferry:g",
+  "ja": "渡し舟の中で"
+ },
+ "kind": "会話",
+ "by": "渡し舟で",
+ "about": "ヤンムレルからアンガックマルへ。こぎ手はミラソ。客は、陸から来た旅人がひとり。",
+ "lines": [
+  {
+   "t": "q arrive.FLOW we_all:s before evening:g ?",
+   "ja": "夕方までに着きますか。",
+   "who": "旅人"
+  },
+  {
+   "t": "arrive.FLOW we_all:s with tide:g .",
+   "ja": "潮といっしょに着くよ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "when_q arrive.FLOW tide:s ?",
+   "ja": "その潮はいつ着くんですか。",
+   "who": "旅人"
+  },
+  {
+   "t": "with we_all:g .",
+   "ja": "あたしたちといっしょに。",
+   "who": "ミラソ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "why stop.EBB boat:s ?",
+   "ja": "どうして舟が止まったんですか。",
+   "who": "旅人"
+  },
+  {
+   "t": "not enough_adj water:s . be low_slack:s . wait.FLOW .",
+   "ja": "水が足りない。低憩いだよ。待ちな。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "what:o do we_all:s now ?",
+   "ja": "そのあいだ、何をするんですか。",
+   "who": "旅人"
+  },
+  {
+   "t": "wait we_all:s . do we_all:s it:o well_adv in sanal_land:g .",
+   "ja": "待つんだよ。サナルの者は、それがうまいんだ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "q can I:s walk to town:g ?",
+   "ja": "町まで歩いていけますか。",
+   "who": "旅人"
+  },
+  {
+   "t": "can you:s . can.EBB man:s one also last_year . find.EBB we_us:s hat:o he_she:g .",
+   "ja": "行けるよ。去年もひとり、行けた。帽子は見つかった。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "… wait.FLOW I:s .",
+   "ja": "……待ちます。",
+   "who": "旅人"
+  },
+  {
+   "t": "good . drink.FLOW tea:o .",
+   "ja": "よし。お茶をお飲み。",
+   "who": "ミラソ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "listen.FLOW . return.FLOW water:s under boat:g .",
+   "ja": "聞いてごらん。舟の下に、水が戻ってきてる。",
+   "who": "ミラソ"
+  }
+ ]
+},
+{
+ "id": "lesson_evid",
+ "title": {
+  "t": "lesson:s about evidence:g",
+  "ja": "「確かさ」の授業"
+ },
+ "kind": "会話",
+ "by": "学校で",
+ "about": "小さい学年の教室。先生のシンブラが、見たことと聞いたことの言い分けを教えている。ペスラとウムロはきょうだい。",
+ "lines": [
+  {
+   "t": "child.PL , what:o do.EBB rainfall:s in night:g ?",
+   "ja": "みなさん、ゆうべ雨はどうしましたか。",
+   "who": "シンブラ"
+  },
+  {
+   "t": "rain.EBB .",
+   "ja": "「降った」です。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "q see.EBB you:s ?",
+   "ja": "見ましたか。",
+   "who": "シンブラ"
+  },
+  {
+   "t": "no . sleep.EBB I:s . but wet_adj floor:s porch:g in morning:g .",
+   "ja": "いいえ、寝てました。でも朝、縁側の床が濡れてた。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "then “ rain.EBB.TRACE ” . say footprint:s to you:g .",
+   "ja": "それなら「降ったらしい」。教えてくれたのは跡ですね。",
+   "who": "シンブラ"
+  },
+  {
+   "t": "say.EBB mother:s to I:g that rain.EBB .",
+   "ja": "ぼくは、お母さんが降ったって言ってた。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "then “ rain.EBB.HEAR ” .",
+   "ja": "それなら「降ったんだって」。",
+   "who": "シンブラ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "n_umlo , where homework:s you:g ?",
+   "ja": "ではウムロ、宿題はどこですか。",
+   "who": "シンブラ"
+  },
+  {
+   "t": "eat.EBB.HEAR pogul:s homework:o I:g .",
+   "ja": "ポグルが食べたそうです。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "from who:g hear.EBB you:s ?",
+   "ja": "誰から聞きましたか。",
+   "who": "シンブラ"
+  },
+  {
+   "t": "… from I:g .",
+   "ja": "……ぼくから。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "dwell.TRACE homework:s under pillow:g he_she:g .",
+   "ja": "弟の枕の下にあるらしいです。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "thanks . be good evidence:s it_dry:s .",
+   "ja": "ありがとう。たいへんよい「確かさ」です。",
+   "who": "シンブラ"
+  }
+ ]
+},
+{
+ "id": "home_evening",
+ "title": {
+  "t": "before meal:g evening:g",
+  "ja": "夕ごはんの前"
+ },
+ "kind": "会話",
+ "by": "家で",
+ "about": "ペスラとウムロの家。祖母のミラソが渡しから帰ってくる。",
+ "lines": [
+  {
+   "t": "return.EBB grandmother:s !",
+   "ja": "おばあちゃん帰ってきた!",
+   "who": "ペスラ"
+  },
+  {
+   "t": "how_many foot.PL:s dwell with I:g ?",
+   "ja": "あたしの足は何本だい?",
+   "who": "ミラソ"
+  },
+  {
+   "t": "two .",
+   "ja": "二本。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "then why dwell foot_cover:s one only here ?",
+   "ja": "じゃあ、なんでここには靴が片方しかないんだい。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "come.EBB.TRACE pogul:s . look.FLOW , footprint.PL:s small on porch:g !",
+   "ja": "ポグルが来たみたい。見て、縁側にちっちゃい足あと!",
+   "who": "ペスラ"
+  },
+  {
+   "t": "not steal he_she:s . borrow he_she:s .",
+   "ja": "あの子は盗まないよ。借りるんだ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "q send_back he_she:s ?",
+   "ja": "返すの?",
+   "who": "ウムロ"
+  },
+  {
+   "t": "not_yet .",
+   "ja": "まだ、ない。",
+   "who": "ミラソ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "come.FLOW to table:g ! grow_cold.FLOW soup:s .",
+   "ja": "ごはんよ! 汁がさめるわよ。",
+   "who": "母"
+  },
+  {
+   "t": "for who:g bowl:s that_there ?",
+   "ja": "その鉢は誰の?",
+   "who": "ウムロ"
+  },
+  {
+   "t": "for guest:g . set_apart.FLOW it:o .",
+   "ja": "お客さんの分。よけておいて。",
+   "who": "母"
+  },
+  {
+   "t": "not come.EBB guest:s yesterday . not come.EBB day_before also .",
+   "ja": "きのうもおとといも、お客さん来なかったよ。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "therefore come.FLOW perhaps he_she:s today .",
+   "ja": "だから今日は来るかもしれないだろ。",
+   "who": "ミラソ"
+  }
+ ]
+},
+{
+ "id": "rec_tidesoup",
+ "title": {
+  "t": "tide_soup:s",
+  "ja": "潮汁"
+ },
+ "kind": "作り方",
+ "by": "市場の料理帳",
+ "about": "四人分。塩を入れないのがきまり。塩は海がもう入れている。",
+ "lines": [
+  {
+   "t": "prepare.FLOW fish:o two , onion:o one and seaweed:o a_little .",
+   "ja": "魚二匹、ねぎ一本、海草少々を用意する。"
+  },
+  {
+   "t": "fetch_water.FLOW before flood_tide:g . clear most first_water:s .",
+   "ja": "満ち潮の前に水をくむ。満ちはじめの水がいちばん澄んでいる。"
+  },
+  {
+   "t": "wash.FLOW fish:o , but not wash.FLOW too . lose he_she:s taste:o .",
+   "ja": "魚を洗う。ただし洗いすぎないこと。味が抜ける。"
+  },
+  {
+   "t": "warm_v.FLOW water:o slowly .",
+   "ja": "水をゆっくりと温める。"
+  },
+  {
+   "t": "when boil water:s , insert.FLOW fish:o .",
+   "ja": "沸いたら魚を入れる。"
+  },
+  {
+   "t": "wait.FLOW , until become white eye.PL:s fish:g .",
+   "ja": "魚の目が白くなるまで待つ。"
+  },
+  {
+   "t": "cut.FLOW onion:o . q weep.FLOW you:s ? good . fresh onion:s .",
+   "ja": "ねぎを切る。涙が出たか。よろしい。新しいねぎだ。"
+  },
+  {
+   "t": "insert.FLOW onion:o and seaweed:o . cover.FLOW pot:o .",
+   "ja": "ねぎと海草を入れ、鍋にふたをする。"
+  },
+  {
+   "t": "not add.FLOW salt:o .",
+   "ja": "塩は加えない。"
+  },
+  {
+   "t": "if ask.DREAM who:s about salt:g , show.FLOW sea:o to he_she:g .",
+   "ja": "塩は、と聞かれたら、海を指さす。"
+  },
+  {
+   "t": "serve.FLOW hot . leave_behind.FLOW bowl:o one for guest:g .",
+   "ja": "熱いうちによそう。一椀は、客のために残しておく。"
+  }
+ ]
+},
+{
+ "id": "rec_porridge",
+ "title": {
+  "t": "porridge:s from leftovers:g",
+  "ja": "残り物のかゆ"
+ },
+ "kind": "作り方",
+ "by": "ミラソ",
+ "about": "渡し守のミラソが、孫のペスラに口で教えたもの。ペスラが書きとめた。",
+ "lines": [
+  {
+   "t": "begin.FLOW with open fridge:o .",
+   "ja": "まず冷蔵庫をあけるところから。"
+  },
+  {
+   "t": "what:s dwell in it:g ? take.FLOW all .",
+   "ja": "何が入ってる? ぜんぶ出しな。"
+  },
+  {
+   "t": "if move.DREAM it:s , not eat.FLOW it:o .",
+   "ja": "動いたら、それは食べない。"
+  },
+  {
+   "t": "put.FLOW rice:o old in pot:g with water:g many .",
+   "ja": "古いごはんを、たっぷりの水と鍋に入れる。"
+  },
+  {
+   "t": "stir.FLOW slowly . not hurry.FLOW . never hurry porridge:s .",
+   "ja": "ゆっくりまぜる。急がない。かゆはけっして急がないからね。"
+  },
+  {
+   "t": "cut.FLOW small dried_fish:o and leaf_veg:o .",
+   "ja": "干し魚と青菜を小さく切る。"
+  },
+  {
+   "t": "insert.FLOW they_wet:o . insert.FLOW thing:o other also . not ask.FLOW .",
+   "ja": "それを入れる。ほかのものも入れる。何かは聞かない。"
+  },
+  {
+   "t": "taste_v.FLOW .",
+   "ja": "味をみる。"
+  },
+  {
+   "t": "if bad.DREAM , add.FLOW onion:o .",
+   "ja": "まずかったら、ねぎを足す。"
+  },
+  {
+   "t": "if bad.DREAM still , call.FLOW guest:o hungry .",
+   "ja": "まだまずかったら、おなかのすいた客を呼ぶ。"
+  },
+  {
+   "t": "good.FLOW it:s then .",
+   "ja": "そうすりゃ、おいしくなる。"
+  }
+ ]
+},
+{
+ "id": "rec_riceball",
+ "title": {
+  "t": "rice_ball:s for flat:g",
+  "ja": "干潟へ持っていくにぎり飯"
+ },
+ "kind": "作り方",
+ "by": "学校だより",
+ "about": "学校が、初泥の日の前に家へ配る紙。",
+ "lines": [
+  {
+   "t": "be.FLOW day_boat:s next first_mud:s child.PL:g .",
+   "ja": "子どもたちの初泥は、次の舟日です。"
+  },
+  {
+   "t": "make.FLOW.DREAM rice_ball:o two for child:g one .",
+   "ja": "お子さんひとりにつき、にぎり飯を二つ作ってください。"
+  },
+  {
+   "t": "wash.FLOW hand.PL:o .",
+   "ja": "手を洗います。"
+  },
+  {
+   "t": "put.FLOW salt:o a_little on palm:g .",
+   "ja": "手のひらに塩を少しのせます。"
+  },
+  {
+   "t": "take.FLOW rice:o warm , and hold.FLOW gently .",
+   "ja": "温かいごはんを取り、そっとにぎります。"
+  },
+  {
+   "t": "hide.FLOW.CAUS smoke_fish:o in middle:g .",
+   "ja": "まん中に、いぶし魚をかくします。"
+  },
+  {
+   "t": "wrap.FLOW rice_ball:o in laver:g .",
+   "ja": "にぎり飯を海苔でつつみます。"
+  },
+  {
+   "t": "eat.FLOW child:s rice_ball:o one .",
+   "ja": "ひとつは、お子さんが食べます。"
+  },
+  {
+   "t": "fall.FLOW rice_ball:s other in mud:g .",
+   "ja": "もうひとつは、泥に落ちます。"
+  },
+  {
+   "t": "always fall it:s . therefore make you_all:s two .",
+   "ja": "いつも落ちます。ですから、二つなのです。"
+  }
+ ]
+},
+{
+ "id": "rec_pickle",
+ "title": {
+  "t": "pickle:s root_veg:g",
+  "ja": "芋の塩漬け"
+ },
+ "kind": "作り方",
+ "by": "チロマ(塩作り)",
+ "about": "塩作りのチロマが、塩の袋に刷って配っている作り方。",
+ "lines": [
+  {
+   "t": "buy.FLOW salt:o from I:g .",
+   "ja": "わしから塩を買う。"
+  },
+  {
+   "t": "wash.FLOW root_veg:o , and peel.FLOW it:o .",
+   "ja": "芋を洗って、皮をむく。"
+  },
+  {
+   "t": "dry_v.FLOW it:o under sun:g , day:o two .",
+   "ja": "日に二日、干す。"
+  },
+  {
+   "t": "put.FLOW salt:o in jar:g , then root_veg:o , then salt:o again .",
+   "ja": "かめに塩、それから芋、それからまた塩を入れる。"
+  },
+  {
+   "t": "think.FLOW you:s : “ too many salt:s this . ”",
+   "ja": "おまえさんは思うだろう、「塩が多すぎる」と。"
+  },
+  {
+   "t": "add.FLOW salt:o .",
+   "ja": "塩を足す。"
+  },
+  {
+   "t": "put.FLOW stone:o heavy on lid:g .",
+   "ja": "ふたの上に重い石をのせる。"
+  },
+  {
+   "t": "wait.FLOW until full_moon:g .",
+   "ja": "満月まで待つ。"
+  },
+  {
+   "t": "not open.FLOW jar:o before full_moon:g . know I:s that want.FLOW you:s .",
+   "ja": "満月より前にかめを開けるな。開けたくなるのは分かっている。"
+  },
+  {
+   "t": "eat.FLOW with rice:g . drink.FLOW water:o .",
+   "ja": "ごはんと食う。水を飲む。"
+  },
+  {
+   "t": "never be_left_over.FLOW salt:s . buy.FLOW again .",
+   "ja": "塩は決して余らん。また買いに来い。"
+  }
+ ]
+},
+{
+ "id": "pier_rules",
+ "title": {
+  "t": "rule.PL:s pier:g",
+  "ja": "桟橋のきまり"
+ },
+ "kind": "張り紙",
+ "by": "港長",
+ "about": "アンガックマルの桟橋。七つめと八つめは、あとから書き足されたもの。",
+ "lines": [
+  {
+   "t": "one : not run.FLOW on pier:g .",
+   "ja": "一、桟橋で走らないこと。"
+  },
+  {
+   "t": "two : greet.FLOW rower:o before that enter boat:o .",
+   "ja": "二、舟に乗る前に、こぎ手にあいさつすること。"
+  },
+  {
+   "t": "three : if fall.DREAM hat:s to water:g , not jump.FLOW after hat:g .",
+   "ja": "三、帽子が水に落ちても、追って飛びこまないこと。"
+  },
+  {
+   "t": "four : not tie.FLOW boat:o to bicycle:g .",
+   "ja": "四、舟を自転車につながないこと。"
+  },
+  {
+   "t": "five : not tie.FLOW bicycle:o to boat:g also .",
+   "ja": "五、自転車を舟につなぐのも、しないこと。"
+  },
+  {
+   "t": "six : wait.FLOW for tide:g . not wait tide:s for you:g .",
+   "ja": "六、潮を待つこと。潮はあなたを待たない。"
+  },
+  {
+   "t": "seven : not must dog:s pay fare:o , but must he_she:s sit .",
+   "ja": "七、犬は運賃を払わなくてよいが、すわらなければならない。"
+  },
+  {
+   "t": "eight : if not know.DREAM you:s rule:o , ask.FLOW n_milaso:o .",
+   "ja": "八、きまりが分からなければ、ミラソに聞くこと。"
+  },
+  {
+   "t": "be rule:s n_milaso:s .",
+   "ja": "(下に小さく)きまりはミラソである。"
+  },
+  {
+   "t": "q right it_dry:s ? right . n_milaso .",
+   "ja": "(さらに小さく)これでよろしいか。よろしい。ミラソ"
+  }
+ ]
+},
+{
+ "id": "essay",
+ "title": {
+  "t": "boat:s grandmother:g I:g",
+  "ja": "おばあちゃんの舟"
+ },
+ "kind": "作文",
+ "by": "ペスラ(学年三)",
+ "about": "学校の作文。八点満点で七点。先生の書きこみつき。",
+ "lines": [
+  {
+   "t": "be driver_boat:s grandmother:s I:g .",
+   "ja": "わたしのおばあちゃんは、こぎ手です。"
+  },
+  {
+   "t": "dwell boat:s blue with he_she:g . old boat:s over mother:g I:g .",
+   "ja": "おばあちゃんには青い舟があります。舟は、わたしのお母さんより年上です。"
+  },
+  {
+   "t": "wake grandmother:s with tide:g . sleep he_she:s with tide:g also .",
+   "ja": "おばあちゃんは潮といっしょに起きます。寝るのも潮といっしょです。"
+  },
+  {
+   "t": "therefore not know we_us:s when_q eat.FLOW he_she:s .",
+   "ja": "だから、いつごはんを食べるのか、うちの人には分かりません。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "yesterday , give.EBB grandmother:s oar:o to I:g .",
+   "ja": "きのう、おばあちゃんがわたしに櫂をくれました。"
+  },
+  {
+   "t": "heavy.EBB oar:s . spin.EBB boat:s . laugh.EBB passenger.PL:s all .",
+   "ja": "櫂は重かったです。舟はぐるぐる回りました。お客さんはみんな笑いました。"
+  },
+  {
+   "t": "not laugh.EBB grandmother:s . say.EBB he_she:s : “ know you:s now circle:o . learn.FLOW you:s tomorrow line_drawn:o . ”",
+   "ja": "おばあちゃんは笑いませんでした。「これで丸はおぼえた。まっすぐは、あした習う」と言いました。"
+  },
+  {
+   "t": "want I:s become driver_boat:s also .",
+   "ja": "わたしも、こぎ手になりたいです。"
+  },
+  {
+   "t": "but fear I:s channel_cat:o .",
+   "ja": "でも、ヤンミウ水路はこわいです。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "good . fear I:s also channel_cat:o .",
+   "ja": "(先生の字で)よく書けました。先生も、ヤンミウ水路はこわいです。",
+   "who": "シンブラ"
+  }
+ ]
+},
+{
+ "id": "phone_call",
+ "title": {
+  "t": "from land:g",
+  "ja": "陸からの電話"
+ },
+ "kind": "会話",
+ "by": "電話で",
+ "about": "陸の町へ働きに出たフヴァンドラムが、市日の夜、母のミラソにかけてくる。",
+ "lines": [
+  {
+   "t": "hello , mother . be I:s .",
+   "ja": "もしもし、母さん。おれだよ。",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "who:s ? dwell “ I:s ” many in land:g .",
+   "ja": "誰だい。陸には「おれ」が大勢いるからね。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "n_huvandoramu ! child:s you:g !",
+   "ja": "フヴァンドラムだよ! あんたの子だよ!",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "oh , n_huvandoramu . q eat.EBB you:s ?",
+   "ja": "ああ、フヴァンドラムか。食べたかい。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "eat.EBB . how leg:s you:g ?",
+   "ja": "食べた。脚の具合はどう。",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "dwell leg:s still under I:g .",
+   "ja": "まだ下についてるよ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "how tide:s ?",
+   "ja": "潮は?",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "come tide:s . go tide:s . how land:s ?",
+   "ja": "来て、行ってる。陸はどうだい。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "not move land:s , mother . lie_down I:s in night:g , and not move thing:s . not can I:s sleep .",
+   "ja": "動かないんだよ、母さん。夜、横になっても、何も動かない。眠れないんだ。",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "open.FLOW window:o . put.FLOW phone:o to ear:g .",
+   "ja": "電話を耳にあてな。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "listen.FLOW . carry.FLOW I:s phone:o to porch:g .",
+   "ja": "聞いてな。いま、電話を縁側へ持っていくから。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "… hear.FLOW I:s . be flood_tide:s .",
+   "ja": "……聞こえる。満ち潮だ。",
+   "who": "フヴァンドラム"
+  },
+  {
+   "t": "be . sleep.FLOW now , child I:g .",
+   "ja": "そうだよ。もうおやすみ、おまえ。",
+   "who": "ミラソ"
+  },
+  {
+   "t": "and pay.FLOW you:s for phone:g this .",
+   "ja": "それと、この電話代はおまえ持ちだよ。",
+   "who": "ミラソ"
+  }
+ ]
+},
+{
+ "id": "trial",
+ "title": {
+  "t": "court:s about dried_fish:g eight",
+  "ja": "干し魚八枚の裁き"
+ },
+ "kind": "記事",
+ "by": "裁きの書き取り",
+ "about": "証言の書き取り。サナルの裁きでは、動詞の終わりの「確かさ」を言いちがえると、証言そのものが退けられる。",
+ "lines": [
+  {
+   "t": "sit.FLOW all_people:s . sit.FLOW dog:s also .",
+   "ja": "みなさん、ご着席を。犬もです。",
+   "who": "裁判官"
+  },
+  {
+   "t": "n_rumalo , what:o do.EBB dog:s ?",
+   "ja": "ルマロさん、犬は何をしましたか。",
+   "who": "裁判官"
+  },
+  {
+   "t": "eat.EBB dog:s fish:o eight I:g !",
+   "ja": "犬が、うちの魚を八枚食べました!",
+   "who": "ルマロ"
+  },
+  {
+   "t": "“ eat.EBB ” . q see.EBB you:s ?",
+   "ja": "「食べた」。見たのですか。",
+   "who": "裁判官"
+  },
+  {
+   "t": "not see.EBB I:s mouth:o he_she:g . see.EBB I:s rope:o wet_adj , and footprint.PL:o .",
+   "ja": "口もとは見ていません。濡れた綱と、足あとを見ました。",
+   "who": "ルマロ"
+  },
+  {
+   "t": "then “ eat.EBB.TRACE ” . correct.FLOW word:o you:g .",
+   "ja": "では「食べたらしい」です。ことばを直してください。",
+   "who": "裁判官"
+  },
+  {
+   "t": "eat.EBB.TRACE dog:s fish:o .",
+   "ja": "……犬が魚を食べたらしい、です。",
+   "who": "ルマロ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "n_chiroma , what:o do.EBB dog:s you:g in day_market:g ?",
+   "ja": "チロマさん、市日にあなたの犬は何をしていましたか。",
+   "who": "裁判官"
+  },
+  {
+   "t": "sleep.EBB he_she:s in house:g all_day .",
+   "ja": "一日じゅう、家で寝ておりました。",
+   "who": "チロマ"
+  },
+  {
+   "t": "where dwell.EBB you:s ?",
+   "ja": "あなたはどこに?",
+   "who": "裁判官"
+  },
+  {
+   "t": "on salt_pan:g .",
+   "ja": "塩田です。",
+   "who": "チロマ"
+  },
+  {
+   "t": "then , who:s say.EBB to you:g that sleep.EBB dog:s ?",
+   "ja": "では、犬が寝ていたと誰に聞いたのですか。",
+   "who": "裁判官"
+  },
+  {
+   "t": "… dog:s .",
+   "ja": "……犬です。",
+   "who": "チロマ"
+  },
+  {
+   "t": "not can dog:s say evidence:o .",
+   "ja": "犬に確かさは言えません。",
+   "who": "裁判官"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "see.EBB I:s .",
+   "ja": "わたし、見ました。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "what:o ?",
+   "ja": "何を。",
+   "who": "裁判官"
+  },
+  {
+   "t": "eat.EBB pogul:s fish:o two . eat.EBB gull.PL:s fish:o six .",
+   "ja": "ポグルが食べたのは二枚です。六枚は、かもめたちが食べました。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "why not say.EBB you:s before now ?",
+   "ja": "なぜ今まで言わなかったのですか。",
+   "who": "裁判官"
+  },
+  {
+   "t": "not ask.EBB person:s I:o .",
+   "ja": "誰にも聞かれなかったので。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "write.FLOW : “ eat.EBB ” . end.FLOW court:s .",
+   "ja": "書き取ってください。「食べた」。裁きを終わります。",
+   "who": "裁判官"
+  }
+ ]
+},
+{
+ "id": "news_verdict",
+ "title": {
+  "t": "two , not eight",
+  "ja": "八枚ではなく、二枚"
+ },
+ "kind": "記事",
+ "by": "ヴィゲス(八町新聞)",
+ "about": "裁きの翌日の八町新聞。",
+ "lines": [
+  {
+   "t": "decide.EBB court:s that eat.EBB.HEAR dog:s fish:o two only .",
+   "ja": "裁きの場は、犬が食べたのは二枚だけだったと決めた。"
+  },
+  {
+   "t": "must n_chiroma:s pay coin:o four to n_rumalo:g .",
+   "ja": "チロマはルマロに、硬貨四つを払わなければならない。"
+  },
+  {
+   "t": "must gull.PL:s pay also , but not come.EBB they:s to court:g .",
+   "ja": "かもめたちにも支払いの務めがあるが、裁きには現れなかった。"
+  },
+  {
+   "t": "say.EBB n_rumalo:s that fair result:s .",
+   "ja": "ルマロは、公平な結果だと語った。"
+  },
+  {
+   "t": "say.EBB n_chiroma:s that clever dog:s , not bad .",
+   "ja": "チロマは、あれは賢い犬であって、悪い犬ではないと語った。"
+  },
+  {
+   "t": "after court:g , sit.EBB they:s all in restaurant:g one .",
+   "ja": "裁きのあと、一同は同じ食堂に腰をおろした。"
+  },
+  {
+   "t": "eat.EBB they:s fish:o . pay.EBB judge:s .",
+   "ja": "食べたのは魚である。払ったのは裁判官だった。"
+  },
+  {
+   "t": "dwell.EBB dog:s under table:g . full.EBB he_she:s .",
+   "ja": "犬は卓の下にいた。満腹であった。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "write.EBB I:s yesterday that be_called n_umlo:s witness:s . wrong . be_called n_pesla:s he_she:s . sorry .",
+   "ja": "きのうの紙面で証人の名をウムロと書いたのは誤りで、正しくはペスラ。おわびする。"
+  }
+ ]
+},
+{
+ "id": "vote_interview",
+ "title": {
+  "t": "day:s vote:g dike_n:g",
+  "ja": "堤の投票の日"
+ },
+ "kind": "記事",
+ "by": "ヒルナ の話、ヴィゲス 聞き書き",
+ "about": "六十年ほど前、潮を止める大堤防の計画が投票にかけられた。当時十九歳だったカランネアのヒルナに聞く。ヒルナは見たことには「確かさ」の語尾をつけず、見ていないことには、かならずつける。",
+ "lines": [
+  {
+   "t": "what:o remember you:s about day:g that_there ?",
+   "ja": "その日のことで、何をおぼえていますか。",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "foot_cover.PL:o . stand.EBB person.PL:s in queue:g on mud:g , and disappear.EBB foot_cover.PL:s many .",
+   "ja": "靴だね。みんな泥の上に並んで立ってたから、靴がずいぶん消えた。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "what:o say.EBB person.PL:s about dike_n:g ?",
+   "ja": "堤について、みんな何と言っていましたか。",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "say.EBB.HEAR official.PL:s from land:g that become.FLOW safe we_all:s .",
+   "ja": "陸から来た役人たちは、これで安全になると言ったそうだよ。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "not hear.EBB I:s they:o . blow.EBB wind:s .",
+   "ja": "わたしは聞いてない。風が強くてね。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "say.EBB father:s!dry I:g : “ if stop.DREAM tide:s , where go.FLOW.DREAM the_dead:s ? ”",
+   "ja": "死んだ父は言ってた。「潮が止まったら、死んだ者はどこへ行きゃいい」。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "say.EBB mother:s!dry I:g : “ if stop.DREAM tide:s , where throw.FLOW.DREAM we_all:s trash:o ? ”",
+   "ja": "死んだ母は言ってた。「潮が止まったら、ごみはどこへ捨てりゃいい」。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "think.EBB I:s about word:g mother:g long .",
+   "ja": "わたしは母のことばのほうを、長いこと考えたね。",
+   "who": "ヒルナ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "what:o choose.EBB you:s , yes or no ?",
+   "ja": "あなたはどちらに入れましたか。",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "secret_adj it_dry:s .",
+   "ja": "それは秘密だよ。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "… yes .",
+   "ja": "……はい。",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "say.EBB I:s “ no ” .",
+   "ja": "「いいえ」に入れた。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "take.EBB storm:s house:o I:g before year:g two . know.EBB I:s sea:o .",
+   "ja": "こわかったよ。その二年前に、嵐でうちの家が持っていかれてたからね。海のことは知ってた。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "then why “ no ” ?",
+   "ja": "では、なぜ「いいえ」に?",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "not bad guest:s that come always . bad guest:s that never come .",
+   "ja": "いつも来る客は悪い客じゃない。来なくなった客がこわいんだ。",
+   "who": "ヒルナ"
+  },
+  {
+   "t": "q regret_v you:s ?",
+   "ja": "後悔はありますか。",
+   "who": "ヴィゲス"
+  },
+  {
+   "t": "in storm:g , yes . in morning:g , no .",
+   "ja": "嵐のあいだはね。朝になると、ないよ。",
+   "who": "ヒルナ"
+  }
+ ]
+},
+{
+ "id": "lost_things",
+ "title": {
+  "t": "lost_thing.PL:s week:g this",
+  "ja": "今週の落とし物"
+ },
+ "kind": "ラジオ",
+ "by": "アルネア(アンガックマル放送所)",
+ "about": "すわり日の朝の短い番組。いちばん人気がある。",
+ "lines": [
+  {
+   "t": "morning_greeting . be day_sitting:s today .",
+   "ja": "おはようございます。今日はすわり日です。"
+  },
+  {
+   "t": "dwell lost_thing.PL:s this in broadcaster_station:g .",
+   "ja": "放送所でお預かりしている落とし物です。"
+  },
+  {
+   "t": "one : umbrella:s black . not can it:s close .",
+   "ja": "一つめ。黒い傘。閉じません。"
+  },
+  {
+   "t": "two : tooth.PL:s , many . wait they_dry:s in cup:g .",
+   "ja": "二つめ。歯、たくさん。茶わんの中でお待ちです。"
+  },
+  {
+   "t": "three : letter:s that begin with “ darling I:g ” .",
+   "ja": "三つめ。「いとしいあなた」で始まる手紙。"
+  },
+  {
+   "t": "not read.EBB I:s letter:o . sad very end_n:s .",
+   "ja": "わたしは手紙を読んでいません。終わりのところが、とても悲しいです。"
+  },
+  {
+   "t": "four : oar:s white . be oar:s postman:g !",
+   "ja": "四つめ。白い櫂。郵便屋さんの櫂です!"
+  },
+  {
+   "t": "find.EBB oar:o pogul:s , dog:s . want he_she:s bread:o for it:g .",
+   "ja": "見つけたのは、犬のポグルです。お礼に焼き餅をほしがっています。"
+  },
+  {
+   "t": "bite.EBB.TRACE dog:s it:o . be foot_cover:s n_milaso:g perhaps .",
+   "ja": "どうも犬がかんだようです。ミラソさんのものかもしれません。"
+  },
+  {
+   "t": "come.FLOW.DREAM before day_market:g .",
+   "ja": "市日までにお越しください。"
+  },
+  {
+   "t": "after day_market:g , sell.FLOW we_us:s all , but not tooth.PL:o .",
+   "ja": "市日を過ぎたら、ぜんぶ売ります。歯は売りません。"
+  }
+ ]
+},
+{
+ "id": "shop_pitch",
+ "title": {
+  "t": "umbrella:s that not fear storm:o",
+  "ja": "嵐をおそれぬ傘"
+ },
+ "kind": "口上",
+ "by": "傘売り(売り舟)",
+ "about": "売り舟の傘屋が、市日ごとに桟橋で述べる口上。みんな終わりまで覚えていて、いっしょに言う。",
+ "lines": [
+  {
+   "t": "stop.FLOW , friend.PL ! what:o see you_all:s in sky:g ?",
+   "ja": "さあ止まった、お立ち会い! 空に何が見える?"
+  },
+  {
+   "t": "nothing ? wait.FLOW .",
+   "ja": "何もない? まあ待て。"
+  },
+  {
+   "t": "fall rainfall:s on head:g rich . fall it:s on head:g poor also .",
+   "ja": "雨は金持ちの頭にも降る。貧乏人の頭にも降る。"
+  },
+  {
+   "t": "but not fall it:s on head:g under umbrella:g I:g !",
+   "ja": "だがしかし、この傘の下の頭にゃ降らない!"
+  },
+  {
+   "t": "strong bone.PL:s it:g more over promise:g .",
+   "ja": "骨の強さは、約束より固い。"
+  },
+  {
+   "t": "light_adj it:s more over head:g chairperson:g .",
+   "ja": "軽さときたら、町長の頭より軽い。"
+  },
+  {
+   "t": "q blow wind_sea:s ? spin umbrella:s . q blow storm:s ? fly umbrella:s !",
+   "ja": "沖風が吹いたらどうなる? くるりと回る。嵐が吹いたら? 飛んでいく!"
+  },
+  {
+   "t": "return.FLOW it:s to I:g , and sell.FLOW I:s it:o again .",
+   "ja": "飛んで、おれのところへ帰ってくる。それをまた売る。"
+  },
+  {
+   "t": "how_many coin:s ? not eight . not seven .",
+   "ja": "さあいくらだ? 八つじゃない。七つでもない。"
+  },
+  {
+   "t": "seven yesterday . today … seven also .",
+   "ja": "きのうは七つ。今日は……今日も七つだ。"
+  },
+  {
+   "t": "buy.FLOW now , than_not fall.FLOW rainfall:s !",
+   "ja": "買うなら今だ、さもないと降りだすよ!"
+  }
+ ]
+},
+{
+ "id": "riddles",
+ "title": {
+  "t": "riddle:s two eight and four",
+  "ja": "なぞなぞ二十"
+ },
+ "kind": "なぞなぞ",
+ "by": "サナルの子どもたち",
+ "about": "冬の夜や、低憩いで舟が動かないあいだにやる。答えられないと、相手の荷物をひとつ持つ。代名詞の類で答えがばれるので、物でもわざと「息」の代名詞で呼ぶことが多い。",
+ "lines": [
+  {
+   "t": "come he_she:s every_day , but never sleep here .",
+   "ja": "毎日うちに来るのに、一度も泊まっていかないもの、なあに。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "tide:s .",
+   "ja": "潮。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "drink he_she:s sea:o all_day , but thirsty always .",
+   "ja": "一日じゅう海を飲んでいるのに、いつもからっぽなのは。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "net:s .",
+   "ja": "網。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "dwell foot:s four with he_she:g , but never walk he_she:s .",
+   "ja": "足が四本あるのに、けっして歩かない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "house:s . and table:s .",
+   "ja": "家。あと、卓も。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "big more hole:s , when take you:s more .",
+   "ja": "取れば取るほど大きくなる。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "hole:s in mud:g .",
+   "ja": "泥の穴。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "break it_dry:s when say you:s name:o it_dry:g .",
+   "ja": "名を言うと、こわれてしまう。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "silence:s .",
+   "ja": "沈黙。",
+   "who": "ウムロ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "go he_she:s to town.PL:g all , and stay in corner:g one .",
+   "ja": "どの町へも行くのに、すみっこから動かない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "stamp_post:s .",
+   "ja": "切手。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "be_born white , die black .",
+   "ja": "白く生まれて、黒く死ぬ。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "thread:s candle:g .",
+   "ja": "ろうそくの芯。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "walk I:s , and walk he_she:s . stand I:s , and stand he_she:s . enter I:s water:o , and not wet_adj he_she:s .",
+   "ja": "わたしが歩けば歩く。止まれば止まる。水に入っても濡れない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "shadow:s .",
+   "ja": "影。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "dwell tooth.PL:s many with he_she:g , but not bite .",
+   "ja": "歯がたくさんあるのに、かまない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "comb:s .",
+   "ja": "くし。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "dwell eye:s sixty_four with he_she:g , and never see sea:o .",
+   "ja": "目は六十四もあるのに、海を見たことがない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "root_veg:s .",
+   "ja": "芋。",
+   "who": "ウムロ"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "live sibling:s two in house:g one , and never see self:o .",
+   "ja": "きょうだい二人、同じ家に住んでいるのに、おたがいを見たことがない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "eye.DU:s .",
+   "ja": "両の目。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "carry he_she:s house:o on back:g , but not pay rent:o .",
+   "ja": "家をしょって歩いて、家賃は払わない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "hermit_crab:s .",
+   "ja": "やどかり。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "not dwell mouth:s with it_dry:g , but tell_story it_dry:s .",
+   "ja": "口がないのに、物語をする。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "book:s .",
+   "ja": "本。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "fill it:s house:o , but not can hand:s take it:o .",
+   "ja": "家じゅういっぱいになるのに、手ではつかめない。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "light:s . and smell:s fish:g .",
+   "ja": "光。それか、魚のにおい。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "give you:s it_dry:o , and dwell still it_dry:s with you:g .",
+   "ja": "人にあげても、まだ手もとにある。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "promise:s .",
+   "ja": "約束。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "go he_she:s upward with rainfall:g .",
+   "ja": "雨といっしょに、上へ上がる。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "umbrella:s .",
+   "ja": "傘。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "eat it:s all , and die when drink water:o .",
+   "ja": "何でも食べて、水を飲むと死ぬ。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "fire:s .",
+   "ja": "火。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "be thing:s you:g , but use they:s it_dry:o often more over you:g .",
+   "ja": "あなたのものなのに、あなたより、ほかの人のほうがよく使う。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "name:s I:g .",
+   "ja": "ぼくの名前。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "not dwell he_she:s here , but dwell bowl:s he_she:g on table:g .",
+   "ja": "ここにいないのに、鉢は卓の上にある。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "guest:s .",
+   "ja": "お客さん。",
+   "who": "ウムロ"
+  },
+  {
+   "t": "last_adj : who:s eat.EBB homework:o you:g ?",
+   "ja": "最後。あなたの宿題を食べたのは、だあれ。",
+   "who": "ペスラ"
+  },
+  {
+   "t": "… dog:s .",
+   "ja": "……犬。",
+   "who": "ウムロ"
+  }
+ ]
+},
+{
+ "id": "jokes",
+ "title": {
+  "t": "joke:s three",
+  "ja": "笑い話三つ"
+ },
+ "kind": "笑い話",
+ "by": "アンガックマルの茶店で",
+ "about": "茶店で聞いた話。聞いた話なので、どれも「聞き」の形をとる。",
+ "lines": [
+  {
+   "t": "go.EBB.HEAR land_people:s to mudwalker:g , and ask.EBB.HEAR : “ q deep channel:s this ? ”",
+   "ja": "陸の人が案内人のところへ行って、たずねた。「この澪は深いですか」"
+  },
+  {
+   "t": "“ no , not deep . ” enter.EBB.HEAR man:s , and see.EBB.HEAR person.PL:s hat:o only .",
+   "ja": "「いや、深くない」。男が入ると、見えるのは帽子だけになった。"
+  },
+  {
+   "t": "shout.EBB.HEAR hat:s : “ say.EBB you:s that not deep ! ”",
+   "ja": "帽子がどなった。「深くないと言ったじゃないか!」"
+  },
+  {
+   "t": "“ not deep for boat:g . ”",
+   "ja": "「舟にとってはね」"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "return.EBB.HEAR fisher:s to house:g late . ask.EBB.HEAR spouse:s he_she:g : “ where dwell.EBB you:s ? ”",
+   "ja": "漁師が遅くに家へ帰った。連れ合いがきいた。「どこにいたの」"
+  },
+  {
+   "t": "“ work.EBB.HEAR I:s . ”",
+   "ja": "「働いてたそうだ」"
+  },
+  {
+   "t": "“ from who:g hear.EBB you:s ? ” “ from I:g , tomorrow . ”",
+   "ja": "「誰に聞いたの」「おれから、あした聞く」"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "come.EBB.HEAR official:s from land:g , in_order count.DREAM he_she:s island.PL:o sanal_land:g .",
+   "ja": "サナルの島の数をかぞえに、陸から役人が来た。"
+  },
+  {
+   "t": "count.EBB.HEAR he_she:s in morning:g : seven . count.EBB.HEAR again in evening:g : four eight .",
+   "ja": "朝にかぞえると、七つ。夕方もう一度かぞえると、三十二。"
+  },
+  {
+   "t": "ask.EBB.HEAR official:s elder:o : “ what:s true , seven or four eight ? ”",
+   "ja": "役人は年寄りにきいた。「七つと三十二、どちらが本当ですか」"
+  },
+  {
+   "t": "answer.EBB.HEAR elder:s : “ q pay.FLOW we_us:s tax:o for island:g one , one ? then , seven . ”",
+   "ja": "年寄りは答えた。「税は島ひとつごとに払うのかね。それなら、七つだ」"
+  }
+ ]
+},
+{
+ "id": "hut_book",
+ "title": {
+  "t": "notebook:s island_waiting:g",
+  "ja": "待ち島の帳面"
+ },
+ "kind": "書き置き",
+ "by": "待ち島の客たち",
+ "about": "潮に遅れた人が一晩をすごす小屋に、帳面が一冊つるしてある。何か書いていくのが習わし。",
+ "lines": [
+  {
+   "t": "be_late.EBB I:s . see.EBB I:s tide:o that go.FLOW . beautiful .",
+   "ja": "遅れた。行ってしまう潮を見た。きれいだった。"
+  },
+  {
+   "t": "dwell tea:s in box:g . drink.EBB I:s it:o . put.EBB I:s other .",
+   "ja": "箱に茶があった。飲んだ。別のを入れておいた。"
+  },
+  {
+   "t": "not be tea:s it:s that put.EBB you:s . be herb:s for foot:g .",
+   "ja": "あなたが入れたのは、茶ではありません。足の薬草です。"
+  },
+  {
+   "t": "warm still foot:s I:g . thanks .",
+   "ja": "足がまだあたたかいです。ありがとう。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "be I:s postman:s . lose.EBB I:s oar:o . wait.EBB I:s here night:o two .",
+   "ja": "郵便屋です。櫂をなくしました。ここで二晩待ちました。"
+  },
+  {
+   "t": "dwell letter.PL:s many with I:g . not read.EBB I:s they_dry:o .",
+   "ja": "手紙がたくさん手もとにあります。読んではいません。"
+  },
+  {
+   "t": "but if read.DREAM letter:s self:o aloud in wind:g , hear.DREAM I:s .",
+   "ja": "ただ、もし手紙が風の中で自分から声を出したら、聞こえてしまうでしょう。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "come.EBB dog:s brown in night:g . swim.EBB.TRACE he_she:s .",
+   "ja": "夜、茶色い犬が来た。泳いできたらしい。"
+  },
+  {
+   "t": "dwell.EBB oar:s in mouth:g he_she:g !",
+   "ja": "口に櫂をくわえていた!"
+  },
+  {
+   "t": "not send_back.EBB he_she:s oar:o . want.EBB he_she:s bread:o .",
+   "ja": "櫂は返してくれなかった。焼き餅をほしがった。"
+  },
+  {
+   "t": "not dwell.EBB bread:s with I:g . go.EBB he_she:s .",
+   "ja": "焼き餅はなかった。犬は行ってしまった。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "sleep.EBB I:s together with sound:g water:g . want I:s be_late again .",
+   "ja": "水の音といっしょに眠った。また遅れたい。"
+  }
+ ]
+},
+{
+ "id": "clinic",
+ "title": {
+  "t": "in healing_boat:g",
+  "ja": "診療舟で"
+ },
+ "kind": "会話",
+ "by": "診療舟で",
+ "about": "診療舟は、舟日の次の日にアンガックマルに着く。医者のレロガと、塩作りのチロマ。",
+ "lines": [
+  {
+   "t": "how you:s ?",
+   "ja": "具合はどうですか。",
+   "who": "レロガ"
+  },
+  {
+   "t": "hurt all . hurt knee:s , hurt back:s , hurt dog:s .",
+   "ja": "ぜんぶ痛い。膝が痛い、背中が痛い、犬が痛い。",
+   "who": "チロマ"
+  },
+  {
+   "t": "not can dog:s hurt you:o .",
+   "ja": "犬は、あなたの痛みにはなりません。",
+   "who": "レロガ"
+  },
+  {
+   "t": "not know you:s dog:o this .",
+   "ja": "先生はこの犬を知らんのだ。",
+   "who": "チロマ"
+  },
+  {
+   "t": "open.FLOW mouth:o . … eat you:s salt:o too many .",
+   "ja": "口をあけて。……塩のとりすぎですね。",
+   "who": "レロガ"
+  },
+  {
+   "t": "make I:s salt:o . must I:s taste_v .",
+   "ja": "塩を作っとるんだ。味見せんわけにいかん。",
+   "who": "チロマ"
+  },
+  {
+   "t": "how_many spoon:s in day:g one ?",
+   "ja": "日に何さじ?",
+   "who": "レロガ"
+  },
+  {
+   "t": "three .",
+   "ja": "三つ。",
+   "who": "チロマ"
+  },
+  {
+   "t": "q say.EBB true you:s ?",
+   "ja": "ほんとうですか。",
+   "who": "レロガ"
+  },
+  {
+   "t": "… eight .",
+   "ja": "……八つ。",
+   "who": "チロマ"
+  },
+  {
+   "t": "from today , one . and walk.FLOW every_day with dog:g .",
+   "ja": "今日から、ひとさじ。それから毎日、犬と歩くこと。",
+   "who": "レロガ"
+  },
+  {
+   "t": "until when_q ?",
+   "ja": "いつまで?",
+   "who": "チロマ"
+  },
+  {
+   "t": "until tired dog:s .",
+   "ja": "犬が疲れるまで。",
+   "who": "レロガ"
+  },
+  {
+   "t": "then , forever .",
+   "ja": "それじゃ、いつまでもだ。",
+   "who": "チロマ"
+  }
+ ]
+},
+{
+ "id": "council",
+ "title": {
+  "t": "council:s about town_bell:g",
+  "ja": "町の鐘についての会"
+ },
+ "kind": "記録",
+ "by": "アンガックマル町の会、書きとめ",
+ "about": "町の会の記録。うなずいた人の数と、眠っていた人の数を書くことになっている。",
+ "lines": [
+  {
+   "t": "open.EBB chairperson:s council:o in evening:g .",
+   "ja": "まとめ役が、夕方、会を開いた。"
+  },
+  {
+   "t": "say.EBB person:s one : “ loud town_bell:s too . ”",
+   "ja": "ひとりが言った。「町の鐘がうるさすぎる」"
+  },
+  {
+   "t": "say.EBB person:s other : “ what:o say.EBB you:s ? ”",
+   "ja": "別のひとりが言った。「何と言いましたか」"
+  },
+  {
+   "t": "say.EBB person:s one : “ loud town_bell:s too ! ”",
+   "ja": "ひとりが言った。「町の鐘が、うるさすぎる!」"
+  },
+  {
+   "t": "say.EBB n_milaso:s that good town_bell:s , because hear passenger.PL:s it:o , and run .",
+   "ja": "ミラソは、鐘はよいものだと言った。客が聞いて、走ってくるから。"
+  },
+  {
+   "t": "say.EBB n_shimbra:s that sleep child.PL:s in school:g in time:g town_bell:g .",
+   "ja": "シンブラ先生は、鐘の鳴るころ、子どもたちは学校で寝ていると言った。"
+  },
+  {
+   "t": "ask.EBB chairperson:s : “ q wake_up town_bell:s child.PL:o ? ” “ no . ”",
+   "ja": "まとめ役がたずねた。「鐘で子どもは起きますか」「いいえ」"
+  },
+  {
+   "t": "then , not loud town_bell:s too . agree.EBB all_people:s .",
+   "ja": "それなら、うるさすぎることはない。一同うなずいた。"
+  },
+  {
+   "t": "agree.EBB person:s two eight and three . oppose.EBB one . sleep.EBB four .",
+   "ja": "うなずいた者、十九人。反対、一人。眠っていた者、四人。"
+  },
+  {
+   "t": "want.EBB person:s one that write.FLOW.DREAM council:s that sleep.EBB.HEAR they:s .",
+   "ja": "ひとりが、「眠っていたそうだ」と書くように求めた。"
+  },
+  {
+   "t": "not agree.EBB council:s . see.EBB we_us:s .",
+   "ja": "会は認めなかった。われわれは見た。"
+  }
+ ]
+},
+{
+ "id": "radio_night",
+ "title": {
+  "t": "broadcast:s last_adj night:g",
+  "ja": "夜の終わりの放送"
+ },
+ "kind": "ラジオ",
+ "by": "アルネア(アンガックマル放送所)",
+ "about": "一日の終わり、放送所が明かりを消す前に流れる。",
+ "lines": [
+  {
+   "t": "evening_greeting . be broadcast:s last_adj today .",
+   "ja": "こんばんは。今日、最後の放送です。"
+  },
+  {
+   "t": "come.EBB rainfall:s in evening:g . true.EBB word:s I:g . oh .",
+   "ja": "夕方、雨が来ました。わたしの言ったとおりになりました。めずらしいことです。"
+  },
+  {
+   "t": "find.EBB postman:s oar:o he_she:g . pay.EBB he_she:s bread:o four .",
+   "ja": "郵便屋さんの櫂が見つかりました。お礼は、焼き餅四つでした。"
+  },
+  {
+   "t": "arrive.FLOW letter.PL:s tomorrow . if sad.DREAM letter:s , read.FLOW it_dry:o in morning:g .",
+   "ja": "手紙はあした届きます。悲しい手紙だったら、朝になってから読んでください。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "ebb.FLOW tide:s now .",
+   "ja": "潮は、いま引いています。"
+  },
+  {
+   "t": "appear.FLOW flat:s under moon:g , and not walk.FLOW person:s on it_dry:g .",
+   "ja": "月の下に干潟が現れて、その上を歩く人は、もういません。"
+  },
+  {
+   "br": true
+  },
+  {
+   "t": "if not can.DREAM you:s sleep , listen.FLOW . open.FLOW I:s window:o broadcaster_station:g .",
+   "ja": "眠れない方は、聞いていてください。放送所の窓を開けます。"
+  },
+  {
+   "t": "…",
+   "ja": "……"
+  },
+  {
+   "t": "be it:s sound:s water:g , not broadcast:s .",
+   "ja": "これは水の音です。放送ではありません。"
+  },
+  {
+   "t": "goodnight , sanal_land . return.FLOW tide:s .",
+   "ja": "おやすみなさい、サナル。潮は、また戻ります。"
+  }
+ ]
+}
+]

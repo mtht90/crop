@@ -194,7 +194,7 @@
 {"id":"mullet","proto":"pulas","pos":"n","cls":"breath","ja":["ぼら","はね魚"],"note":"理由もなく跳ねる。わけを聞かれたくないとき「ぼらが跳ねただけ」と言う。","ex":{"t":"be mullet:s only .","ja":"ただのぼらだよ。"}}
 {"id":"sea_bass","proto":"horim","pos":"n","cls":"breath","ja":["すずき","大口の魚"]}
 {"id":"ray","proto":"hukel","pos":"n","cls":"breath","ja":["えい"],"note":"底を飛ぶ魚。","ex":{"t":"fly ray:s in water:g low .","ja":"えいは浅い水を飛ぶ。"}}
-{"id":"shark","proto":"kerup","pos":"n","cls":"breath","ja":["さめ"],"note":"内海には来ない。来た年はみんな年号のように覚えている。"}
+{"id":"shark","proto":"kerom","pos":"n","cls":"breath","ja":["さめ"],"note":"内海には来ない。来た年はみんな年号のように覚えている。"}
 {"id":"puffer","proto":"pukum","pos":"n","cls":"breath","ja":["ふぐ","ふくれ魚"],"note":"怒ってもこわくない人。","ex":{"t":"be puffer:s father:s I:g .","ja":"うちの父はふぐだ。"}}
 {"id":"jellyfish","proto":"lemup","pos":"n","cls":"breath","ja":["くらげ"],"note":"「月の子」とも言う。夏の終わりに波打ちぎわを埋める。","ex":{"t":"drift jellyfish:s ; not ask he_she:s road:o .","ja":"くらげは漂う。道などたずねない。"}}
 {"id":"squid","proto":"nesup","pos":"n","cls":"breath","ja":["いか"]}
@@ -362,20 +362,19 @@
 {"id":"moon_road","from":["road","moon"],"pos":"n","cls":"dry","ja":["月の道"],"note":"海にのびる月の光。渡し舟はこれを横切らない。","ex":{"t":"not cross.FLOW moon_road:o .","ja":"月の道を横切るな。"}}
 {"id":"moonlight","from":["light","moon"],"pos":"n","cls":"wet","ja":["月あかり"]}
 {"id":"sunlight","from":["light","sun"],"pos":"n","cls":"wet","ja":["日ざし"],"ex":{"t":"put.FLOW fish:o in sunlight:g .","ja":"魚を日なたに出して。"}}
-{"id":"twilight","proto":"imelak","pos":"n","cls":"dry","ja":["たそがれ","薄明かり"],"note":"朝にも夕にも使う。人の顔が分からないので、先に名のる。","ex":{"t":"say.FLOW name:o you:g in twilight:g .","ja":"薄明かりでは、自分の名を先に言いなさい。"}}
+{"id":"twilight","proto":"olumek","pos":"n","cls":"dry","ja":["たそがれ","薄明かり"],"note":"朝にも夕にも使う。人の顔が分からないので、先に名のる。","ex":{"t":"say.FLOW name:o you:g in twilight:g .","ja":"薄明かりでは、自分の名を先に言いなさい。"}}
 {"id":"sky_fish","from":["sky","scale"],"pos":"n","cls":"dry","ja":["夕焼け"],"note":"「うろこの空」。色より光り方を見た名。","ex":{"t":"red window.PL:s by sky_fish:g .","ja":"夕焼けで窓が赤い。"}}
 {"id":"sky_low","from":["sky","heavy"],"pos":"n","cls":"dry","ja":["曇り空","重い空"]}
 {"id":"star_net","from":["net","star"],"pos":"n","cls":"wet","ja":["星の網","星の群れ"],"note":"冬の空にかたまって見える小さな星々。数えるたびに数が違う。"}
 {"id":"star_oar","from":["oar","star"],"pos":"n","cls":"wet","ja":["星の櫂"],"note":"冬の星の並び。起こす時刻をこれで決める。","ex":{"t":"rise.EBB star_oar:s ; wake.FLOW !","ja":"星の櫂がのぼった。起きて!"}}
 {"id":"planet","from":["star","walk"],"pos":"n","cls":"dry","ja":["歩く星","惑星"]}
 {"id":"air","proto":"himus","pos":"n","cls":"wet","ja":["空気"]}
-{"id":"climate","from":["weather","year"],"pos":"n","cls":"wet","ja":["気候"],"note":"潮あとを昔のものと比べると、すこしずつ変わっている。","ex":{"t":"change.FLOW climate:s ; high more tide:s over year.PL:g old .","ja":"気候が変わりつつある。潮は昔の年より高い。"}}
 {"id":"forecast","from":["story","weather"],"pos":"n","cls":"dry","ja":["天気予報"],"note":"「天気の話」。朝は大人が黙る時間。","ex":{"t":"quiet.FLOW ! say.FLOW radio_box:s forecast:o .","ja":"しっ、ラジオが天気予報を言っている。"}}
 {"id":"beach","from":["shore","sand"],"pos":"n","cls":"dry","ja":["砂浜"]}
 {"id":"marsh","from":["land","drink"],"pos":"n","cls":"dry","ja":["湿地"],"note":"「飲む陸」。雨を飲んで、日照りに吐く。","ex":{"t":"drink marsh:s rainfall:o all .","ja":"湿地は雨をすっかり飲む。"}}
 {"id":"salt_field","from":["field","salt"],"pos":"n","cls":"dry","ja":["塩田"],"note":"風と日にまかせ、人は見ているだけ、と言うが忙しい。","ex":{"t":"white salt_field:s in summer:g like winter:g .","ja":"夏の塩田は冬のように白い。"}}
 {"id":"delta","from":["hand","river"],"pos":"n","cls":"wet","ja":["三角州"],"note":"「川の手」。","ex":{"t":"open river:s delta:o in sea:g .","ja":"川は海で手を開く。"}}
-{"id":"well","from":["hole","water"],"pos":"n","cls":"dry","ja":["井戸"]}
+{"id":"water_well","from":["hole","water"],"pos":"n","cls":"dry","ja":["井戸"]}
 {"id":"waterfall","from":["water","fall"],"pos":"n","cls":"wet","ja":["滝"],"note":"サナルにはない。教科書の絵で知る。","ex":{"t":"not_yet see.EBB I:s waterfall:o .","ja":"滝はまだ見たことがない。"}}
 {"id":"peninsula","from":["land","finger"],"pos":"n","cls":"dry","ja":["半島"],"note":"「陸の指」。","sem":"もとは「陸の指」。"}
 {"id":"islet","from":["island","-el"],"pos":"n","cls":"dry","ja":["小島","離れ岩"]}
@@ -394,7 +393,7 @@
 {"id":"boat_race","from":["row","play"],"pos":"v","ja":["舟競争をする"],"note":"勝った町が料理をふるまう。だから誰も勝ちたがらない。","ex":{"t":"boat_race.FLOW town.PL:s eight in summer:g .","ja":"夏に八つの町が舟競争をする。"}}
 {"id":"overload","from":["boat","tired"],"pos":"n","cls":"wet","ja":["積みすぎの舟","くたびれ舟"],"note":"用事を引き受けすぎる人。","ex":{"t":"be overload:s mother:s today .","ja":"きょうの母は積みすぎの舟だ。"}}
 {"id":"patch_boat","from":["boat","scar"],"pos":"n","cls":"wet","ja":["つぎあて舟"],"note":"直しながら乗る舟。長い夫婦のことも。","ex":{"t":"leak patch_boat:s , but float .","ja":"つぎあて舟は水がもる。でも浮く。"}}
-{"id":"shipwreck","from":["boat","bone"],"pos":"n","cls":"wet","ja":["難破船","舟の骨"],"note":"干潟に肋だけ残った古い舟。子どもの隠れ家。","ex":{"t":"play child.PL:s in shipwreck:g until evening:g .","ja":"子どもたちは舟の骨の中で夕方まで遊ぶ。"}}
+{"id":"shipwreck","from":["boat","shadow"],"pos":"n","cls":"wet","ja":["難破船","舟の影"],"note":"干潟に肋だけ残った古い舟。子どもの隠れ家。","ex":{"t":"play child.PL:s in shipwreck:g until evening:g .","ja":"子どもたちは難破船の中で夕方まで遊ぶ。"}}
 {"id":"current_ride","from":["sleep","current"],"pos":"v","ja":["流れにまかせて進む"],"note":"こがずに寝て帰ること。","ex":{"t":"current_ride.EBB I:s until harbor:g .","ja":"流れにまかせて舟だまりまで帰った。"}}
 {"id":"row_night","from":["row","star"],"pos":"v","ja":["星をたよりにこぐ"],"note":"手がかりの少ないまま進めること。","ex":{"t":"row_night only we_us:s in work_n:g this .","ja":"この仕事は、星をたよりにこぐしかない。"}}
 {"id":"row_back","from":["return","oar"],"pos":"v","ja":["こぎ戻す","言い直す"],"note":"言ったことを取り消す、の普通の言い方。","ex":{"t":"row_back.FLOW I:s : not good.EBB word:s I:g .","ja":"言い直します。私のことばがよくなかった。"}}
@@ -404,7 +403,7 @@
 {"id":"cast_net","from":["throw","net"],"pos":"v","ja":["網を打つ"],"note":"八度目が見せどころ。","ex":{"t":"cast_net.EBB he_she:s , and open.EBB net:s like flower:g .","ja":"あの人が網を打つと、網は花のように開いた。"}}
 {"id":"net_haul","from":["pull","net"],"pos":"v","ja":["網を引く"]}
 {"id":"net_mend","from":["sew","net"],"pos":"v","ja":["網をつくろう"],"note":"手が動くと口も動く。大事な相談はこのときする。","ex":{"t":"when net_mend grandfather:s , easy ask .","ja":"祖父が網をつくろっているときは、ものを聞きやすい。"}}
-{"id":"net_empty","from":["net","wind"],"pos":"n","cls":"wet","ja":["空の網","不漁"],"note":"「風の網」。","ex":{"t":"be.EBB net_empty:s today also .","ja":"きょうも網には風だけだった。"}}
+{"id":"net_empty","from":["net","water"],"pos":"n","cls":"wet","ja":["空の網","不漁"],"note":"「水の網」。","ex":{"t":"be.EBB net_empty:s today also .","ja":"きょうも網には水だけだった。"}}
 {"id":"net_small","from":["net","-el"],"pos":"n","cls":"wet","ja":["手網","たも"]}
 {"id":"fish_season","from":["time","fish"],"pos":"n","cls":"dry","ja":["漁期"]}
 {"id":"fish_rest","from":["sleep_n","sea"],"pos":"n","cls":"dry","ja":["禁漁","海の眠り"],"note":"年に一月、誰も漁に出ない。海の寝床を守るという。","ex":{"t":"not fish_v we_all:s in fish_rest:g .","ja":"海の眠りのあいだは漁をしない。"}}
@@ -449,3 +448,54 @@
 {"id":"hatch","from":["open","egg"],"pos":"v","ja":["かえる","孵る"],"note":"考えがまとまることにも。","ex":{"t":"not_yet hatch.EBB plan:s I:g .","ja":"私の計画はまだ孵らない。"}}
 {"id":"molt","from":["undress","crab"],"pos":"v","ja":["脱皮する","大人びる"],"note":"夏休みのあとの子どもに言う。","ex":{"t":"molt.EBB child:s you:g in summer:g .","ja":"お子さん、夏のあいだにひと皮むけたね。"}}
 {"id":"swarm","from":["come","cloud"],"pos":"v","ja":["群がる"]}
+{"id":"tide_sick","from":["sick","tide"],"pos":"v","ja":["潮に酔う","舟に酔う"],"note":"陸で生まれた嫁や婿がまず通る道。笑う人には塩をひとなめさせる。","ex":{"t":"tide_sick.EBB teacher:s new in ferry:g .","ja":"新しい先生は渡し舟で酔った。"}}
+{"id":"tide_debt","from":["debt","tide"],"pos":"n","cls":"wet","ja":["潮の借り"],"note":"道で潮に足止めされたとき、泊めてもらった恩。返す先は別の誰かでよい。","ex":{"t":"give.FLOW room:o to traveler:g : dwell tide_debt:s with we_us:g .","ja":"旅の人に部屋をあげなさい。うちには潮の借りがある。"}}
+{"id":"tide_bed","from":["bed","tide"],"pos":"n","cls":"wet","ja":["潮宿","足止めの寝床"],"note":"どの家にも一つ、帰れなくなった人のために空けてある。","ex":{"t":"empty tide_bed:s ; stay.FLOW.DREAM until morning:g .","ja":"潮宿があいています。朝までどうぞ。"}}
+{"id":"tide_bell","from":["voice","tide","-el"],"pos":"n","cls":"wet","ja":["潮鈴"],"note":"水が上がると鳴る、床下の小さな鈴。","ex":{"t":"hear.EBB we_us:s tide_bell:o , and end.EBB meeting:s .","ja":"潮鈴が鳴って、集まりは終わった。"}}
+{"id":"tide_dance","from":["foot","tide","-el"],"pos":"n","cls":"wet","ja":["水きわ遊び","波と追いかけっこ"]}
+{"id":"tide_gate","from":["door","tide"],"pos":"n","cls":"dry","ja":["水門","潮の戸"],"note":"塩田の小さな戸。開け閉めは子どもの初仕事。","ex":{"t":"forget.EBB child:s close tide_gate:o .","ja":"子どもが水門を閉め忘れた。"}}
+{"id":"tide_salt","from":["salt","skin"],"pos":"n","cls":"wet","ja":["肌の塩","汗と潮の白い粉"],"note":"働いた日のしるし。洗うのは夕飯のあと。","ex":{"t":"white neck:s father:g by tide_salt:g .","ja":"父の首は肌の塩で白い。"}}
+{"id":"tide_even","from":["tide","same"],"pos":"n","cls":"wet","ja":["並み潮","ふつうの日"],"note":"手紙の「変わりありません」はこれ。","ex":{"t":"be tide_even:s all here .","ja":"こちらはみんな、並み潮です。"}}
+{"id":"tide_heart","from":["heart","tide"],"pos":"n","cls":"wet","ja":["気持ちの満ち引き","気分屋"]}
+{"id":"half_tide","from":["half","tide"],"pos":"n","cls":"dry","ja":["半潮","中ほどの潮"],"note":"行くにも戻るにも同じ遠さ。迷うところ。","ex":{"t":"not stop.FLOW in half_tide:g .","ja":"半潮で立ち止まるな。"}}
+{"id":"mud_knee","from":["mud","knee"],"pos":"n","cls":"dry","ja":["ひざ泥"],"note":"大人なら抜けられる。二度とやらないと言って、またやる。","ex":{"t":"find.EBB we_us:s he_she:o in mud_knee:g .","ja":"あの人をひざ泥の中で見つけた。"}}
+{"id":"mud_sleepy","from":["mud","warm","-el"],"pos":"n","cls":"dry","ja":["昼寝泥"]}
+{"id":"mud_bread","from":["mud","bread"],"pos":"n","cls":"dry","ja":["焼き泥","煎餅泥"],"note":"日照りで反り返った泥の薄い板。踏むと音がする。","ex":{"t":"break.FLOW mud_bread:s under foot:g .","ja":"足の下で焼き泥が割れる。"}}
+{"id":"mud_gold","from":["mud","gold"],"pos":"n","cls":"dry","ja":["金泥","夕日の泥"],"note":"夕日のあいだだけある泥。掘っても普通の泥。","ex":{"t":"not sell mud_gold:o .","ja":"金泥は売り物ではない。"}}
+{"id":"mud_ink","from":["mud","ink"],"pos":"n","cls":"dry","ja":["墨泥"],"note":"細かく黒い泥。干して字を書く。","ex":{"t":"write.EBB grandfather:s letter:o by mud_ink:g .","ja":"祖父は墨泥で手紙を書いた。"}}
+{"id":"mud_mask","from":["face","mud"],"pos":"n","cls":"wet","ja":["泥の顔","泥パック"],"note":"虫よけに塗る。写真に残ると一生言われる。"}
+{"id":"mud_bridge","from":["bridge","mud"],"pos":"n","cls":"wet","ja":["渡し板","泥の上に敷く板"]}
+{"id":"mud_fight","from":["throw","mud"],"pos":"v","ja":["泥を投げ合う","言い争って汚し合う"],"note":"選挙のとき新聞がよく使う語。","ex":{"t":"mud_fight.EBB child.PL:s , and wash.EBB grandmother:s they:o .","ja":"子どもたちが泥を投げ合い、祖母がまとめて洗った。"}}
+{"id":"flat_law","from":["rule","flat"],"pos":"n","cls":"dry","ja":["干潟の決まり"],"note":"先に着いた人が決めるのではなく、最後に帰る人が決める。","ex":{"t":"be flat_law:s this : not leave.FLOW person:o alone .","ja":"これが干潟の決まりだ。人をひとりで残すな。"}}
+{"id":"flat_greeting","from":["hello","far"],"pos":"n","cls":"dry","ja":["遠あいさつ","手を高く振ること"],"note":"顔の見えない距離でもする。返さないと助けに来られてしまう。","ex":{"t":"answer.FLOW flat_greeting:o !","ja":"遠あいさつには返しなさい。"}}
+{"id":"flat_walker","from":["bird","foot"],"pos":"n","cls":"breath","ja":["しぎ","脚の長い水鳥"]}
+{"id":"flat_market","from":["market","flat"],"pos":"n","cls":"dry","ja":["干潟市"],"note":"大潮の日、引いた泥の上に立つ市。潮が戻れば店じまい。","ex":{"t":"buy.EBB I:s hat:o in flat_market:g .","ja":"干潟市で帽子を買った。"}}
+{"id":"flat_star","from":["flower","flat"],"pos":"n","cls":"wet","ja":["浜菊"]}
+{"id":"salt_wood","from":["wood","sea"],"pos":"n","cls":"wet","ja":["潮枯れの木","銀色の木"],"note":"潮をかぶって銀色になった古材。戸や椅子にする。"}
+{"id":"cane","from":["reed","sweet"],"pos":"n","cls":"wet","ja":["甘葦","さとうきび"]}
+{"id":"clover","from":["grass","three"],"pos":"n","cls":"wet","ja":["三つ葉の草"]}
+{"id":"nettle","from":["grass","fire"],"pos":"n","cls":"wet","ja":["いらくさ","刺す草"]}
+{"id":"seedling","from":["child","root"],"pos":"n","cls":"wet","ja":["苗"],"note":"「根の子」。","sem":"もとは「根の子」。"}
+{"id":"pollen","from":["dust","flower"],"pos":"n","cls":"wet","ja":["花粉"]}
+{"id":"fern","proto":"hiluk","pos":"n","cls":"wet","ja":["しだ"]}
+{"id":"ivy","from":["vine","wall"],"pos":"n","cls":"wet","ja":["つた"]}
+{"id":"grape","from":["vine","sweet"],"pos":"n","cls":"wet","ja":["ぶどう"]}
+{"id":"berry_bush","from":["thorn","sweet"],"pos":"n","cls":"wet","ja":["きいちご"]}
+{"id":"reed_mat","from":["mat","reed"],"pos":"n","cls":"wet","ja":["葦むしろ"],"note":"客が来ると古いほうを出す。よく座られた印だから。","ex":{"t":"sit.FLOW.DREAM on reed_mat:g .","ja":"葦むしろにお座りください。"}}
+{"id":"reed_boat","from":["boat","reed"],"pos":"n","cls":"wet","ja":["葦舟"],"note":"願いを一つのせて流す。沈んでも叶わないわけではない。","ex":{"t":"make.FLOW reed_boat:o , and give.FLOW it:o to ebb_tide:g .","ja":"葦舟を作って、引き潮に渡しなさい。"}}
+{"id":"reed_child","from":["reed","-el"],"pos":"n","cls":"wet","ja":["若葦"],"note":"春の若葦は汁に入れる。背の伸びる子のことも。","ex":{"t":"be reed_child:s child:s this ; again short sleeve:s .","ja":"この子は若葦だ。また袖が短い。"}}
+{"id":"reed_talk","from":["say","reed"],"pos":"v","ja":["葦がさわぐ","ひそひそ話す"]}
+{"id":"fish_school","from":["school","fish"],"pos":"n","cls":"breath","ja":["稚魚の群れ"],"note":"浅瀬に集まる小さな魚。「魚の学校」。","ex":{"t":"small teacher:s in fish_school:g .","ja":"稚魚の群れでは先生も小さい。"}}
+{"id":"fish_moon","from":["moon","fish"],"pos":"n","cls":"wet","ja":["まんぼう","月の魚"]}
+{"id":"fish_blind","from":["fish","dark"],"pos":"n","cls":"breath","ja":["深みの魚","暗がりの魚"]}
+{"id":"fish_big_eye","from":["fish","eye"],"pos":"n","cls":"breath","ja":["めばる","目の魚"]}
+{"id":"fish_needle","from":["fish","needle"],"pos":"n","cls":"breath","ja":["さより","針の魚"]}
+{"id":"fish_red","from":["fish","red"],"pos":"n","cls":"breath","ja":["鯛","赤い魚"],"note":"祝いに使うが、焼くのを失敗するのも祝いのうち。","ex":{"t":"buy.EBB father:s fish_red:o for wedding:g .","ja":"父は婚礼のために赤い魚を買った。"}}
+{"id":"salmon","proto":"mahir","pos":"n","cls":"breath","ja":["さけ","川へ帰る魚"]}
+{"id":"crab_king","from":["crab","big"],"pos":"n","cls":"breath","ja":["がざみ","大がに"]}
+{"id":"crab_soft","from":["crab","soft"],"pos":"n","cls":"breath","ja":["脱皮したてのかに"],"note":"人の傷つきやすい時期のこと。","ex":{"t":"speak_low.FLOW : be crab_soft:s he_she:s now .","ja":"声を落として。いまあの人は脱いだばかりのかにだ。"}}
+{"id":"crab_road","from":["road","crab"],"pos":"n","cls":"dry","ja":["まわり道","かに道"],"note":"まっすぐ言わずに伝えること。","ex":{"t":"say.EBB he_she:s it:o by crab_road:g .","ja":"あの人はそれを遠回しに言った。"}}
+{"id":"crab_hour","from":["time","crab"],"pos":"n","cls":"dry","ja":["かにの出る時","夕の引き潮"]}
+{"id":"gull_theft","from":["steal","gull"],"pos":"v","ja":["さっと取る","つまみ食いする"],"note":"叱る声が半分笑っているときに使う。","ex":{"t":"who:s gull_theft.EBB rice_ball:o ?","ja":"おにぎりをつまみ食いしたのは誰?"}}
+{"id":"wake_bird","from":["bird","wake"],"pos":"n","cls":"breath","ja":["目ざまし鳥","うぐいすの類"]}
+{"id":"rain_bird","from":["bird","rainfall"],"pos":"n","cls":"breath","ja":["雨告げ鳥"],"note":"鳴くと洗濯物を入れる。当たるのは半分くらい。","ex":{"t":"sing.EBB rain_bird:s , but not come.EBB rainfall:s .","ja":"雨告げ鳥が鳴いたのに、雨は来なかった。"}}
