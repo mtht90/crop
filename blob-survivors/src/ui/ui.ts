@@ -10,7 +10,7 @@ import bossUrl from './cut/bosses.webp';
 import { loadDungeon } from '../world/dungeon';
 import { AWAY_MIN, comeBack, type Away } from '../game/away';
 import { EXP_OPEN, advance, depart, floorDef, floorTime, haul, reach, startFloor, tripDone, tripTime, type Haul } from '../game/expedition';
-import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, takeArm, giveUp, castSkill, castSig, useChar, type Rewards } from '../game/game';
+import { ui, runSpeed, watchExpedition, leaveExpedition, endExpedition, goStage, retryPending, applyMeta, applyStats, takeArm, giveUp, castSkill, castSig, useChar, type Rewards } from '../game/game';
 import { W, BOSS_JP, type WeaponId } from '../game/data';
 import {
   CHARS, CH, SKILLS, SK, RARITY_MUL, MAX_STAR, fullStats, goldScale, stage, stageLabel, mission, combatPower, THEMES, SLOT_COST, MAX_SLOTS, PULL1, PULL10, RATES, rollRarity, type Rarity, type Style, MAX_STAGE,
@@ -57,19 +57,28 @@ function toast(t: string) { const el = h(`<div class="toast">${t}</div>`); app.a
 
 // ------------------------------------------------------------------ field (main screen) & menus
 function chips() { document.querySelectorAll('.hg').forEach((e) => (e.textContent = num(meta.gold))); document.querySelectorAll('.hs').forEach((e) => (e.textContent = num(meta.stones))); }
-/** The battle field is the main screen: menus pause it, and closing one resumes the same fight with whatever was changed. */
-let resumeState: typeof G.state = 'play';
+/** The battle field is the main screen: the fight goes on behind an open menu, and closing one puts whatever was changed into it. */
 const unpause = () => { if (screens.pause.classList.contains('show')) closePause(); else if (menuOpen()) closeMenu(); };
 function openMenu(fn: () => void) {
-  if (!menuOpen()) { resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); }
+  if (!menuOpen()) { musicDuck(0.5); clearSticks(); }
   fn();
 }
-const menuOpen = () => Object.values(screens).some((e) => e.classList.contains('show'));
+export const menuOpen = () => Object.values(screens).some((e) => e.classList.contains('show'));
 function closeMenu() {
   sfx('back', { vol: 0.5 }); show(''); musicDuck(1); curTab = ''; syncTabs(); renderProfile();
-  if (resumeState === 'dead' && retryPending()) { goStage(G.stage); return; } // already lost: no need to wait for the retry
-  if (resumeState !== 'dead') applyMeta();
-  renderSkillBar(); G.state = resumeState;
+  if (G.state === 'dead' && retryPending()) goStage(G.stage); // already lost: no need to wait for the retry
+  else { takeEffect(); renderSkillBar(); }
+  then();
+}
+/** What was changed goes into the running fight (a new run takes it all anyway). */
+const takeEffect = () => { if (G.state !== 'dead') applyMeta(); };
+/** The end of an expedition waits here while another menu is open. */
+let later: (() => void) | null = null;
+const then = () => { const f = later; later = null; f?.(); };
+/** A stage ended or gold came in behind an open menu: what it shows stays true. */
+function freshen(gear: boolean) {
+  const on = (k: string) => screens[k].classList.contains('show');
+  if (on('grow')) renderGrow(); if (on('gacha')) affordable(); if (gear && on('gear')) renderGear();
 }
 export function enterField() {
   $('#hud').classList.add('show'); show(''); music('bgm_game'); musicDuck(1); if (!saved.ok) toast('この画面では セーブできません');
@@ -115,7 +124,7 @@ function buildChars() {
     if (a === 'back') { closeMenu(); return; }
     const c = t.closest<HTMLElement>('[data-c]')?.dataset.c; if (c) { click(); selChar = c; renderChars(); return; }
     const cs = meta.chars[selChar];
-    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).finally(() => clearTimeout(slow)); return; }
+    if (a === 'party' && cs) { click(); meta.party = selChar; save(); renderChars(); const id = selChar, slow = setTimeout(() => toast(`${CH[id].name}を よみこみ中…`), 350); useChar(id).finally(() => { clearTimeout(slow); if (meta.party === id) { takeEffect(); renderSkillBar(); } }); return; }
   });
   bindHover(el); app.appendChild(el); screens.chars = el;
 }
@@ -157,7 +166,7 @@ function buildGrow() {
     const n = buyUp(meta, id, step), row = $(`[data-u=${id}]`, el); if (!n) { stop(); return false; }
     bought = true; sfx('levelup', { vol: 0.4, rate: 1.25, gap: 0.07 }); renderGrow(); row.classList.remove('hit'); void row.offsetWidth; row.classList.add('hit'); return true;
   };
-  const stop = () => { clearTimeout(timer); if (hold && bought) { save(); renderProfile(); } hold = null; bought = false; };
+  const stop = () => { clearTimeout(timer); if (hold && bought) { save(); applyStats(); renderProfile(); } hold = null; bought = false; };
   el.addEventListener('pointerdown', (e) => {
     const row = (e.target as HTMLElement).closest('.gbuy')?.closest<HTMLElement>('.grow'); if (!row) return; stop(); hold = row.dataset.u as UpId; y0 = e.clientY;
     const again = (ms: number) => { timer = window.setTimeout(() => { if (hold && buy(hold)) again(Math.max(55, ms * 0.85)); }, ms); }; again(380);
@@ -169,7 +178,7 @@ function buildGrow() {
   el.addEventListener('click', (e) => {
     const t = e.target as HTMLElement; if (t === el || t.closest('[data-a=back]')) { closeMenu(); return; }
     const n = t.closest<HTMLElement>('[data-n]')?.dataset.n; if (n) { step = +n; sfx('toggle', { vol: 0.5 }); renderGrow(); }
-    const row = t.closest('.gbuy')?.closest<HTMLElement>('.grow'); if (row && e.detail === 0 && buy(row.dataset.u as UpId)) { save(); renderProfile(); } // keyboard
+    const row = t.closest('.gbuy')?.closest<HTMLElement>('.grow'); if (row && e.detail === 0 && buy(row.dataset.u as UpId)) { save(); applyStats(); renderProfile(); } // keyboard
   });
   app.appendChild(el); screens.grow = el;
 }
@@ -209,6 +218,7 @@ function setSkill() {
   if (at >= 0) meta.loadout[at] = meta.loadout[selSlot];
   meta.loadout[selSlot] = pick; save(); sfx('select', { vol: 0.5 });
   const free = meta.loadout.findIndex((x, k) => !x && k < meta.slots); if (free >= 0) selSlot = free;
+  takeEffect(); renderSkillBar();
   renderSkills();
 }
 /** A skill as a card: picture, gem in the colour of its rarity, name and stars on the picture. The name shrinks to stay on one line. */
@@ -289,8 +299,9 @@ function renderGacha() {
   const show1 = (id: string, i: number) => (gTab === 'char' ? `<div class="gv-h h${i}"><img src="assets/chars/${id}_k.webp" alt="" draggable="false"></div>` : gTab === 'skill' ? `<div class="gv-s h${i}"><div>${B.pic(id)}</div></div>` : `<div class="gv-w h${i}">${B.pic(id)}</div>`);
   $('.gv-art', el).innerHTML = `<div class="gv-sky"></div><div class="gv-halo"></div>${B.top.map(show1).join('')}<div class="gv-mist"></div>${sp}`;
   $('.gban', el).innerHTML = `<i class="gcrest"></i><div class="gv-name">${B.title}</div><div class="gv-pick">${B.top.map((id) => `<span>${rar('SSR')}${B.name(id)}</span>`).join('')}</div>`;
-  $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10);
+  affordable();
 }
+function affordable() { const el = screens.gacha; $('[data-a=p1]', el).toggleAttribute('disabled', meta.stones < PULL1); $('[data-a=p10]', el).toggleAttribute('disabled', meta.stones < PULL10); }
 function pull(n: number) {
   const cost = n === 1 ? PULL1 : PULL10; if (meta.stones < cost) return nope();
   meta.stones -= cost; meta.pulls += n;
@@ -348,7 +359,7 @@ function buildGear() {
     const t = e.target as HTMLElement, a = t.closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'back') { closeMenu(); return; }
     const g = t.closest<HTMLElement>('[data-g]')?.dataset.g; if (g) { click(); gearTab = g as typeof gearTab; renderGear(); return; }
     const r = t.closest<HTMLElement>('[data-r]')?.dataset.r; if (r) { click(); selArm = r; renderGear(); return; }
-    if (a === 'take') { meta.arm = selArm; save(); takeArm(); sfx('select', { vol: 0.5 }); renderGear(); return; }
+    if (a === 'take') { meta.arm = selArm; save(); applyStats(); takeArm(); renderProfile(); sfx('select', { vol: 0.5 }); renderGear(); return; }
   });
   bindHover(el); app.appendChild(el); screens.gear = el;
 }
@@ -524,23 +535,27 @@ function updateHud() {
     ($('.ring', b)).style.background = act ? `conic-gradient(rgba(255,226,122,.55) ${f * 360}deg, rgba(0,0,0,0) 0)` : ready ? '' : `conic-gradient(rgba(40,14,40,.62) ${f * 360}deg, rgba(0,0,0,0) 0)`;
     $('.cdn', b).textContent = !ready && !act ? String(Math.ceil(s.cd)) : '';
   });
-  if ((G.real * 4 | 0) !== mTick) { mTick = G.real * 4 | 0; renderMission(); }
+  if ((G.real * 4 | 0) !== mTick) {
+    mTick = G.real * 4 | 0; renderMission();
+    if (screens.pause.classList.contains('show')) renderMenu();
+    if (screens.mission.classList.contains('show') && !$('#mission [data-a=claim]')) renderMissions(); // (a button must not be swapped under the finger)
+  }
 }
 let mTick = 0;
 
 // ------------------------------------------------------------------ pause
 function buildPause() {
   const el = h(`<div id="pause" class="screen veil"><div class="panel"><button class="pname" data-a="name"><b></b><i class="ph pen"></i></button><div class="stat-list"></div>
-    <div class="pmenu"><button class="btn" data-a="settings"><i class="ph gear"></i>せってい</button><button class="btn" data-a="credits"><i class="ph info"></i>クレジット</button><button class="btn" data-a="quit"><i class="ph redo"></i><span></span></button><button class="btn primary" data-a="resume">つづける</button></div></div></div>`);
+    <div class="pmenu"><button class="btn" data-a="settings"><i class="ph gear"></i>せってい</button><button class="btn" data-a="credits"><i class="ph info"></i>クレジット</button><button class="btn" data-a="quit"><i class="ph redo"></i><span></span></button><button class="btn primary" data-a="resume">とじる</button></div></div></div>`);
   el.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (!a) return; click();
     if (a === 'resume') closePause(); if (a === 'settings') openSettings('pause'); if (a === 'credits') show('credits'); if (a === 'name') openName();
-    if (a === 'quit') { show(''); musicDuck(1); G.state = resumeState; if (G.exp) endExpedition(); else if (G.state === 'play') giveUp(); else goStage(G.stage); }
+    if (a === 'quit') { show(''); musicDuck(1); if (G.exp) endExpedition(); else if (G.state === 'play') giveUp(); else goStage(G.stage); }
   });
   bindHover(el); app.appendChild(el); screens.pause = el;
 }
 export function openPause() {
-  if (menuOpen()) return; resumeState = G.state === 'pause' ? 'play' : G.state; G.state = 'pause'; musicDuck(0.35); clearSticks(); sfx('toggle', { vol: 0.4 }); renderMenu(); show('pause');
+  if (menuOpen()) return; musicDuck(0.5); clearSticks(); sfx('toggle', { vol: 0.4 }); renderMenu(); show('pause');
 }
 /** The menu behind her picture: name, numbers, and everything that is not the fight. */
 function renderMenu() {
@@ -549,11 +564,13 @@ function renderMenu() {
     ...(G.sig ? [[SIG[G.sig.id].name, `${num(Math.round(G.sig.slot.dmgDone))}`]] : []), ...G.weapons.map((w) => [W[w.id].name, `${num(Math.round(w.dmgDone))}`])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('[data-a=quit] span', screens.pause).textContent = G.exp ? '遠征から帰る' : 'やりなおす';
 }
-function closePause() { show(''); G.state = resumeState; musicDuck(1); }
+function closePause() { show(''); musicDuck(1); then(); }
 
 // ------------------------------------------------------------------ stage result (no screen: a card, then the next stage starts by itself)
 ui.results = (win, r: Rewards) => {
   chips(); sfx(win ? 'evolve' : 'back', { vol: 0.5 });
+  const drop = r.item && !r.item.dup ? IT[r.item.id].name : r.arm ? ARM[r.arm.id].name : ''; freshen(!!drop);
+  if (menuOpen() && !screens.grow.classList.contains('show')) { if (drop) toast(`${drop} を手に入れた！`); return; } // no card on top of a menu
 const it = r.item && IT[r.item.id], g = it ? `<div class="gdrop">そうびドロップ！</div><div class="gitem rb-${it.rar}">${img('i_' + it.id)}<div><b>${it.name}</b><small>${rar(it.rar)} ${r.item!.dup ? `もっているので ゴールド +${num(r.item!.gold)}` : it.text}</small></div>${r.item!.dup ? '' : '<span class="by">NEW!</span>'}</div>` : '';
   const w = r.arm && ARM[r.arm.id], ga = w ? `<div class="gdrop">武器ドロップ！</div><div class="gitem rb-${w.rar}">${aimg(w.id)}<div><b>${w.name}</b><small>${rar(w.rar)} ${r.arm!.isNew ? armSay(w.id, 0).join('　') : spare(r.arm!)}</small></div>${r.arm!.isNew ? '<span class="by">NEW!</span>' : ''}</div>` : '';
   const el = h(win
@@ -574,10 +591,12 @@ function renderExb() {
 }
 /** Once a second: the expedition moves on while the stage is played. */
 function tickExpe() {
-  const e = meta.exp; if (!e || G.exp) return; const was = tripDone(e), moved = advance(e); if (moved) save(); renderExb();
+  const e = meta.exp; if (!e) return;
+  if (G.exp) { if (e.at !== drawn && screens.expe.classList.contains('show') && $('#expe .on')) redraw(); return; }
+  const was = tripDone(e), moved = advance(e); if (moved) save(); renderExb();
   if (tripDone(e) && !was) { toast('遠征から帰還！'); sfx('levelup', { vol: 0.4 }); }
   if (!screens.expe.classList.contains('show') || !$('#expe .on', app)) return;
-  if (moved) { const y = $('.shaft', screens.expe).scrollTop; drawTrip(); $('.shaft', screens.expe).scrollTop = y; } else $('.ext', screens.expe).textContent = clock(tripTime(e));
+  if (moved) redraw(); else $('.ext', screens.expe).textContent = clock(tripTime(e));
 }
 const it2 = (k: string) => `<img src="assets/ui/items/${k}.webp" alt="" draggable="false">`;
 /** What the trip brings: coins, stones, free attack and HP levels. The pictures say it, so there are no captions. */
@@ -611,9 +630,12 @@ function buildExpe() {
   app.appendChild(el); screens.expe = el;
 }
 const X = '<button class="close" data-a="back">×</button>';
+/** The floor the picture was drawn for. */
+let drawn = 0;
+function redraw() { const y = $('.shaft', screens.expe).scrollTop; drawTrip(); $('.shaft', screens.expe).scrollTop = y; }
 /** She is on her way (or back): the room she is in, what she has so far. */
 function drawTrip() {
-  const e = meta.exp!, done = !G.exp && tripDone(e);
+  drawn = meta.exp!.at; const e = meta.exp!, done = !G.exp && tripDone(e);
   screens.expe.innerHTML = `<div class="ex on">${shaft(e.from, done ? e.at : e.at + 1, meta.expBest, true, e.char)}${X}<b class="ext">${clock(tripTime(e))}</b><div class="exb2">${loot(haul(meta, e.from, e.at, meta.expBest))}<div class="gv-buy">${done ? '<button class="ten" data-a="take"><b>うけとる</b></button>' : `<button data-a="home"><b>帰る</b></button>${G.exp ? '<button class="ten" data-a="leave"><b>ステージへ</b></button>' : '<button class="ten" data-a="look"><b>見にいく</b></button>'}`}</div></div></div>`;
 }
 function openExpe() {
@@ -623,14 +645,15 @@ function openExpe() {
 }
 ui.expResult = (r, dead) => {
   renderExb();
-  if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); if (menuOpen()) closeMenu(); else renderProfile(); return; }
+  if (r.at < r.from) { toast('まだ1層もこえずに もどってきた'); if (screens.expe.classList.contains('show')) closeMenu(); else renderProfile(); return; }
   armPics().catch(() => {}); const it = r.arms.map((d) => `<span class="exi rb-${ARM[d.id].rar}">${aimg(d.id)}${d.isNew ? '<small class="new">NEW</small>' : `<small>${spare(d)}</small>`}</span>`).join('') + r.items.map((d) => `<span class="exi rb-${IT[d.id].rar}">${img('i_' + d.id)}${d.dup ? `<small>${it2('coin')}${num(d.gold)}</small>` : '<small class="new">NEW</small>'}</span>`).join('');
-  openMenu(() => {
+  const open = () => openMenu(() => {
     screens.expe.innerHTML = `<div class="ex res${dead ? ' dead' : ''}">${shaft(r.from, r.at, meta.expBest, false, r.char)}${medal(r.at, r.record ? '<small class="rec">新記録</small>' : '')}<div class="exb2">${loot(r)}${it ? `<div class="exis">${it}</div>` : ''}<div class="gv-buy"><button class="ten" data-a="back"><b>OK</b></button></div></div></div>`;
     show('expe'); sink(true); sfx('evolve', { vol: 0.5 });
   });
+  if (menuOpen() && !screens.expe.classList.contains('show')) { later = open; toast(`遠征から帰還！ ${r.at}層`); } else open();
 };
-ui.stageStart = () => { renderSkillBar(); syncToggles(); };
+ui.stageStart = () => { musicDuck(menuOpen() ? 0.5 : 1); renderSkillBar(); syncToggles(); };
 
 // ------------------------------------------------------------------ settings
 let settingsFrom = 'title';
@@ -918,6 +941,7 @@ ui.bossBar = (name) => { bossName = name; const b = $('.boss', hud); b.classList
 ui.hud = updateHud;
 ui.skillCast = (k) => {
   const b = hud.querySelectorAll<HTMLElement>('.sk')[k + 1]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  if (menuOpen()) return;
   if (k < 0) { // her own skill: her eyes on a band, a slash cuts it in two and the name appears
     if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const w = app.clientWidth, H = app.clientHeight, y = Math.min(w * 0.41, H * 0.26, 230), nm = SIG[id].name;
     const eye = `<div class="ce"><i></i><img src="assets/chars/${id}_e.webp" alt=""></div>`;
@@ -928,8 +952,7 @@ ui.skillCast = (k) => {
 };
 
 window.addEventListener('keydown', (e) => {
-  if (G.state === 'play') {
-    if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+  if (G.state === 'play' && !menuOpen()) {
     const n = parseInt(e.key); if (n === 1) castSig(); else if (n >= 2 && n <= 5) castSkill(n - 2);
     if (e.key === 'a' || e.key === 'A') ($('.tg.auto', hud) as HTMLElement).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   }

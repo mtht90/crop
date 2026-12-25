@@ -14,7 +14,7 @@ import flame from './rest/flame.webp';
 
 export interface RestHooks {
   /** Can it be entered by itself now? Leaves menus that only show something. */ ready(): boolean;
-  /** An open menu would hold the fight up. */ unpause(): void;
+  /** Close what is open. */ unpause(): void;
   item(id: string): string; arm(id: string): string; coin: string;
 }
 /** Set by main.ts. draw: stop or start the picture loop; step: go on by so many seconds without drawing. */
@@ -76,6 +76,6 @@ export function initRest(h: RestHooks) {
   document.addEventListener('visibilitychange', () => { touched = Date.now(); lastT = performance.now(); if (!document.hidden && on) void awake(true); });
   setInterval(() => {
     if (on || document.hidden) return; const due = settings.rest > 0 && Date.now() - touched > settings.rest * 60000, ok = settings.rest > 0 && hooks.ready();
-    if (due && ok) enterRest(); else void awake(ok); // in a pause left open the tablet may go to sleep as usual
+    if (due && ok) enterRest(); else void awake(ok); // in the settings and the like the tablet may go to sleep as usual
   }, 5000);
 }

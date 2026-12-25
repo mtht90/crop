@@ -40,6 +40,8 @@ export async function loadSfx(onProgress?: (k: number) => void) {
   await Promise.all(SFX_NAMES.map(async (s) => { const b = await fetchBuf(s); if (b) bufs.set(s, b); onProgress?.(++n / SFX_NAMES.length); }));
 }
 
+/** How loud the fight is: it goes on behind an open menu, but softly. */
+export const field = { vol: 1 };
 /** Play a sound. Same-name sounds are throttled and voice-limited so hordes don't clip. */
 export function sfx(name: Sfx | Sfx[], o: { vol?: number; rate?: number; jitter?: number; gap?: number; max?: number; pan?: number } = {}) {
   if (!ctx || ctx.state !== 'running') return;
@@ -52,7 +54,7 @@ export function sfx(name: Sfx | Sfx[], o: { vol?: number; rate?: number; jitter?
   lastPlay.set(key, now); active.set(key, (active.get(key) ?? 0) + 1);
   const src = ctx.createBufferSource(); src.buffer = b;
   src.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.jitter ?? 0.06));
-  const g = ctx.createGain(); g.gain.value = o.vol ?? 1;
+  const g = ctx.createGain(); g.gain.value = (o.vol ?? 1) * field.vol;
   let last: AudioNode = g;
   if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); last = p; }
   src.connect(g); last.connect(sfxGain);

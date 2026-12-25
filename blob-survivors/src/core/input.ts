@@ -8,6 +8,7 @@ export const input = {
   usingTouch: isTouch,
   pausePressed: false,
   enabled: false,
+  /** a menu is open: keys and sticks are not for the hero */ menu: false,
 };
 const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
@@ -17,7 +18,7 @@ window.addEventListener('keydown', (e) => {
   input.usingTouch = false;
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); input.pausePressed = true; });
+window.addEventListener('blur', () => { keys.clear(); });
 window.addEventListener('mousemove', (e) => {
   input.mouse.x = ((e.clientX - frame.x) / frame.w) * 2 - 1; input.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1; input.mouse.on = true;
   input.usingTouch = false;
@@ -80,6 +81,7 @@ export function pollInput() {
     if (gp.buttons[9]?.pressed && !(input as any)._gpStart) input.pausePressed = true;
     (input as any)._gpStart = gp.buttons[9]?.pressed;
   }
+  if (input.menu) x = y = 0;
   const L = Math.hypot(x, y); if (L > 1) { x /= L; y /= L; }
   input.move.x = x; input.move.y = y;
   void gax; void gay; input.aim.on = false; // aiming is fully automatic

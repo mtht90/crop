@@ -98,9 +98,11 @@ function equipSkills(cd: number) {
   G.sig = makeSig(meta.party, meta.chars[meta.party]?.star ?? 0, G.sig, cd); sigNeeds(meta.party).catch((e) => console.warn('sig', e)); new Image().src = `assets/chars/${meta.party}_e.webp`;
   G.weapons = G.skills.map((s) => s.slot); needFx(fxFor('', ids)).catch((e) => console.warn('fx', e));
 }
+/** Just the numbers: attack, HP and so on. */
+export function applyStats() { const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; }
 /** Changes made in the menus (levels, skills, equipment) take effect in the running fight; the stage is never restarted for them. */
 export function applyMeta() {
-  const share = G.stats ? G.hp / G.stats.maxHp : 1; refreshStats(); G.hp = share * G.stats.maxHp; equipSkills(-1); takeArm();
+  applyStats(); equipSkills(-1); takeArm();
   if (!G.mods.barrier) G.barrier = 0;
 }
 let barrierT = 0, regenT = 0, revived = false;

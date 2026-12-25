@@ -5,8 +5,8 @@ import './style.css';
 import * as THREE from 'three';
 import { renderer, scene, camera, render, applyQuality, resize, gpuLost, recoverGpu } from './core/render';
 import { loadFirst, loadRest, fxFor, FLIPBOOKS, assets, bakeGeo } from './core/assets';
-import { initTouch } from './core/input';
-import { unlock, resumeMusic, musicDuck } from './core/audio';
+import { initTouch, input } from './core/input';
+import { unlock, resumeMusic, musicDuck, field } from './core/audio';
 import { initFx, warmFx, clearFx, updateFx, makeDigits, juice, fb, glint, fbPop } from './fx/fx';
 import { initWorld, growWorld, updateWorld } from './world/world';
 import { initWeaponAssets } from './game/weapons';
@@ -20,7 +20,7 @@ import { CH, treasure, MAX_STAGE, stage, stageCast, combatPower, fullStats } fro
 import { restLoop, leaveRest } from './ui/rest';
 import { gachaOn, updateGacha, playGacha } from './ui/gacha';
 import { buildIcons, icons } from './ui/icons';
-import { buildUI, preloadPics, enterField, pollPause, isOnTitle, beat } from './ui/ui';
+import { buildUI, preloadPics, enterField, pollPause, isOnTitle, beat, menuOpen } from './ui/ui';
 
 /** Boot: load assets with a progress bar, build the world, then run the main loop. */
 const loading = document.getElementById('loading')!;
@@ -83,29 +83,28 @@ async function boot() {
 restLoop.step = (dt) => {
   beat();
   tt += dt; if (G.state !== 'play' && G.state !== 'intro' && G.state !== 'dead' && G.state !== 'win') return;
-  const t = dt * runSpeed(), n = Math.max(1, Math.ceil(t / 0.045)); for (let i = 0; i < n && (G.state as string) !== 'pause'; i++) updateRun(t / n, false);
+  const t = dt * runSpeed(), n = Math.max(1, Math.ceil(t / 0.045)); for (let i = 0; i < n; i++) updateRun(t / n, false);
   updateFx(t);
 };
+/** The gacha show borrows the stage, so the fight stands still for it and catches up behind the menu afterwards (seconds still to go). */
+let owed = 0;
 let tt = 0; let skipRender = false;
 function frame(dt: number) {
   tt += dt;
-  if (gachaOn()) { meta.seen = Date.now(); updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
-  pollPause(); waiting(); beat();
+  if (gachaOn()) { owed = Math.min(60, owed + dt); meta.seen = Date.now(); updateFx(updateGacha(dt)); if (!skipRender) render(dt); return; }
+  pollPause(); waiting(); beat(); const menu = input.menu = menuOpen();
   if (isOnTitle()) {
     G.real += dt;
     G.player.update(dt, new THREE.Vector3(), 1);
     setCameraTitle(tt);
   } else if (G.state === 'play' || G.state === 'intro' || G.state === 'dead' || G.state === 'win') {
     // several short steps when it runs fast, so that nothing jumps through anything
-    const t = dt * runSpeed(), n = Math.max(1, Math.min(8, Math.ceil(t / 0.045)));
-    for (let i = 0; i < n && (G.state as string) !== 'pause'; i++) updateRun(t / n, i === n - 1);
-  } else {
-    // paused: keep the world breathing but frozen in time
-    G.player.vrm.update(dt);
+    const v = runSpeed(), more = menu ? Math.max(0, Math.min(owed, dt * 3, 0.36 / v - dt)) : 0; owed = menu ? owed - more : 0;
+    const t = (dt + more) * v, n = Math.max(1, Math.min(8, Math.ceil(t / 0.045)));
+    field.vol = menu ? 0.35 : 1; for (let i = 0; i < n; i++) updateRun(t / n, i === n - 1); field.vol = 1;
   }
-  const frozen = G.state === 'pause';
-  const k = isOnTitle() ? 1 : runSpeed(); updateFx(frozen ? 0 : juice.hitstop > 0 ? dt * 0.08 * k : dt * k);
-  updateWorld(frozen ? 0 : dt, G.player.pos, tt);
+  const k = isOnTitle() ? 1 : runSpeed(); updateFx(juice.hitstop > 0 ? dt * 0.08 * k : dt * k);
+  updateWorld(dt, G.player.pos, tt);
   if (!skipRender) render(dt);
 }
 

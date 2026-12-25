@@ -18,7 +18,7 @@ export interface SigState { id: string; slot: WeaponSlot; cd: number; cdMax: num
 export const noBuf = () => ({ atk: 0, atkT: 0, aspd: 0, aspdT: 0, gold: 0, goldT: 0, guardT: 0 });
 
 export const G = {
-  state: 'title' as 'title' | 'play' | 'pause' | 'dead' | 'win' | 'intro',
+  state: 'title' as 'title' | 'play' | 'dead' | 'win' | 'intro',
   t: 0, real: 0, hp: 100, kills: 0, gold: 0, stage: 1, quota: 30, bossOut: false, bossDown: false,
   weapons: [] as WeaponSlot[], skills: [] as SkillState[], sig: null as SigState | null, buf: noBuf(), basicDmg: 0,
   stats: null as unknown as Stats, player: null as unknown as Player,
