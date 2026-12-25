@@ -5,6 +5,7 @@ export interface Gift { id: string; title: string; stones?: number; gold?: numbe
 export const GIFTS: Gift[] = [
   { id: 'ny27', title: 'お年玉', stones: 1000, from: '2027-01-01', to: '2027-01-07' },
   { id: 'xmas26', title: 'クリスマス プレゼント', stones: 1000, from: '2026-12-24', to: '2026-12-31' },
+  { id: 'steep2', title: '難易度アップの おうえん', stones: 1000 },
   { id: 'steep', title: '3章からの おうえん', stones: 600 },
   { id: 'sorry1', title: 'ふぐあいの おわび', stones: 300 },
   { id: 'fields', title: 'フィールド10種 きねん', stones: 300 },
@@ -14,6 +15,7 @@ export const GIFTS: Gift[] = [
 /** News, newest first. `n` counts up: everything above the last one read is new. */
 export interface News { n: number; date: string; title: string; text: string }
 export const NEWS: News[] = [
+  { n: 11, date: '12/26', title: '3章から もっと強敵に', text: '章が進むほど 差がひらきます。5章からは ゴールドも ふえます。' },
   { n: 10, date: '12/26', title: 'メニュー中も 戦いつづけます', text: '固有スキルの名前も 新しくしました。' },
   { n: 9, date: '12/26', title: '3章から 敵がぐんと強く', text: '6章からは もらえるゴールドも ふえます。固有スキルのカットインも 新しくなりました。' },
   { n: 8, date: '12/25', title: 'プレゼントが 毎日 とどきます', text: '7日間 とっておけます。土日は 少し豪華です。' },
