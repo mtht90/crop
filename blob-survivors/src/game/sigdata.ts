@@ -38,3 +38,7 @@ export const SIG: Record<string, SigDef> = {
 /** +5, +10 and +15 strengthen it: damage, and more or bigger of whatever it is. */
 export const sigTier = (star: number) => Math.min(3, Math.floor(star / 5));
 export const SIG_MUL = [1, 1.25, 1.55, 2];
+/** Where the face is in assets/chars/<id>_c.webp (share of width and height) and how far to zoom in, for the band shown on a cast. */
+const F = (s: string) => Object.fromEntries(s.split(' ').map((x) => { const [id, ...n] = x.split(','); return [id, n.map(Number)]; }));
+const FACE = F('aoi,.47,.37,3.2 lumina,.53,.31,3 nox,.5,.27,3 mint,.55,.3,2.8 nene,.5,.3,2.8 sora,.5,.28,3 gabu,.5,.36,2 mofi,.5,.45,2 buzz,.5,.27,2.6 yura,.48,.48,2.3 piko,.47,.48,2.6 tica,.45,.46,2.4 yomi,.5,.62,1.6 riri,.48,.32,2.8 miya,.5,.4,2.3 roro,.45,.38,2.3 seres,.48,.22,3 haruto,.48,.3,3 nagi,.48,.36,3.1 yukino,.5,.3,3 kuroha,.5,.55,2 leaf,.55,.32,2.5 ren,.47,.32,2.6 meri,.52,.35,2.2 jin,.48,.28,2.7 pote,.5,.47,1.6');
+export const faceCss = (id: string, h: number) => { const [x, y, z] = FACE[id] ?? [0.5, 0.35, 2.5], H = h * z; return `height:${H}px;top:${h / 2 - y * H}px;left:calc(24% - ${x * H * 0.96}px)`; };

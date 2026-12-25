@@ -287,8 +287,8 @@ All **CC BY 4.0** (license field of the Sketchfab API and the `license.txt` in e
 
 From EarBat on the models are baked with `configs3.py`, which also covers these CC0 ones: ZombieSquirrel and ForestGiant (opengameart.org/content/undead-squirrel-animated, forest-monster; CDmir, textures with TinyWorlds) and BuffWolf (vtubeme.com/free-vrm-avatars/cc0/buffedwolf; Polygonal Mind, the .vrm says CC0). SnowBrute to ClawCherub are baked with `configs4.py`; the two dragon models each hold two colours, used as separate bosses.
 
-### Signature cut-in
-On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) the hero's eyes appear on a band, a slash cuts it in two and the skill's name shows between the halves. `public/assets/chars/<id>_e.webp` (1060×380) are close-ups rendered from the game's own avatars.
+### Signature skill band
+On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) a slim band near the top shows the hero's face (`public/assets/chars/<id>_c.webp`, placed by `faceCss`) and the skill's name for about a second; the fight stays visible.
 
 ### Gacha cut-in art (`src/ui/cut`)
 | Files | Source | Author | License |
@@ -299,7 +299,6 @@ On a cast (`ui.skillCast(-1)`, `.cutin` in `style.css`) the hero's eyes appear o
 | src/ui/title/group (title picture) | rendered from the game's own avatars and weapons (credited above); sky as in sky_R, ornament as in halo, sparkles from fx/particles | infitek / GDJ / as above | CC BY 4.0 / CC0 |
 | site/icon-*, apple-touch-icon (home-screen icon) | Mofi (credited above) on a drawn two-colour background | wlily | CC0 |
 | src/ui/title/logo | letters: github.com/fontworks-fonts/RocknRoll (converted to outlines); sword: weapon 28897c; ornament: halo | The RocknRoll Project Authors | SIL OFL 1.1 |
-| Reggae One (`src/fonts`, names in the signature cut-in) | github.com/fontworks-fonts/Reggae | The Reggae Project Authors | SIL OFL 1.1 |
 | Kaisei Decol (`src/fonts`) | github.com/Font-Kai/Kaisei | The Kaisei Project Authors | SIL OFL 1.1 |
 
 Monster colours are lifted to a common pale key while drawing (`paleOf` in `src/game/enemies.ts`), so new dark models fit in without repainting.

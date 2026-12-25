@@ -3,7 +3,7 @@ import { num } from '../core/fmt';
 import * as THREE from 'three';
 import { icons, armPics } from './icons';
 import { ARM_CREDITS } from './arm-credits';
-import { SIG } from '../game/sigdata';
+import { SIG, faceCss } from '../game/sigdata';
 import { G } from '../game/state';
 import shaftUrl from './cut/shaft.webp';
 import bossUrl from './cut/bosses.webp';
@@ -917,7 +917,6 @@ const CREDITS: [string, string, string][] = [
   ['ガチャの星空 Perfectly Seamless Night Sky', 'Snabisch（OpenGameArt）', 'CC0'],
   ['タイトルとガチャの金の飾り Flourish / Ornamental Circle', 'GDJ（Openclipart）', 'CC0'],
   ['タイトルロゴの文字 RocknRoll One', 'The RocknRoll Project Authors', 'SIL OFL 1.1'],
-  ['フォント Reggae One', 'The Reggae Project Authors', 'SIL OFL 1.1'],
   ['フォント Kaisei Decol（解星デコール）', 'The Kaisei Project Authors', 'SIL OFL 1.1'],
   ['フォント M PLUS Rounded 1c', 'M+ FONTS Project', 'SIL OFL 1.1'],
   ['three.js / three-vrm', 'three.js authors / pixiv', 'MIT'],
@@ -942,11 +941,8 @@ ui.hud = updateHud;
 ui.skillCast = (k) => {
   const b = hud.querySelectorAll<HTMLElement>('.sk')[k + 1]; if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   if (menuOpen()) return;
-  if (k < 0) { // her own skill: her eyes on a band, a slash cuts it in two and the name appears
-    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const w = app.clientWidth, H = app.clientHeight, y = Math.min(w * 0.41, H * 0.26, 230), nm = SIG[id].name;
-    const eye = `<div class="ce"><i></i><img src="assets/chars/${id}_e.webp" alt=""></div>`;
-    const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--h:${y}px;--k:${y * 81 / w}px;--a:${-Math.atan2(y * 0.9, w)}rad;--f:${Math.min(y * 0.42, w * 0.92 / [...nm].length)}px"><div class="cd"></div><div class="ch">${eye}</div><div class="ch lo">${eye}</div><div class="cs"></div><b>${nm}</b></div>`);
-    app.appendChild(el); setTimeout(() => el.remove(), 1500); return;
+  if (k < 0) { // her own skill: a band with her face
+    if (G.rest || !G.sig) return; const id = G.sig.id; $('.cutin')?.remove(); const el = h(`<div class="cutin" style="--c:#${SIG[id].color.toString(16).padStart(6, '0')};--n:${[...SIG[id].name].length}"><div class="cb"><img src="assets/chars/${id}_c.webp" style="${faceCss(id, 92)}" alt=""></div><b>${SIG[id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1150); return;
   }
   const s = G.skills[k]; const el = h(`<div class="castname">${img('w_' + s.id)}<b>${W[s.id].name}</b></div>`); app.appendChild(el); setTimeout(() => el.remove(), 1300);
 };
