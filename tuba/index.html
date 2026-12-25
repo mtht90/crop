@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>キーボードチューバ</title>
-<meta name="claude:search" content="パソコンのキーボードで吹くチューバ。右手の J K L ; が4本のピストン、左手の Q〜R・A〜G・Z が倍音(音の高さ)で、組み合わせて演奏する。8種類の音色、管の調、強さを切り替えられ、運指表もある。真鍮色の画面の中央に大きなベルがあり、音名と五線譜が出る。バーチャル楽器、金管シンセ。">
+<meta name="claude:search" content="パソコンのキーボードで吹くチューバ。右手の J K L ; が4本のピストン、左手の A S D F がオクターブで、組み合わせて演奏する。8種類の音色、管の調、強さを切り替えられ、運指表もある。真鍮色の画面の中央に大きなベルがあり、音名と五線譜が出る。バーチャル楽器、金管シンセ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -35,11 +35,10 @@ kbd{font:inherit;font-weight:900}
 #staff .clef{stroke-width:3;stroke-linecap:round}#staff .ink,#staff text{fill:#ffe9b8;stroke:none}
 #staff .note{fill:#ffc93f;stroke:none}#staff text{font-size:20px}#staff .ott{font-size:14px;font-weight:700}
 
-.row{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-bottom:6px}
-.key{grid-column:span 2;height:clamp(58px,6.4vw,78px);border-radius:10px;background:var(--key);box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;line-height:1.2}
-.key kbd{font-size:22px}.key span{font-size:14px;font-weight:700;white-space:nowrap}
-.r1 .key:first-child,.r2 .key{grid-column:2/span 2}.r1{grid-template-columns:repeat(11,minmax(0,1fr))}
-.r2 .key{grid-column:3/span 2}
+#keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center}
+#keys small{display:block;font-size:14px;font-weight:700;margin-top:11px}
+.key{height:clamp(84px,9vw,116px);border-radius:10px;background:var(--key);box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;line-height:1.2}
+.key kbd{font-size:30px}.key span{font-size:16px;font-weight:700;white-space:nowrap}
 .key.on{background:var(--on);color:var(--onink);transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
 
 #valves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -66,10 +65,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--on);margin:0}
 section{margin-top:34px}
 #how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 32px}
 #how h2{grid-column:1/-1}
-#chart{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
-#chart li{display:grid;grid-template-columns:3.2em 1fr 28px;align-items:center;gap:2px 4px;padding:8px 10px;border-radius:9px;background:var(--panel);line-height:1.3}
+#chart{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#chart li{display:grid;grid-template-columns:2.4em 1fr;align-items:center;gap:2px 4px;padding:8px 10px;border-radius:9px;background:var(--panel);line-height:1.3}
 #chart em{font-style:normal;font-size:14px}
-#chart kbd{background:var(--key);border-radius:6px;text-align:center}
 .dots{grid-column:1/-1;display:flex;gap:4px}
 .dots i{font-style:normal;font-size:13px;font-weight:700;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);opacity:.45}
 .dots i.on{background:var(--on);border-color:var(--on);color:var(--onink);opacity:1}
@@ -78,7 +76,7 @@ section{margin-top:34px}
 @media(max-width:940px){
 #stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"b b" "k v";gap:14px 22px;align-items:end}
 #bell{max-width:min(320px,56vw)}#note{font-size:clamp(30px,7vw,46px)}
-.key{height:58px}.case{height:76px}
+.key{height:84px}.case{height:76px}
 #how{grid-template-columns:1fr}}
 @media(max-width:560px){
 #stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"b" "k" "v"}
@@ -89,10 +87,10 @@ section{margin-top:34px}
 </head>
 <body>
 <main>
-<header><h1>キーボードチューバ</h1><p>左手のキーを押すと鳴る。右手のピストンで音を下げる。</p></header>
+<header><h1>キーボードチューバ</h1><p>左手でオクターブを選ぶと鳴る。どの音かは右手のピストンで決まる。</p></header>
 
 <div id="stage">
-  <div id="left"><div class="hand">左手:音の高さ(倍音)</div><div id="keys"></div></div>
+  <div id="left"><div class="hand">左手:オクターブ</div><div id="keys"></div></div>
   <div id="bell">
     <svg viewBox="0 0 400 400" aria-hidden="true">
       <defs>
@@ -113,7 +111,7 @@ section{margin-top:34px}
 <div class="set">
   <div class="wide"><b>音色</b><div class="opts" id="tones"></div></div>
   <div><b>管の調</b><div class="opts" id="tubes"></div></div>
-  <div><b>オクターブ</b><div class="opts" id="octs"></div></div>
+  <div><b>全体の高さ(オクターブ)</b><div class="opts" id="octs"></div></div>
   <div><b>強さ(X 弱く / C 強く)</b><div class="opts" id="dyns"></div></div>
   <div class="wide"><label for="vol">音量</label><input type="range" id="vol" min="0" max="100"></div>
 </div>
@@ -127,7 +125,7 @@ section{margin-top:34px}
 
 <section>
   <h2>運指表</h2>
-  <p>四角が左手のキー、丸が右手で押すピストン。いま鳴っている音に枠がつく。</p>
+  <p>色のついた丸を右手で押す。指使いはどのオクターブでも同じ。いま鳴っている音に枠がつく。</p>
   <ol id="chart"></ol>
 </section>
 </main>
