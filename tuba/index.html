@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>キーボードチューバ</title>
+<meta name="claude:search" content="パソコンのキーボードで吹くチューバ。右手の J K L ; が4本のピストン、左手の Q〜R・A〜G・Z が倍音(音の高さ)で、組み合わせて演奏する。8種類の音色、管の調、強さを切り替えられ、運指表もある。真鍮色の画面の中央に大きなベルがあり、音名と五線譜が出る。バーチャル楽器、金管シンセ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2bd3a,#3b0d18);--ink:light-dark(#35101a,#ffe9b8);--panel:light-dark(#ffd15c,#551627);
+--key:light-dark(#fff4d2,#7a2338);--on:light-dark(#b3122f,#ffc93f);--onink:light-dark(#fff,#35101a);--line:light-dark(#35101a,#d99b2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px}
+h1{font-size:clamp(24px,3.4vw,38px);font-weight:900;line-height:1.1;margin:0}
+h2{font-size:22px;font-weight:900;margin:0 0 4px}
+p{margin:0;max-width:44em}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}
+kbd{font:inherit;font-weight:900}
+
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"k b v";gap:28px;align-items:center;margin:18px 0 26px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hand{font-weight:700;margin-bottom:10px}
+#left{grid-area:k}#right{grid-area:v}
+
+#bell{grid-area:b;position:relative;width:100%;max-width:460px;aspect-ratio:1;margin:auto;pointer-events:none}
+#bell>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#glow{transform-origin:200px 200px;fill:var(--on);opacity:0;transition:opacity .15s}
+.sounding #glow{opacity:.5}
+#throat{position:absolute;inset:21%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffe9b8;text-align:center}
+#note{font-size:clamp(34px,5.2vw,66px);font-weight:900;line-height:1}
+#doremi{font-size:clamp(14px,1.6vw,20px);font-weight:700;line-height:1.3;min-height:1.3em}
+#staff{width:74%;stroke:#ffe9b8;stroke-width:1.3;fill:none}
+#staff .clef{stroke-width:3;stroke-linecap:round}#staff .ink,#staff text{fill:#ffe9b8;stroke:none}
+#staff .note{fill:#ffc93f;stroke:none}#staff text{font-size:20px}#staff .ott{font-size:14px;font-weight:700}
+
+.row{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.key{grid-column:span 2;height:clamp(58px,6.4vw,78px);border-radius:10px;background:var(--key);box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;line-height:1.2}
+.key kbd{font-size:22px}.key span{font-size:14px;font-weight:700;white-space:nowrap}
+.r1 .key:first-child,.r2 .key{grid-column:2/span 2}.r1{grid-template-columns:repeat(11,minmax(0,1fr))}
+.r2 .key{grid-column:3/span 2}
+.key.on{background:var(--on);color:var(--onink);transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+
+#valves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.valve{display:grid;justify-items:center;cursor:pointer;touch-action:none;text-align:center}
+.valve i{font-style:normal;display:grid;place-items:center}
+.cap{width:92%;max-width:66px;height:30px;border-radius:15px/11px;background:linear-gradient(90deg,#d9d3c4,#fffdf5 40%,#a99f8a);color:#35101a;font-weight:900;font-size:17px;z-index:1;transition:transform .05s}
+.stem{width:14px;height:44px;background:linear-gradient(90deg,#8d8471,#f4efe0 45%,#8d8471);transition:transform .05s;transform-origin:bottom}
+.case{width:100%;max-width:72px;height:clamp(100px,11vw,140px);border-radius:8px 8px 12px 12px;background:linear-gradient(90deg,#a5661a,#ffe28a 35%,#d9962a 65%,#8a4f12);border-top:9px solid #7c470f;color:#35101a}
+.case kbd{font-size:26px;width:44px;height:44px;border-radius:9px;background:#fff4d2;display:grid;place-items:center;line-height:1}
+.valve span{font-size:14px;font-weight:700;margin-top:6px}
+.valve.on .cap{transform:translateY(34px)}.valve.on .stem{transform:scaleY(.23)}
+.valve.on kbd{background:#b3122f;color:#fff}
+
+.set{display:flex;flex-wrap:wrap;gap:16px 32px;padding:20px;border-radius:14px;background:var(--panel)}
+.set>div{display:grid;gap:6px;align-content:start}.set .wide{flex:1 0 100%}
+.set b,.set label{font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--key);border:0;border-radius:9px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button kbd{opacity:.65;margin-right:8px}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--on);margin:0}
+
+section{margin-top:34px}
+#how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 32px}
+#how h2{grid-column:1/-1}
+#chart{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
+#chart li{display:grid;grid-template-columns:3.2em 1fr 28px;align-items:center;gap:2px 4px;padding:8px 10px;border-radius:9px;background:var(--panel);line-height:1.3}
+#chart em{font-style:normal;font-size:14px}
+#chart kbd{background:var(--key);border-radius:6px;text-align:center}
+.dots{grid-column:1/-1;display:flex;gap:4px}
+.dots i{font-style:normal;font-size:13px;font-weight:700;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);opacity:.45}
+.dots i.on{background:var(--on);border-color:var(--on);color:var(--onink);opacity:1}
+#chart li.on{outline:3px solid var(--on)}
+
+@media(max-width:940px){
+#stage{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"b b" "k v";gap:14px 22px;align-items:end}
+#bell{max-width:min(320px,56vw)}#note{font-size:clamp(30px,7vw,46px)}
+.key{height:58px}.case{height:76px}
+#how{grid-template-columns:1fr}}
+@media(max-width:560px){
+#stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"b" "k" "v"}
+.set{padding:16px}
+.case{height:58px}.stem{height:40px}#chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>キーボードチューバ</h1><p>左手のキーを押すと鳴る。右手のピストンで音を下げる。</p></header>
+
+<div id="stage">
+  <div id="left"><div class="hand">左手:音の高さ(倍音)</div><div id="keys"></div></div>
+  <div id="bell">
+    <svg viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0ae"/><stop offset="1" stop-color="#a8631a"/></linearGradient>
+        <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b87320"/><stop offset="1" stop-color="#ffdf80"/></linearGradient>
+        <radialGradient id="g3" cx=".42" cy=".38"><stop offset="0" stop-color="#2a0710"/><stop offset="1" stop-color="#571427"/></radialGradient>
+      </defs>
+      <circle id="glow" cx="200" cy="200" r="196"/>
+      <circle cx="200" cy="200" r="194" fill="url(#g1)"/><circle cx="200" cy="200" r="183" fill="url(#g2)"/>
+      <path d="M44 150A164 164 0 0 1 150 44" fill="none" stroke="#fff6cf" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+      <circle cx="200" cy="200" r="146" fill="url(#g1)"/><circle cx="200" cy="200" r="134" fill="url(#g3)"/>
+    </svg>
+    <div id="throat"><div id="note">♪</div><div id="doremi"></div><svg id="staff" viewBox="0 0 180 120" aria-hidden="true"></svg></div>
+  </div>
+  <div id="right"><div class="hand">右手:ピストン</div><div id="valves"></div></div>
+</div>
+
+<div class="set">
+  <div class="wide"><b>音色</b><div class="opts" id="tones"></div></div>
+  <div><b>管の調</b><div class="opts" id="tubes"></div></div>
+  <div><b>オクターブ</b><div class="opts" id="octs"></div></div>
+  <div><b>強さ(X 弱く / C 強く)</b><div class="opts" id="dyns"></div></div>
+  <div class="wide"><label for="vol">音量</label><input type="range" id="vol" min="0" max="100"></div>
+</div>
+
+<section id="how">
+  <h2>吹き方のこつ</h2>
+  <p><b>なめらかに</b> 左手を押したままピストンを動かす。左手どうしは、次のキーを押してから前のキーを離す。</p>
+  <p><b>同じ音を区切る</b> 左手を押したままスペースキー。</p>
+  <p><b>鳴らないとき</b> この画面を一度クリックする。低い音はイヤホンのほうがよく聞こえる。</p>
+</section>
+
+<section>
+  <h2>運指表</h2>
+  <p>四角が左手のキー、丸が右手で押すピストン。いま鳴っている音に枠がつく。</p>
+  <ol id="chart"></ol>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="tones.js"></script>
+<script src="synth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
