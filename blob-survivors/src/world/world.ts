@@ -140,7 +140,7 @@ export function setField(t: Theme | null, radius = 1e9, sd = 0, inside = -1) {
   theme = t; fieldR = radius; seed = sd; lastCx = lastCz = 1e9; hall = inside >= 0 && kitReady() ? HALLS[inside % HALLS.length] : null;
   hemi.intensity = 2.05; hemi.groundColor.setHex(0x9a90b8); sun.intensity = 1.95;
   if (hall) {
-    clearScenery(); uFloorOn.value = 0; const tex = floorTexture(hall); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
+    clearScenery(true); uFloorOn.value = 0; const tex = floorTexture(hall); tex.repeat.set(160 / 9, 160 / 9); groundMat.map?.dispose(); groundMat.map = tex; groundMat.needsUpdate = true;
     setSky(hall.sky[0], hall.sky[1]); fog.color.set(hall.sky[1]); hemi.color.setHex(0xf0eeff); sun.color.setHex(0xfff0dc); hazePass.uniforms.tint.value.set(hall.sky[1]); buildDungeon(hall, radius, sd, obstacles); return;
   }
   clearDungeon();
@@ -150,7 +150,7 @@ export function setField(t: Theme | null, radius = 1e9, sd = 0, inside = -1) {
   hemi.color.setHex(look.hemi); hemi.groundColor.setHex(look.low); hemi.intensity = look.hemiK; sun.color.setHex(look.sun); sun.intensity = look.sunK; uSnow.value = look.snow ?? 0;
   for (const k of ['leaf', 'grass', 'flower'] as const) { const q = look[k]; tints[k].c.value.setHex(q?.[0] ?? 0xffffff); tints[k].a.value.set(q?.[1] ?? 0, q?.[2] ?? 0); }
   setAir(look.air, look.airColor); plants = look.plants ?? {}; dry = !!look.sea;
-  if (t) { buildScenery(t.look, radius, sd, settings.quality > 0, () => { uFloorOn.value = 1; }); } else { clearScenery(); uFloorOn.value = 0; }
+  if (t) { buildScenery(t.look, radius, sd, settings.quality > 1, () => { uFloorOn.value = 1; }); } else { clearScenery(); uFloorOn.value = 0; }
 }
 function rebuild(cx: number, cz: number) {
   for (const k of kinds) for (const m of k.meshes) m.count = 0;

@@ -5,7 +5,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm';
 import { loadSfx, allowMusic } from './audio';
 import { settings } from './save';
 import { isTouch } from './render';
-import { PACKED, bytes, json, urlOf, imageUrl, pair, prefetch, hurry, dropPacks, tidy } from './files';
+import { PACKED, bytes, json, urlOf, imageUrl, pair, prefetch, hurry, dropPacks, tidy, half } from './files';
 
 /** Asset loading. Everything under public/assets is third-party (see CREDITS). */
 const A = 'assets/';
@@ -14,8 +14,9 @@ const vrmL = new GLTFLoader(); vrmL.register((p) => new VRMLoaderPlugin(p));
 const texL = new THREE.TextureLoader();
 /** Phones and tablets get half-size textures (tools/make_lite.py): the full set needs about 1 GB of GPU memory, which mobile Safari answers by killing the WebGL context. */
 export const LITE = isTouch || settings.quality === 0 || new URLSearchParams(location.search).has('lite');
+half.on = LITE;
 // (artifact builds hold only the half-size set, to keep the download small)
-THREE.DefaultLoadingManager.setURLModifier((u) => (PACKED ? urlOf(u) : LITE ? u.replace(/^assets\/((?:fx\/(?:cel|line)\/|fx\/ice_|nature\/)[^/]*\.webp)$/, 'assets/lite/$1') : u));
+THREE.DefaultLoadingManager.setURLModifier((u) => (PACKED ? urlOf(u) : LITE ? u.replace(/^assets\/((?:fx\/(?:cel|line|soft)\/|fx\/ice_|fx\/particles|nature\/)[^/]*\.webp)$/, 'assets/lite/$1') : u));
 /** Swap an avatar's embedded images for the half-size set before parsing. */
 function withImages(glb: ArrayBuffer, pack: ArrayBuffer): ArrayBuffer {
   const d = new DataView(glb), n = d.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, n))), bin = new Uint8Array(glb, 28 + n, d.getUint32(20 + n, true));
@@ -62,13 +63,32 @@ export const assets = {
 
 /** Some exporters write opacity 0 on opaque materials: harmless on screen, but it zeroes alpha in render targets. */
 function fixOpacity(root: THREE.Object3D) { root.traverse((o: any) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.opacity < 1) m.opacity = 1; }); }
+/** Once a model's pictures are on the graphics card, the unpacked copy beside them is given back: it takes as much memory again. */
+function lean(g: GLTF): GLTF {
+  const by = new Map<ImageBitmap, Set<THREE.Texture>>(), see = (t: any) => { if (t?.isTexture && typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap) (by.get(t.image) ?? by.set(t.image, new Set()).get(t.image)!).add(t); };
+  g.scene.traverse((o: any) => { if (o.isMesh) for (const m of [o.material].flat()) { Object.values(m).forEach(see); Object.values(m.uniforms ?? {}).forEach((u: any) => see(u?.value)); } });
+  for (const [im, all] of by) for (const t of [...all]) t.onUpdate = () => { t.onUpdate = null; all.delete(t); if (!all.size) im.close(); };
+  return g;
+}
 async function loadGltf(loader: GLTFLoader, url: string, prio = 0): Promise<GLTF> {
-  if (!PACKED) return loader.loadAsync(url);
+  if (!PACKED) return lean(await loader.loadAsync(url));
   const b = await bytes(url, prio), dir = url.slice(0, url.lastIndexOf('/') + 1), j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, new DataView(b).getUint32(12, true))));
   await Promise.all((j.images ?? []).filter((i: any) => i.uri).map((i: any) => imageUrl(dir + i.uri, prio))); // pictures it refers to by name
-  return loader.parseAsync(b, dir);
+  return lean(await loader.parseAsync(b, dir));
 }
 const tex = async (u: string, srgb = true) => { const t = await texL.loadAsync(await imageUrl(u)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+/** Take a model off the graphics card. Its materials stay as they are: the next model of the kind then finds its shader ready. */
+export function unload(root: THREE.Object3D) {
+  const pics = new Set<THREE.Texture>(), see = (v: any) => { if (v?.isTexture) pics.add(v); };
+  root.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) { Object.values(m).forEach(see); Object.values(m.uniforms ?? {}).forEach((u: any) => see(u?.value)); } });
+  if (steps) pics.delete(steps); pics.forEach((t) => { t.dispose(); (t.image as any)?.close?.(); });
+}
+/** Forget a monster, a hero; what is needed again is read again (from the browser's copy). */
+export function dropMon(n: string) { delete assets.mon[n]; monCache.delete(n); }
+export function keepChars(ids: string[]) { for (const [id, p] of charCache) if (!ids.includes(id)) { charCache.delete(id); p.then(({ vrm }) => { unload(vrm.scene); vrm.scene.traverse((o: any) => { if (o.isMesh) [o.material].flat().forEach((m) => m.dispose()); }); }).catch(() => {}); } } // her shaders are mostly her own: they go too
+/** Forget the weapons (`arms/`) or skill props (`sig/`) that are not in `keep`. */
+export function dropToons(kind: 'arms/' | 'sig/', keep: string[]) { for (const [k, p] of armCache) if (k.startsWith(kind) && !keep.includes(k.slice(kind.length))) { armCache.delete(k); p.then(unload).catch(() => {}); } }
 
 const monCache = new Map<string, Promise<void>>();
 /** Loads one monster (once); files are made by tools/mon_bake. */
@@ -168,7 +188,7 @@ export function loadChar(id: string) {
   let p = charCache.get(id);
   if (!p) {
     p = (async () => {
-      const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`, 0), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
+      const g: GLTF = LITE && !PACKED ? await Promise.all([bytes(`${A}vrm/${id}.vrm`, 0), bytes(`${A}lite/vrm/${id}.bin`)]).then(([m, p]) => vrmL.parseAsync(withImages(m, p), `${A}vrm/`)).then(lean) : await loadGltf(vrmL, `${A}vrm/${id}.vrm`);
       const vrm = g.userData.vrm as VRM; VRMUtils.removeUnnecessaryVertices(g.scene); VRMUtils.combineSkeletons(g.scene); VRMUtils.rotateVRM0(vrm); nameBones(vrm);
       vrm.scene.traverse((o: any) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       vrm.scene.updateMatrixWorld(true); const h = new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y;

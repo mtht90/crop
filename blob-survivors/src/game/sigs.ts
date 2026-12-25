@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene } from '../core/render';
-import { assets, loadNature, loadProp, needFx } from '../core/assets';
+import { assets, dropToons, loadNature, loadProp, needFx } from '../core/assets';
 import { imageUrl } from '../core/files';
 import { sfx } from '../core/audio';
 import { fb, fbPop, glint, flat, decal, debris, flash, juice, shake, stopFx, beam, dmgNum, ball, R } from '../fx/fx';
@@ -38,6 +38,11 @@ export function sigNeeds(id: string, prio = 0): Promise<unknown> {
   if (id === 'mint' || id === 'meri') loadNature('meadow', prio + 1).catch(() => {});
   if (id === 'nene') shade('nene', 0x7a4cff).end();
   return Promise.all([needFx(d.fx, prio), ...(d.props ?? []).map(async (n) => { const g = await loadProp(n, prio); if (n.startsWith('jaw')) g.traverse((o: any) => { if (o.isMesh) o.material = new THREE.MeshToonMaterial({ color: 0xd6efff, emissive: 0x2a6ab0, emissiveIntensity: 0.18 }); }); if (n === 'moon') g.traverse((o: any) => { if (o.isMesh) o.material = new THREE.MeshToonMaterial({ color: 0xfff0b8, emissive: 0xffd76a, emissiveIntensity: 0.55 }); }); src[n] = g; })]);
+}
+/** Keep only the models this hero's signature uses. */
+export function onlySig(id: string) {
+  const keep = SIG[id]?.props ?? []; for (const n of Object.keys(src)) if (!keep.includes(n)) { for (const o of [...used]) if (o.userData.n === n) put(o); delete src[n]; delete idle[n]; }
+  dropToons('sig/', keep);
 }
 export function resetSigs() { for (const o of [...used]) put(o); }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene, renderer } from '../core/render';
-import { assets, loadMon, type MonClip } from '../core/assets';
+import { assets, loadMon, type MonClip, unload, dropMon } from '../core/assets';
 import { ENEMIES, type EnemyDef } from './data';
 import { collideObstacles } from '../world/world';
 
@@ -66,8 +66,8 @@ export class Enemies {
 
   /** Load these monsters if needed and make them spawnable. */
   ensure(names: string[], prio = 1, each: () => void = () => {}) { return Promise.all(names.filter((n) => ENEMIES[n]).map(async (n) => { await loadMon(n, prio); this.build1(n); each(); })); }
-  /** Take the pictures of all monsters but these off the graphics card (they go back up by themselves when needed). */
-  rest(keep: string[]) { for (const t of this.types) if (!keep.includes(t.name)) { t.mesh.count = 0; t.mesh.visible = false; (t.mesh.material as THREE.MeshLambertMaterial).map!.dispose(); } }
+  /** Forget all monsters but these. Only between two fights: nothing on the field may be one of them. */
+  rest(keep: string[]) { for (const t of this.types) if (this.byName[t.name] === t && !keep.includes(t.name)) { t.mesh.count = 0; t.mesh.visible = false; scene.remove(t.mesh); unload(t.mesh); delete this.byName[t.name]; dropMon(t.name); } }
   private build1(name: string) {
     const def = ENEMIES[name], m = assets.mon[name]; if (!m || this.byName[name]) return;
     const cap = def.boss ? 3 : 130;
@@ -107,8 +107,8 @@ export class Enemies {
     const mesh = new THREE.InstancedMesh(geo, mat, cap); mesh.castShadow = true; mesh.customDepthMaterial = depth; mesh.receiveShadow = false; mesh.frustumCulled = false;
     mesh.count = 0; mesh.visible = false; scene.add(mesh);
     const t: TypeR = { def, name, mesh, fx, at, mats: m.mats, nb: m.nb, clips: m.clips, swings: ['attack', 'atk2'].filter((c) => m.clips[c] && m.clips[c].dur < 2.5), aspect: Math.min((m.aspect[0] + m.aspect[1]) / 2, def.boss && name !== 'SpiderQueen' ? 0.75 : 9), // long weapons are not part of the body
-      idx: this.types.length };
-    this.types.push(t); this.byName[name] = t;
+      idx: 0 };
+    const was = this.types.findIndex((o) => o.name === name); t.idx = was < 0 ? this.types.length : was; this.types[t.idx] = t; this.byName[name] = t; // back again: in its old place
   }
   time = { value: 0 };
   /** The first of these clips the monster has. */

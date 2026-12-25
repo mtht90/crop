@@ -13,7 +13,7 @@ def half(im: Image.Image) -> bytes:
     a = a[:h, :w].reshape(h // 2, 2, w // 2, 2, -1).mean((1, 3)); o = io.BytesIO()
     Image.fromarray((a + .5).clip(0, 255).astype(np.uint8), im.mode).save(o, 'WEBP', quality=92, method=6, exact=True); return o.getvalue()
 
-files = [f for p in ('fx/cel/*.webp', 'fx/line/*.webp', 'fx/ice_*.webp', 'nature/*.webp') for f in glob.glob(os.path.join(A, p)) if len(sys.argv) < 2]
+files = [f for p in ('fx/cel/*.webp', 'fx/soft/*.webp', 'fx/particles.webp', 'fx/line/*.webp', 'fx/ice_*.webp', 'nature/*.webp') for f in glob.glob(os.path.join(A, p)) if len(sys.argv) < 2]
 for f in files:
     d = os.path.join(L, os.path.relpath(f, A)); os.makedirs(os.path.dirname(d), exist_ok=True); open(d, 'wb').write(half(Image.open(f)))
 os.makedirs(os.path.join(L, 'vrm'), exist_ok=True)

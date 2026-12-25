@@ -201,20 +201,24 @@ const seaT = { value: 0 }, canvas = document.createElement('canvas'); export con
 let dotT: THREE.Texture | null = null;
 const dot = () => { if (dotT) return dotT; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return dotT = new THREE.CanvasTexture(c); };
 const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-export function clearScenery() {
+/** `all`: into a hall, nothing of it is needed for a while. */
+export function clearScenery(all = false) {
+  if (all) { here = []; setTimeout(() => { if (!here.length) only([]); }); canvas.width = canvas.height = 4; floorMap.dispose(); floorMap.needsUpdate = true; }
   turn++; solids.length = keepOut.length = 0; lights = []; sea = null; if (!group) return;
   scene.remove(group); group.traverse((o: any) => { if (o.isInstancedMesh) o.dispose(); else if (o.material) { o.material.dispose(); if (o.geometry !== disc && !o.isSprite) o.geometry.dispose(); } }); group = null;
 }
-/** The models a stage will show, fetched ahead. */
-export const sceneryNeeds = (look: string, F: number, seed: number, prio: number) => Promise.all([...new Set(planOf(LOOKS[look], F, seed).put.map((p) => p.n))].map((n) => load(n, prio)));
+/** The models a stage will show, fetched ahead. What neither it nor the present field uses leaves the memory. */
+let here: string[] = [];
+export function sceneryNeeds(look: string, F: number, seed: number, prio: number) { const l = [...new Set(planOf(LOOKS[look], F, seed).put.map((p) => p.n))]; only([...here, ...l]); return Promise.all(l.map((n) => load(n, prio))); }
+function only(keep: string[]) { for (const [n, l] of parts) if (!keep.includes(n)) { for (const q of l) { q.geo.dispose(); q.mat.map?.dispose(); } parts.delete(n); coming.delete(n); } }
 export function buildScenery(look: string, F: number, seed: number, fine: boolean, ready: () => void) {
-  clearScenery(); const L = LOOKS[look], P = planOf(L, F, seed), me = turn; canvas.width = canvas.height = fine ? 2048 : 1024; paintFloor(canvas, L, P, F, seed); floorMap.dispose(); floorMap.needsUpdate = true;
+  clearScenery(); const L = LOOKS[look], P = planOf(L, F, seed), me = turn; canvas.width = canvas.height = fine ? 2048 : 1280; paintFloor(canvas, L, P, F, seed); floorMap.dispose(); floorMap.needsUpdate = true;
   group = new THREE.Group(); scene.add(group);
   for (const p of P.put) { if (p.r) solids.push({ x: p.x, z: p.z, r: p.r }); keepOut.push({ x: p.x, z: p.z, r: Math.max(p.r, p.s * 0.34) + 0.5 }); } for (const [x, z, r] of P.ponds) keepOut.push({ x, z, r: r + 0.4 });
   if (L.sea) { keepOut.push({ x: 0, z: -1e4, r: 1e4 + shoreZ(F) + 3 }); group.add(sea = seaMesh(F)); }
   const by = new Map<string, Plan['put']>(); for (const p of P.put) by.set(p.n, [...(by.get(p.n) ?? []), p]);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  for (const [n, list] of by) load(n, 2).then(() => {
+  here = [...by.keys()]; for (const [n, list] of by) load(n, 2).then(() => {
     if (me !== turn || !group) return;
     for (const { geo, mat } of parts.get(n)!) { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(up, p.ry), new THREE.Vector3(p.s, p.s, p.s)))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); }
     const l = LIGHT[n]; if (!l) return; const dark = look === 'night' ? 1 : look === 'dusk' || look === 'forest' ? 0.5 : 0.28;

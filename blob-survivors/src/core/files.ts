@@ -76,6 +76,8 @@ export async function prefetch(groups: string[][], progress: (k: number) => void
   await Promise.all(jobs.map(([size, go], i) => go((n) => { have[i] = Math.max(have[i], Math.min(size, n)); progress(have.reduce((a, b) => a + b, 0) / total); })));
 }
 /** The sprite sheet that the page's own styles use as well (gacha cut-ins). */
+/** Set where the half-size textures are in use (core/assets). */
+export const half = { on: false };
 export const SPARKS = 'assets/fx/particles.webp';
 /** The packs are only needed while loading. */
 export function dropPacks() { packs.fill(null); for (const [f, u] of urls) if (f !== SPARKS) { URL.revokeObjectURL(u); urls.delete(f); } }
@@ -93,5 +95,5 @@ export async function pair(f: string, prio: number): Promise<[ArrayBuffer, strin
 export async function imageUrl(f: string, prio = 3) { if (list?.files[f] && !urls.has(f)) { const b = await bytes(f, prio); if (!urls.has(f)) urls.set(f, URL.createObjectURL(new Blob([b], { type: 'image/webp' }))); } return urls.get(f) ?? f; }
 /** Same, for images a model refers to: get them with `imageUrl` first. */
 export const urlOf = (f: string) => urls.get(f) ?? f;
-export const cssUrl = (f: string) => (list && !urls.has(f) ? 'none' : `url(${urlOf(f)})`);
+export const cssUrl = (f: string) => (list && !urls.has(f) ? 'none' : `url(${!list && half.on ? f.replace('assets/', 'assets/lite/') : urlOf(f)})`);
 export const json = async (f: string, prio = 3) => JSON.parse(new TextDecoder().decode(await bytes(f, prio)));

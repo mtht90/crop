@@ -90,7 +90,7 @@ export class Player {
   }
   get pos() { return this.root.position; }
   /** Remove from the scene (when switching characters). */
-  dispose() { this.mx.stopAllAction(); scene.remove(this.root); scene.remove(this.aimPoint); }
+  dispose() { this.mx.stopAllAction(); this.mx.uncacheRoot(this.mx.getRoot() as THREE.Object3D); this.held?.removeFromParent(); this.held = null; for (const b of this.blades) b.trail.dispose(); this.blades = []; scene.remove(this.root); scene.remove(this.aimPoint); }
   reset() {
     this.root.position.set(0, 0, 0); this.vel.set(0, 0, 0); this.yawVel = 0; this.faceYaw = null; this.yaw = 0; this.root.rotation.y = 0; this.face = {}; this.inv = 0; this.hitT = 0;
     for (const b of this.blades) b.trail.clear();

@@ -4,14 +4,14 @@ import { input, pollInput, clearSticks } from '../core/input';
 import { settings, meta, save } from '../core/save';
 import { num } from '../core/fmt';
 import { sfx, music, musicDuck } from '../core/audio';
-import { loadChar, loadArm, clipsFor, fxFor, loadNature, needFx } from '../core/assets';
+import { loadChar, loadArm, clipsFor, fxFor, loadNature, keepChars, dropToons, needFx } from '../core/assets';
 import { armOf, styleOf, dropArm, type GotArm } from './arms';
 import { Player } from './player';
 import { enemies } from './enemies';
 import { G, noBuf, refreshStats, thorns, type WeaponSlot } from './state';
 import { BOSS_JP, BOSS_KIT, type WeaponId } from './data';
 import { SIG } from './sigdata';
-import { doSig, makeSig, resetSigs, sigNeeds, tickBuf } from './sigs';
+import { doSig, makeSig, onlySig, resetSigs, sigNeeds, tickBuf } from './sigs';
 import { CH, STYLES, SK, skillLv, skillMul, goldScale, stage, stageCast, stageLabel, MAX_STAGE, type StageDef, treasure } from './meta';
 import { rollItem, type Drop } from './items';
 import { makeWeapon, updateWeapons, resetWeapons } from './weapons';
@@ -45,11 +45,12 @@ let camFocus: { x: number; z: number; t: number } | null = null;
 // ---------------------------------------------------------------- characters
 const players = new Map<string, Player>();
 /** Load (once) and show the given character; the previous one leaves the scene. */
-let wanted = '';
+let turn = 0;
 export async function useChar(id: string) {
-  wanted = id; const arm = armOf(meta), style = styleOf(meta);
-  const [{ vrm, scale }, model] = await Promise.all([loadChar(id), loadArm(arm).catch(() => null), needFx(fxFor(style, [])).catch(() => {})]);
-  if (wanted !== id) return G.player; // someone else was picked while this one was loading
+  const me = ++turn;
+  const [{ vrm, scale }] = await Promise.all([loadChar(id), loadArm(armOf(meta)).catch(() => null), needFx(fxFor(styleOf(meta), [])).catch(() => {})]);
+  const arm = armOf(meta), style = styleOf(meta), model = await loadArm(arm).catch(() => null); // asked again: another weapon may have been taken meanwhile
+  if (me !== turn) return G.player; // someone else was picked while this one was loading
   let p = players.get(id);
   if (!p) { p = new Player(vrm, clipsFor(vrm), style, scale, CH[id].color); players.set(id, p); }
   if (model) p.wield(arm, model); else p.setStyle(style);
@@ -60,13 +61,17 @@ export async function useChar(id: string) {
   }
   const share = G.stats ? G.hp / G.stats.maxHp : 1; G.player = p; G.char = id; refreshStats(); if (G.stats) G.hp = share * G.stats.maxHp;
   setBasic(p.style);
+  // the one before stays at hand, all others leave the memory (a phone holds only a few)
+  recent = [id, ...recent.filter((x) => x !== id)]; for (const old of recent.splice(2)) { players.get(old)?.dispose(); players.delete(old); } keepChars(recent);
+  dropToons('arms/', [arm]); onlySig(id);
   return p;
 }
+let recent: string[] = [];
 
 /** Put the chosen weapon in her hands; the old one stays until the new one is here. */
 export function takeArm() {
   const p = G.player, id = p && armOf(meta); if (!p || p.arm === id) return;
-  Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(([m]) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style); }).catch((e) => console.warn('weapon', e));
+  Promise.all([loadArm(id), needFx(fxFor(styleOf(meta), [])).catch(() => {})]).then(() => loadArm(id)).then((m) => { if (armOf(meta) !== id || G.player !== p) return; p.wield(id, m); setBasic(p.style); dropToons('arms/', [id]); }).catch((e) => console.warn('weapon', e));
 }
 
 export function initGame() {
