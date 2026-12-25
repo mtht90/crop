@@ -1,0 +1,428 @@
+{"id":"zero","proto":"oles","pos":"num","ja":["0","ゼロ"],"sem":"もとは「空の椀」","note":"番号を読みあげるときに使う。","ex":{"t":"say.EBB.HEAR person.PL:s that dwell fish.PL:s zero in net:g he_she:g .","ja":"あの人の網には魚がゼロだったそうだ。"}}
+{"id":"five_hundred_twelve","proto":"yakar","pos":"num","ja":["512"],"note":"水(yak)に、六十四(okamar)と同じ「束」の -ar がついたもの。「水の束」。六十四が八つ。","ex":{"t":"dwell.HEAR house:s five_hundred_twelve in town:g this .","ja":"この町には家が五百十二軒あるそうだ。"}}
+{"id":"four_thousand_ninety_six","proto":"omakar","pos":"num","ja":["4096"],"note":"「海の束」。五百十二が八つ。暮らしではこれより上を数えず、「海の束より多い」と言ってすませる。","ex":{"t":"dwell.HEAR stone:s four_thousand_ninety_six under bridge:g old .","ja":"古い橋の下には石が四千九十六あるという。"}}
+{"id":"number","proto":"hisal","pos":"n","cls":"dry","ja":["数","番号"],"note":"九から六十三までは「八がいくつ and いくつ」と並べる。9=eight and one、16=two eight、23=two eight and seven、63=seven eight and seven。八で割り切れるときは and をつけない。それより上も大きい束から並べる(100=sixty_four and four eight and four、200=three sixty_four and eight)。順番は「数の」をつける: day:s number:g three=三日目。","ex":{"t":"not remember I:s number:o house:g you:g .","ja":"あなたの家の番号をおぼえていない。"}}
+{"id":"finger_gap","proto":"nukel","pos":"n","cls":"wet","ja":["指のあいだ","指のまた"],"note":"両手で八つある。サナルの数はここから始まった。","ex":{"t":"carry child:s stone.PL:o between finger_gap.PL:g .","ja":"子どもは指のあいだに石をはさんで運ぶ。"}}
+{"id":"half","proto":"losap","pos":"n","cls":"dry","ja":["半分","半ば"],"note":"数のうしろに and half:s をそえると「〜と半分」。","ex":{"t":"eat.EBB dog:s half:o fish:g I:g !","ja":"犬がわたしの魚を半分食べた!"}}
+{"id":"part","proto":"pesuk","pos":"n","cls":"dry","ja":["部分","分けまえ"],"note":"分数は「分けまえ」で言う: part:s three from eight=八分の三。","ex":{"t":"be small part:s that give.EBB you:s to I:g .","ja":"あなたがくれた分けまえは小さい。"}}
+{"id":"double","proto":"imokat","pos":"n","cls":"dry","ja":["二倍","倍"],"note":"「二」から。舟の貸し賃は大潮の日に倍になる。","ex":{"t":"want he_she:s double:o , because rain.FLOW .","ja":"雨が降ってきたので、あの人は倍をほしがる。"}}
+{"id":"sum","proto":"yamolat","pos":"n","cls":"dry","ja":["合計"],"note":"「いっしょに」と同じ根。","ex":{"t":"say.FLOW sum:o only .","ja":"合計だけ言って。"}}
+{"id":"add","proto":"yamol","pos":"v","ja":["足す","加える"],"note":"「いっしょに」と同じ根。","ex":{"t":"add.FLOW.DREAM salt:o few to soup:g .","ja":"汁に塩を少し足してください。"}}
+{"id":"subtract","proto":"nesat","pos":"v","ja":["引く(数を)","減らす"],"note":"「少し」と同じ根。","ex":{"t":"subtract.EBB seller:s part:o small from price:g .","ja":"売り手は値段から少し引いてくれた。"}}
+{"id":"divide","proto":"pesol","pos":"v","ja":["分ける","割る"],"note":"「分けまえ」と同じ根。","ex":{"t":"divide.EBB grandmother:s rice:o between child:g seven .","ja":"祖母は米を七人の子どもに分けた。"}}
+{"id":"multiply","proto":"patis","pos":"v","ja":["掛ける"],"note":"「多くの」と同じ根。","ex":{"t":"learn.FLOW child.PL:s that multiply number.PL:o .","ja":"子どもたちは数を掛けることを習っている。"}}
+{"id":"count_board","from":["stone","count"],"pos":"n","cls":"dry","ja":["数え石","そろばん"],"note":"溝に小石を並べる計算の道具。いまも市場では、機械より速い人がいる。","ex":{"t":"close.EBB seller:s count_board:o , and laugh.EBB .","ja":"売り手は数え石を片づけて、笑った。"}}
+{"id":"measure","proto":"epul","pos":"v","ja":["計る","はかる"],"note":"長さも重さも時間もこの一語。"}
+{"id":"measure_tool","from":["measure","-tu"],"pos":"n","cls":"wet","ja":["物さし","計り"],"note":"計る道具の総称。"}
+{"id":"weight","from":["heavy","-ha"],"pos":"n","cls":"dry","ja":["重さ"],"ex":{"t":"measure.FLOW weight:o fish:g this .","ja":"この魚の重さを計って。"}}
+{"id":"length","from":["long","-ha"],"pos":"n","cls":"dry","ja":["長さ"],"ex":{"t":"same length:s oar.DU:g .","ja":"二本の櫂は長さが同じだ。"}}
+{"id":"size","from":["big","-ha"],"pos":"n","cls":"dry","ja":["大きさ"],"ex":{"t":"forget.EBB I:s size:o foot:g child:g I:g .","ja":"うちの子の足の大きさを忘れてしまった。"}}
+{"id":"speed","from":["quickly","-ha"],"pos":"n","cls":"dry","ja":["速さ"],"ex":{"t":"fear mother:s speed:o boat:g new .","ja":"母は新しい舟の速さをこわがる。"}}
+{"id":"distance","from":["far","-ha"],"pos":"n","cls":"dry","ja":["遠さ","距離"],"ex":{"t":"love I:s distance:o between island.DU:g .","ja":"二つの島のあいだの、あの遠さが好きだ。"}}
+{"id":"unit_step","from":["walk","-ak"],"pos":"n","cls":"dry","ja":["歩"],"note":"大人の一歩。陸で道の長さを言うときの単位。","ex":{"t":"dwell unit_step:s eight between house.DU:g .","ja":"二つの家のあいだは八歩だ。"}}
+{"id":"unit_oar","from":["length","oar"],"pos":"n","cls":"dry","ja":["櫂の丈"],"note":"櫂一本ぶんの長さ。水の深さと布はこれで計る。"}
+{"id":"unit_voice","from":["distance","voice"],"pos":"n","cls":"dry","ja":["ひと声の距離"],"note":"呼べば届く距離。沖ではいまも舟と舟のあいだを「三声」のように言う。","ex":{"t":"dwell unit_voice:s three between boat.DU:g .","ja":"二艘の舟のあいだは三声ある。"}}
+{"id":"unit_bowl","proto":"pukol","pos":"n","cls":"wet","ja":["椀(量)"],"note":"米と水を量る椀の大きさ。学校の椀が決まりの大きさになっている。","ex":{"t":"buy.EBB I:s unit_bowl:o four from rice:g .","ja":"米を四椀ぶん買った。"}}
+{"id":"unit_stone","from":["weight","stone"],"pos":"n","cls":"dry","ja":["石(重さ)"],"note":"市場の入り口に置かれた、決まりの石ひとつぶん。"}
+{"id":"percent","from":["part","sixty_four"],"pos":"n","cls":"dry","ja":["六十四分け","割合"],"note":"割合は百ではなく六十四を元にして言う。「半分」は三十二。"}
+{"id":"average","from":["sum","quiet"],"pos":"n","cls":"dry","ja":["平均"],"note":"「静かな合計」。でこぼこをならした数、という学校の先生たちの訳。"}
+{"id":"table_times","from":["song","multiply"],"pos":"n","cls":"dry","ja":["かけ算の歌"],"note":"七の段までを節をつけておぼえる。","ex":{"t":"sing.FLOW child.PL:s table_times:o in boat:g school:g .","ja":"子どもたちが通学の舟でかけ算の歌を歌っている。"}}
+{"id":"calendar","from":["book","day"],"pos":"n","cls":"dry","ja":["暦","カレンダー"],"note":"どの家も戸のそばに掛け、潮の時刻を書きこむ。","ex":{"t":"write father:s tide.PL:o in calendar:g .","ja":"父は暦に潮を書きこむ。"}}
+{"id":"week","proto":"hirut","pos":"n","cls":"dry","ja":["週"],"note":"七日。月の満ち欠けと潮に合わせ、大潮の週と小潮の週が交互に来る。新月のときと、長い月では満月のときにも、週のあとに一日「あまりの日」が入る。","ex":{"t":"return.FLOW he_she:s in week:g other .","ja":"あの人は来週帰ってくる。"}}
+{"id":"spring_tide_week","from":["week","rise"],"pos":"n","cls":"dry","ja":["大潮の週"],"note":"「満ちる週」。干潟がいちばん広く出て、貝と砂の道の週になる。","ex":{"t":"walk we_all:s to island:g in spring_tide_week:g .","ja":"大潮の週には島まで歩いて行ける。"}}
+{"id":"neap_tide_week","from":["week","slowly"],"pos":"n","cls":"dry","ja":["小潮の週"],"note":"「ゆっくりの週」。水があまり動かないので、舟の手入れと役所の用事はこの週にする。","ex":{"t":"repair father:s net:o in neap_tide_week:g .","ja":"父は小潮の週に網を直す。"}}
+{"id":"day_waking","from":["day","wake"],"pos":"n","cls":"dry","ja":["起き日"],"note":"週の一日目。"}
+{"id":"day_boat","from":["day","boat"],"pos":"n","cls":"dry","ja":["舟日"],"note":"週の二日目。郵便舟が出る。","ex":{"t":"come letter.PL:s in day_boat:g .","ja":"手紙は舟日に来る。"}}
+{"id":"day_market","from":["day","sell"],"pos":"n","cls":"dry","ja":["市日"],"note":"週の三日目。市場が立つ。","ex":{"t":"not can seller:s sleep in night:g before day_market:g .","ja":"市日の前の夜、売り手は眠れない。"}}
+{"id":"day_net","from":["day","net"],"pos":"n","cls":"dry","ja":["網日"],"note":"週の四日目。網をつくろう日とされた。いまは週の真ん中の意味で使う。"}
+{"id":"day_learning","from":["day","learn"],"pos":"n","cls":"dry","ja":["学び日"],"note":"週の五日目。昔はこの日だけ学校があった。"}
+{"id":"day_washing","from":["day","water"],"pos":"n","cls":"dry","ja":["水日"],"note":"週の六日目。洗濯と風呂の日。","ex":{"t":"hang clothes.PL:s everywhere in day_washing:g .","ja":"水日には、どこもかしこも服が干してある。"}}
+{"id":"day_sitting","from":["day","sit"],"pos":"n","cls":"dry","ja":["すわり日"],"note":"週の七日目。休日。「すわる」はここでは何もしないこと。","ex":{"t":"not work I:s in day_sitting:g , sit only !","ja":"すわり日には働かない。すわるだけ!"}}
+{"id":"day_left_over","from":["day","forget"],"pos":"n","cls":"dry","ja":["あまりの日","忘れ日"],"note":"どの週にも入らない日。「忘れられた日」。この日の約束は守らなくてよい、と笑って言う。","ex":{"t":"return.CAUS.FLOW I:s money:o in day_left_over:g !","ja":"お金はあまりの日に返すよ!(返さない、という冗談)"}}
+{"id":"new_moon","from":["moon","black"],"pos":"n","cls":"wet","ja":["新月"],"note":"「黒い月」。","ex":{"t":"not see we_us:s road:o in night:g new_moon:g .","ja":"新月の夜には道が見えない。"}}
+{"id":"full_moon","from":["moon","big"],"pos":"n","cls":"wet","ja":["満月"],"note":"「大きい月」。","ex":{"t":"not can dog:s sleep under full_moon:g .","ja":"満月の下では犬が眠れない。"}}
+{"id":"birthday","from":["day","be_born"],"pos":"n","cls":"dry","ja":["誕生日"],"ex":{"t":"be birthday:s dog:g I:g today , but not know he_she:s .","ja":"きょうはうちの犬の誕生日だが、本人は知らない。"}}
+{"id":"holiday","from":["day","sing"],"pos":"n","cls":"dry","ja":["祝日","祭日"],"note":"「歌う日」。","ex":{"t":"not dwell holiday:s for cook_n:g .","ja":"料理人に祝日はない。"}}
+{"id":"season","proto":"tukar","pos":"n","cls":"dry","ja":["季節"],"note":"サナルの季節は渡り鳥と風で五つほどに分けるが、境目は人によってちがう。","ex":{"t":"change.EBB season:s in night:g one .","ja":"一晩で季節が変わった。"}}
+{"id":"date","from":["number","day"],"pos":"n","cls":"dry","ja":["日付"],"note":"「日の数」。","ex":{"t":"not write.EBB he_she:s date:o on letter:g .","ja":"その人は手紙に日付を書かなかった。"}}
+{"id":"hour","proto":"litor","pos":"n","cls":"dry","ja":["一刻"],"note":"昼と夜を十六に分けたひとつ。学校とラジオで使い、暮らしでは潮で言うほうが多い。","ex":{"t":"wait.EBB I:s here hour:o two .","ja":"ここで二刻待った。"}}
+{"id":"minute","proto":"nesul","pos":"n","cls":"dry","ja":["ひと息","分"],"note":"一刻の六十四分の一。「息をいくつかするあいだ」。","ex":{"t":"wait.FLOW.DREAM here minute:o four .","ja":"ここで四分ほど待ってください。"}}
+{"id":"noon","from":["day","half"],"pos":"n","cls":"dry","ja":["正午"],"note":"「日の半分」。","ex":{"t":"short shadow:s in noon:g .","ja":"正午は影が短い。"}}
+{"id":"midnight","from":["night","half"],"pos":"n","cls":"dry","ja":["真夜中"],"note":"「夜の半分」。","ex":{"t":"q know you:s who:o that sing in midnight:g ?","ja":"真夜中に歌っているのが誰か、知っていますか?"}}
+{"id":"month_first_boat","from":["month","boat"],"pos":"name","cls":"dry","ja":["舟の月"],"note":"1の月。氷まじりの風がおさまり、最初の遠出の舟が出る。サナルの一年は十二の「まるい月」と、年の終わりの短い十三番目で一まわりになる。まるい月は29日か30日。"}
+{"id":"month_reed","from":["month","reed"],"pos":"name","cls":"dry","ja":["葦の月"],"note":"2の月。葦の芽が水の上に出る。"}
+{"id":"month_bird","from":["month","bird"],"pos":"name","cls":"dry","ja":["鳥の月"],"note":"3の月。渡り鳥が干潟に降りる。"}
+{"id":"month_flower","from":["month","flower"],"pos":"name","cls":"dry","ja":["花の月"],"note":"4の月。堤の上に白い花が咲く。"}
+{"id":"month_rain","from":["month","rainfall"],"pos":"name","cls":"dry","ja":["雨の月"],"note":"5の月。長雨。学校は屋根の音で声が聞こえない。"}
+{"id":"month_crab","from":["month","crab"],"pos":"name","cls":"dry","ja":["かにの月"],"note":"6の月。かにがいちばん太る。"}
+{"id":"month_sun","from":["month","sun"],"pos":"name","cls":"dry","ja":["日の月"],"note":"7の月。塩を作る月でもある。"}
+{"id":"month_wind","from":["month","wind"],"pos":"name","cls":"dry","ja":["風の月"],"note":"8の月。大風が来る。舟を陸に上げる。"}
+{"id":"month_light","from":["month","light"],"pos":"name","cls":"dry","ja":["明かりの月"],"note":"9の月。夜の干潟を明かりを持って歩く。"}
+{"id":"month_rice","from":["month","rice"],"pos":"name","cls":"dry","ja":["米の月"],"note":"10の月。陸のほうから新しい米が届く。"}
+{"id":"month_net","from":["month","net"],"pos":"name","cls":"dry","ja":["網の月"],"note":"11の月。寒さの前に網を編み直す。"}
+{"id":"month_fire","from":["month","fire"],"pos":"name","cls":"dry","ja":["火の月"],"note":"12の月。一年の最後のまるい月。"}
+{"id":"month_small","from":["month","small"],"pos":"name","cls":"dry","ja":["小さい月"],"note":"13の月。まるい月十二回では日が足りないので、残りの十日あまりをまとめた短い月。働いた日は数えるが、年は取らないと言う。貸し借りはこの月のうちに返す。"}
+{"id":"town_big_bridge","from":["bridge","big"],"pos":"name","cls":"dry","ja":["アンガックマル"],"note":"八町のひとつ。「大きい橋」。いちばん人が多く、役所とラジオの放送所がある。"}
+{"id":"town_new","from":["town","new"],"pos":"name","cls":"dry","ja":["ヴェッレリン"],"note":"八町のひとつ。「新しい町」。といっても三百年はたっている。"}
+{"id":"town_grandmother_tree","from":["tree","grandmother"],"pos":"name","cls":"dry","ja":["カランネア"],"note":"八町のひとつ。「祖母の木」。町の真ん中に、舟の目印になる一本の木がある。"}
+{"id":"town_salt_light","from":["salt","light"],"pos":"name","cls":"dry","ja":["サエドレン"],"note":"八町のひとつ。「塩明かり」。塩田が夜も白く見える。"}
+{"id":"town_reed_place","from":["reed","-mil"],"pos":"name","cls":"dry","ja":["スネンミル"],"note":"八町のひとつ。「葦の場所」。屋根ふきと紙すきの町。"}
+{"id":"town_far_mountain","from":["mountain","far"],"pos":"name","cls":"dry","ja":["コドロスマ"],"note":"八町のひとつ。「遠い山」。晴れた朝だけ陸の山が見える。いちばん陸に近い。"}
+{"id":"town_two_rivers","from":["river","two"],"pos":"name","cls":"dry","ja":["シッリモル"],"note":"八町のひとつ。「二つの川」。川の口にあり、真水を舟で配る。"}
+{"id":"town_quiet_water","from":["water","quiet"],"pos":"name","cls":"dry","ja":["ヤンムレル"],"note":"八町のひとつ。「静かな水」。いちばん沖の町。舟大工が多い。"}
+{"id":"island_bird","from":["island","bird"],"pos":"name","cls":"dry","ja":["ウデルピラ"],"note":"「鳥の島」。人は住まず、渡りの季節は上陸しない決まり。"}
+{"id":"island_bone","from":["island","bone"],"pos":"name","cls":"dry","ja":["ウデルチロ"],"note":"「骨の島」。大きな海の生き物の骨が立つ白い浜がある。墓の島ではない。"}
+{"id":"island_old_man","from":["island","grandfather"],"pos":"name","cls":"dry","ja":["ウダルポロ"],"note":"「じいさん島」。形が、すわって海を見る老人に似ている。"}
+{"id":"island_two_eyes","from":["island","eye"],"pos":"name","cls":"dry","ja":["ウダッレガン"],"note":"「目の島」。丸い池が二つある。"}
+{"id":"island_waiting","from":["island","wait"],"pos":"name","cls":"dry","ja":["ウダルスデン"],"note":"「待ち島」。潮に遅れた人が一晩待つ小屋がある。"}
+{"id":"island_red","from":["island","red"],"pos":"name","cls":"dry","ja":["ウダッレギン"],"note":"「赤い島」。引き潮の夕方だけ赤く見える。"}
+{"id":"island_flower","from":["island","flower"],"pos":"name","cls":"dry","ja":["ウドリヴェル"],"note":"「花の島」。"}
+{"id":"river_white","from":["river","white"],"pos":"name","cls":"dry","ja":["シッレリン"],"note":"「白い川」。石の粉で水が濁る。"}
+{"id":"river_old","from":["river","old"],"pos":"name","cls":"dry","ja":["シレルノレ"],"note":"「古い川」。昔の流れの跡で、今は大潮のときだけ水が来る。"}
+{"id":"river_strong","from":["river","strong"],"pos":"name","cls":"dry","ja":["シレルチラ"],"note":"「強い川」。真水のいちばん多い川。"}
+{"id":"channel_long","from":["water","long"],"pos":"name","cls":"dry","ja":["ヤッタルン"],"note":"「長い水」。八町を結ぶいちばん長い水路。引き潮でも舟が通れる。"}
+{"id":"channel_cat","from":["water","cat"],"pos":"name","cls":"dry","ja":["イェンミウ"],"note":"「猫の水」。細く、曲がり、機嫌が変わる水路。"}
+{"id":"channel_night","from":["water","night"],"pos":"name","cls":"dry","ja":["ヤグソ"],"note":"「夜の水」。両側の家が迫って昼も暗い。"}
+{"id":"channel_soup","from":["water","soup"],"pos":"name","cls":"dry","ja":["ヤッポグル"],"note":"「汁の水」。泥でいつも茶色い水路。"}
+{"id":"sea_inner","from":["sea","quiet"],"pos":"name","cls":"dry","ja":["オマンムレル"],"note":"サナルのある浅い内海。「静かな海」。"}
+{"id":"sea_outer","from":["sea","other"],"pos":"name","cls":"dry","ja":["オマクヴェラル"],"note":"内海の外の大きな海。「ほかの海」。"}
+{"id":"flat_great","from":["flat","big"],"pos":"name","cls":"dry","ja":["サナルクマル"],"note":"八町のあいだに現れる、いちばん広い干潟。「大干潟」。"}
+{"id":"road_lon","from":["road","lon_town"],"pos":"name","cls":"dry","ja":["ラルトロン"],"note":"砂に埋もれた町ロンへ続いていた道。大潮の引き潮に、敷石の一部がいまも出る。"}
+{"id":"calculation","from":["count","-ak"],"pos":"n","cls":"dry","ja":["計算"],"note":"「数えること」。","ex":{"t":"do.EBB he_she:s calculation:o on finger_gap.PL:g .","ja":"その人は指のあいだで計算をした。"}}
+{"id":"teacher","from":["teach","-ne"],"pos":"n","cls":"breath","ja":["先生","教師"],"ex":{"t":"not know teacher:s also , and laugh.EBB .","ja":"先生も知らなくて、笑った。"}}
+{"id":"student","from":["learn","-ne"],"pos":"n","cls":"breath","ja":["生徒","学生"],"ex":{"t":"come.EBB student:s three only , because rise.EBB quickly tide:s .","ja":"潮が早く満ちたので、生徒は三人しか来なかった。"}}
+{"id":"lesson","from":["teach","-ak"],"pos":"n","cls":"dry","ja":["授業"],"note":"「教えること」。","ex":{"t":"begin.FLOW lesson:s when come school_boat:s .","ja":"通学の舟が着いたら授業が始まる。"}}
+{"id":"learning_n","from":["learn","-ak"],"pos":"n","cls":"dry","ja":["勉強","学習"],"note":"「学ぶこと」。","ex":{"t":"not end learning_n:s in school:g .","ja":"勉強は学校では終わらない。"}}
+{"id":"homework","from":["work_n","night"],"pos":"n","cls":"dry","ja":["宿題"],"note":"「夜の仕事」。","ex":{"t":"forget.EBB I:s homework:o in boat:g .","ja":"宿題を舟に忘れた。"}}
+{"id":"classroom","from":["house","teach"],"pos":"n","cls":"dry","ja":["教室"],"note":"「教える家」。先祖の時代は一軒の家が一つの教室だった。","ex":{"t":"can person:s hear sea:o from classroom:g .","ja":"教室から海が聞こえる。"}}
+{"id":"blackboard","proto":"pusakan","pos":"n","cls":"wet","ja":["黒板"],"sem":"もとは「黒い舟板」","note":"最初の学校が、こわれた舟の底板を使ったから。","ex":{"t":"write teacher:s tide:o day:g on blackboard:g .","ja":"先生は黒板にその日の潮を書く。"}}
+{"id":"chalk","from":["stone","white"],"pos":"n","cls":"dry","ja":["チョーク","白墨"],"note":"「白い石」。","ex":{"t":"eat.EBB dog:s chalk:o , and white mouth:s he_she:g .","ja":"犬がチョークを食べて、口が白い。"}}
+{"id":"pen","from":["write","-tu"],"pos":"n","cls":"wet","ja":["ペン","筆記具"],"note":"「書く道具」。","ex":{"t":"sink.EBB pen:s I:g , so say.EBB I:s only .","ja":"ペンが沈んだので、口で言うだけにした。"}}
+{"id":"ink","from":["water","black"],"pos":"n","cls":"wet","ja":["インク"],"note":"「黒い水」。","ex":{"t":"disappear.EBB ink:s letter:g in rainfall:g .","ja":"雨で手紙のインクが消えてしまった。"}}
+{"id":"paper","proto":"tewil","pos":"n","cls":"dry","ja":["紙"],"note":"葦から作る。湿気で波打つので、大事な紙は米の中にしまう。","ex":{"t":"love I:s voice:o paper:g new .","ja":"新しい紙の音が好きだ。"}}
+{"id":"notebook","from":["book","white"],"pos":"n","cls":"dry","ja":["ノート"],"note":"「白い本」。","ex":{"t":"not write.EBB I:s word:o one also in notebook:g this .","ja":"このノートにはまだ一語も書いていない。"}}
+{"id":"page","proto":"lapit","pos":"n","cls":"dry","ja":["ページ"],"sem":"もとは「葉のおもて」","ex":{"t":"lose.EBB.TRACE book:s this page:o two .","ja":"この本は二ページなくしているようだ。"}}
+{"id":"exam","proto":"wehupal","pos":"n","cls":"dry","ja":["試験"],"sem":"もとは「たずねること」","note":"先生が答えを知っている質問、と生徒は言う。","ex":{"t":"end.EBB exam:s ! go.FLOW we_all:s to sea:g !","ja":"試験が終わった! 海へ行こう!"}}
+{"id":"grade","from":["number","learn"],"pos":"n","cls":"dry","ja":["成績","点数"],"note":"「学びの数」。八点が満点。","ex":{"t":"not ask.EBB father:s grade:o , but ask.EBB name:o friend:g I:g .","ja":"父は成績ではなく、わたしの友だちの名前をきいた。"}}
+{"id":"class_year","from":["year","school"],"pos":"n","cls":"dry","ja":["学年"],"note":"「学校の年」。"}
+{"id":"library","from":["house","book"],"pos":"n","cls":"dry","ja":["図書館"],"note":"「本の家」。大潮のときのために、本は上の階にある。","ex":{"t":"quiet more library:s over night:g .","ja":"図書館は夜よりも静かだ。"}}
+{"id":"librarian","from":["person","book"],"pos":"n","cls":"breath","ja":["司書"],"note":"「本の人」。"}
+{"id":"university","from":["school","high"],"pos":"n","cls":"dry","ja":["大学"],"note":"「高い学校」。サナルにはひとつもなく、行くなら陸へ出る。","ex":{"t":"go.FLOW he_she:s to university:g in land:g .","ja":"あの人は陸の大学へ行く。"}}
+{"id":"graduate","proto":"sorimat","pos":"v","ja":["卒業する"],"sem":"もとは「舟から岸へ跳びうつる」","ex":{"t":"graduate.EBB child:s I:g today , and rain.EBB .","ja":"きょう、うちの子が卒業した。雨だった。"}}
+{"id":"school_boat","from":["boat","school"],"pos":"n","cls":"wet","ja":["通学の舟"],"note":"「学校の舟」。毎朝、家をまわって子どもを拾う。","ex":{"t":"not wait school_boat:s person:o !","ja":"通学の舟は人を待たない!"}}
+{"id":"example","proto":"nolip","pos":"n","cls":"dry","ja":["例"],"sem":"もとは「型になる貝」","ex":{"t":"give.FLOW.DREAM example:o one to we_us:g .","ja":"例をひとつください。"}}
+{"id":"exercise","proto":"tukisal","pos":"n","cls":"dry","ja":["練習"],"sem":"もとは「同じ結びを何度も結ぶこと」","ex":{"t":"need exercise:s for hand:g , not for head:g .","ja":"練習は頭でなく手に必要だ。"}}
+{"id":"correct","proto":"romis","pos":"v","ja":["直す(まちがいを)","正す"],"ex":{"t":"correct.EBB grandfather:s song:o I:g .","ja":"祖父がわたしの歌を直した。"}}
+{"id":"history","from":["story","true"],"pos":"n","cls":"dry","ja":["歴史"],"note":"「ほんとうの話」。文では必ず「聞き」の形で語る。","ex":{"t":"begin.HEAR history:s we_us:g with boat:g three .","ja":"わたしたちの歴史は三艘の舟から始まったという。"}}
+{"id":"science","proto":"simatak","pos":"n","cls":"dry","ja":["科学","学問"],"note":"「知っていること」から。","ex":{"t":"begin science:s with question:g .","ja":"科学は問いから始まる。"}}
+{"id":"art","from":["make","beautiful"],"pos":"n","cls":"dry","ja":["芸術"],"note":"「美しく作る」。"}
+{"id":"grammar","from":["bone","word"],"pos":"n","cls":"dry","ja":["文法"],"note":"「ことばの骨」。","ex":{"t":"not see person:s grammar:o , but stand word:s by it_dry:g .","ja":"人に文法は見えないが、ことばはそれで立っている。"}}
+{"id":"sentence","proto":"huralot","pos":"n","cls":"dry","ja":["文"],"sem":"もとは「ひと網」","note":"一度に引きあげることばのひとまとまり。","ex":{"t":"write.FLOW sentence:o three about sea:g .","ja":"海について三つの文を書いて。"}}
+{"id":"word_unit","from":["word","one"],"pos":"n","cls":"dry","ja":["単語"],"note":"「ひとつのことば」。"}
+{"id":"noun","from":["word","name"],"pos":"n","cls":"dry","ja":["名詞"],"note":"「名前のことば」。"}
+{"id":"verb","from":["word","go"],"pos":"n","cls":"dry","ja":["動詞"],"note":"「行くことば」。文のいちばん前に立つ。","ex":{"t":"stand verb:s before noun:g .","ja":"動詞は名詞の前に立つ。"}}
+{"id":"adjective","from":["word","eye"],"pos":"n","cls":"dry","ja":["形容詞"],"note":"「目のことば」。見えるようすを言うから。"}
+{"id":"particle","from":["word","small"],"pos":"n","cls":"dry","ja":["小辞"],"note":"「小さいことば」。","ex":{"t":"small particle:s , but strong .","ja":"小辞は小さいが、強い。"}}
+{"id":"article_marker","proto":"sipok","pos":"n","cls":"dry","ja":["標","しるべ"],"note":"名詞の前に立つ小さな語。もとは「浅瀬に立てる棒」。"}
+{"id":"class_noun","proto":"hemun","pos":"n","cls":"dry","ja":["類"],"note":"名詞の三つの類。もとは「住みか」。"}
+{"id":"class_breath","from":["class_noun","wind"],"pos":"n","cls":"dry","ja":["息の類"],"note":"「風の類」。人、動物、風。","ex":{"t":"dwell wind:s also in class_breath:g .","ja":"風も息の類に入る。"}}
+{"id":"class_wet","from":["class_noun","water"],"pos":"n","cls":"dry","ja":["濡の類"],"note":"「水の類」。変わるもの。","ex":{"t":"dwell anger:s in class_wet:g , because change it:s .","ja":"怒りは濡の類だ。変わるものだから。"}}
+{"id":"class_dry","from":["class_noun","bone"],"pos":"n","cls":"dry","ja":["乾の類"],"note":"「骨の類」。残るもの。","ex":{"t":"go name:s to class_dry:g , when die person:s .","ja":"人が死ぬと、名前は乾の類へ移る。"}}
+{"id":"class_shift","proto":"torilap","pos":"n","cls":"dry","ja":["類の移し"],"note":"標を替えて意味をずらすこと。葬儀で亡くなった人の名を乾へ移すことも、この語で言う。","ex":{"t":"do.EBB we_us:s class_shift:o for grandfather:g!dry I:g in morning:g .","ja":"朝、わたしたちは祖父のために類の移しをした。"}}
+{"id":"case_gram","from":["foot","word"],"pos":"n","cls":"dry","ja":["格"],"note":"「ことばの足」。名詞がどこに立つかを決める。"}
+{"id":"singular_one","from":["number","one"],"pos":"n","cls":"dry","ja":["単数"],"note":"「一の数」。"}
+{"id":"plural_many","from":["number","many"],"pos":"n","cls":"dry","ja":["複数"],"note":"「多くの数」。"}
+{"id":"dual_two","from":["number","hand"],"pos":"n","cls":"dry","ja":["一対","双数"],"note":"「手の数」。手は二つだから。"}
+{"id":"aspect_tide","from":["tide","word"],"pos":"n","cls":"wet","ja":["潮(文法)","相"],"note":"「ことばの潮」。満ち・引き・憩いの三つ。","ex":{"t":"ask.EBB child:s : “ q dwell aspect_tide:s in word:g other ? ”","ja":"子どもがたずねた。「ほかのことばにも潮はあるの?」"}}
+{"id":"evidence","proto":"pelahun","pos":"n","cls":"dry","ja":["確かさ(文法)","証し"],"note":"どうして知っているかを示す語尾。役所や新聞では証拠の意味になる。","ex":{"t":"dwell evidence:s where ?","ja":"証拠はどこにある?"}}
+{"id":"sleeping_sound","proto":"nulesot","pos":"n","cls":"dry","ja":["沈む子音"],"note":"語の終わりで聞こえなくなり、語尾がつくと浮かぶ子音。もとは「引き潮を待つ貝」。","ex":{"t":"not hear person:s sleeping_sound:o , but dwell still .","ja":"沈む子音は聞こえないが、まだそこにある。"}}
+{"id":"vowel","proto":"liyan","pos":"n","cls":"wet","ja":["母音"],"note":"「声」と同じ根。口が開く音。"}
+{"id":"consonant","proto":"kisep","pos":"n","cls":"wet","ja":["子音"],"sem":"もとは「歯の音」"}
+{"id":"syllable","proto":"netul","pos":"n","cls":"wet","ja":["音節"],"sem":"もとは「櫂のひとこぎ」","ex":{"t":"dwell syllable:s two in name:g I:g .","ja":"わたしの名前は二音節だ。"}}
+{"id":"sound","proto":"wisel","pos":"n","cls":"wet","ja":["音"],"note":"声(人のもの)とは分け、物の音に言う。","ex":{"t":"love I:s sound:o rope:g in wind:g .","ja":"風のなかの綱の音が好きだ。"}}
+{"id":"dictionary","from":["book","word"],"pos":"n","cls":"dry","ja":["辞書"],"note":"「ことばの本」。","ex":{"t":"love grandfather:s dictionary:o more over story:g .","ja":"祖父は物語より辞書が好きだ。"}}
+{"id":"translate","proto":"horumek","pos":"v","ja":["訳す","翻訳する"],"sem":"もとは「積み荷を別の舟へ移す」","note":"少しこぼれるのはしかたがない、と言う。","ex":{"t":"not can I:s translate word:o this .","ja":"このことばは訳せない。"}}
+{"id":"dialect","from":["word","town"],"pos":"n","cls":"dry","ja":["方言"],"note":"「町のことば」。"}
+{"id":"alphabet","proto":"tekisol","pos":"n","cls":"dry","ja":["字母","文字の並び"],"note":"潮文字の並び。もとは「波あとの列」。"}
+{"id":"tide_letters","proto":"sarumet","pos":"n","cls":"dry","ja":["潮文字"],"note":"「文字」と同じ根から。砂に棒で書いたのが始まりで、どの字も潮の線の上に立つ。","ex":{"t":"write.EBB child:s tide_letters:o on sand:g .","ja":"子どもが砂に潮文字を書いた。"}}
+{"id":"punctuation","from":["stone","word"],"pos":"n","cls":"dry","ja":["句読点"],"note":"「ことばの石」。読む人が足を置いて休むところ。","ex":{"t":"sit.FLOW on punctuation:g , and read.FLOW again .","ja":"句読点でひと休みして、それからまた読んで。"}}
+{"id":"money","proto":"yesap","pos":"n","cls":"dry","ja":["お金"],"sem":"もとは「平たい貝」","note":"貝を使っていたことは覚えている人がいないが、語は残った。","ex":{"t":"not love money:s person:o .","ja":"お金は人を愛さない。"}}
+{"id":"coin","from":["money","small"],"pos":"n","cls":"dry","ja":["硬貨"],"note":"「小さいお金」。","ex":{"t":"find.EBB dog:s coin:o one in mud:g .","ja":"犬が泥の中から硬貨をひとつ見つけた。"}}
+{"id":"banknote","from":["money","paper"],"pos":"n","cls":"dry","ja":["紙幣"],"note":"「紙のお金」。濡れるのでサナルでは人気がない。","ex":{"t":"dry_v mother:s banknote.PL:o near hearth:g .","ja":"母はかまどのそばで紙幣を干す。"}}
+{"id":"price","proto":"kilup","pos":"n","cls":"dry","ja":["値段"],"sem":"もとは「高さ」を示す刻み","ex":{"t":"ask.EBB I:s price:o , but laugh.EBB seller:s only .","ja":"値段をたずねたが、売り手は笑うだけだった。"}}
+{"id":"pay","proto":"rusem","pos":"v","ja":["払う"],"ex":{"t":"pay.EBB already I:s for soup:g .","ja":"汁の代金はもう払った。"}}
+{"id":"seller","from":["sell","-ne"],"pos":"n","cls":"breath","ja":["売り手","商人"],"ex":{"t":"not can seller:s hear word:o “ expensive ” .","ja":"売り手には「高い」ということばが聞こえない。"}}
+{"id":"buyer","from":["buy","-ne"],"pos":"n","cls":"breath","ja":["買い手","お客"],"note":"家に来る客とは別の語。","ex":{"t":"touch.EBB buyer:s fish:o , but not buy.EBB .","ja":"お客は魚にさわったが、買わなかった。"}}
+{"id":"market","from":["sell","-mil"],"pos":"n","cls":"dry","ja":["市場"],"note":"「売る場所」。","ex":{"t":"open.FLOW market:s when ebb tide:s .","ja":"市場は潮が引くと開く。"}}
+{"id":"shop","from":["house","sell"],"pos":"n","cls":"dry","ja":["店"],"note":"「売る家」。","ex":{"t":"close.EBB shop:s already , come.FLOW tomorrow .","ja":"店はもう閉めました。あした来てください。"}}
+{"id":"shop_boat","from":["boat","sell"],"pos":"n","cls":"wet","ja":["売り舟"],"note":"「売る舟」。家の下まで来て、歌で知らせる。","ex":{"t":"hear.EBB cat:s shop_boat:o , and go.EBB to window:g .","ja":"猫が売り舟の声を聞いて、窓へ行った。"}}
+{"id":"trade","proto":"nolak","pos":"v","ja":["交易する","商う"],"ex":{"t":"trade.EBB we_us:s fish:o for rice:g .","ja":"わたしたちは魚を米と取りかえた。"}}
+{"id":"lend","proto":"salemot","pos":"v","ja":["貸す"],"sem":"もとは「綱をのばす」","ex":{"t":"lend.FLOW.DREAM boat:o small to I:g .","ja":"小さい舟を貸してください。"}}
+{"id":"gain","proto":"yasupal","pos":"n","cls":"dry","ja":["もうけ","利益"],"sem":"もとは「網に残った分」","ex":{"t":"small gain:s today , but tasty.EBB soup:s .","ja":"きょうのもうけは小さいが、汁はうまかった。"}}
+{"id":"loss","from":["lose","-ak"],"pos":"n","cls":"dry","ja":["損","失うこと"],"ex":{"t":"small loss:s , big word:s .","ja":"損は小さく、文句は大きい。"}}
+{"id":"save_money","proto":"kolasep","pos":"v","ja":["貯める"],"ex":{"t":"save_money.FLOW child:s coin.PL:o for boat:g .","ja":"子どもが舟を買うために硬貨を貯めている。"}}
+{"id":"bank","from":["house","money"],"pos":"n","cls":"dry","ja":["銀行"],"note":"「お金の家」。","ex":{"t":"go.EBB I:s to bank:g , but sleep.EBB it_dry:s still .","ja":"銀行へ行ったが、まだ眠っていた(閉まっていた)。"}}
+{"id":"wage","from":["money","work"],"pos":"n","cls":"dry","ja":["賃金","給料"],"note":"「仕事のお金」。","ex":{"t":"become.EBB wage:s I:g salt:s .","ja":"わたしの給料は塩に化けた。"}}
+{"id":"cheap","proto":"lopisal","pos":"adj","ja":["安い"],"note":"「低い」と同じ根。","ex":{"t":"cheap fish:s in evening:g .","ja":"魚は夕方が安い。"}}
+{"id":"expensive","proto":"kotihul","pos":"adj","ja":["高い(値段が)"],"note":"「高い」と同じ根。","ex":{"t":"expensive more house:s in town_big_bridge:g .","ja":"アンガックマルでは家がもっと高い。"}}
+{"id":"free_cost","proto":"wetil","pos":"adj","ja":["ただの","無料の"],"sem":"もとは「風のもの」","ex":{"t":"free_cost wind:s , but not free_cost cloth:s .","ja":"風はただだが、帆布はただではない。"}}
+{"id":"worker","from":["work","-ne"],"pos":"n","cls":"breath","ja":["働く人","労働者"]}
+{"id":"office","from":["house","work"],"pos":"n","cls":"dry","ja":["事務所","会社の建物"],"note":"「仕事の家」。","ex":{"t":"cold office:s , but hot tea:s .","ja":"事務所は寒いが、茶は熱い。"}}
+{"id":"company_firm","from":["work","together"],"pos":"n","cls":"dry","ja":["会社"],"note":"「いっしょに働く」。","ex":{"t":"make company_firm:s this lamp.PL:o .","ja":"この会社は手灯りを作っている。"}}
+{"id":"boss","from":["head","work"],"pos":"n","cls":"breath","ja":["上役","親方"],"note":"「仕事の頭」。","ex":{"t":"love boss:s I:g tea:o , not word:o .","ja":"わたしの親方は茶が好きで、ことばは好まない。"}}
+{"id":"rest_break","from":["work","sit"],"pos":"n","cls":"dry","ja":["休憩"],"note":"「仕事のすわり」。","ex":{"t":"end.EBB rest_break:s , but sit still they:s .","ja":"休憩は終わったのに、みんなまだすわっている。"}}
+{"id":"employ","proto":"tehonal","pos":"v","ja":["雇う"],"ex":{"t":"employ.EBB he_she:s child:o sibling:g he_she:g .","ja":"その人は自分のきょうだいの子を雇った。"}}
+{"id":"quit","proto":"muletik","pos":"v","ja":["やめる(仕事などを)"],"ex":{"t":"want I:s quit , but love I:s sea:o .","ja":"やめたいけれど、海が好きだ。"}}
+{"id":"strike_work","from":["hand","sit"],"pos":"n","cls":"wet","ja":["ストライキ"],"note":"「すわった手」。","ex":{"t":"end.EBB strike_work:s , and go.EBB boat.PL:s again seaward .","ja":"ストライキが終わり、舟はまた沖へ出た。"}}
+{"id":"factory","from":["make","-mil"],"pos":"n","cls":"dry","ja":["工場"],"note":"「作る場所」。","ex":{"t":"make factory:s this net.PL:o only .","ja":"この工場は網だけを作る。"}}
+{"id":"machine","proto":"turikap","pos":"n","cls":"wet","ja":["機械"],"sem":"もとは「ひとりで回る臼」","ex":{"t":"sing machine:s this when cold day:s .","ja":"この機械は寒い日に歌う。"}}
+{"id":"engine","from":["heart","boat"],"pos":"n","cls":"wet","ja":["エンジン"],"note":"「舟の心臓」。","ex":{"t":"die.EBB engine:s in sea:g !","ja":"海の上でエンジンが止まった!"}}
+{"id":"fuel","proto":"osikal","pos":"n","cls":"wet","ja":["燃料"],"sem":"もとは「火の食べ物」"}
+{"id":"tool","from":["do","-tu"],"pos":"n","cls":"wet","ja":["道具"],"note":"「する道具」。","ex":{"t":"take.FLOW tool.PL:o , not word.PL:o .","ja":"道具を取って。ことばはいらない。"}}
+{"id":"metal","proto":"tirakon","pos":"n","cls":"dry","ja":["金属"],"sem":"もとは「冷たい石」","ex":{"t":"fear metal:s salt:o .","ja":"金属は塩をこわがる。"}}
+{"id":"wheel","proto":"wekurol","pos":"n","cls":"wet","ja":["車輪"],"ex":{"t":"lose.EBB bicycle:s wheel:o in mud:g .","ja":"自転車が泥で車輪をなくした。"}}
+{"id":"farmer","proto":"pamulen","pos":"n","cls":"breath","ja":["農家の人"],"note":"陸の人の仕事。サナルでは塩を作る人にもふざけて言う。","ex":{"t":"look farmer:s sky:o , look we_us:s mud:o .","ja":"農家の人は空を見る。わたしたちは泥を見る。"}}
+{"id":"salt_maker","from":["make","salt"],"pos":"n","cls":"breath","ja":["塩作り"],"note":"「塩を作る」。","ex":{"t":"white hand.DU:s salt_maker:g in evening:g .","ja":"夕方、塩作りの両手は白い。"}}
+{"id":"boat_builder","from":["make","boat"],"pos":"n","cls":"breath","ja":["舟大工"],"note":"「舟を作る」。","ex":{"t":"hear boat_builder:s wood:o before that cut he_she:s it:o .","ja":"舟大工は切る前に木の声を聞く。"}}
+{"id":"order_goods","proto":"silomak","pos":"v","ja":["注文する"],"ex":{"t":"order_goods.EBB grandmother:s light:o new .","ja":"祖母が新しい灯りを注文した。"}}
+{"id":"receipt","from":["paper","buy"],"pos":"n","cls":"dry","ja":["領収書"],"note":"「買った紙」。","ex":{"t":"not give.EBB grandmother:s receipt:o , but give.EBB egg:o .","ja":"祖母は領収書ではなく卵をくれた。"}}
+{"id":"contract","from":["paper","hand"],"pos":"n","cls":"dry","ja":["契約書"],"note":"「手の紙」。名前ではなく手形を押していた名残。","ex":{"t":"read.FLOW contract:o again , slowly .","ja":"契約書をもう一度、ゆっくり読みなさい。"}}
+{"id":"seal_stamp","proto":"kupalis","pos":"n","cls":"wet","ja":["判","印"],"sem":"もとは「貝の焼き印」","ex":{"t":"lose.EBB chairperson:s seal_stamp:o town:g !","ja":"町長が町の判をなくした!"}}
+{"id":"price_list","from":["word","price"],"pos":"n","cls":"dry","ja":["値段表"],"note":"「値段のことば」。"}
+{"id":"bicycle","proto":"rowilel","pos":"n","cls":"wet","ja":["自転車"],"note":"「車輪が二つ」を縮めた古い子どものことばから。引き潮の二時間だけ、干潟が自転車だらけになる。","ex":{"t":"teach.EBB sibling:s I:g bicycle:o to I:g .","ja":"きょうだいがわたしに自転車を教えてくれた。"}}
+{"id":"car","from":["house","road"],"pos":"n","cls":"wet","ja":["自動車"],"note":"「道の家」。陸のもの。サナルには十台ほどしかない。","ex":{"t":"not go car:s on mud:g .","ja":"車は泥の上を行けない。"}}
+{"id":"bus","from":["boat","road"],"pos":"n","cls":"wet","ja":["バス"],"note":"「道の舟」。陸へ渡った人が、舟と同じ気持ちで乗る。","ex":{"t":"wait.EBB we_us:s bus:o until night:g .","ja":"わたしたちは夜までバスを待った。"}}
+{"id":"train","proto":"lonatis","pos":"n","cls":"wet","ja":["列車"],"sem":"もとは「つないだ舟の列」","ex":{"t":"see.EBB I:s train:o one only in land:g .","ja":"陸で一度だけ列車を見た。"}}
+{"id":"airplane","from":["bird","metal"],"pos":"n","cls":"wet","ja":["飛行機"],"note":"「金属の鳥」。空を通るだけで、降りたことはない。","ex":{"t":"see child:s airplane:o , but see grandfather:s tide:o .","ja":"子どもは飛行機を見て、祖父は潮を見る。"}}
+{"id":"motor_boat","from":["boat","fire"],"pos":"n","cls":"wet","ja":["発動機の舟"],"note":"「火の舟」。細い水路では使わない決まり。","ex":{"t":"not love bird.PL:s motor_boat:o .","ja":"鳥たちは発動機の舟をきらう。"}}
+{"id":"sailing_ship","from":["boat","wind"],"pos":"n","cls":"wet","ja":["帆かけ舟"],"note":"「風の舟」。","ex":{"t":"sleep sailing_ship:s when sleep wind:s .","ja":"帆かけ舟は、風が眠ると眠る。"}}
+{"id":"big_ship","from":["boat","high"],"pos":"n","cls":"wet","ja":["大きな船","本船"],"note":"「高い舟」。外の海だけを通る。","ex":{"t":"pass.EBB big_ship:s far , and shake.EBB house:s .","ja":"遠くを大きな船が通り、家がゆれた。"}}
+{"id":"passenger","proto":"hotemen","pos":"n","cls":"breath","ja":["乗客"],"sem":"もとは「櫂を持たない人」","ex":{"t":"be dog:s passenger:s only .","ja":"乗客は犬だけだ。"}}
+{"id":"ticket","from":["paper","go"],"pos":"n","cls":"dry","ja":["切符"],"note":"「行く紙」。","ex":{"t":"lose.EBB I:s ticket:o , but know.EBB he_she:s I:o .","ja":"切符をなくしたが、あの人はわたしを知っていた。"}}
+{"id":"compass","proto":"nosikal","pos":"n","cls":"wet","ja":["羅針盤"],"sem":"もとは「迷わない目」","ex":{"t":"not know compass:s house:o .","ja":"羅針盤は家を知らない。"}}
+{"id":"traffic","from":["road","boat"],"pos":"n","cls":"dry","ja":["往来","交通"],"note":"「舟の道」。","ex":{"t":"stop.EBB traffic:s for bird.PL:g .","ja":"鳥のために往来が止まった。"}}
+{"id":"wheelbarrow","proto":"kasupor","pos":"n","cls":"wet","ja":["手押し車"],"ex":{"t":"carry.EBB father:s child.PL:o in wheelbarrow:g .","ja":"父は手押し車で子どもたちを運んだ。"}}
+{"id":"post_office","from":["house","letter"],"pos":"n","cls":"dry","ja":["郵便局"],"note":"「手紙の家」。","ex":{"t":"dwell cat:s old in post_office:g .","ja":"郵便局には年とった猫がいる。"}}
+{"id":"postman","from":["person","letter"],"pos":"n","cls":"breath","ja":["郵便屋","配達人"],"note":"「手紙の人」。どの犬とも知り合い。","ex":{"t":"love dog:s postman:o .","ja":"犬は郵便屋が大好きだ。"}}
+{"id":"receive","proto":"hiratom","pos":"v","ja":["受け取る(便りなどを)"],"ex":{"t":"not receive.EBB still I:s answer_n:o .","ja":"まだ返事を受け取っていない。"}}
+{"id":"package","proto":"pukomet","pos":"n","cls":"wet","ja":["小包","荷物"],"ex":{"t":"open.EBB he_she:s package:o , and weep.EBB .","ja":"その人は小包を開けて、泣いた。"}}
+{"id":"stamp_post","proto":"litasek","pos":"n","cls":"dry","ja":["切手"],"ex":{"t":"dwell bird:s red on stamp_post:g .","ja":"切手には赤い鳥がいる。"}}
+{"id":"envelope","proto":"welopak","pos":"n","cls":"dry","ja":["封筒"],"sem":"もとは「貝の合わせ目」","ex":{"t":"dwell.EBB sand:s only in envelope:g .","ja":"封筒には砂だけが入っていた。"}}
+{"id":"address","from":["road","letter"],"pos":"n","cls":"dry","ja":["住所","あて先"],"note":"「手紙の道」。通りの名ではなく、杭の番号と水路で書く。","ex":{"t":"write.FLOW address:o big , because wet_adj.FLOW paper:s .","ja":"あて先は大きく書いて。紙が濡れるから。"}}
+{"id":"postcard","from":["letter","open"],"pos":"n","cls":"dry","ja":["はがき"],"note":"「開いた手紙」。郵便屋が読むのは悪いことではない。","ex":{"t":"read.EBB.TRACE postman:s postcard:o I:g .","ja":"郵便屋がわたしのはがきを読んだらしい。"}}
+{"id":"message","from":["word","carry"],"pos":"n","cls":"dry","ja":["ことづて","伝言"],"note":"「運ぶことば」。","ex":{"t":"give.FLOW message:o this to mother:g you:g .","ja":"このことづてをお母さんに伝えて。"}}
+{"id":"electric_wire","from":["rope","electricity"],"pos":"n","cls":"wet","ja":["電線"],"note":"「電気の綱」。","ex":{"t":"sit bird:s six on electric_wire:g .","ja":"電線に鳥が六羽とまっている。"}}
+{"id":"battery","from":["water","electricity"],"pos":"n","cls":"wet","ja":["電池"],"note":"「電気の水」。使うと干上がる、と言う。","ex":{"t":"dry_adj.EBB battery:s .","ja":"電池が切れた。"}}
+{"id":"light_bulb","from":["light","electricity"],"pos":"n","cls":"wet","ja":["電球","電灯"],"note":"「電気の光」。","ex":{"t":"hang light_bulb:s one only in classroom:g .","ja":"教室には電球がひとつだけ下がっている。"}}
+{"id":"power_cut","from":["night","electricity"],"pos":"n","cls":"dry","ja":["停電"],"note":"「電気の夜」。大風の月にはよくある。","ex":{"t":"see.EBB we_us:s star.PL:o in power_cut:g .","ja":"停電の夜、わたしたちは星を見た。"}}
+{"id":"switch_n","from":["door","electricity"],"pos":"n","cls":"dry","ja":["スイッチ"],"note":"「電気の戸」。"}
+{"id":"broadcast","from":["voice","far"],"pos":"n","cls":"wet","ja":["放送"],"note":"「遠い声」。","ex":{"t":"begin broadcast:s by tide:g .","ja":"放送は潮の知らせで始まる。"}}
+{"id":"announcer","proto":"liwanel","pos":"n","cls":"breath","ja":["アナウンサー"],"note":"「声」と同じ根。","ex":{"t":"weep.EBB announcer:s , and quiet.EBB town:s .","ja":"アナウンサーが泣いて、町が静まった。"}}
+{"id":"radio_play","from":["story","voice"],"pos":"n","cls":"dry","ja":["ラジオ劇"],"note":"「声の物語」。"}
+{"id":"signal","proto":"risotak","pos":"n","cls":"dry","ja":["合図","電波","信号"],"sem":"もとは「舟どうしの手ぶり」","ex":{"t":"weak signal:s when rain .","ja":"雨のときは電波が弱い。"}}
+{"id":"antenna","from":["reed","high"],"pos":"n","cls":"wet","ja":["アンテナ"],"note":"「高い葦」。","ex":{"t":"stand antenna:s on house:g , and bird:s on antenna:g .","ja":"家の上にアンテナが立ち、アンテナの上に鳥が立つ。"}}
+{"id":"phone","proto":"nositel","pos":"n","cls":"wet","ja":["電話"],"note":"「聞く」と同じ根。","ex":{"t":"wake.CAUS.EBB phone:s baby:o .","ja":"電話が赤ん坊を起こした。"}}
+{"id":"smartphone","from":["phone","small"],"pos":"n","cls":"wet","ja":["スマホ"],"note":"「小さい電話」。干潟に落とす人があとを絶たない。","ex":{"t":"sink.EBB smartphone:s I:g in soft_mud:g .","ja":"やわ泥にスマホが沈んだ。"}}
+{"id":"call_phone","proto":"losukat","pos":"v","ja":["電話をかける"],"sem":"もとは「舟から声をかける」","ex":{"t":"call_phone.FLOW mother:o you:g now !","ja":"いますぐお母さんに電話しなさい!"}}
+{"id":"internet","from":["net","far"],"pos":"n","cls":"wet","ja":["インターネット"],"note":"「遠い網」。何がかかるか分からないところが似ている、と年寄りは言う。","ex":{"t":"slow internet:s when come.FLOW storm_tide:s .","ja":"高潮が来るとネットが遅くなる。"}}
+{"id":"website","from":["house","net"],"pos":"n","cls":"dry","ja":["ウェブサイト"],"note":"「網の家」。"}
+{"id":"photo","proto":"seritom","pos":"n","cls":"dry","ja":["写真"],"sem":"もとは「水に映った顔」","note":"乾の類なので、写真の中の人は歳をとらないと言う。","ex":{"t":"laugh father:s I:g in photo:g only .","ja":"父は写真の中でだけ笑う。"}}
+{"id":"camera","from":["see","-tu"],"pos":"n","cls":"wet","ja":["カメラ"],"note":"「見る道具」。","ex":{"t":"sink.EBB camera:s , but dwell photo.PL:s still .","ja":"カメラは沈んだが、写真は残っている。"}}
+{"id":"photograph_v","proto":"seratom","pos":"v","ja":["写真をとる"],"ex":{"t":"not photograph_v.FLOW I:o , when eat I:s !","ja":"食べているときにわたしを撮らないで!"}}
+{"id":"film","from":["photo","go"],"pos":"n","cls":"dry","ja":["映画"],"note":"「行く写真」。"}
+{"id":"screen","proto":"wilohup","pos":"n","cls":"wet","ja":["画面"],"sem":"もとは「濡れた砂の照り」","ex":{"t":"see child:s screen:o , not see sky:o .","ja":"子どもは画面を見て、空を見ない。"}}
+{"id":"computer","from":["machine","know"],"pos":"n","cls":"wet","ja":["コンピューター"],"note":"「知る機械」。","ex":{"t":"count computer:s , but not think .","ja":"コンピューターは数えるが、考えない。"}}
+{"id":"network","proto":"resapot","pos":"n","cls":"wet","ja":["ネット","通信網"],"note":"「網」から。","ex":{"t":"weak network:s , but strong net:s grandfather:g .","ja":"ネットは弱いが、祖父の網は強い。"}}
+{"id":"password","from":["word","door"],"pos":"n","cls":"dry","ja":["合いことば","パスワード"],"note":"「戸のことば」。","ex":{"t":"forget.EBB I:s password:o again .","ja":"またパスワードを忘れた。"}}
+{"id":"email","from":["letter","network"],"pos":"n","cls":"dry","ja":["電子メール"],"note":"「ネットの手紙」。"}
+{"id":"recording","from":["voice","dry_adj"],"pos":"n","cls":"dry","ja":["録音"],"note":"「乾いた声」。死んだ人の声もここには残る。","ex":{"t":"hear.EBB we_us:s voice:o grandfather:g!dry in recording:g .","ja":"わたしたちは録音で亡き祖父の声を聞いた。"}}
+{"id":"press_key","proto":"tokapis","pos":"v","ja":["打つ(文字を)","押す(ボタンを)"]}
+{"id":"charge_electric","proto":"suwelek","pos":"v","ja":["充電する"],"note":"「飲む」と同じ根。電話が電気を飲む。","ex":{"t":"charge_electric phone:s I:g still .","ja":"わたしの電話はまだ充電中だ。"}}
+{"id":"data","from":["word","count"],"pos":"n","cls":"dry","ja":["データ","記録"],"note":"「数えたことば」。"}
+{"id":"doctor","proto":"selumen","pos":"n","cls":"breath","ja":["医師"],"note":"免状のある医師。もとの意味は「結び目をほどく人」。","ex":{"t":"say.EBB doctor:s that sleep.FLOW I:s , and drink.FLOW I:s soup:o .","ja":"医者は、寝て汁を飲むようにと言った。"}}
+{"id":"nurse","proto":"yenupal","pos":"n","cls":"breath","ja":["看護師"],"sem":"もとは「夜に灯りを持つ人」","ex":{"t":"sing nurse:s slowly in night:g .","ja":"看護師は夜、ゆっくり歌う。"}}
+{"id":"pill","from":["medicine","small"],"pos":"n","cls":"wet","ja":["錠剤","薬の粒"],"note":"「小さい薬」。"}
+{"id":"injection","proto":"nilosup","pos":"n","cls":"wet","ja":["注射"],"note":"「針」と同じ根。。","ex":{"t":"not weep.EBB child:s because injection:g , weep.EBB father:s .","ja":"注射で泣いたのは子どもではなく、父親だった。"}}
+{"id":"vaccine","proto":"wapusel","pos":"n","cls":"wet","ja":["予防の薬","ワクチン"],"sem":"もとは「大水の前に積む砂」"}
+{"id":"surgery","from":["hand","doctor"],"pos":"n","cls":"dry","ja":["手術"],"note":"「医者の手」。"}
+{"id":"health_check","from":["day","doctor"],"pos":"n","cls":"dry","ja":["健診"],"note":"「医者の日」。","ex":{"t":"fear grandfather:s health_check:o more over storm_tide:g .","ja":"祖父は高潮より健診がこわい。"}}
+{"id":"stethoscope","proto":"numosal","pos":"n","cls":"wet","ja":["聴診器"],"sem":"もとは「貝を耳にあてる」","ex":{"t":"cold stethoscope:s doctor:g , and laugh.EBB child:s .","ja":"医者の聴診器が冷たくて、子どもが笑った。"}}
+{"id":"body_heat_tool","from":["measure","hot"],"pos":"n","cls":"wet","ja":["体温計"],"note":"「熱さの計り」。"}
+{"id":"dentist","proto":"kiretal","pos":"n","cls":"breath","ja":["歯医者"],"ex":{"t":"remember dentist:s mouth.PL:o , not name.PL:o .","ja":"歯医者は名前ではなく口をおぼえている。"}}
+{"id":"eight_towns_council","from":["council","eight"],"pos":"n","cls":"dry","ja":["八町会議"],"note":"「八つのすわり」。八町の代表が、いちばん潮の動かない小潮の週に集まる。","ex":{"t":"drink eight_towns_council:s tea:o from pot:g one .","ja":"八町会議はひとつの鍋から茶を飲む。"}}
+{"id":"election","proto":"kosupel","pos":"n","cls":"dry","ja":["選挙"],"note":"「貝を入れること」。いまも箱は貝の形をしている。","ex":{"t":"come.FLOW election:s , and gentle.FLOW all_people:s .","ja":"選挙が近づくと、みんなやさしくなる。"}}
+{"id":"referendum","from":["election","all"],"pos":"n","cls":"dry","ja":["住民投票"],"note":"「みんなの投票」。堤の計画を断ったのもこれ。","ex":{"t":"end.EBB.HEAR dike_n:s by referendum:g .","ja":"堤の計画は住民投票で終わったという。"}}
+{"id":"agreement_eight","proto":"yohilam","pos":"n","cls":"dry","ja":["八町の取り決め","協定"],"sem":"もとは「八本の綱をひとつに結ぶこと」","note":"水路と井戸は誰のものでもない、と決めた。"}
+{"id":"citizen","proto":"werinel","pos":"n","cls":"breath","ja":["市民","町の一員"],"note":"「町」と同じ根。潮を三年いっしょに見た人はなれる。"}
+{"id":"prison","proto":"muhosat","pos":"n","cls":"dry","ja":["牢","刑務所"],"note":"八町に一つずつあったが、いまは一つ。残りは氷の倉になった。"}
+{"id":"court","proto":"honatil","pos":"n","cls":"dry","ja":["裁き","裁判"],"sem":"もとは「水の濁りが沈むのを待つこと」"}
+{"id":"judge","proto":"honatel","pos":"n","cls":"breath","ja":["裁判官","裁き手"]}
+{"id":"fire_brigade","proto":"hasomek","pos":"n","cls":"breath","ja":["火消し"],"ex":{"t":"come.EBB fire_brigade:s before smoke:g !","ja":"火消しが煙より先に来た!"}}
+{"id":"foreign_land","from":["land","other"],"pos":"n","cls":"dry","ja":["外国","よその土地"],"note":"「ほかの土地」。","ex":{"t":"send child:s I:g letter.PL:o from foreign_land:g .","ja":"うちの子が外国から手紙をよこす。"}}
+{"id":"government","proto":"tukomar","pos":"n","cls":"dry","ja":["政府","行政"]}
+{"id":"tax_form","proto":"pelisot","pos":"n","cls":"dry","ja":["書類","届け"],"sem":"もとは「濡らしてはいけないもの」"}
+{"id":"library_card","proto":"nalopit","pos":"n","cls":"dry","ja":["証","カード"],"sem":"もとは「首にさげる貝」"}
+{"id":"flag","proto":"wipalon","pos":"n","cls":"wet","ja":["旗"],"note":"サナルの旗は白と泥色の二枚で、潮を知らせる合図を兼ねる。","ex":{"t":"lower.EBB they:s flag:o white .","ja":"人びとは白い旗を下ろした。"}}
+{"id":"meeting","proto":"tokimal","pos":"n","cls":"dry","ja":["会合","打ち合わせ"],"note":"「会う」と同じ根。","ex":{"t":"long meeting:s more over tide:g .","ja":"会議は潮より長い。"}}
+{"id":"plan","proto":"mesulot","pos":"n","cls":"dry","ja":["計画"],"sem":"もとは「舟の骨組み」","ex":{"t":"good plan:s , but not hear.EBB wind:s it_dry:o .","ja":"いい計画だが、風はそれを聞いていなかった。"}}
+{"id":"problem","proto":"kelopat","pos":"n","cls":"dry","ja":["問題","困りごと"],"sem":"もとは「綱のもつれ」"}
+{"id":"result","proto":"hisopal","pos":"n","cls":"dry","ja":["結果"],"sem":"もとは「引き潮に残ったもの」"}
+{"id":"freedom","from":["free","-ha"],"pos":"n","cls":"dry","ja":["自由"],"note":"「自由なこと」。"}
+{"id":"newspaper","from":["paper","news"],"pos":"n","cls":"dry","ja":["新聞"],"note":"「知らせの紙」。週に二度出て、読んだあとは魚を包む。","ex":{"t":"become.EBB newspaper:s clothes:s fish:g .","ja":"新聞は魚の服になった。"}}
+{"id":"journalist","proto":"arinel","pos":"n","cls":"breath","ja":["記者"],"note":"「知らせ」と同じ根。","ex":{"t":"ask journalist:s , and ask , until answer.FLOW person:s .","ja":"記者は、人が答えるまでたずねつづける。"}}
+{"id":"article_news","proto":"sarikot","pos":"n","cls":"dry","ja":["記事","文章"],"note":"「書く」と同じ根。","ex":{"t":"write.EBB I:s article_news:o about bridge:g old .","ja":"古い橋の記事を書いた。"}}
+{"id":"headline","from":["head","news"],"pos":"n","cls":"dry","ja":["見出し"],"note":"「知らせの頭」。"}
+{"id":"interview","proto":"nosihal","pos":"n","cls":"dry","ja":["聞き取り","取材"],"note":"「聞く」と同じ根。"}
+{"id":"advertisement","from":["voice","sell"],"pos":"n","cls":"wet","ja":["広告","売り声"],"note":"「売り声」。"}
+{"id":"weather_news","from":["news","sky"],"pos":"n","cls":"dry","ja":["天気予報"],"note":"「空の知らせ」。","ex":{"t":"say weather_news:s “ rain.FLOW ” , but say knee:s grandfather:g “ no ” .","ja":"予報は「雨」と言うが、祖父の膝は「いや」と言う。"}}
+{"id":"editor","proto":"pelukan","pos":"n","cls":"breath","ja":["編集者"]}
+{"id":"printing","proto":"lapekit","pos":"n","cls":"dry","ja":["印刷"],"sem":"もとは「判を押すこと」"}
+{"id":"magazine","from":["book","week"],"pos":"n","cls":"dry","ja":["雑誌"],"note":"「週の本」。"}
+{"id":"writer","from":["write","-ne"],"pos":"n","cls":"breath","ja":["書き手","作家"],"ex":{"t":"weep writer:s when write , and laugh writer:s when sell .","ja":"作家は書くとき泣き、売るとき笑う。"}}
+{"id":"reader","from":["read","-ne"],"pos":"n","cls":"breath","ja":["読者","読み手"]}
+{"id":"obituary","from":["name","dry_adj"],"pos":"n","cls":"dry","ja":["おくやみ欄"],"note":"「乾いた名前」。新聞でいちばん先に読まれる面。名前はすべて乾の標で書かれる。","ex":{"t":"read grandmother:s obituary:o in morning:g , and say name:o all .","ja":"祖母は朝おくやみ欄を読み、名前をぜんぶ声に出す。"}}
+{"id":"theory","proto":"lohimat","pos":"n","cls":"dry","ja":["理論"],"sem":"もとは「まだ渡っていない橋」"}
+{"id":"experiment","proto":"epilot","pos":"n","cls":"dry","ja":["実験"],"note":"「やってみる」と同じ根。","ex":{"t":"fail.EBB experiment:s , but beautiful.EBB smoke:s .","ja":"実験は失敗したが、煙はきれいだった。"}}
+{"id":"nature_world","proto":"omasiruk","pos":"n","cls":"dry","ja":["自然","世界のようす"]}
+{"id":"planet_earth","proto":"torumat","pos":"n","cls":"dry","ja":["地球","大地"],"note":"「陸」と同じ根。"}
+{"id":"telescope","proto":"lekosal","pos":"n","cls":"wet","ja":["望遠鏡"],"note":"「見る」と同じ根。","ex":{"t":"see we_us:s moon:o by telescope:g , and quiet all .","ja":"わたしたちは望遠鏡で月を見た。みんな静かだった。"}}
+{"id":"microscope","proto":"lekihul","pos":"n","cls":"wet","ja":["顕微鏡"]}
+{"id":"energy","proto":"karisot","pos":"n","cls":"wet","ja":["力","エネルギー"]}
+{"id":"temperature","from":["number","hot"],"pos":"n","cls":"dry","ja":["温度"],"note":"「熱さの数」。","ex":{"t":"high temperature:s mud:g in noon:g .","ja":"正午には泥の温度が高い。"}}
+{"id":"chemistry","from":["science","change"],"pos":"n","cls":"dry","ja":["化学"],"note":"「変わるものの学」。"}
+{"id":"biology","from":["science","live"],"pos":"n","cls":"dry","ja":["生物学"],"note":"「生きるものの学」。"}
+{"id":"geography","from":["science","land"],"pos":"n","cls":"dry","ja":["地理学"],"note":"「土地の学」。"}
+{"id":"mathematics","from":["science","number"],"pos":"n","cls":"dry","ja":["数学"],"note":"「数の学」。"}
+{"id":"tide_science","from":["science","tide"],"pos":"n","cls":"dry","ja":["潮学"],"note":"「潮の学」。サナルでいちばん古い学問。学校ではどの学年でも習う。","ex":{"t":"teach mudwalker:s tide_science:o without book:g .","ja":"干潟の案内人は本なしで潮学を教える。"}}
+{"id":"psychology","from":["science","heart"],"pos":"n","cls":"dry","ja":["心理学"],"note":"「心の学」。"}
+{"id":"statistics","from":["data","many"],"pos":"n","cls":"dry","ja":["統計"],"note":"「多くの記録」。"}
+{"id":"species","from":["class_noun","live"],"pos":"n","cls":"dry","ja":["種(生きものの)"],"note":"「生きものの類」。"}
+{"id":"bacteria","proto":"nihisel","pos":"n","cls":"wet","ja":["ばい菌","微生物"],"sem":"もとは「目に入らないもの」","ex":{"t":"wash.FLOW hand.PL:o , because not sleep bacteria:s .","ja":"手を洗って。ばい菌は眠らないから。"}}
+{"id":"chemical","proto":"tuhasep","pos":"n","cls":"wet","ja":["薬品"]}
+{"id":"concrete","from":["stone","water"],"pos":"n","cls":"dry","ja":["コンクリート"],"note":"「水の石」。"}
+{"id":"steel","from":["metal","strong"],"pos":"n","cls":"dry","ja":["鋼"],"note":"「強い金属」。"}
+{"id":"recycle","proto":"mirekol","pos":"v","ja":["再び使う"],"note":"「帰る」と同じ根。"}
+{"id":"pollution","proto":"pesukol","pos":"n","cls":"wet","ja":["汚れ","汚染"]}
+{"id":"environment","proto":"hanolum","pos":"n","cls":"dry","ja":["環境","まわりの暮らし"]}
+{"id":"climate","from":["sky","year"],"pos":"n","cls":"dry","ja":["気候"],"note":"「年の空」。","ex":{"t":"change.FLOW climate:s , and know.EBB already bird.PL:s .","ja":"気候が変わりつつある。鳥たちはもう知っていた。"}}
+{"id":"newcomer","proto":"yorimet","pos":"n","cls":"breath","ja":["越してきた人","新入り"],"ex":{"t":"carry.EBB neighbor.PL:s salt:o to newcomer:g .","ja":"隣の人たちが越してきた人に塩を運んだ。"}}
+{"id":"appointment","proto":"tokimut","pos":"n","cls":"dry","ja":["会う約束","予約"],"note":"潮で決めるので、時刻より「引きのはじめ」のように言う。","ex":{"t":"forget.EBB doctor:s appointment:o , not I:s .","ja":"予約を忘れたのは医者で、わたしではない。"}}
+{"id":"queue","proto":"salitan","pos":"n","cls":"dry","ja":["順番待ち","行列"],"ex":{"t":"stand.EBB we_us:s in queue:g , but end.EBB fish:s .","ja":"列に並んでいたが、魚はなくなった。"}}
+{"id":"club","proto":"wilumat","pos":"n","cls":"dry","ja":["同好会","部"],"note":"「遊ぶ」と同じ根。"}
+{"id":"sport","proto":"wilopat","pos":"n","cls":"dry","ja":["運動","競技"],"note":"「遊ぶ」と同じ根。泥の上の綱引きと舟競べが人気。"}
+{"id":"race_boat","from":["sport","boat"],"pos":"n","cls":"dry","ja":["舟競べ"],"note":"「舟の遊び」。","ex":{"t":"sink.EBB in race_boat:g boat:s chairperson:g .","ja":"舟競べで町長の舟が沈んだ。"}}
+{"id":"team","proto":"yamosil","pos":"n","cls":"breath","ja":["組","チーム"]}
+{"id":"museum","from":["house","old"],"pos":"n","cls":"dry","ja":["博物館"],"note":"「古い家」。ロンの戸が一枚、立てて飾ってある。","ex":{"t":"dwell door:s one in museum:g , and not open .","ja":"博物館に戸がひとつあり、開くことはない。"}}
+{"id":"theater","from":["house","story"],"pos":"n","cls":"dry","ja":["劇場","映画館"],"note":"「物語の家」。"}
+{"id":"hotel","from":["house","traveler"],"pos":"n","cls":"dry","ja":["宿"],"note":"「旅人の家」。","ex":{"t":"hear sea:o from bed:g , in hotel:g this .","ja":"この宿では寝床から海が聞こえる。"}}
+{"id":"restaurant","from":["house","eat"],"pos":"n","cls":"dry","ja":["食堂"],"note":"「食べる家」。","ex":{"t":"open restaurant:s when return.EBB boat.PL:s .","ja":"食堂は舟が帰ると開く。"}}
+{"id":"tourist","from":["traveler","see"],"pos":"n","cls":"breath","ja":["観光客"],"note":"「見る旅人」。","ex":{"t":"photograph_v.EBB tourist:s mud:o , and laugh.EBB crab:s .","ja":"観光客が泥の写真を撮り、かにが笑った。"}}
+{"id":"elevator","proto":"wenalot","pos":"n","cls":"wet","ja":["昇降機"],"note":"「満ちる」と同じ根。八町に二つだけある。"}
+{"id":"water_pipe","from":["road","water"],"pos":"n","cls":"dry","ja":["水道"],"note":"「水の道」。"}
+{"id":"toilet","proto":"nihumal","pos":"n","cls":"dry","ja":["便所","手洗い"],"sem":"もとは「すこし席をはずす所」"}
+{"id":"trash_bin","from":["basket","trash"],"pos":"n","cls":"wet","ja":["ごみかご"],"note":"「ごみのかご」。","ex":{"t":"sleep cat:s in trash_bin:g .","ja":"猫がごみかごで寝ている。"}}
+{"id":"instruction","from":["word","make"],"pos":"n","cls":"dry","ja":["説明書"],"note":"「作ることば」。"}
+{"id":"list","proto":"sipulan","pos":"n","cls":"dry","ja":["一覧","目録"]}
+{"id":"symbol","proto":"sipukel","pos":"n","cls":"dry","ja":["しるし","記号"],"note":"「標」と同じ根。"}
+{"id":"title","from":["name","book"],"pos":"n","cls":"dry","ja":["題名"],"note":"「本の名前」。"}
+{"id":"opinion","proto":"munihal","pos":"n","cls":"dry","ja":["意見"],"note":"「思う」と同じ根。","ex":{"t":"dwell opinion:s seven with sibling.DU:g I:g .","ja":"うちのきょうだい二人には意見が七つある。"}}
+{"id":"speech","from":["say","-ak"],"pos":"n","cls":"dry","ja":["演説","話"],"note":"「話すこと」。","ex":{"t":"short speech:s , good speech:s .","ja":"短い話はよい話。"}}
+{"id":"generation","proto":"pilonat","pos":"n","cls":"dry","ja":["世代"],"note":"「生まれる」と同じ根。","ex":{"t":"build.EBB.HEAR generation:s three house:o this .","ja":"三世代がこの家を建てたという。"}}
+{"id":"century","from":["year","sixty_four"],"pos":"n","cls":"dry","ja":["六十四年","ひと世"],"note":"百年のかわりに六十四年で時代を区切る。","ex":{"t":"leave.EBB.HEAR they:s town:o this before century:g four .","ja":"四世も前に、人びとはこの町を去ったという。"}}
+{"id":"era","proto":"weralot","pos":"n","cls":"dry","ja":["時代"],"note":"「時」と同じ根。"}
+{"id":"future","proto":"yoranit","pos":"n","cls":"dry","ja":["未来"],"sem":"もとは「まだ来ない潮」","ex":{"t":"not dwell road:s to future:g , dwell mud:s only .","ja":"未来へは道がない。泥があるだけだ。"}}
+{"id":"past","proto":"nuritel","pos":"n","cls":"dry","ja":["過ぎたこと","過去"],"sem":"もとは「引いた潮」","ex":{"t":"not go.EBB past:s far , dwell it_dry:s under mud:g .","ja":"過去は遠くへ行っていない。泥の下にある。"}}
+{"id":"principal","from":["head","school"],"pos":"n","cls":"breath","ja":["校長"],"note":"「学校の頭」。","ex":{"t":"fear principal:s crab.PL:o .","ja":"校長はかにがこわい。"}}
+{"id":"classmate","from":["friend","school"],"pos":"n","cls":"breath","ja":["同級生"],"note":"「学校の友だち」。","ex":{"t":"meet.EBB I:s classmate:o on ferry:g .","ja":"渡し舟で同級生に会った。"}}
+{"id":"school_bell","from":["voice","school"],"pos":"n","cls":"wet","ja":["始業の鐘"],"note":"「学校の声」。鐘ではなく、大きな貝を吹く学校もまだある。","ex":{"t":"not hear.EBB we_us:s school_bell:o , because sing.EBB we_us:s .","ja":"歌っていたので、始業の鐘が聞こえなかった。"}}
+{"id":"school_meal","proto":"namisal","pos":"n","cls":"wet","ja":["給食"],"note":"「食べる」と同じ根。"}
+{"id":"vacation","proto":"sutomil","pos":"n","cls":"dry","ja":["休み","休暇"],"sem":"もとは「舟を陸に上げておくあいだ」","ex":{"t":"begin.FLOW vacation:s ! sleep.FLOW book.PL:s .","ja":"休みが始まる! 本はおやすみ。"}}
+{"id":"eraser","proto":"lipokan","pos":"n","cls":"wet","ja":["消しゴム","字消し"],"sem":"もとは「砂をならす板」"}
+{"id":"desk","proto":"tapulem","pos":"n","cls":"wet","ja":["机"],"note":"家の卓とは別の語。片側に縁があり、鉛筆が落ちない。","ex":{"t":"dwell still name:s mother:g I:g on desk:g this .","ja":"この机には母の名前がまだ残っている。"}}
+{"id":"memorize","proto":"harulep","pos":"v","ja":["暗記する","そらで言う"],"note":"「おぼえている」と同じ根。","ex":{"t":"memorize.EBB he_she:s tide_table:o year:g .","ja":"その人は一年ぶんの潮見表を暗記した。"}}
+{"id":"diploma","from":["paper","school"],"pos":"n","cls":"dry","ja":["卒業証書"],"note":"「学校の紙」。"}
+{"id":"kindergarten","from":["school","small"],"pos":"n","cls":"dry","ja":["幼稚園","小さな学校"],"note":"「小さい学校」。","ex":{"t":"weep.EBB in kindergarten:g father:s , not child:s .","ja":"幼稚園で泣いたのは子どもではなく父親だ。"}}
+{"id":"topic","proto":"yutemal","pos":"n","cls":"dry","ja":["話題","題材"]}
+{"id":"proof","proto":"pelahit","pos":"n","cls":"dry","ja":["証明"],"note":"「証し」と同じ根。"}
+{"id":"circle_shape","proto":"lumohal","pos":"n","cls":"dry","ja":["円","輪(形)"],"sem":"もとは「石を落とした水の形」"}
+{"id":"triangle","proto":"serokat","pos":"n","cls":"dry","ja":["三角"],"note":"「三」と同じ根。帆の形。"}
+{"id":"square_shape","proto":"temokat","pos":"n","cls":"dry","ja":["四角(形)"],"note":"「四」と同じ根。"}
+{"id":"line_drawn","proto":"sulipat","pos":"n","cls":"dry","ja":["線"]}
+{"id":"angle_corner","proto":"kelupit","pos":"n","cls":"dry","ja":["角度","かど"]}
+{"id":"equal_math","proto":"henetul","pos":"adj","ja":["等しい","同じ数の"],"note":"「同じ」と同じ根。分けまえが等しいこと。"}
+{"id":"odd_left","proto":"hatosil","pos":"adj","ja":["奇数の","半端の"],"note":"「一」と同じ根。手をつなぐ相手のいない数。"}
+{"id":"even_paired","proto":"imosil","pos":"adj","ja":["偶数の","二つずつの"],"note":"「二」と同じ根。"}
+{"id":"total_loss","proto":"welopas","pos":"n","cls":"dry","ja":["赤字"]}
+{"id":"customer_regular","proto":"nolakel","pos":"n","cls":"breath","ja":["常連","なじみ客"],"ex":{"t":"not order_goods customer_regular:s , sit only .","ja":"常連は注文しない。すわるだけだ。"}}
+{"id":"discount","proto":"lopisak","pos":"n","cls":"dry","ja":["値引き"],"note":"「安い」と同じ根。","ex":{"t":"ask.EBB cat:s discount:o , and take.EBB fish:o .","ja":"猫が値引きを求め、魚を取っていった。"}}
+{"id":"auction","proto":"kerohat","pos":"n","cls":"dry","ja":["せり","競売"],"sem":"もとは「魚の前で叫ぶこと」"}
+{"id":"fish_market","from":["sell","fish"],"pos":"n","cls":"dry","ja":["魚市場"],"note":"「魚を売る」。","ex":{"t":"wake fish_market:s before sun:g .","ja":"魚市場は太陽より先に目をさます。"}}
+{"id":"warehouse","from":["house","box"],"pos":"n","cls":"dry","ja":["倉庫"],"note":"「箱の家」。"}
+{"id":"cargo","proto":"toropak","pos":"n","cls":"wet","ja":["積み荷"],"note":"「運ぶ」と同じ根。"}
+{"id":"crane_machine","proto":"kohirat","pos":"n","cls":"wet","ja":["荷揚げ機","クレーン"],"sem":"もとは首の長い鳥の名"}
+{"id":"insurance","proto":"nisomat","pos":"n","cls":"dry","ja":["保険"],"sem":"もとは「もう一本のもやい綱」","ex":{"t":"not can insurance:s row boat:o .","ja":"保険に舟はこげない。"}}
+{"id":"savings_tin","proto":"kolasil","pos":"n","cls":"wet","ja":["貯金箱"],"note":"「貯める」と同じ根。","ex":{"t":"heavy savings_tin:s , but dwell stone.PL:s only in it:g .","ja":"貯金箱は重いが、入っているのは石だけだ。"}}
+{"id":"rent","proto":"mahosil","pos":"n","cls":"dry","ja":["家賃","借り賃"],"ex":{"t":"pay we_us:s rent:o with crab.PL:g .","ja":"うちは家賃をかにで払っている。"}}
+{"id":"owner","proto":"yasomen","pos":"n","cls":"breath","ja":["持ち主"]}
+{"id":"apprentice","proto":"tinumel","pos":"n","cls":"breath","ja":["見習い","弟子"],"note":"「学ぶ」と同じ根。","ex":{"t":"carry apprentice:s tea:o only .","ja":"見習いは茶を運ぶだけだ。"}}
+{"id":"craftsman","proto":"yakolen","pos":"n","cls":"breath","ja":["職人"],"note":"「作る」と同じ根。"}
+{"id":"interview_job","proto":"kosimal","pos":"n","cls":"dry","ja":["面接"]}
+{"id":"retire","proto":"mosipat","pos":"v","ja":["引退する"],"note":"「すわる」と同じ根。","ex":{"t":"retire.EBB already father:s , but go still he_she:s to harbor:g in morning:g .","ja":"父はもう引退したが、いまも朝は港へ行く。"}}
+{"id":"overtime","proto":"matusol","pos":"n","cls":"dry","ja":["残業"],"sem":"もとは「潮が満ちてもまだ働くこと」"}
+{"id":"wage_day","from":["day","money"],"pos":"n","cls":"dry","ja":["給料日"],"note":"「お金の日」。"}
+{"id":"fare","from":["money","road"],"pos":"n","cls":"dry","ja":["運賃"],"note":"「道のお金」。","ex":{"t":"pay.EBB I:s fare:o for dog:g also .","ja":"犬の運賃も払った。"}}
+{"id":"station","proto":"tokisal","pos":"n","cls":"dry","ja":["駅","停留所"],"note":"「会う」と同じ根。待つ人と来る人が会う所。","ex":{"t":"sleep.EBB I:s , and pass.EBB station:o I:g .","ja":"眠っていて、降りる駅を過ぎてしまった。"}}
+{"id":"driver","proto":"ralupen","pos":"n","cls":"breath","ja":["運転手"],"note":"「道」と同じ根。","ex":{"t":"sing driver:s when empty road:s .","ja":"道が空くと、運転手は歌う。"}}
+{"id":"helmet","from":["hat","stone"],"pos":"n","cls":"wet","ja":["ヘルメット"],"note":"「石の帽子」。"}
+{"id":"brake","proto":"kirotap","pos":"n","cls":"wet","ja":["ブレーキ"],"note":"「立つ」と同じ根。","ex":{"t":"not dwell brake:s in tide:g .","ja":"潮にブレーキはない。"}}
+{"id":"puncture","proto":"pusilot","pos":"n","cls":"wet","ja":["パンク"],"note":"空気の抜ける音から。"}
+{"id":"life_jacket","proto":"hupelan","pos":"n","cls":"wet","ja":["救命胴着","浮き着"],"ex":{"t":"wear.FLOW life_jacket:o , grandfather , please !","ja":"おじいちゃん、浮き着を着て、お願い!"}}
+{"id":"oar_spare","proto":"hukalit","pos":"n","cls":"wet","ja":["予備の櫂"]}
+{"id":"telegram","proto":"tilupak","pos":"n","cls":"dry","ja":["電報"],"note":"「ことば」と同じ根。いまは祝いごとにだけ使う。","ex":{"t":"come.EBB telegram:s : “ be_born.EBB child:s ” .","ja":"電報が来た。「子、生まれる」。"}}
+{"id":"poste_box","from":["box","letter"],"pos":"n","cls":"wet","ja":["郵便受け"],"note":"「手紙の箱」。"}
+{"id":"registered_mail","from":["letter","hand"],"pos":"n","cls":"dry","ja":["書留"],"note":"「手の手紙」。手から手へ渡すから。"}
+{"id":"broadcaster_station","from":["house","broadcast"],"pos":"n","cls":"dry","ja":["放送所"],"note":"「遠い声の家」。"}
+{"id":"program_radio","proto":"liyanosit","pos":"n","cls":"dry","ja":["番組"]}
+{"id":"volume_sound","proto":"wisuman","pos":"n","cls":"wet","ja":["音量"]}
+{"id":"channel_frequency","proto":"rasulit","pos":"n","cls":"dry","ja":["周波数","局"],"sem":"もとは「何本もの水路のひとつ」"}
+{"id":"transformer","proto":"pisokal","pos":"n","cls":"wet","ja":["変圧器"]}
+{"id":"generator","proto":"karusop","pos":"n","cls":"wet","ja":["発電機"]}
+{"id":"wind_mill","from":["wheel","wind"],"pos":"n","cls":"wet","ja":["風車"],"note":"「風の車輪」。"}
+{"id":"tidal_power","proto":"wenarot","pos":"n","cls":"wet","ja":["潮の電気","潮力発電"],"note":"「潮」と同じ根。堤のかわりに選んだもの。","ex":{"t":"give tide:s light:o to we_us:g by tidal_power:g .","ja":"潮の電気で、潮がわたしたちに灯りをくれる。"}}
+{"id":"solar_panel","proto":"elukosat","pos":"n","cls":"wet","ja":["太陽の板","太陽電池"]}
+{"id":"robot","proto":"turemal","pos":"n","cls":"wet","ja":["ロボット"],"ex":{"t":"fall.EBB robot:s in mud:g , and laugh.EBB crab.PL:s .","ja":"ロボットが泥に落ち、かにたちが笑った。"}}
+{"id":"program_code","proto":"tilusakot","pos":"n","cls":"dry","ja":["プログラム"]}
+{"id":"file_doc","proto":"pelonis","pos":"n","cls":"dry","ja":["ファイル"],"note":"「本」と同じ根。"}
+{"id":"search_net","proto":"irosap","pos":"v","ja":["検索する"],"note":"「見つける」と同じ根。","ex":{"t":"search_net.EBB I:s name:o I:g , and find.EBB fish:o .","ja":"自分の名前を検索したら、魚が出てきた。"}}
+{"id":"update_v","proto":"arisop","pos":"v","ja":["更新する"],"note":"「新しい」と同じ根。"}
+{"id":"delete","proto":"pelasom","pos":"v","ja":["消す","削除する"],"sem":"もとは「波が足あとを消す」","ex":{"t":"delete.EBB I:s photo:o , but not forget.EBB .","ja":"写真は消したが、忘れてはいない。"}}
+{"id":"copy_v","proto":"henotil","pos":"v","ja":["写す","コピーする"],"note":"「同じ」と同じ根。","ex":{"t":"copy_v.EBB student:s mistake:o also .","ja":"生徒はまちがいまで写していた。"}}
+{"id":"connect_net","proto":"yamukot","pos":"v","ja":["つながる(電話・ネットが)"]}
+{"id":"link_n","proto":"tukasin","pos":"n","cls":"dry","ja":["リンク","つなぎ"],"note":"「綱」と同じ根。"}
+{"id":"ringtone","proto":"lianihup","pos":"n","cls":"wet","ja":["着信音"]}
+{"id":"voice_mail","proto":"nosolan","pos":"n","cls":"dry","ja":["留守番電話"],"ex":{"t":"hear mother:s voice_mail:o old always .","ja":"母はいつも古い留守電を聞いている。"}}
+{"id":"patient_n","proto":"nerusel","pos":"n","cls":"breath","ja":["患者"],"note":"「病気の」と同じ根。","ex":{"t":"play patient_n:s small with doctor:g .","ja":"小さな患者が医師と遊んでいる。"}}
+{"id":"symptom","proto":"nerupot","pos":"n","cls":"dry","ja":["症状"]}
+{"id":"infection","proto":"sahimop","pos":"n","cls":"wet","ja":["感染","うつる病"]}
+{"id":"allergy","proto":"tisukap","pos":"n","cls":"wet","ja":["アレルギー"]}
+{"id":"wheelchair","proto":"wekusol","pos":"n","cls":"wet","ja":["車いす"],"note":"「車輪」と「すわる」から。"}
+{"id":"ambulance_boat","proto":"sirunap","pos":"n","cls":"wet","ja":["急病の舟","救急艇"],"sem":"もとは「まっすぐ行く舟」","note":"どの舟も道をゆずる。","ex":{"t":"open.FLOW road:o ! come.FLOW ambulance_boat:s .","ja":"道をあけて! 急病の舟が来る。"}}
+{"id":"blood_pressure","proto":"rekohut","pos":"n","cls":"dry","ja":["血圧"],"note":"「血」と同じ根。"}
+{"id":"wound_sew","proto":"suhinak","pos":"v","ja":["縫合する"]}
+{"id":"cure","proto":"selutam","pos":"v","ja":["治す"]}
+{"id":"quarantine","proto":"hanukot","pos":"n","cls":"dry","ja":["隔離"],"sem":"もとは「島で待つこと」"}
+{"id":"rule_break","proto":"morusak","pos":"n","cls":"dry","ja":["違反"]}
+{"id":"fine_money","from":["money","rule"],"pos":"n","cls":"dry","ja":["罰金"],"note":"「きまりのお金」。"}
+{"id":"crime","proto":"kesupal","pos":"n","cls":"dry","ja":["罪","犯罪"],"note":"「わるい」と同じ根。","ex":{"t":"not be crime:s sleep_n:s .","ja":"眠るのは罪ではない。"}}
+{"id":"witness","proto":"lekunat","pos":"n","cls":"breath","ja":["証人","見た人"],"note":"「見る」と同じ根。証人は「見た」の形でしか話せない。"}
+{"id":"lawyer","proto":"tarumel","pos":"n","cls":"breath","ja":["弁護士"],"note":"「法」と同じ根。"}
+{"id":"protest","proto":"yelokup","pos":"n","cls":"dry","ja":["抗議"]}
+{"id":"majority","from":["part","big"],"pos":"n","cls":"dry","ja":["多数","多数派"],"note":"「大きい分けまえ」。"}
+{"id":"minority","from":["part","few"],"pos":"n","cls":"dry","ja":["少数","少数派"],"note":"「少ない分けまえ」。"}
+{"id":"candidate","proto":"wehitan","pos":"n","cls":"breath","ja":["候補者"]}
+{"id":"represent","proto":"lianopet","pos":"v","ja":["代表する"],"sem":"もとは「だれかの声を運ぶ」"}
+{"id":"register_v","proto":"yulakit","pos":"v","ja":["登録する"],"note":"「名前」と同じ根。"}
+{"id":"census","from":["count","person"],"pos":"n","cls":"dry","ja":["人口調査"],"note":"「人を数えること」。"}
+{"id":"population","from":["number","person"],"pos":"n","cls":"dry","ja":["人口"],"note":"「人の数」。"}
+{"id":"well_public","proto":"yakihot","pos":"n","cls":"wet","ja":["共同井戸"],"ex":{"t":"know well_public:s story.PL:o all .","ja":"共同井戸はどんな話も知っている。"}}
+{"id":"harbor_master","proto":"mokaren","pos":"n","cls":"breath","ja":["港長"],"note":"港と同じ根。"}

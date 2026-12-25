@@ -20,7 +20,7 @@ for (const e of entries) {
   if (e.fixed && !e._at.includes('00_core')) err(`${at}: fixed は使えない`);
   if (e.proto && !validProto(e.proto)) err(`${at}: 祖語形 ${e.proto} は音の決まりに合わない`);
   if (e.proto && (e.proto.match(/[aeiou]/g) || []).length > 4) err(`${at}: 語根が長すぎる ${e.proto}`);
-  if (e.from) for (const p of e.from) if (!AFFIXES[p] && !lex.map.has(p)) err(`${at}: 部品 ${p} がない`);
+  if (e.from) for (const p of e.from) if (!AFFIXES[p] && !lex.map.has(p)) err(`${at}: 部品 ${p} がない`); else if (lex.map.get(p)?.fixed) err(`${at}: 部品 ${p} は fixed の語なので音がつかない`);
   try {
     const f = lex.form(e.id); if (!e.fixed && func.has(f)) err(`${at}: 今の形「${f}」が機能語(${func.get(f)})と同じ`);
     if (e.from && !validProto(lex.stem(e.id))) err(`${at}: 組み立てた形 ${lex.stem(e.id)} が音の決まりに合わない`);

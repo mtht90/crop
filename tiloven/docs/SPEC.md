@@ -121,3 +121,22 @@ die.EBB.HEAR grandfather:s!dry .  → 類の移し
 `lines` の中で `{"br":true}` は段落の切れ目。
 
 検査: `node tools/check.mjs`(全体)、`node tools/check.mjs data/lexicon/xxx.jsonl`(そのファイルの分だけ表示)
+
+## 8. 追加の決まり(途中で決めたこと。すべての担当に適用)
+
+1. **できる・したい・しなければ**(can / want / must、始める・続ける・終える・忘れる なども): `助動 主語 動詞(憩いの形のまま) 目的語`。潮と確かさは**前の語だけ**につける。`can.EBB I:s row boat:o`(舟をこげた)。否定は前: `not can I:s row`。主語がないとき(命令など)は動詞が続くだけ。
+2. 主語が違うとき: `want I:s that go.FLOW.DREAM you:s`(あなたに行ってほしい)。
+3. 「〜する前に/あとで」= `before that 節` / `after that 節`。
+4. `never nobody nothing rarely no_longer not_yet not_at_all` は `not` と一緒に使わない(二重否定なし)。
+5. `if unless even_if as_if in_order` のあとは夢の形。
+6. `fixed` の語は `from` の部品にできない。
+7. 経験「〜したことがある」= 引き + `already`。回数「三回」= `in time:g three`。
+8. 主語が同じときは `want I:s go`(`that` を使わない)。`that` は主語が違うときだけ。
+
+## 9. 数と暦(data/lexicon/50_modern.jsonl で決定)
+
+- 9〜63 は「八がいくつ and いくつ」: 9=`eight and one`、16=`two eight`、63=`seven eight and seven`。100=`sixty_four and four eight and four`。大きい束は 64、512(水の束)、4096(海の束)。
+- 順番 `day:s number:g three`(三日目)、分数 `part:s three from eight`(八分の三)。
+- 週は7日(起き日・舟日・市日・網日・学び日・水日・すわり日)。大潮の週と小潮の週が交互。新月(長い月は満月も)は、どの週にも入らない「あまりの日」。
+- 12の月は29日か30日。残りの十日あまりが13番目の「小さい月」。貸し借りはこの月に返す。
+- 八町の id は `town_` で始まる。大きい橋の町アンガックマル(役所・放送所)が中心。

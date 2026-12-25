@@ -1,0 +1,500 @@
+{"id":"floor","proto":"pasul","pos":"n","cls":"dry","ja":["床"],"note":"板のすき間から下の水が見える。落とした針は潮が引いてから拾いに行く。","ex":{"t":"hear I:s tide:o under floor:g , when sleep all_people:s .","ja":"みんなが眠ると、床の下に潮の音が聞こえる。"}}
+{"id":"wall","proto":"lumek","pos":"n","cls":"dry","ja":["壁"],"note":"葦を編んで泥を塗る。風の強い側だけ二重にする。"}
+{"id":"roof","proto":"ulat","pos":"n","cls":"dry","ja":["屋根"],"note":"葦ぶき。隣どうしで順番にふき替える。","ex":{"t":"make.EBB we_all:s roof:o new with friend.PL:g .","ja":"友だちといっしょに屋根を新しくした。"}}
+{"id":"window","proto":"inok","pos":"n","cls":"dry","ja":["窓"],"ex":{"t":"open.FLOW window:o , come.FLOW wind:s .","ja":"窓を開けて。風が来るよ。"}}
+{"id":"ladder","proto":"rakes","pos":"n","cls":"wet","ja":["はしご"],"note":"潮が満ちると下の段から濡れていくので、濡れた段の数で時を言う家もある。","ex":{"t":"wet_adj.EBB ladder:s already .","ja":"はしごはもう濡れてしまった。"}}
+{"id":"pillar","proto":"sotum","pos":"n","cls":"dry","ja":["柱"]}
+{"id":"beam","proto":"hanul","pos":"n","cls":"dry","ja":["梁"],"note":"いちばん太い梁に、家族の名前を炭で書く。","ex":{"t":"write.EBB grandfather:s name:o I:g on beam:g .","ja":"祖父が私の名前を梁に書いた。"}}
+{"id":"room","proto":"kelun","pos":"n","cls":"dry","ja":["部屋"],"ex":{"t":"quiet room:s child:g now .","ja":"子どもの部屋は、いま静かだ。"}}
+{"id":"corner","proto":"tikoru","pos":"n","cls":"dry","ja":["すみ","角"]}
+{"id":"threshold","proto":"nemop","pos":"n","cls":"dry","ja":["敷居"],"note":"またぐとき一呼吸おく。外の足音と内の声の境目とされる。","ex":{"t":"stand cat:s on threshold:g , not go he_she:s , not come he_she:s .","ja":"猫は敷居の上に立って、出もしないし入りもしない。"}}
+{"id":"hearth","proto":"ruhim","pos":"n","cls":"wet","ja":["かまど","いろり"],"note":"床に大きな石の箱をはめ、砂をしいて火をたく。"}
+{"id":"smoke","proto":"hosum","pos":"n","cls":"wet","ja":["煙"],"ex":{"t":"rise smoke:s from house:g old .","ja":"古い家から煙がのぼっている。"}}
+{"id":"ash","proto":"pusel","pos":"n","cls":"wet","ja":["灰"],"note":"布を洗うのにも、畑の土にも使う。"}
+{"id":"charcoal","proto":"kunal","pos":"n","cls":"wet","ja":["炭"]}
+{"id":"lamp","from":["light","hand"],"pos":"n","cls":"wet","ja":["手灯り","ランプ"],"note":"夜の渡りに持つ灯り。今は電池のものが多い。","sem":"「手の光」","ex":{"t":"carry.FLOW lamp:o , be night:s black .","ja":"手灯りを持って行きなさい。夜は暗いから。"}}
+{"id":"electricity","from":["light","rope"],"pos":"n","cls":"wet","ja":["電気"],"note":"町に来たとき、灯りは一本の線の先についていた。","sem":"「綱の光」","ex":{"t":"sleep.EBB electricity:s at_home again .","ja":"また家の電気が落ちてしまった。"}}
+{"id":"at_home","from":["house","here"],"pos":"adv","ja":["うちで"],"ex":{"t":"eat.FLOW we_all:s at_home today .","ja":"今日はうちで食べよう。"}}
+{"id":"kitchen","from":["house","fire"],"pos":"n","cls":"dry","ja":["台所"],"note":"火事を恐れて、もとは母屋と別の小さな家だった。","sem":"「火の家」","ex":{"t":"laugh aunt_talk:s in kitchen:g .","ja":"台所ではおしゃべりが笑っている。"}}
+{"id":"aunt_talk","from":["word","soup"],"pos":"n","cls":"wet","ja":["台所話","おしゃべり"],"note":"汁が煮えるまでの話。結論はなくてよい。","sem":"「汁のことば」"}
+{"id":"attic","from":["room","high"],"pos":"n","cls":"dry","ja":["屋根裏"],"note":"大潮の年に米と手紙を上げておく場所。"}
+{"id":"under_house","from":["house","foot"],"pos":"n","cls":"dry","ja":["床下"],"note":"引き潮のあいだだけ現れる。子どもの遊び場で、網の干し場。","sem":"「家の足」","ex":{"t":"play child.PL:s in under_house:g until come.FLOW tide:s .","ja":"子どもたちは潮が来るまで床下で遊ぶ。"}}
+{"id":"tide_step","from":["ladder","tide"],"pos":"n","cls":"dry","ja":["潮段"],"note":"はしごの、満ち潮がいちばん上がる段。ここより下には物を置かない。","sem":"「潮のはしご」","ex":{"t":"sit.EBB I:s on tide_step:g , and wait.EBB you:o .","ja":"私は潮段にすわって、あなたを待った。"}}
+{"id":"porch","proto":"narep","pos":"n","cls":"dry","ja":["縁側","張り出し"],"note":"どの家も沖のほうに張り出しを持ち、夕方はそこで汁を飲む。","ex":{"t":"drink grandmother:s soup:o on porch:g every_night .","ja":"祖母は毎晩、縁側で汁を飲む。"}}
+{"id":"mooring","proto":"punor","pos":"n","cls":"dry","ja":["もやい杭","舟つなぎ"],"note":"家の玄関にあたる。客が来ると、まず舟が杭に当たる音がする。"}
+{"id":"doorman_bell","proto":"sikal","pos":"n","cls":"wet","ja":["鳴り貝","呼び鈴"],"note":"戸口につるす貝の束。風で鳴ったときは「風が客だ」と言う。","ex":{"t":"hear.EBB we_us:s chime_word:o , but be wind:s it:s .","ja":"呼び鈴が聞こえたが、風だった。"}}
+{"id":"chime_word","from":["voice","shell"],"pos":"n","cls":"wet","ja":["貝の音","ちりんという音"],"note":"鳴り貝の音。遠くの知らせのたとえにも使う。","sem":"「貝の声」"}
+{"id":"shell","proto":"kisal","pos":"n","cls":"dry","ja":["貝がら"],"ex":{"t":"find.EBB child:s shell:o white in sand:g .","ja":"子どもが砂の中に白い貝がらを見つけた。"}}
+{"id":"key","proto":"hinek","pos":"n","cls":"wet","ja":["鍵"],"note":"戸に鍵をかけない家が多く、鍵といえば舟の鍵のこと。","ex":{"t":"lose.EBB.TRACE father:s key:o again .","ja":"父はまた鍵をなくしたらしい。"}}
+{"id":"lock","from":["key","mouth"],"pos":"n","cls":"dry","ja":["錠"],"sem":"「鍵の口」"}
+{"id":"fence","proto":"perun","pos":"n","cls":"dry","ja":["垣","柵"]}
+{"id":"yard","from":["flat","small"],"pos":"n","cls":"dry","ja":["庭","家の前の泥地"],"note":"自分の家の前の干潟。線は引かないが、誰も黙って掘らない。","sem":"「小さな干潟」","ex":{"t":"not take.FLOW crab:o from yard:g neighbor:g .","ja":"隣の庭からかにを取ってはだめ。"}}
+{"id":"neighbor","from":["person","wall"],"pos":"n","cls":"breath","ja":["隣の人"],"note":"壁ごしに咳まで聞こえる間がら。","sem":"「壁の人」","ex":{"t":"give.EBB neighbor:s salt:o to I:g .","ja":"隣の人が塩をくれた。"}}
+{"id":"build","proto":"tukor","pos":"v","ja":["建てる","組む"],"ex":{"t":"build.FLOW they:s house:o on stone:g .","ja":"その人たちは石の上に家を建てている。"}}
+{"id":"builder","from":["build","-ne"],"pos":"n","cls":"breath","ja":["大工"]}
+{"id":"building","from":["build","-ak"],"pos":"n","cls":"dry","ja":["建物","普請"],"note":"家を建てること自体も言う。八町では普請は半月がかりの集まりでもある。"}
+{"id":"repair","proto":"nelum","pos":"v","ja":["直す","つくろう"],"ex":{"t":"repair.EBB grandfather:s net:o with hand:g only .","ja":"祖父は手だけで網を直した。"}}
+{"id":"repairer","from":["repair","-ne"],"pos":"n","cls":"breath","ja":["直し屋"],"note":"こわれた物を持つ家をまわる。代金は食べ物でもよい。","ex":{"t":"can repairer:s repair radio_box:o .","ja":"直し屋はラジオを直せる。"}}
+{"id":"radio_box","from":["voice","box"],"pos":"n","cls":"wet","ja":["ラジオ"],"note":"箱に入って届く遠い声。朝の潮の知らせを聞くためにどの家にもある。","sem":"「声の箱」","ex":{"t":"say.EBB radio_box:s that come.FLOW rainfall:s .","ja":"ラジオが、雨が来ると言った。"}}
+{"id":"break","proto":"rokus","pos":"v","ja":["こわれる","割れる","こわす"],"ex":{"t":"break.EBB cup:s , and laugh.EBB mother:s .","ja":"茶わんが割れて、母は笑った。"}}
+{"id":"table","proto":"masot","pos":"n","cls":"dry","ja":["卓","台"],"ex":{"t":"put.FLOW bread:o on table:g .","ja":"パンを卓に置いて。"}}
+{"id":"put","proto":"sihol","pos":"v","ja":["置く","しまう"]}
+{"id":"bread","proto":"hirul","pos":"n","cls":"wet","ja":["焼き餅","パン"],"note":"米の粉を平たくのばし、熱い石で焼く。"}
+{"id":"chair","from":["thing","sit"],"pos":"n","cls":"dry","ja":["いす"],"sem":"「すわるもの」","ex":{"t":"give.FLOW chair:o to grandmother:g .","ja":"おばあさんにいすをどうぞ。"}}
+{"id":"bed","proto":"nulos","pos":"n","cls":"wet","ja":["寝床"],"note":"敷物を巻いて片づける。広げてあると病人がいるしるし。","ex":{"t":"not want I:s rise from bed:g .","ja":"寝床から起き上がりたくない。"}}
+{"id":"hammock","from":["bed","net"],"pos":"n","cls":"wet","ja":["つり床"],"note":"古い網を編み直して作る。揺れるので舟の子はすぐ眠る。","sem":"「網の寝床」","ex":{"t":"sleep.EBB baby:s in hammock:g quickly .","ja":"赤ん坊はつり床ですぐに眠った。"}}
+{"id":"baby","proto":"lulem","pos":"n","cls":"breath","ja":["赤ん坊"],"note":"八日をすぎるまでは名前を呼ばず、こう呼ぶ。"}
+{"id":"mat","proto":"salup","pos":"n","cls":"wet","ja":["敷物","むしろ"],"note":"葦で編む。客にはいちばん新しいものを敷く。","ex":{"t":"sit.FLOW.DREAM on mat:g new , please .","ja":"どうぞ新しい敷物におすわりください。"}}
+{"id":"blanket","proto":"womel","pos":"n","cls":"wet","ja":["掛け布","毛布"],"ex":{"t":"cold night:s , take.FLOW blanket:o .","ja":"夜は寒い。掛け布を持って行きなさい。"}}
+{"id":"pillow","from":["stone","sleep"],"pos":"n","cls":"wet","ja":["枕"],"note":"石は使わないが、名前だけが残った。中身は葦の穂。","sem":"「眠りの石」","ex":{"t":"lose.EBB pillow:s sleep_n:o I:g .","ja":"枕が私の眠りをなくしてしまった。"}}
+{"id":"sleep_n","from":["sleep","-ak"],"pos":"n","cls":"dry","ja":["眠り"]}
+{"id":"shelf","proto":"tanor","pos":"n","cls":"dry","ja":["棚"],"ex":{"t":"high shelf:s , not can child:s take it_dry:o .","ja":"棚は高くて、子どもの手には届かない。"}}
+{"id":"box","proto":"kopal","pos":"n","cls":"wet","ja":["箱"],"ex":{"t":"dwell letter.PL:s old in box:g this .","ja":"この箱には古い手紙がある。"}}
+{"id":"basket","proto":"merit","pos":"n","cls":"wet","ja":["かご"],"note":"女も男も編む。目の粗さで中身が分かる。","ex":{"t":"carry.EBB friend:s basket:o heavy landward .","ja":"友だちが重いかごを陸のほうへ運んだ。"}}
+{"id":"crab_basket","from":["basket","crab"],"pos":"n","cls":"wet","ja":["かにかご"],"note":"入るのはたやすく、出られない。約束を安うけあいする人のことも言う。","ex":{"t":"be crab_basket:s word.PL:s he_she:g .","ja":"あの人のことばは、かにかごだ。"}}
+{"id":"jar","proto":"hurom","pos":"n","cls":"wet","ja":["つぼ","かめ"],"note":"雨水と塩漬けに使う。"}
+{"id":"rain_jar","from":["jar","rainfall"],"pos":"n","cls":"wet","ja":["雨がめ"],"note":"屋根の雨を受ける。飲み水はここから。底に小石を一つ沈める習わし。","sem":"「雨のかめ」","ex":{"t":"drink dog:s from rain_jar:g , when not see mother:s .","ja":"母が見ていないとき、犬は雨がめから飲む。"}}
+{"id":"bottle","proto":"likem","pos":"n","cls":"wet","ja":["びん"]}
+{"id":"bag","proto":"supan","pos":"n","cls":"wet","ja":["袋"]}
+{"id":"cup","proto":"hitom","pos":"n","cls":"wet","ja":["茶わん","杯"],"ex":{"t":"give.FLOW.DREAM cup:o one of_water to I:g .","ja":"水を一杯いただけますか。"}}
+{"id":"of_water","from":["water","-os"],"pos":"adj","ja":["水っぽい","水の"],"note":"味や話が薄いことにも言う。"}
+{"id":"plate","proto":"lapet","pos":"n","cls":"wet","ja":["皿"],"ex":{"t":"wash.FLOW plate.PL:o before_sleep .","ja":"寝る前に皿を洗いなさい。"}}
+{"id":"before_sleep","from":["sleep","near_adj"],"pos":"adv","ja":["寝る前に"],"sem":"「眠りの近く」"}
+{"id":"bowl","proto":"toluk","pos":"n","cls":"wet","ja":["鉢","どんぶり"]}
+{"id":"spoon","proto":"kihun","pos":"n","cls":"wet","ja":["さじ"],"ex":{"t":"small spoon:s this , dwell it:s for baby:g .","ja":"このさじは小さい。赤ん坊のためのものだ。"}}
+{"id":"chopping_stone","from":["stone","cut"],"pos":"n","cls":"dry","ja":["まな板石"],"note":"台所に一枚。嫁入りにも家出にも持って行くと言われる。","sem":"「切る石」"}
+{"id":"cut","proto":"rasip","pos":"v","ja":["切る"],"ex":{"t":"cut.FLOW rope:o , sink boat:s !","ja":"綱を切れ、舟が沈む!"}}
+{"id":"knife","from":["cut","-tu"],"pos":"n","cls":"wet","ja":["小刀","包丁"],"note":"人に渡すときは柄からでなく、一度卓に置いて取ってもらう。","sem":"「切る道具」","ex":{"t":"not give.FLOW knife:o by hand:g , put.FLOW it:o on table:g .","ja":"小刀は手で渡さず、卓に置きなさい。"}}
+{"id":"pot","proto":"kupen","pos":"n","cls":"wet","ja":["鍋"],"ex":{"t":"hot pot:s still , not take.FLOW it:o .","ja":"鍋はまだ熱い。さわってはだめ。"}}
+{"id":"lid","proto":"nisuk","pos":"n","cls":"wet","ja":["ふた"]}
+{"id":"handle","from":["hand","wood"],"pos":"n","cls":"wet","ja":["柄","取っ手"],"sem":"「木の手」"}
+{"id":"wood","proto":"porul","pos":"n","cls":"wet","ja":["木材","板"],"note":"流れ木を拾って使う。最初に見つけて砂に印をつけた人のもの。","ex":{"t":"come.EBB wood:s big from sea:g .","ja":"海から大きな木が流れて来た。"}}
+{"id":"broom","from":["reed","floor"],"pos":"n","cls":"wet","ja":["ほうき"],"note":"葦の穂を束ねたもの。","sem":"「床の葦」"}
+{"id":"bucket","proto":"tukel","pos":"n","cls":"wet","ja":["桶"]}
+{"id":"mirror","from":["water","eye"],"pos":"n","cls":"wet","ja":["鏡"],"note":"古くは黒い鉢に張った水をのぞいた。","sem":"「目の水」","ex":{"t":"not see.FLOW mirror:o , beautiful you:s already .","ja":"鏡なんか見なくても、あなたはもうきれいだ。"}}
+{"id":"clock","from":["time","box"],"pos":"n","cls":"wet","ja":["時計"],"note":"学校と舟着き場にある。家では潮を見る。","sem":"「時の箱」","ex":{"t":"true tide:s more over clock:g .","ja":"潮のほうが時計より正しい。"}}
+{"id":"fridge","from":["box","cold"],"pos":"n","cls":"wet","ja":["冷蔵庫"],"note":"停電が多いので、塩漬けの習慣はなくならなかった。","sem":"「冷たい箱」","ex":{"t":"open.EBB cat:s fridge:o by self:g .","ja":"猫が自分で冷蔵庫を開けた。"}}
+{"id":"house_smell","from":["smell","house"],"pos":"n","cls":"wet","ja":["家のにおい"],"note":"よそから帰ったときだけ分かる。","sem":"「家のにおい」","ex":{"t":"know.EBB I:s house_smell:o , when return.EBB I:s from town:g .","ja":"町から帰って、うちのにおいが分かった。"}}
+{"id":"live_in_two","from":["house","two"],"pos":"n","cls":"dry","ja":["二つ家"],"note":"夏は沖、冬は陸寄りと住みかを替える暮らし。どちらつかずの人のことも。","sem":"「二つの家」"}
+{"id":"cloth","proto":"sumelo","pos":"n","cls":"wet","ja":["布"]}
+{"id":"clothes","proto":"wilaso","pos":"n","cls":"wet","ja":["服","着物"],"ex":{"t":"wet_adj clothes:s you:g , come.FLOW near fire:g .","ja":"服が濡れているよ。火の近くにおいで。"}}
+{"id":"undress","from":["he-","wear"],"pos":"v","ja":["脱ぐ"],"sem":"「着るをほどく」","ex":{"t":"undress.FLOW foot_cover:o on threshold:g .","ja":"敷居で靴を脱ぎなさい。"}}
+{"id":"foot_cover","from":["skin","foot"],"pos":"n","cls":"wet","ja":["靴","はきもの"],"note":"泥の道では脱いで腰に下げるので、家の外でこそ履かない。","sem":"「足の皮」"}
+{"id":"mud_board","from":["wood","mud"],"pos":"n","cls":"wet","ja":["泥板"],"note":"足の下につけて泥の上をすべる板。郵便も魚売りもこれで行く。","sem":"「泥の木」","ex":{"t":"can.EBB I:s go quickly by mud_board:g .","ja":"泥板で速くすべれるようになった。"}}
+{"id":"hat","proto":"hinor","pos":"n","cls":"wet","ja":["帽子","笠"],"ex":{"t":"take.EBB wind:s hat:o I:g seaward .","ja":"風が私の帽子を沖へ持って行った。"}}
+{"id":"sleeve","from":["clothes","hand"],"pos":"n","cls":"wet","ja":["袖"],"sem":"「手の服」","ex":{"t":"wet_adj.EBB sleeve:s , because write.EBB I:s near window:g open_adj .","ja":"開いた窓のそばで書いていたので、袖が濡れてしまった。"}}
+{"id":"open_adj","from":["open","-os"],"pos":"adj","ja":["開いた","あけっぴろげな"],"note":"戸にも人の心にも言う。"}
+{"id":"belt","proto":"torus","pos":"n","cls":"wet","ja":["帯","腰ひも"]}
+{"id":"button","proto":"kipol","pos":"n","cls":"wet","ja":["ボタン","留め貝"],"note":"貝を丸く磨いて作る。"}
+{"id":"pocket","from":["bag","small"],"pos":"n","cls":"wet","ja":["ポケット","ふところ"],"ex":{"t":"dwell sand:s in pocket.PL:g child:g always .","ja":"子どものポケットにはいつも砂がある。"}}
+{"id":"rain_cloth","from":["cloth","rainfall"],"pos":"n","cls":"wet","ja":["雨布","かっぱ"],"note":"網の油を塗って水をはじく。","sem":"「雨の布」","ex":{"t":"forget.EBB you:s rain_cloth:o you:g with I:g .","ja":"雨布をうちに忘れていったよ。"}}
+{"id":"needle","from":["bone","thread"],"pos":"n","cls":"wet","ja":["針"],"note":"今は金物だが、名は魚の骨のころのまま。","sem":"「糸の骨」","ex":{"t":"sink.EBB needle:s under floor:g , wait.FLOW tide:o .","ja":"針が床の下に落ちた。潮を待ちなさい。"}}
+{"id":"sew","proto":"pilok","pos":"v","ja":["縫う"],"ex":{"t":"sew.EBB mother:s name:o I:g on clothes:g .","ja":"母は服に私の名前を縫いつけた。"}}
+{"id":"weave","proto":"malen","pos":"v","ja":["織る","編む"],"ex":{"t":"weave they:s mat.PL:o , when rain .","ja":"雨のとき、その人たちは敷物を編む。"}}
+{"id":"weaver","from":["weave","-ne"],"pos":"n","cls":"breath","ja":["織り手","編み手"]}
+{"id":"knot","proto":"kutem","pos":"n","cls":"wet","ja":["結び目"],"note":"結びは二十あまりあり、どの家の者か結び目で分かる。","ex":{"t":"know I:s knot:o this : be knot:s father:g it:s .","ja":"この結び目は知っている。父のだ。"}}
+{"id":"tie","proto":"pokir","pos":"v","ja":["結ぶ","つなぐ"],"ex":{"t":"tie.FLOW boat:o , or go.FLOW it:s without we_all:g .","ja":"舟をつなぎなさい。でないと私たちを置いて行ってしまう。"}}
+{"id":"untie","from":["he-","tie"],"pos":"v","ja":["ほどく"],"sem":"「結ぶをほどく」","ex":{"t":"not can.EBB I:s untie knot:o grandfather:g .","ja":"祖父の結び目は、私にはほどけなかった。"}}
+{"id":"name_cloth","from":["cloth","name"],"pos":"n","cls":"wet","ja":["名の布"],"note":"生まれて八日目に、家族がひと針ずつ縫う小さな布。亡くなると標の字だけを縫い直す。","sem":"「名前の布」","ex":{"t":"sew.EBB.HEAR all_of_house:s name_cloth:o this .","ja":"この名の布は、家じゅうの者が縫ったそうだ。"}}
+{"id":"all_of_house","from":["person","house"],"pos":"n","cls":"breath","ja":["家の者"],"sem":"「家の人」"}
+{"id":"fold","proto":"lusop","pos":"v","ja":["たたむ","折る"],"ex":{"t":"fold.FLOW blanket:o , and sit.FLOW on it:g .","ja":"毛布をたたんで、その上におすわり。"}}
+{"id":"bracelet","from":["rope","hand"],"pos":"n","cls":"wet","ja":["腕輪","手ひも"],"note":"漁に出る人の手首に家の者が結ぶ。無事に戻ったら自分でほどく。","sem":"「手の綱」","ex":{"t":"untie.EBB father:s bracelet:o , and laugh.EBB we_us:s .","ja":"父が手ひもをほどくと、私たちは笑った。"}}
+{"id":"patch","from":["cloth","repair"],"pos":"n","cls":"wet","ja":["つぎ","継ぎ布"],"note":"よその色のつぎは、助けてもらったしるしとして隠さない。","sem":"「直しの布」","ex":{"t":"beautiful patch:s more over cloth:g old .","ja":"古い布よりも、つぎのほうがきれいだ。"}}
+{"id":"naked","proto":"sirol","pos":"adj","ja":["はだかの","むきだしの"]}
+{"id":"comb","proto":"hesir","pos":"n","cls":"wet","ja":["くし"]}
+{"id":"hair","proto":"sular","pos":"n","cls":"wet","ja":["髪","毛"],"ex":{"t":"long.EBB hair:s you:g .","ja":"髪が伸びたね。"}}
+{"id":"meal","from":["eat","-ak"],"pos":"n","cls":"dry","ja":["食事"],"note":"一日に二度、引き潮のたびに食べるのが古いやり方。","ex":{"t":"begin.EBB meal:s without we_all:g .","ja":"食事は、私たちぬきで始まっていた。"}}
+{"id":"hungry","proto":"nalop","pos":"adj","ja":["おなかのすいた"],"ex":{"t":"q hungry dog:s , or play he_she:s ?","ja":"犬はおなかがすいているのか、それとも遊んでいるのか。"}}
+{"id":"hunger","from":["hungry","-ha"],"pos":"n","cls":"dry","ja":["空腹","ひもじさ"]}
+{"id":"thirsty","from":["salt","mouth"],"pos":"n","cls":"wet","ja":["のどのかわき"],"note":"潮に出た人の口。","sem":"「口の塩」","ex":{"t":"come.EBB thirsty:s with day:g hot .","ja":"暑い日といっしょに、のどのかわきが来た。"}}
+{"id":"cook","proto":"mukal","pos":"v","ja":["料理する","煮る"],"ex":{"t":"who:s cook.FLOW today ?","ja":"今日は誰が料理するの。"}}
+{"id":"cook_n","from":["cook","-ne"],"pos":"n","cls":"breath","ja":["料理人","台所番"]}
+{"id":"roast","proto":"hesuk","pos":"v","ja":["焼く","あぶる"],"ex":{"t":"roast.EBB father:s fish:o on stone:g .","ja":"父が石の上で魚を焼いた。"}}
+{"id":"roast_tide","from":["roast","tide"],"pos":"n","cls":"wet","ja":["潮焼き"],"note":"引き潮の干潟で火をたき、満ちるまでに食べきる料理。遅れると火も魚も海にとられる。","sem":"「潮の焼き」","ex":{"t":"come.FLOW tide:s , eat.FLOW roast_tide:o quickly !","ja":"潮が来る、潮焼きを早く食べて!"}}
+{"id":"steam","proto":"puhos","pos":"n","cls":"wet","ja":["湯気"]}
+{"id":"stir","proto":"walip","pos":"v","ja":["かきまぜる"],"ex":{"t":"stir.FLOW soup:o slowly landward .","ja":"汁は、陸のほうへ回すようにゆっくりまぜなさい。"}}
+{"id":"fish_sauce","from":["blood","fish"],"pos":"n","cls":"wet","ja":["魚汁","魚の醤"],"note":"かめで一年かけて作る黒い汁。ひとたらしで何でもサナルの味になる。","sem":"「魚の血」","ex":{"t":"good soup:s , but want it:s fish_sauce:o .","ja":"おいしい汁だけど、魚汁がほしいところだ。"}}
+{"id":"dried_fish","from":["fish","wind"],"pos":"n","cls":"wet","ja":["干し魚"],"note":"食べ物になったので、標は息ではなく濡。","sem":"「風の魚」","ex":{"t":"take.EBB bird:s dried_fish:o from roof:g .","ja":"鳥が屋根から干し魚を取って行った。"}}
+{"id":"dry_v","from":["dry_adj","-is"],"pos":"v","ja":["干す","乾かす"],"sem":"「乾かせる」","ex":{"t":"dry_v.FLOW net:o in under_house:g .","ja":"網は床下に干しなさい。"}}
+{"id":"smoke_fish","from":["fish","smoke"],"pos":"n","cls":"wet","ja":["いぶし魚"],"sem":"「煙の魚」"}
+{"id":"seaweed","proto":"mulis","pos":"n","cls":"wet","ja":["海草"]}
+{"id":"seaweed_soup","from":["soup","seaweed"],"pos":"n","cls":"wet","ja":["海草汁"],"note":"熱を出した人と、試験の朝の子どもに飲ませる。","ex":{"t":"drink.FLOW seaweed_soup:o , and sleep.FLOW .","ja":"海草汁を飲んで、おやすみ。"}}
+{"id":"tide_soup","from":["soup","tide"],"pos":"n","cls":"wet","ja":["潮汁"],"note":"満ち始めの海水で煮る。塩を足さない。月によって味が違う。","sem":"「潮の汁」","ex":{"t":"be tide_soup:s this from sea:g morning:g .","ja":"この潮汁は、朝の海で作ったものだ。"}}
+{"id":"first_water","from":["water","new"],"pos":"n","cls":"wet","ja":["満ちはじめの水"],"note":"その潮で最初に岸へ来る水。料理にだけ使い、洗いものには使わない。","sem":"「新しい水」","ex":{"t":"take.FLOW first_water:o , not sleep.FLOW !","ja":"満ちはじめの水を汲みに。寝ていてはだめ!"}}
+{"id":"porridge","proto":"luhem","pos":"n","cls":"wet","ja":["かゆ"],"ex":{"t":"give.EBB grandmother:s porridge:o to cat:g , not to I:g .","ja":"祖母はかゆを猫にやり、私にはくれなかった。"}}
+{"id":"rice_ball","from":["rice","hand"],"pos":"n","cls":"wet","ja":["にぎり飯"],"note":"渡りの人が帯に下げて行く。","sem":"「手の米」","ex":{"t":"carry.FLOW rice_ball:o two : one for road:g , one for return_n:g .","ja":"にぎり飯は二つ持って行きなさい。一つは道に、一つは帰りに。"}}
+{"id":"return_n","from":["return","-ak"],"pos":"n","cls":"dry","ja":["帰り","帰り道"]}
+{"id":"cake","proto":"melop","pos":"n","cls":"wet","ja":["甘餅","菓子"],"ex":{"t":"small cake:s , big child:s : be day:s bad it_dry:s .","ja":"菓子は小さく、子どもは大きい。今日はひどい日だ。"}}
+{"id":"salt_cake","from":["cake","salt"],"pos":"n","cls":"wet","ja":["塩餅"],"note":"去る人に渡す餅。甘くすると帰って来なくなると言う。","sem":"「塩の甘餅」","ex":{"t":"make.FLOW grandmother:s salt_cake:o , go.FLOW sibling:s tomorrow .","ja":"祖母は塩餅を作っている。あした、兄が出て行くから。"}}
+{"id":"honey","proto":"lomir","pos":"n","cls":"wet","ja":["みつ"]}
+{"id":"fruit","proto":"suman","pos":"n","cls":"wet","ja":["実","果物"]}
+{"id":"berry_sand","from":["fruit","sand"],"pos":"n","cls":"wet","ja":["砂の実"],"note":"砂丘のふちになる赤い小さな実。すっぱい。","sem":"「砂の果物」","ex":{"t":"eat.EBB child.PL:s berry_sand:o , and red mouth:s all .","ja":"子どもたちは砂の実を食べて、みんな口が赤い。"}}
+{"id":"egg","from":["stone","bird"],"pos":"n","cls":"wet","ja":["卵"],"note":"生まれる前なので息とは言わない。","sem":"「鳥の石」","ex":{"t":"dwell egg:s three in reed:g , not say.FLOW .","ja":"葦の中に卵が三つある。誰にも言わないで。"}}
+{"id":"meat","proto":"kunos","pos":"n","cls":"wet","ja":["肉"],"ex":{"t":"eat we_us:s meat:o on day:g big only .","ja":"うちで肉を食べるのは特別な日だけだ。"}}
+{"id":"bean","proto":"petil","pos":"n","cls":"wet","ja":["豆"]}
+{"id":"root_veg","proto":"halos","pos":"n","cls":"wet","ja":["芋","根菜"],"note":"塩気に強い種類だけが育つ。"}
+{"id":"onion","from":["root_veg","weep"],"pos":"n","cls":"wet","ja":["ねぎ","玉ねぎ"],"sem":"「泣く芋」","ex":{"t":"not weep I:s , be onion:s it:s .","ja":"泣いてなんかいない。玉ねぎだよ。"}}
+{"id":"leaf_veg","proto":"yelas","pos":"n","cls":"wet","ja":["青菜"]}
+{"id":"oil","proto":"sepul","pos":"n","cls":"wet","ja":["油"]}
+{"id":"vinegar","from":["honey","bad"],"pos":"n","cls":"wet","ja":["酢"],"note":"みつの水が悪くなってできたという。","sem":"「わるいみつ」"}
+{"id":"tea","proto":"sohut","pos":"n","cls":"wet","ja":["茶"],"note":"砂丘の草を煎ったもの。出がらしを出すのは親しい人だけ。","ex":{"t":"drink.FLOW.DREAM tea:o , and forget.FLOW.DREAM rainfall:o .","ja":"お茶でも飲んで、雨のことは忘れましょう。"}}
+{"id":"second_tea","from":["tea","two"],"pos":"n","cls":"wet","ja":["二番茶","気安い仲"],"note":"濃い一番茶は客に、薄い二番茶は身内に。友人から二番茶が出たら喜んでよい。","sem":"「二つめの茶」","ex":{"t":"give.EBB he_she:s second_tea:o to I:g today .","ja":"あの人が今日、私に二番茶を出してくれた。"}}
+{"id":"drunk","from":["drink_strong","-os"],"pos":"adj","ja":["酔った"],"sem":"「眠りの水のような」","ex":{"t":"drunk grandfather:s , sing he_she:s song:o same .","ja":"祖父は酔うと同じ歌を歌う。"}}
+{"id":"leftovers","from":["food","yesterday"],"pos":"n","cls":"wet","ja":["残り物"],"note":"汁は残り物のほうがよいとされる。","sem":"「きのうの食べ物」","ex":{"t":"good leftovers:s more over food:g new .","ja":"残り物は新しい料理よりうまい。"}}
+{"id":"guest_share","from":["food","door"],"pos":"n","cls":"wet","ja":["戸口の分"],"note":"誰が来てもいいように一人分よけておく。来なければ翌朝、鳥にやる。","sem":"「戸の食べ物」","ex":{"t":"who:s eat.EBB guest_share:o ?","ja":"戸口の分を食べたのは誰。"}}
+{"id":"market_food","from":["food","road"],"pos":"n","cls":"wet","ja":["道の食べ物","買い食い"]}
+{"id":"salty","from":["salt","-os"],"pos":"adj","ja":["塩からい"],"note":"「しっかりした」という褒めことばにもなる。","ex":{"t":"salty soup:s , but not say.FLOW it:o to father:g .","ja":"汁がからい。でも父には言わないで。"}}
+{"id":"sweet","proto":"lomin","pos":"adj","ja":["甘い"],"ex":{"t":"sweet voice:s baby:g , when sleep he_she:s .","ja":"眠っているとき、赤ん坊の声は甘い。"}}
+{"id":"bitter","proto":"kisor","pos":"adj","ja":["苦い"],"ex":{"t":"bitter tea:s this , good it:s for head:g .","ja":"このお茶は苦い。頭によく効く。"}}
+{"id":"sour","proto":"pisel","pos":"adj","ja":["すっぱい"]}
+{"id":"hot_spice","proto":"tirak","pos":"adj","ja":["からい","ぴりぴりする"]}
+{"id":"umami","from":["taste","old"],"pos":"n","cls":"wet","ja":["こく","深い味"],"note":"時間のたった味。人の話しぶりにも言う。","sem":"「古い味」","ex":{"t":"dwell umami:s in voice:g he_she:g .","ja":"あの人の声には深い味がある。"}}
+{"id":"tasty","from":["taste","-os"],"pos":"adj","ja":["おいしい"],"ex":{"t":"tasty soup:s you:g !","ja":"あなたの汁、おいしい!"}}
+{"id":"rotten","proto":"musop","pos":"adj","ja":["くさった","だめになった"],"ex":{"t":"rotten.EBB.TRACE fish:s : wait cat:s far .","ja":"魚がくさったらしい。猫が遠くで待っている。"}}
+{"id":"raw","proto":"nahek","pos":"adj","ja":["生の"]}
+{"id":"swallow","proto":"kulup","pos":"v","ja":["飲みこむ"]}
+{"id":"bite","proto":"tikak","pos":"v","ja":["かむ"],"ex":{"t":"bite.EBB crab:s foot:o I:g .","ja":"かにに足をかまれた。"}}
+{"id":"lick","proto":"lelap","pos":"v","ja":["なめる"]}
+{"id":"peel","from":["he-","skin"],"pos":"v","ja":["むく"],"sem":"「皮をほどく」","ex":{"t":"peel.FLOW fruit:o for sibling:g small .","ja":"小さい子に果物をむいてあげて。"}}
+{"id":"wear","proto":"lapesu","pos":"v","ja":["着る","身につける"],"ex":{"t":"wear.EBB child:s clothes:o father:g , and laugh.EBB all_people:s .","ja":"子どもが父の服を着て、みんなが笑った。"}}
+{"id":"thread","proto":"nilor","pos":"n","cls":"wet","ja":["糸"],"ex":{"t":"not find.EBB I:s thread:o white .","ja":"白い糸が見つからなかった。"}}
+{"id":"room_left","from":["door","heart"],"pos":"n","cls":"dry","ja":["余地","すきま"],"note":"もう一人分、もう一口分の入るところ。","sem":"「心の戸」"}
+{"id":"pickle","from":["sleep","salt"],"pos":"n","cls":"wet","ja":["塩漬け"],"note":"かめに魚や海草を寝かせる。ひと月で食べ、よいものは一年置く。","sem":"「塩の眠り」","ex":{"t":"not open.FLOW jar:o , sleep still pickle:s .","ja":"かめを開けないで。塩漬けはまだ眠っている。"}}
+{"id":"drink_strong","from":["water","sleep"],"pos":"n","cls":"wet","ja":["酒"],"note":"米のかゆから造る。","sem":"「眠りの水」","ex":{"t":"say mother:s that not good drink_strong:s before_sleep .","ja":"寝る前の酒はよくない、と母は言う。"}}
+{"id":"taste","proto":"limuk","pos":"n","cls":"wet","ja":["味"],"ex":{"t":"remember I:s taste:o soup:g grandmother:g .","ja":"祖母の汁の味をおぼえている。"}}
+{"id":"fresh","from":["sea","-os"],"pos":"adj","ja":["とれたての","生きのいい"],"sem":"「海のような」","ex":{"t":"fresh fish:s this : see.FLOW eye:o he_she:g .","ja":"この魚はとれたてだ。目を見てごらん。"}}
+{"id":"boil","from":["water","hot"],"pos":"v","ja":["沸く","煮たつ"],"sem":"「熱い水」","ex":{"t":"boil.EBB pot:s , who:s dwell near fire:g ?","ja":"鍋が煮たっている。火のそばにいるのは誰。"}}
+{"id":"body","proto":"tolak","pos":"n","cls":"wet","ja":["体"],"ex":{"t":"heavy body:s , light_adj heart:s today .","ja":"今日は、体は重いが心は軽い。"}}
+{"id":"face","proto":"hiset","pos":"n","cls":"wet","ja":["顔"],"ex":{"t":"wash.FLOW face:o , come.EBB guest:s .","ja":"顔を洗って。お客さんだよ。"}}
+{"id":"forehead","from":["door","head"],"pos":"n","cls":"wet","ja":["ひたい"],"note":"熱をみるところ。","sem":"「頭の戸」","ex":{"t":"hot forehead:s child:g this .","ja":"この子のひたいが熱い。"}}
+{"id":"ear","proto":"nohit","pos":"n","cls":"wet","ja":["耳"],"ex":{"t":"say.FLOW near ear:g , sleep baby:s .","ja":"耳もとで話して。赤ん坊が寝ているから。"}}
+{"id":"nose","proto":"hunik","pos":"n","cls":"wet","ja":["鼻"],"ex":{"t":"red nose:s all , because cold morning:s .","ja":"朝が寒くて、みんな鼻が赤い。"}}
+{"id":"tooth","proto":"tikel","pos":"n","cls":"dry","ja":["歯"],"note":"抜けた乳歯は、満ち潮の海に投げて「強いのと替えて」と言う。","ex":{"t":"lose.EBB I:s tooth:o one , and give.EBB I:s it_dry:o to sea:g .","ja":"歯が一本抜けて、それを海にやった。"}}
+{"id":"tongue","proto":"lemol","pos":"n","cls":"wet","ja":["舌"]}
+{"id":"cheek","proto":"pusal","pos":"n","cls":"wet","ja":["ほお"]}
+{"id":"beard","from":["reed","face"],"pos":"n","cls":"wet","ja":["ひげ"],"sem":"「顔の葦」","ex":{"t":"white.EBB beard:s father:g .","ja":"父のひげが白くなった。"}}
+{"id":"eyelid","from":["lid","eye"],"pos":"n","cls":"wet","ja":["まぶた"],"sem":"「目のふた」","ex":{"t":"heavy eyelid.DU:s : go.FLOW to bed:g .","ja":"まぶたが重そうだ。寝床へ行きなさい。"}}
+{"id":"eyebrow","from":["roof","eye"],"pos":"n","cls":"wet","ja":["まゆ"],"sem":"「目の屋根」"}
+{"id":"neck","proto":"kinor","pos":"n","cls":"wet","ja":["首"]}
+{"id":"shoulder","proto":"pohul","pos":"n","cls":"wet","ja":["肩"],"ex":{"t":"sleep.EBB cat:s on shoulder:g father:g .","ja":"猫が父の肩の上で眠ってしまった。"}}
+{"id":"arm","proto":"horema","pos":"n","cls":"wet","ja":["腕"],"ex":{"t":"long arm:s sibling:g : take he_she:s fruit:o without ladder:g .","ja":"きょうだいは腕が長いので、はしごなしで実をとる。"}}
+{"id":"elbow","from":["corner","arm"],"pos":"n","cls":"wet","ja":["ひじ"],"sem":"「腕のすみ」"}
+{"id":"wrist","from":["knot","hand"],"pos":"n","cls":"wet","ja":["手首"],"sem":"「手の結び目」","ex":{"t":"tie.FLOW rope:o on wrist:g , not on hand:g .","ja":"綱は手じゃなく、手首に結ぶんだよ。"}}
+{"id":"finger","proto":"kelis","pos":"n","cls":"wet","ja":["指"],"ex":{"t":"cut.EBB I:s finger:o when cook I:s .","ja":"料理をしていて指を切った。"}}
+{"id":"thumb","from":["finger","big"],"pos":"n","cls":"wet","ja":["親指"]}
+{"id":"little_finger","from":["finger","child"],"pos":"n","cls":"wet","ja":["小指"],"note":"約束のとき、小指でなく小指と薬指の「あいだ」を合わせる。","sem":"「子どもの指」"}
+{"id":"palm","from":["flat","hand"],"pos":"n","cls":"wet","ja":["手のひら"],"sem":"「手の干潟」","ex":{"t":"dwell water:s on palm:g , and in water:g moon:s .","ja":"手のひらに水、水の中に月。"}}
+{"id":"fist","from":["stone","hand"],"pos":"n","cls":"wet","ja":["こぶし"],"sem":"「手の石」","ex":{"t":"open.FLOW fist:o : what:s dwell in it:g ?","ja":"こぶしを開いて。中に何があるの。"}}
+{"id":"back","proto":"lunep","pos":"n","cls":"wet","ja":["背中"],"ex":{"t":"carry.EBB father:s I:o on back:g until house:g .","ja":"父は家まで私を背負って行った。"}}
+{"id":"belly","proto":"homapu","pos":"n","cls":"wet","ja":["腹"]}
+{"id":"chest","from":["box","heart"],"pos":"n","cls":"wet","ja":["胸"],"sem":"「心の箱」"}
+{"id":"breast","from":["milk","mother"],"pos":"n","cls":"wet","ja":["乳房"]}
+{"id":"lung","from":["bag","wind"],"pos":"n","cls":"wet","ja":["肺"],"sem":"「風の袋」","ex":{"t":"drink.EBB grandfather:s smoke:o , and weak lung.DU:s now .","ja":"祖父はたばこを吸っていたので、いま肺が弱い。"}}
+{"id":"stomach","from":["jar","food"],"pos":"n","cls":"wet","ja":["胃"],"sem":"「食べ物のかめ」"}
+{"id":"liver","from":["stone","blood"],"pos":"n","cls":"wet","ja":["肝"]}
+{"id":"leg","proto":"solet","pos":"n","cls":"wet","ja":["脚"]}
+{"id":"toe","from":["finger","foot"],"pos":"n","cls":"wet","ja":["足の指"],"sem":"「足の指」","ex":{"t":"hear.FLOW mud:o by toe.PL:g .","ja":"足の指で泥の声を聞きなさい。"}}
+{"id":"sole","from":["eye","foot"],"pos":"n","cls":"wet","ja":["足の裏"],"note":"見えない泥の固さを、ここで見る。","sem":"「足の目」","ex":{"t":"know sole:s road:o more over head:g .","ja":"道のことは、頭より足の裏が知っている。"}}
+{"id":"rib","from":["basket","bone"],"pos":"n","cls":"dry","ja":["あばら骨"],"sem":"「骨のかご」"}
+{"id":"spine","from":["beam","body"],"pos":"n","cls":"dry","ja":["背骨"],"sem":"「体の梁」"}
+{"id":"muscle","from":["rope","meat"],"pos":"n","cls":"wet","ja":["筋肉"],"sem":"「肉の綱」"}
+{"id":"heartbeat","from":["oar","heart"],"pos":"n","cls":"wet","ja":["鼓動"],"ex":{"t":"hear.EBB I:s heartbeat:o child:g not_yet_born .","ja":"まだ生まれない子の鼓動を聞いた。"}}
+{"id":"not_yet_born","from":["be_born","slowly"],"pos":"adj","ja":["まだ生まれない"],"sem":"「ゆっくり生まれる」"}
+{"id":"pulse","from":["tide","hand"],"pos":"n","cls":"wet","ja":["脈"],"sem":"「手の潮」","ex":{"t":"rapid pulse:s you:g . q walk.EBB you:s quickly ?","ja":"脈が速いね。急いで歩いて来たの。"}}
+{"id":"breath","proto":"husul","pos":"n","cls":"breath","ja":["息"],"note":"「息」の類の名のもと。"}
+{"id":"breathe","from":["breath","do"],"pos":"v","ja":["息をする"],"sem":"「息をなす」","ex":{"t":"breathe.FLOW slowly , return.EBB pain:s seaward .","ja":"ゆっくり息をして。痛みは沖へ帰ったよ。"}}
+{"id":"sneeze","proto":"hatik","pos":"v","ja":["くしゃみする"],"ex":{"t":"sneeze.EBB I:s , and rise.EBB bird.PL:s all .","ja":"くしゃみをしたら、鳥がみんな飛び立った。"}}
+{"id":"sweat","from":["rainfall","skin"],"pos":"n","cls":"wet","ja":["汗"],"sem":"「皮の雨」","ex":{"t":"drink.FLOW salt:o with water:g , many sweat:s .","ja":"水といっしょに塩もとりなさい。すごい汗だから。"}}
+{"id":"spit","from":["water","mouth"],"pos":"n","cls":"wet","ja":["つば"],"sem":"「口の水」"}
+{"id":"shiver","proto":"sisul","pos":"v","ja":["ふるえる"],"ex":{"t":"shiver.FLOW you:s ; take.FLOW blanket:o .","ja":"ふるえているね。毛布をどうぞ。"}}
+{"id":"stretch","proto":"lipon","pos":"v","ja":["のびをする"]}
+{"id":"kneel_mud","proto":"torel","pos":"v","ja":["しゃがむ"]}
+{"id":"slip_adj","proto":"limos","pos":"adj","ja":["すべりやすい","ぬるぬるした"]}
+{"id":"scratch","proto":"kerutas","pos":"v","ja":["かく","ひっかく"]}
+{"id":"naked_foot","from":["foot","true"],"pos":"n","cls":"wet","ja":["はだし"],"note":"泥の上を行く本来の足。","sem":"「ほんとうの足」","ex":{"t":"go.FLOW.DREAM you_all:s with naked_foot:g , please .","ja":"どうか、はだしでお越しください。"}}
+{"id":"blind","from":["eye","night"],"pos":"adj","ja":["目の見えない"],"sem":"「目に夜」","ex":{"t":"blind dog:s old , but know he_she:s road:o .","ja":"老いた犬は目が見えないが、道は知っている。"}}
+{"id":"deaf","from":["ear","sand"],"pos":"adj","ja":["耳の聞こえない"],"sem":"「耳に砂」"}
+{"id":"tiredness","from":["tired","-ha"],"pos":"n","cls":"dry","ja":["疲れ"]}
+{"id":"healthy","from":["body","dry_adj"],"pos":"adj","ja":["元気な","達者な"],"note":"体が乾いているのは、海から無事に戻ったしるし。","sem":"「体が乾いた」","ex":{"t":"q healthy mother:s you:g ?","ja":"お母さんはお元気ですか。"}}
+{"id":"fat","proto":"poluk","pos":"adj","ja":["太った","肥えた"],"ex":{"t":"fat.EBB fish:s , come.FLOW wind:s cold .","ja":"魚に脂がのった。冷たい風が来る。"}}
+{"id":"sick","proto":"nerus","pos":"adj","ja":["病気の","具合のわるい"],"ex":{"t":"sick grandfather:s , but laugh he_she:s with all_people:g .","ja":"祖父は病気だが、みんなと笑っている。"}}
+{"id":"sickness","from":["sick","-ha"],"pos":"n","cls":"dry","ja":["病気"]}
+{"id":"pain","proto":"sikut","pos":"n","cls":"wet","ja":["痛み"],"note":"痛みは潮のように満ち引きすると考え、医者も「いま満ちか引きか」とたずねる。","ex":{"t":"where dwell pain:s ? q rise.FLOW it:s ?","ja":"痛みはどこ。満ちてきているの。"}}
+{"id":"fever","from":["fire","body"],"pos":"n","cls":"wet","ja":["熱"],"sem":"「体の火」","ex":{"t":"sink.EBB fever:s with tide:g .","ja":"熱は潮といっしょに引いた。"}}
+{"id":"cold_n","from":["wind","nose"],"pos":"n","cls":"wet","ja":["かぜ"],"sem":"「鼻の風」","ex":{"t":"come.EBB cold_n:s to school:g , and dwell child.PL:s two only .","ja":"学校にかぜがはやって、子どもは二人だけだ。"}}
+{"id":"wound","from":["mouth","skin"],"pos":"n","cls":"wet","ja":["きず"],"sem":"「皮の口」","ex":{"t":"wash.FLOW wound:o by water:g that not salty .","ja":"きずは塩気のない水で洗いなさい。"}}
+{"id":"scar","from":["letter","skin"],"pos":"n","cls":"wet","ja":["きずあと"],"note":"読めば昔のことが分かる。","sem":"「皮の文字」","ex":{"t":"say.FLOW scar:o this to I:g .","ja":"このきずあとの話をして。"}}
+{"id":"itch","proto":"kisup","pos":"v","ja":["かゆい"]}
+{"id":"burn_n","from":["wound","fire"],"pos":"n","cls":"wet","ja":["やけど"],"sem":"「火のきず」"}
+{"id":"poison","proto":"nakul","pos":"n","cls":"wet","ja":["毒"],"ex":{"t":"dwell poison:s in fish:g blue this .","ja":"この青い魚には毒がある。"}}
+{"id":"vomit","from":["eat","return"],"pos":"v","ja":["吐く"],"sem":"「食べたものが戻る」"}
+{"id":"sea_ear","from":["ear","tide"],"pos":"n","cls":"wet","ja":["潮耳","耳鳴り"],"note":"陸に移った人が夜に聞くという潮の音。","sem":"「潮の耳」","ex":{"t":"hear I:s sea_ear:o every_night in town:g .","ja":"町では毎晩、潮耳が聞こえる。"}}
+{"id":"sleepless","from":["night","salt"],"pos":"n","cls":"dry","ja":["眠れない夜"],"sem":"「塩の夜」","ex":{"t":"write.EBB I:s letter:o to you:g in sleepless:g .","ja":"眠れない夜に、あなたに手紙を書いた。"}}
+{"id":"heal","proto":"helom","pos":"v","ja":["治る","癒える"],"ex":{"t":"heal.EBB wound:s , but remember skin:s .","ja":"きずは治ったが、皮がおぼえている。"}}
+{"id":"hospital","from":["heal","-mil"],"pos":"n","cls":"dry","ja":["病院","診療所"],"note":"八町に二つ。ほかの町へは週に一度、診療舟がまわる。","ex":{"t":"be_born.EBB we_all:s in hospital:g same .","ja":"私たちは同じ病院で生まれた。"}}
+{"id":"medicine","from":["tea","heal"],"pos":"n","cls":"wet","ja":["薬"],"note":"もとは薬草の茶。今は錠剤もこう呼ぶ。","sem":"「癒しの茶」","ex":{"t":"bitter medicine:s , sweet word:s healer:g .","ja":"薬は苦く、医者のことばは甘い。"}}
+{"id":"bandage","from":["cloth","wound"],"pos":"n","cls":"wet","ja":["包帯"],"sem":"「きずの布」","ex":{"t":"tie.EBB sibling:s bandage:o on foot:g dog:g .","ja":"きょうだいが犬の足に包帯をした。"}}
+{"id":"mud_medicine","from":["mud","heal"],"pos":"n","cls":"wet","ja":["手当ての泥"],"note":"虫さされや軽いやけどに塗る、よく日にあてた泥。","sem":"「癒しの泥」","ex":{"t":"put.FLOW mud_medicine:o on hand:g , not scratch.FLOW it:o .","ja":"手に薬泥を塗って。かいてはだめ。"}}
+{"id":"bonesetter","from":["bone","return"],"pos":"n","cls":"breath","ja":["骨つぎ"],"sem":"「骨が帰る」"}
+{"id":"catch_child","from":["net","child"],"pos":"n","cls":"breath","ja":["産婆"],"note":"生まれる子を受けとめる人。","sem":"「子どもの網」","ex":{"t":"come.EBB catch_child:s by foot:g , because sleep.EBB tide:s .","ja":"潮が眠っていたので、産婆は歩いて来た。"}}
+{"id":"watch_night","from":["wake","pain"],"pos":"v","ja":["看病する","夜どおし付きそう"],"sem":"「痛みと起きている」","ex":{"t":"watch_night.EBB grandmother:s I:o , and sing.EBB he_she:s .","ja":"祖母は夜どおし私に付きそって、歌ってくれた。"}}
+{"id":"last_breath","from":["breath","seaward"],"pos":"n","cls":"dry","ja":["息を引きとること"],"note":"人は引き潮に息を引きとるという。","sem":"「沖への息」","ex":{"t":"come.EBB.HEAR last_breath:s with tide:g .","ja":"潮といっしょに息を引きとったそうだ。"}}
+{"id":"spectacles","from":["window","eye"],"pos":"n","cls":"wet","ja":["めがね"],"sem":"「目の窓」","ex":{"t":"find.EBB I:s spectacles:o on head:g father:g .","ja":"父のめがねは、父の頭の上で見つかった。"}}
+{"id":"walking_stick","from":["foot","three"],"pos":"n","cls":"wet","ja":["つえ"],"sem":"「三つめの足」","ex":{"t":"not want grandmother:s walking_stick:o , want he_she:s arm:o you:g .","ja":"祖母がほしいのは、つえではなくあなたの腕だ。"}}
+{"id":"bath","from":["water","body"],"pos":"n","cls":"wet","ja":["風呂","湯あみ"],"note":"雨がめの水が多い夜だけのぜいたく。","sem":"「体の水」","ex":{"t":"hot bath:s , cold wind:s : good night:s .","ja":"風呂は熱く、風は冷たい。よい夜だ。"}}
+{"id":"soap","from":["ash","oil"],"pos":"n","cls":"wet","ja":["せっけん"],"note":"灰と油で作る。","sem":"「油の灰」","ex":{"t":"lose.EBB child:s soap:o under water:g .","ja":"子どもが水の中でせっけんをなくした。"}}
+{"id":"lip","from":["house","mouth"],"pos":"n","cls":"wet","ja":["くちびる"]}
+{"id":"hip","proto":"takus","pos":"n","cls":"wet","ja":["腰"],"ex":{"t":"old hip:s I:g more over I:g .","ja":"腰だけが、私より先に年をとった。"}}
+{"id":"yawn","proto":"haum","pos":"v","ja":["あくびする"],"ex":{"t":"yawn dog:s , yawn child:s , and close I:s book:o .","ja":"犬があくびし、子どもがあくびし、私は本を閉じる。"}}
+{"id":"cough","proto":"kohok","pos":"v","ja":["せきをする"],"ex":{"t":"cough neighbor:s , and answer father:s by wall:g .","ja":"隣の人がせきをすると、父が壁ごしに答える。"}}
+{"id":"nail","from":["shell","finger"],"pos":"n","cls":"dry","ja":["つめ"],"sem":"「指の貝」","ex":{"t":"dwell mud:s under nail:g : be child:s flat:g you:s also .","ja":"つめの下に泥がある。あなたも干潟の子だ。"}}
+{"id":"navel","from":["mooring","mother"],"pos":"n","cls":"wet","ja":["へそ"],"note":"母につながれていた跡。","sem":"「母のもやい杭」","ex":{"t":"open_adj clothes:s , see.FLOW all_people:s navel:o .","ja":"服があいていて、みんなにへそが見えるよ。"}}
+{"id":"hurt","from":["pain","do"],"pos":"v","ja":["痛む"],"sem":"「痛みをなす」","ex":{"t":"hurt bone:s father:g : come.FLOW rainfall:s .","ja":"父の骨が痛む。雨が来る。"}}
+{"id":"dizzy","from":["boat","head"],"pos":"adj","ja":["めまいがする","舟酔いの"],"sem":"「頭が舟」","ex":{"t":"dizzy.EBB I:s , but not say.EBB I:s it_dry:o to father:g .","ja":"舟に酔ったけれど、父には言わなかった。"}}
+{"id":"land_sick","from":["head","landward"],"pos":"adj","ja":["陸酔いの"],"note":"長く舟にいた人が陸でふらつくこと。町へ出た若者のさびしさにも言う。","sem":"「頭が陸へ」","ex":{"t":"land_sick I:s still . not stand road:s .","ja":"まだ陸酔いだ。道がじっとしていない。"}}
+{"id":"healer","from":["heal","-ne"],"pos":"n","cls":"breath","ja":["医者","手当てをする人"],"ex":{"t":"say healer:s that sleep.FLOW you:s , not that work.FLOW .","ja":"医者は眠れと言っている、働けとは言っていない。"}}
+{"id":"healing_boat","from":["boat","heal"],"pos":"n","cls":"wet","ja":["診療舟"],"sem":"「癒しの舟」","ex":{"t":"come.FLOW.DREAM healing_boat:s tomorrow , if come.DREAM tide:s .","ja":"潮さえ来れば、診療舟はあした来る。"}}
+{"id":"pregnant","from":["boat","child"],"pos":"adj","ja":["みごもった"],"note":"体が子の舟になる。","sem":"「子どもの舟」","ex":{"t":"pregnant sibling:s , and want he_she:s salt:o only .","ja":"きょうだいはみごもっていて、塩ばかりほしがる。"}}
+{"id":"nurse_v","from":["sit","bed"],"pos":"v","ja":["見舞う"],"sem":"「寝床にすわる」","ex":{"t":"nurse_v.EBB friend.PL:s I:o , and eat.EBB they:s fruit:o I:g .","ja":"友だちが見舞いに来て、私の果物を食べた。"}}
+{"id":"wash_self","from":["wash","-om"],"pos":"v","ja":["体を洗う"],"sem":"「自分を洗う」","ex":{"t":"wash_self.FLOW , and come.FLOW to meal:g .","ja":"体を洗ってから、食事においで。"}}
+{"id":"hammer","proto":"tokut","pos":"n","cls":"wet","ja":["金づち"],"ex":{"t":"strong hammer:s , weak wood:s .","ja":"金づちは強いが、木がもろい。"}}
+{"id":"nail_iron","proto":"pikis","pos":"n","cls":"wet","ja":["くぎ"],"note":"潮風ですぐさびるので、大事なところは木のくぎと綱で止める。"}
+{"id":"saw","proto":"resum","pos":"n","cls":"wet","ja":["のこぎり"]}
+{"id":"saw_v","from":["cut","wood"],"pos":"v","ja":["のこぎりで切る","挽く"],"sem":"「木を切る」"}
+{"id":"axe","proto":"kopat","pos":"n","cls":"wet","ja":["斧"]}
+{"id":"adze","from":["axe","boat"],"pos":"n","cls":"wet","ja":["手斧","舟斧"],"note":"舟の底を削るための曲がった斧。","sem":"「舟の斧」"}
+{"id":"shovel","from":["hand","mud"],"pos":"n","cls":"wet","ja":["泥すき","しゃべる"],"note":"柄の短い、手の形をした木の道具。貝や泥を掘る。","sem":"「泥の手」","ex":{"t":"dig.EBB child.PL:s by shovel:g until sea:g .","ja":"子どもたちは泥すきで海まで掘った。"}}
+{"id":"rake","from":["finger","net"],"pos":"n","cls":"wet","ja":["くまで"],"note":"海草をかき集める。","sem":"「網の指」"}
+{"id":"funnel","from":["mouth","bottle"],"pos":"n","cls":"wet","ja":["じょうご"],"sem":"「びんの口」"}
+{"id":"whetstone","from":["stone","knife"],"pos":"n","cls":"dry","ja":["といし"]}
+{"id":"scissors","from":["knife","two"],"pos":"n","cls":"wet","ja":["はさみ"],"sem":"「二つの小刀」"}
+{"id":"glue","from":["honey","wood"],"pos":"n","cls":"wet","ja":["にかわ","のり"],"sem":"「木のみつ」"}
+{"id":"nail_wood","from":["tooth","wood"],"pos":"n","cls":"wet","ja":["木くぎ"],"sem":"「木の歯」","ex":{"t":"not want house:s this nail_iron:o ; want it_dry:s nail_wood:o .","ja":"この家は鉄のくぎでなく、木くぎをほしがる。"}}
+{"id":"fan","from":["hand","wind"],"pos":"n","cls":"wet","ja":["うちわ","扇風機"],"sem":"「風の手」","ex":{"t":"sleep fan:s , because sleep.EBB electricity:s .","ja":"電気が止まって、扇風機も眠っている。"}}
+{"id":"candle","from":["fire","finger"],"pos":"n","cls":"wet","ja":["ろうそく"],"sem":"「指の火」","ex":{"t":"small candle:s , but see we_all:s face:o all .","ja":"ろうそくは小さいが、みんなの顔が見える。"}}
+{"id":"torch","from":["tree","fire"],"pos":"n","cls":"wet","ja":["たいまつ"],"note":"停電の夜の八町送りの行列で使う。"}
+{"id":"umbrella","from":["roof","hand"],"pos":"n","cls":"wet","ja":["傘"],"note":"沖の町では風で役に立たず、陸の町のしるしとされる。","sem":"「手の屋根」","ex":{"t":"break.EBB wind:s umbrella:o , and laugh.EBB rainfall:s .","ja":"風が傘をこわし、雨が笑った。"}}
+{"id":"turn_round","proto":"wihol","pos":"v","ja":["まわる"],"ex":{"t":"turn_round.EBB cup:s to threshold:g , and stand.EBB it:s .","ja":"茶わんは敷居まで転がって、止まった。"}}
+{"id":"wash_machine","from":["wash","-tu"],"pos":"n","cls":"wet","ja":["洗濯機","洗い道具"],"note":"もとは洗い板のこと。"}
+{"id":"washboard","from":["wood","wash"],"pos":"n","cls":"wet","ja":["洗い板"]}
+{"id":"sponge","from":["seaweed","wash"],"pos":"n","cls":"wet","ja":["たわし","スポンジ"],"note":"干した海草の束を使ったなごり。","sem":"「洗う海草」"}
+{"id":"towel","from":["cloth","water"],"pos":"n","cls":"wet","ja":["手ぬぐい","タオル"],"sem":"「水の布」","ex":{"t":"dry_v.FLOW hair:o you:g by towel:g .","ja":"手ぬぐいで髪をかわかしなさい。"}}
+{"id":"rag","from":["clothes","die"],"pos":"n","cls":"wet","ja":["ぼろ布","ぞうきん"],"sem":"「死んだ服」","ex":{"t":"be.EBB clothes:s I:g rag:s this : love still I:s it:o .","ja":"このぼろは私の服だった。いまも大事なんだ。"}}
+{"id":"rope_make","from":["rope","make"],"pos":"v","ja":["綱をなう"],"note":"冬の夜の仕事。昔話はたいてい綱をないながら聞く。","sem":"「綱を作る」","ex":{"t":"rope_make grandfather:s , and long story:s with rope:g .","ja":"祖父が綱をなうと、綱といっしょに話も長くなる。"}}
+{"id":"splice","from":["rope","marry"],"pos":"v","ja":["綱をつぐ"],"note":"切れた綱の端どうしを編み合わせる。結び目ができないので強い。","sem":"「綱を結婚させる」","ex":{"t":"splice.FLOW it:o , not tie.FLOW : strong it:s more .","ja":"結ばないで、つぎ合わせなさい。そのほうが強い。"}}
+{"id":"net_needle","from":["bone","net"],"pos":"n","cls":"wet","ja":["網針"],"note":"漁師の家では、嫁や婿にも一本ずつ名を彫って渡す。"}
+{"id":"sinker","from":["stone","net"],"pos":"n","cls":"dry","ja":["おもり"],"sem":"「網の石」"}
+{"id":"paddle_small","from":["oar","child"],"pos":"n","cls":"wet","ja":["子ども櫂"],"note":"七つの祝いにもらう短い櫂。使わなくなると壁にかけておく。","sem":"「子どもの櫂」","ex":{"t":"dwell paddle_small:s I:g still on wall:g mother:g .","ja":"私の子ども櫂は、いまも母の家の壁にある。"}}
+{"id":"trash","from":["thing","seaward"],"pos":"n","cls":"wet","ja":["ごみ"],"note":"昔は沖へ流した。今は禁じられ、ごみ舟が来る。","sem":"「沖へやるもの」","ex":{"t":"not go trash:s seaward ; return it:s always .","ja":"ごみは沖へは行かない。いつも帰ってくる。"}}
+{"id":"lost_thing","from":["thing","sand"],"pos":"n","cls":"dry","ja":["なくし物"],"sem":"「砂の物」","ex":{"t":"find.EBB lost_thing:o tide:s , not I:s .","ja":"なくし物を見つけたのは、潮で、私じゃない。"}}
+{"id":"iron","proto":"karesu","pos":"n","cls":"dry","ja":["鉄"],"note":"採れないので、すべて舟で来た。"}
+{"id":"rust","from":["blood","iron"],"pos":"n","cls":"wet","ja":["さび"],"sem":"「鉄の血」","ex":{"t":"eat rust:s boat:o slowly .","ja":"さびは舟をゆっくり食べる。"}}
+{"id":"glass","from":["ice","fire"],"pos":"n","cls":"dry","ja":["ガラス"],"sem":"「火の氷」","ex":{"t":"break.EBB glass:s : not walk.FLOW with naked_foot:g .","ja":"ガラスが割れた。はだしで歩かないで。"}}
+{"id":"gold","from":["iron","sun"],"pos":"n","cls":"dry","ja":["金"],"sem":"「太陽の鉄」","ex":{"t":"give.EBB he_she:s gold:o , but want.EBB mother:s time:o .","ja":"あの人は金をくれたが、母がほしかったのは時間だった。"}}
+{"id":"silver","from":["iron","moon"],"pos":"n","cls":"dry","ja":["銀"],"sem":"「月の鉄」"}
+{"id":"copper","from":["iron","evening"],"pos":"n","cls":"dry","ja":["銅"],"sem":"「夕方の鉄」"}
+{"id":"leather","from":["skin","dry_adj"],"pos":"n","cls":"wet","ja":["なめし革"],"sem":"「乾いた皮」"}
+{"id":"plastic","from":["shell","new"],"pos":"n","cls":"dry","ja":["プラスチック"],"note":"浜に「新しい貝がら」が寄るようになったのは、親の世代のころから。","sem":"「新しい貝」","ex":{"t":"find.EBB child:s plastic:o in belly:g fish:g .","ja":"子どもが魚の腹の中にプラスチックを見つけた。"}}
+{"id":"wax","from":["honey","dry_adj"],"pos":"n","cls":"wet","ja":["ろう"],"sem":"「乾いたみつ」"}
+{"id":"cement","from":["mud","stone"],"pos":"n","cls":"dry","ja":["セメント"],"sem":"「石の泥」"}
+{"id":"flour","from":["dust","rice"],"pos":"n","cls":"wet","ja":["米の粉"],"sem":"「米のほこり」","ex":{"t":"white face:s sibling:g by flour:g .","ja":"きょうだいの顔が粉で白い。"}}
+{"id":"colour","proto":"kinus","pos":"n","cls":"wet","ja":["色"],"note":"水の色しだいで変わるから濡の類。","ex":{"t":"not know I:s name:o colour:g this .","ja":"この色の名前を私は知らない。"}}
+{"id":"green","from":["seaweed","-os"],"pos":"adj","ja":["緑の"],"sem":"「海草のような」","ex":{"t":"green sea:s today : come.FLOW rainfall:s .","ja":"今日は海が緑だ。雨が来る。"}}
+{"id":"yellow","from":["fruit","sun"],"pos":"adj","ja":["黄色い"],"sem":"「太陽の実」","ex":{"t":"yellow window:s one in town:g black .","ja":"暗い町に、黄色い窓がひとつ。"}}
+{"id":"mud_colour","from":["colour","mud"],"pos":"n","cls":"wet","ja":["泥色"],"note":"日により、銀、茶、青、黒。何色かと聞かれたら「泥色」で通じるが、答えにはならない。","sem":"「泥の色」","ex":{"t":"q blue mud_colour:s ?","ja":"泥色って、青のこと?"}}
+{"id":"sky_mud","from":["mud","sky"],"pos":"n","cls":"wet","ja":["空泥","うつり空"],"note":"濡れた干潟に空が映って、上下がなくなる色。よい日のしるし。","sem":"「空の泥」","ex":{"t":"walk.EBB we_all:s in sky_mud:g , and not dwell.EBB land:s .","ja":"うつり空の中を歩いた。陸はどこにもなかった。"}}
+{"id":"wet_grey","from":["grey","rainfall"],"pos":"adj","ja":["雨灰の"],"note":"降りだす前の、重い明るい灰色。","sem":"「雨の灰色」"}
+{"id":"dove_grey","from":["grey","bird"],"pos":"adj","ja":["鳥灰の"],"note":"赤みのある、あたたかい灰色。朝の泥と、老いた犬の鼻先。","sem":"「鳥の灰色」","ex":{"t":"dove_grey nose:s dog:g , and walk slowly he_she:s .","ja":"犬の鼻先は鳥灰色になり、歩くのもゆっくりだ。"}}
+{"id":"iron_grey","from":["grey","iron"],"pos":"adj","ja":["鉄灰の"],"note":"冬の沖の、青黒い灰色。船出を見合わせる色。","sem":"「鉄の灰色」","ex":{"t":"iron_grey sea:s : not row.FLOW today .","ja":"海が鉄灰色だ。今日はこぎ出すな。"}}
+{"id":"purple","from":["blue","evening"],"pos":"adj","ja":["むらさきの"],"sem":"「夕方の青」"}
+{"id":"pink","from":["red","shell"],"pos":"adj","ja":["うすべに色の"],"sem":"「貝の赤」","ex":{"t":"pink ear:s child:g near lamp:g .","ja":"灯りのそばで、子どもの耳がうすべに色だ。"}}
+{"id":"dye","from":["colour","-is"],"pos":"v","ja":["染める"],"sem":"「色づかせる」","ex":{"t":"dye they:s cloth:o by mud:g black .","ja":"その人たちは黒い泥で布を染める。"}}
+{"id":"stripe","from":["road","colour"],"pos":"n","cls":"wet","ja":["しま"],"sem":"「色の道」"}
+{"id":"spot","from":["eye","colour"],"pos":"n","cls":"wet","ja":["まだら","斑点"],"sem":"「色の目」"}
+{"id":"chore","from":["hand","house"],"pos":"n","cls":"dry","ja":["家事"],"note":"八日ごとに受けもちを一つずつずらす。大人も子どもも同じ輪に入る。","sem":"「家の手」","ex":{"t":"not end chore:s ; end day:s .","ja":"家事は終わらない。終わるのは一日のほうだ。"}}
+{"id":"sweep","proto":"sulim","pos":"v","ja":["掃く"],"note":"沖のほうへ掃く。陸へ掃くと砂が帰ると言う。","ex":{"t":"sweep.FLOW seaward , not under mat:g .","ja":"沖のほうへ掃いて。敷物の下へじゃなく。"}}
+{"id":"put_out","from":["fire","sleep"],"pos":"v","ja":["火を消す","灯りを消す"],"sem":"「火を眠らせる」","ex":{"t":"put_out.FLOW lamp:o , not sleep.FLOW moon:s .","ja":"灯りを消して。月は眠らないから。"}}
+{"id":"rock_baby","from":["boat","sleep"],"pos":"v","ja":["ゆすって寝かせる"],"note":"高床の家は潮でわずかに揺れるので、海の上の子はよく眠るという。","sem":"「舟で眠る」","ex":{"t":"rock_baby.FLOW he_she:o slowly , like tide:g .","ja":"潮のように、ゆっくりゆすってやって。"}}
+{"id":"empty_stake","from":["mooring","forget"],"pos":"n","cls":"dry","ja":["忘れ杭"],"note":"家のなくなったあとに立つ杭。引き抜かず、鳥の休み場にする。","sem":"「忘れのもやい」","ex":{"t":"sit bird:s on empty_stake:g : there dwell.EBB house:s we_us:g .","ja":"忘れ杭に鳥がとまっている。うちはあそこにあった。"}}
+{"id":"roof_day","from":["day","roof"],"pos":"n","cls":"dry","ja":["屋根ふきの日"],"note":"町じゅうが一軒の家に集まる。昼の汁はその家が出す。","sem":"「屋根の日」","ex":{"t":"come.FLOW all_of_house:s on roof_day:g with reed:g .","ja":"屋根ふきの日には、家の者みんなが葦を持って来る。"}}
+{"id":"sieve","from":["net","sand"],"pos":"n","cls":"wet","ja":["ふるい"],"sem":"「砂の網」","ex":{"t":"go sand:s through_hole , and dwell stone:s in sieve:g .","ja":"砂は落ちて、石がふるいに残る。"}}
+{"id":"through_hole","from":["hole","go"],"pos":"adv","ja":["つきぬけて"],"sem":"「穴を行って」"}
+{"id":"match_stick","from":["wood","fire"],"pos":"n","cls":"wet","ja":["マッチ"],"sem":"「火の木」","ex":{"t":"wet_adj match_stick:s . ask.FLOW fire:o from neighbor:g .","ja":"マッチがしめっている。隣に火をもらって来て。"}}
+{"id":"sand_letter","from":["letter","sand"],"pos":"n","cls":"dry","ja":["砂の文字","すぐ消えるもの"],"note":"干潟に指で書く字。次の潮までの伝言。","sem":"「砂の文字」","ex":{"t":"read.EBB tide:s sand_letter:o , and not answer.EBB it:s .","ja":"砂の文字を読んだのは潮で、返事はなかった。"}}
+{"id":"grey","from":["ash","-os"],"pos":"adj","ja":["灰色の"],"note":"三十をこえる灰色の言い分けがあり、これはいちばん大まかな語。","sem":"「灰のような」","ex":{"t":"grey sea:s , grey sky:s ; red boat:s sibling:g .","ja":"海も空も灰色で、きょうだいの舟だけが赤い。"}}
+{"id":"fade","from":["white","-om"],"pos":"v","ja":["色あせる"],"sem":"「おのずと白くなる」","ex":{"t":"fade.EBB hat:s father:g by sun:g .","ja":"父の帽子は日にあたって色あせた。"}}
+{"id":"mud_dye","from":["cloth","mud"],"pos":"n","cls":"wet","ja":["泥染め"],"note":"黒泥に八度つけて八度干す。仕上がりは黒でなく深い銀。","sem":"「泥の布」","ex":{"t":"wear grandmother:s mud_dye:o on day:g big .","ja":"特別な日、祖母は泥染めを着る。"}}
+{"id":"tidy","from":["put","road"],"pos":"v","ja":["片づける"],"sem":"「道に置く」","ex":{"t":"tidy.FLOW toy.PL:o , or take.FLOW tide:s it:o .","ja":"おもちゃを片づけなさい。でないと潮が持って行くよ。"}}
+{"id":"fetch_water","from":["water","carry"],"pos":"v","ja":["水をくむ"],"sem":"「水を運ぶ」","ex":{"t":"fetch_water.EBB I:s from rain_jar:g , when sleep still all_people:s .","ja":"みんながまだ眠っているうちに、雨がめから水をくんだ。"}}
+{"id":"light_fire","from":["fire","wake"],"pos":"v","ja":["火をおこす"],"sem":"「火を起こす」","ex":{"t":"light_fire.EBB grandmother:s , and sit.EBB cat:s near .","ja":"祖母が火をおこすと、猫がそばにすわった。"}}
+{"id":"lamp_wait","from":["lamp","wait"],"pos":"n","cls":"wet","ja":["待ち灯"],"note":"まだ帰らない人がいる夜、沖の窓に置く灯り。帰るまで誰も消さない。","sem":"「待つ手灯り」","ex":{"t":"not put_out.FLOW lamp_wait:o : not return.EBB sibling:s still .","ja":"待ち灯を消さないで。きょうだいがまだ帰らない。"}}
+{"id":"brick","from":["bread","mud"],"pos":"n","cls":"dry","ja":["日干しれんが"],"sem":"「泥の焼き餅」","ex":{"t":"break.EBB rainfall:s brick.PL:o that make.EBB we_us:s yesterday .","ja":"きのう作ったれんがを、雨がこわしてしまった。"}}
+{"id":"recipe","from":["road","soup"],"pos":"n","cls":"dry","ja":["作り方","料理の手順"],"note":"分量は言わず、順番と潮の時だけを教える。","sem":"「汁の道」","ex":{"t":"ask.EBB I:s recipe:o , but give.EBB grandmother:s spoon:o only to I:g .","ja":"作り方を聞いたら、祖母はさじを一本くれただけだった。"}}
+{"id":"dining_circle","from":["mat","food"],"pos":"n","cls":"wet","ja":["食事の輪"],"note":"円くすわって食べる。上座はない。戸口に近い人がよそう。","sem":"「食べ物の敷物」","ex":{"t":"sit.FLOW in dining_circle:g , not at_window .","ja":"輪に入ってすわって。窓ぎわじゃなくて。"}}
+{"id":"at_window","from":["near_adj","window"],"pos":"adv","ja":["窓ぎわに"]}
+{"id":"ladle","from":["spoon","soup"],"pos":"n","cls":"wet","ja":["おたま"],"sem":"「汁のさじ」"}
+{"id":"kettle","from":["pot","tea"],"pos":"n","cls":"wet","ja":["やかん"],"sem":"「茶の鍋」","ex":{"t":"sing.FLOW kettle:s : give.FLOW cup:o .","ja":"やかんが歌いだした。茶わんを出して。"}}
+{"id":"strainer","from":["net","soup"],"pos":"n","cls":"wet","ja":["こし器"],"sem":"「汁の網」"}
+{"id":"chopstick","from":["finger","reed"],"pos":"n","cls":"wet","ja":["箸"],"note":"葦の茎を二本。食べ終わると水に流した。","sem":"「葦の指」","ex":{"t":"lose.EBB I:s chopstick:o one ; not can I:s eat .","ja":"箸を一本なくして、食べられない。"}}
+{"id":"stew","from":["soup","thick"],"pos":"n","cls":"wet","ja":["煮こみ"],"sem":"「濃い汁」","ex":{"t":"good stew:s when cold house:s .","ja":"家が寒いときは煮こみがいい。"}}
+{"id":"fried","from":["oil","hot"],"pos":"n","cls":"wet","ja":["揚げ物"],"sem":"「熱い油」"}
+{"id":"wrap_leaf","from":["leaf_veg","fish"],"pos":"n","cls":"wet","ja":["魚の葉包み"],"note":"青菜でくるんで灰に埋める。開けた人が最初に食べる。","sem":"「魚の青菜」","ex":{"t":"open.FLOW you:s wrap_leaf:o , not I:s .","ja":"葉包みを開けるのは、私じゃなくあなただよ。"}}
+{"id":"fish_ball","from":["fish","round"],"pos":"n","cls":"wet","ja":["魚団子"]}
+{"id":"fish_roe","from":["fish","child"],"pos":"n","cls":"wet","ja":["魚の卵"],"sem":"「魚の子ども」"}
+{"id":"shell_soup","from":["soup","shell"],"pos":"n","cls":"wet","ja":["貝汁"],"note":"食べ終えた貝がらは椀のふちに並べ、数だけ笑い話をする。","ex":{"t":"count.FLOW shell.PL:o , and give.FLOW story:o eight !","ja":"貝がらを数えて。話を八つしてちょうだい!"}}
+{"id":"eight_beans","from":["bean","eight"],"pos":"n","cls":"wet","ja":["八つ豆"],"note":"誕生日に食べる八粒の豆。最後の一粒は残し、来年の自分にやる。","sem":"「八つの豆」","ex":{"t":"not eat.FLOW eight_beans:o all : dwell you:s also in year:g new .","ja":"八つ豆を全部食べないで。来年のあなたもいるんだから。"}}
+{"id":"wake_soup","from":["soup","dry_adj"],"pos":"n","cls":"dry","ja":["名移しの汁"],"note":"葬儀で、名を乾の類に移したあとに飲む、塩を入れない汁。","sem":"「乾いた汁」","ex":{"t":"drink.EBB we_all:s wake_soup:o , and quiet.EBB house:s .","ja":"名移しの汁を飲んで、家は静かになった。"}}
+{"id":"birth_salt","from":["salt","child"],"pos":"n","cls":"wet","ja":["生まれ塩"],"note":"赤ん坊の足の裏につける、ひとつまみの塩。","sem":"「子どもの塩」","ex":{"t":"lick.EBB dog:s birth_salt:o from foot:g baby:g .","ja":"犬が赤ん坊の足の生まれ塩をなめてしまった。"}}
+{"id":"picnic","from":["meal","flat"],"pos":"n","cls":"dry","ja":["干潟の弁当"],"ex":{"t":"begin.FLOW picnic:s , when go tide:s .","ja":"潮が引いたら、干潟の弁当を始めよう。"}}
+{"id":"overcook","from":["cook","forget"],"pos":"v","ja":["煮すぎる","焦がす"],"sem":"「料理して忘れる」","ex":{"t":"overcook.EBB I:s rice:o again , because read I:s .","ja":"読んでいて、また米を焦がしてしまった。"}}
+{"id":"taste_v","from":["lick","know"],"pos":"v","ja":["味見する"],"sem":"「なめて知る」","ex":{"t":"taste_v.FLOW : q want it:s salt:o ?","ja":"味見して。塩が足りない?"}}
+{"id":"serve","from":["give","bowl"],"pos":"v","ja":["よそう"],"sem":"「鉢を与える」","ex":{"t":"serve.FLOW first to guest:g .","ja":"まずお客さんによそって。"}}
+{"id":"hospitality","from":["door","hot"],"pos":"n","cls":"dry","ja":["もてなし"],"sem":"「あたたかい戸」"}
+{"id":"mould","from":["flower","old"],"pos":"n","cls":"wet","ja":["かび"],"sem":"「古い花」","ex":{"t":"dwell mould:s on bread:g : give.FLOW it:o to fish.PL:g .","ja":"パンにかびが生えた。魚にやって。"}}
+{"id":"crumb","from":["sand","bread"],"pos":"n","cls":"wet","ja":["パンくず"],"sem":"「パンの砂」","ex":{"t":"follow bird.PL:s crumb:o until bed:g sibling:g .","ja":"鳥がパンくずをたどって、きょうだいの寝床まで来る。"}}
+{"id":"stone_oven","from":["house","bread"],"pos":"n","cls":"dry","ja":["石がま"],"sem":"「パンの家」"}
+{"id":"salt_pan","from":["flat","salt"],"pos":"n","cls":"dry","ja":["塩田"],"sem":"「塩の干潟」","ex":{"t":"white salt_pan:s more over moon:g .","ja":"塩田は月より白い。"}}
+{"id":"jacket","from":["clothes","wind"],"pos":"n","cls":"wet","ja":["上着"],"sem":"「風の服」","ex":{"t":"give.FLOW jacket:o you:g to he_she:g ; shiver he_she:s .","ja":"上着を貸してあげて。あの人、ふるえている。"}}
+{"id":"gloves","from":["clothes","finger"],"pos":"n","cls":"wet","ja":["手袋"],"sem":"「指の服」","ex":{"t":"dwell hole:s in gloves:g , and cold finger:s one .","ja":"手袋に穴があって、指が一本だけ寒い。"}}
+{"id":"scarf","from":["rope","neck"],"pos":"n","cls":"wet","ja":["えり巻き"],"sem":"「首の綱」","ex":{"t":"weave.FLOW grandmother:s scarf:o ; long more already it:s over I:g .","ja":"祖母はえり巻きを編んでいる。もう私より長い。"}}
+{"id":"sock","from":["bag","foot"],"pos":"n","cls":"wet","ja":["くつ下"],"sem":"「足の袋」"}
+{"id":"apron","from":["door","belly"],"pos":"n","cls":"wet","ja":["前かけ"],"sem":"「腹の戸」"}
+{"id":"night_clothes","from":["clothes","sleep"],"pos":"n","cls":"wet","ja":["ねまき"]}
+{"id":"work_clothes","from":["clothes","mud"],"pos":"n","cls":"wet","ja":["泥着","仕事着"],"sem":"「泥の服」","ex":{"t":"wear.FLOW work_clothes:o , not mud_dye:o !","ja":"泥着を着なさい、泥染めじゃなくて!"}}
+{"id":"jewel","from":["shell","light"],"pos":"n","cls":"dry","ja":["かざり玉","宝石"],"sem":"「光の貝」"}
+{"id":"necklace","from":["rope","shell"],"pos":"n","cls":"wet","ja":["首かざり"],"note":"もらった貝を一つずつ足す。長さはつき合いの長さ。","sem":"「貝の綱」","ex":{"t":"dwell shell:s you:g on necklace:g I:g still .","ja":"あなたの貝は、いまも私の首かざりにある。"}}
+{"id":"ring","from":["knot","finger"],"pos":"n","cls":"wet","ja":["指輪"],"sem":"「指の結び目」"}
+{"id":"tangle","from":["net","hair"],"pos":"n","cls":"wet","ja":["もつれ"],"sem":"「髪の網」"}
+{"id":"hair_cut","from":["cut","hair"],"pos":"v","ja":["髪を切る"],"sem":"「髪を切る」","ex":{"t":"hair_cut.EBB I:s by self:g , and laugh.EBB mirror:s .","ja":"自分で髪を切ったら、鏡に笑われた。"}}
+{"id":"shave","from":["cut","beard"],"pos":"v","ja":["ひげをそる"],"ex":{"t":"shave.EBB father:s , and weep.EBB baby:s : who:s he_she:s ?","ja":"父がひげをそったら赤ん坊が泣いた。これ誰、と。"}}
+{"id":"dress_up","from":["wear","beautiful"],"pos":"v","ja":["着かざる"]}
+{"id":"barefoot_mark","from":["foot","dry_adj"],"pos":"n","cls":"dry","ja":["乾いた足","陸の人"],"note":"泥を歩いたことのない人。からかい半分。","sem":"「乾いた足」","ex":{"t":"be barefoot_mark:s he_she:s , but learn he_she:s quickly .","ja":"あの人は乾いた足だけれど、おぼえが早い。"}}
+{"id":"house_tide","from":["house","water"],"pos":"n","cls":"dry","ja":["水の上の家","沖の家"],"sem":"「水の家」"}
+{"id":"doorway_talk","from":["word","threshold"],"pos":"n","cls":"dry","ja":["戸口話","立ち話"],"note":"「入って」と言われるまでの長い話。","sem":"「敷居のことば」","ex":{"t":"long doorway_talk:s more over visit_n:g .","ja":"戸口話のほうが、訪問より長い。"}}
+{"id":"ceiling","from":["sky","house"],"pos":"n","cls":"dry","ja":["天井"],"sem":"「家の空」","ex":{"t":"dwell water:s on ceiling:g , like map:g .","ja":"天井に、地図のような雨のしみがある。"}}
+{"id":"draught","from":["wind","thin"],"pos":"n","cls":"breath","ja":["すきま風"],"sem":"「やせた風」","ex":{"t":"come draught:s by hole:g and drink candle:o .","ja":"すきま風が穴から来て、ろうそくを飲んでしまう。"}}
+{"id":"stair_creak","from":["voice","floor"],"pos":"n","cls":"wet","ja":["床鳴り"],"note":"誰が歩いているか、音で分かる。","sem":"「床の声」","ex":{"t":"know I:s stair_creak:o father:g .","ja":"父の床鳴りは、聞けば分かる。"}}
+{"id":"curtain","from":["cloth","window"],"pos":"n","cls":"wet","ja":["窓かけ","カーテン"]}
+{"id":"rug","from":["mat","hot"],"pos":"n","cls":"wet","ja":["厚い敷物"]}
+{"id":"drawer","from":["box","table"],"pos":"n","cls":"wet","ja":["引き出し"],"sem":"「卓の箱」","ex":{"t":"dwell nail_iron:s , key:s , and tooth:s I:g in drawer:g .","ja":"引き出しには、くぎと鍵と、私の歯がある。"}}
+{"id":"wardrobe","from":["box","clothes"],"pos":"n","cls":"wet","ja":["たんす"],"sem":"「服の箱」"}
+{"id":"trunk_letters","from":["basket","letter"],"pos":"n","cls":"dry","ja":["手紙箱"],"note":"屋根裏に上げておく。家が流れても、これだけは持って出る。","sem":"「手紙のかご」","ex":{"t":"carry.FLOW mother:s trunk_letters:o , not gold:o .","ja":"母が運ぶのは手紙箱だ。金ではない。"}}
+{"id":"bathroom","from":["room","water"],"pos":"n","cls":"dry","ja":["水場","洗い場"]}
+{"id":"bedroom","from":["room","sleep"],"pos":"n","cls":"dry","ja":["寝間"]}
+{"id":"guest_room","from":["room","guest"],"pos":"n","cls":"dry","ja":["客間"]}
+{"id":"workshop","from":["house","tool"],"pos":"n","cls":"dry","ja":["仕事場"],"sem":"「道具の家」","ex":{"t":"sleep father:s in workshop:g , when not good word:s with mother:g .","ja":"母との話がまずいとき、父は仕事場で寝る。"}}
+{"id":"boat_house","from":["roof","boat"],"pos":"n","cls":"dry","ja":["舟小屋"],"sem":"「舟の屋根」"}
+{"id":"net_loft","from":["room","net"],"pos":"n","cls":"dry","ja":["網部屋"],"note":"雨の日の集まり場。恋の話はたいていここから始まる。","sem":"「網の部屋」","ex":{"t":"begin.EBB love_n:s they:g in net_loft:g .","ja":"二人の愛は網部屋で始まった。"}}
+{"id":"walkway","from":["bridge","wood"],"pos":"n","cls":"dry","ja":["渡り板"],"note":"家と家をつなぐ板。仲が悪くなっても外さない。","sem":"「木の橋」","ex":{"t":"not love they:s , but dwell still walkway:s .","ja":"仲はよくないが、渡り板はまだかかっている。"}}
+{"id":"household","from":["roof","one"],"pos":"n","cls":"dry","ja":["世帯","ひとつ屋根"],"note":"八町の票は一世帯でなく一人ずつ数える。","sem":"「一つの屋根」"}
+{"id":"homesick","from":["smell","return"],"pos":"n","cls":"wet","ja":["里ごころ"],"sem":"「帰るにおい」","ex":{"t":"come homesick:s with smell:g soup:g .","ja":"汁のにおいといっしょに、里ごころがやって来る。"}}
+{"id":"sigh","from":["wind","heart"],"pos":"n","cls":"wet","ja":["ため息"],"sem":"「心の風」","ex":{"t":"big sigh:s dog:g .","ja":"犬が大きなため息をつく。"}}
+{"id":"smile_n","from":["face","open"],"pos":"n","cls":"wet","ja":["ほほえみ"],"sem":"「開いた顔」"}
+{"id":"wrinkle","from":["road","face"],"pos":"n","cls":"wet","ja":["しわ"],"sem":"「顔の道」","ex":{"t":"many wrinkle:s grandmother:g , and go it:s all to eye:g .","ja":"祖母のしわは多く、みんな目のほうへ続いている。"}}
+{"id":"freckle","from":["sand","face"],"pos":"n","cls":"wet","ja":["そばかす"],"sem":"「顔の砂」"}
+{"id":"goosebumps","from":["skin","bird"],"pos":"n","cls":"wet","ja":["鳥肌"],"sem":"「鳥の皮」"}
+{"id":"bald","from":["head","stone"],"pos":"adj","ja":["はげた"],"sem":"「頭が石」","ex":{"t":"bald grandfather:s , and love bird.PL:s he_she:o .","ja":"祖父ははげていて、鳥たちに好かれている。"}}
+{"id":"left_hand","from":["hand","heart"],"pos":"n","cls":"wet","ja":["左手"],"sem":"「心の手」","ex":{"t":"write I:s by left_hand:g .","ja":"私は左手で書く。"}}
+{"id":"right_hand","from":["hand","oar"],"pos":"n","cls":"wet","ja":["右手"],"sem":"「櫂の手」"}
+{"id":"brain","from":["mud","head"],"pos":"n","cls":"wet","ja":["脳"],"sem":"「頭の泥」"}
+{"id":"nerve","from":["thread","body"],"pos":"n","cls":"wet","ja":["神経"],"sem":"「体の糸」"}
+{"id":"skull","from":["bowl","head"],"pos":"n","cls":"dry","ja":["頭の骨"],"sem":"「頭の鉢」"}
+{"id":"womb","from":["house","child"],"pos":"n","cls":"wet","ja":["子宮"],"sem":"「子どもの家」"}
+{"id":"sleep_talk","from":["say","sleep"],"pos":"v","ja":["寝言を言う"],"sem":"「眠って言う」","ex":{"t":"sleep_talk sibling:s number.PL:o .","ja":"きょうだいは寝言で数を言う。"}}
+{"id":"snore","from":["boat","nose"],"pos":"n","cls":"wet","ja":["いびき"],"sem":"「鼻の舟」","ex":{"t":"come snore:s father:g from room:g other .","ja":"別の部屋から父のいびきが聞こえてくる。"}}
+{"id":"fall_asleep","from":["sink","sleep"],"pos":"v","ja":["寝入る"],"sem":"「眠りに沈む」","ex":{"t":"fall_asleep.EBB he_she:s with book:g open_adj .","ja":"本を開いたまま寝入ってしまった。"}}
+{"id":"diarrhea","from":["belly","water"],"pos":"n","cls":"wet","ja":["腹くだし"],"sem":"「水の腹」"}
+{"id":"headache","from":["pain","head"],"pos":"n","cls":"wet","ja":["頭痛"],"ex":{"t":"come.EBB headache:s , when begin.EBB they:s sing .","ja":"みんなが歌いだしたら、頭痛がしてきた。"}}
+{"id":"toothache","from":["pain","tooth"],"pos":"n","cls":"wet","ja":["歯の痛み"]}
+{"id":"sunburn","from":["bite","sun"],"pos":"n","cls":"wet","ja":["日やけ"],"sem":"「太陽がかむ」","ex":{"t":"red sunburn:s on neck:g : want.EBB you:s hat:o .","ja":"首が日やけで赤い。帽子が要ったね。"}}
+{"id":"frostbite","from":["bite","wind"],"pos":"n","cls":"wet","ja":["しもやけ"],"sem":"「風がかむ」"}
+{"id":"seasick","from":["belly","boat"],"pos":"adj","ja":["舟に酔った"],"sem":"「腹が舟」"}
+{"id":"recover_day","from":["day","heal"],"pos":"n","cls":"dry","ja":["治り日"],"note":"病み上がりに一日、何もしないでよい日。学校にも仕事にも通る理由。","sem":"「癒しの日」","ex":{"t":"be recover_day:s today : not ask.FLOW I:o .","ja":"今日は治り日。何も頼まないで。"}}
+{"id":"crutch","from":["arm","wood"],"pos":"n","cls":"wet","ja":["松葉づえ"],"sem":"「木の腕」"}
+{"id":"fishing_rod","from":["arm","reed"],"pos":"n","cls":"wet","ja":["釣りざお"],"sem":"「葦の腕」"}
+{"id":"saw_dust","from":["dust","wood"],"pos":"n","cls":"wet","ja":["おがくず"],"sem":"「木のほこり」"}
+{"id":"chisel","from":["tooth","iron"],"pos":"n","cls":"wet","ja":["のみ"],"sem":"「鉄の歯」"}
+{"id":"pliers","from":["crab","iron"],"pos":"n","cls":"wet","ja":["やっとこ","ペンチ"],"note":"道具なので、かにの名でも標は濡。","sem":"「鉄のかに」","ex":{"t":"give.FLOW pliers:o ; not want nail_iron:s come .","ja":"ペンチを貸して。くぎが出て来たがらない。"}}
+{"id":"chain","from":["rope","iron"],"pos":"n","cls":"dry","ja":["くさり"],"sem":"「鉄の綱」"}
+{"id":"rubber","from":["milk","tree"],"pos":"n","cls":"wet","ja":["ゴム"],"sem":"「木の乳」"}
+{"id":"phone_charger","from":["hearth","light"],"pos":"n","cls":"wet","ja":["充電器"],"sem":"「光のかまど」","ex":{"t":"who:s take.EBB phone_charger:o I:g ?","ja":"充電器を持っていったのは誰。"}}
+{"id":"rice_cooker","from":["pot","light"],"pos":"n","cls":"wet","ja":["炊飯器","電気鍋"],"sem":"「光の鍋」"}
+{"id":"stopper","from":["tongue","bottle"],"pos":"n","cls":"wet","ja":["栓"],"sem":"「びんの舌」"}
+{"id":"pin","from":["tooth","cloth"],"pos":"n","cls":"wet","ja":["留め針"],"sem":"「布の歯」"}
+{"id":"magnifier","from":["eye","big"],"pos":"n","cls":"wet","ja":["虫めがね"],"sem":"「大きい目」","ex":{"t":"see.EBB child:s eye:o crab:g by magnifier:g , and see.EBB crab:s he_she:o .","ja":"子どもが虫めがねでかにの目を見ると、かにも子どもを見た。"}}
+{"id":"string_bag","from":["net","hand"],"pos":"n","cls":"wet","ja":["手網袋"],"sem":"「手の網」"}
+{"id":"wind_catcher","from":["bird","roof"],"pos":"n","cls":"wet","ja":["風見鳥"],"note":"屋根の木の鳥。くちばしが沖を向いたら洗濯物を入れる。","sem":"「屋根の鳥」","ex":{"t":"see seaward wind_catcher:s : take.FLOW clothes:o !","ja":"風見鳥が沖を向いた。洗濯物を入れて!"}}
+{"id":"silver_grey","from":["grey","fish"],"pos":"adj","ja":["魚灰の"],"note":"光がうごく銀の灰色。引いた直後の干潟。","sem":"「魚の灰色」","ex":{"t":"silver_grey flat:s after tide:g .","ja":"潮のあとの干潟は魚灰色だ。"}}
+{"id":"smoke_grey","from":["grey","smoke"],"pos":"adj","ja":["煙灰の"],"note":"遠い島の色。近づくと消える。","sem":"「煙の灰色」","ex":{"t":"smoke_grey island:s still : row.FLOW , row.FLOW .","ja":"島はまだ煙灰色だ。こげ、こげ。"}}
+{"id":"bone_white","from":["white","bone"],"pos":"adj","ja":["骨白の"],"note":"洗いざらしの流れ木や古い布の白。","ex":{"t":"bone_white clothes:s grandfather:g , and love he_she:s it:o more .","ja":"祖父の服は骨白になり、そのぶん大事にしている。"}}
+{"id":"night_blue","from":["blue","night"],"pos":"adj","ja":["夜青の"],"sem":"「夜の青」"}
+{"id":"rust_red","from":["red","iron"],"pos":"adj","ja":["さび色の"],"sem":"「鉄の赤」"}
+{"id":"laundry","from":["clothes","wet_adj"],"pos":"n","cls":"wet","ja":["洗濯物"],"sem":"「濡れた服」","ex":{"t":"take.EBB wind:s laundry:o to house:g neighbor:g .","ja":"風が洗濯物を隣の家へ運んだ。"}}
+{"id":"laundry_line","from":["rope","clothes"],"pos":"n","cls":"wet","ja":["物干し綱"],"sem":"「服の綱」"}
+{"id":"iron_clothes","from":["stone","cloth"],"pos":"n","cls":"wet","ja":["のし石","アイロン"],"sem":"「布の石」"}
+{"id":"air_out","from":["drink","wind"],"pos":"v","ja":["風を通す"],"sem":"「風を飲む」","ex":{"t":"open.FLOW window:o , and air_out.CAUS.FLOW bed:o .","ja":"窓を開けて、寝床に風を通して。"}}
+{"id":"waste_not","from":["salt","all"],"pos":"adv","ja":["残らず","あますところなく"],"sem":"「塩まで全部」","ex":{"t":"eat.EBB dog:s cake:o waste_not .","ja":"犬が菓子を残らず食べた。"}}
+{"id":"errand","from":["go","small"],"pos":"n","cls":"dry","ja":["おつかい"],"sem":"「小さな行くこと」","ex":{"t":"give.FLOW errand:o to I:g , want I:s see boat.PL:o .","ja":"おつかいを言いつけて。舟が見たいから。"}}
+{"id":"broth","from":["water","bone"],"pos":"n","cls":"wet","ja":["だし"],"sem":"「骨の水」","ex":{"t":"cook.FLOW slowly broth:o : old more it:s , good more it:s .","ja":"だしはゆっくり煮て。古いほど、うまい。"}}
+{"id":"bitter_leaf","from":["leaf_veg","mud"],"pos":"n","cls":"wet","ja":["泥菜"],"note":"塩の泥に生える葉。苦いが、新しい年の最初の青いもの。","sem":"「泥の青菜」","ex":{"t":"begin year:s new , when bitter bitter_leaf:s on tongue:g .","ja":"泥菜が舌に苦いとき、新しい年が始まる。"}}
+{"id":"burnt","from":["food","ash"],"pos":"n","cls":"wet","ja":["焦げ"],"note":"鍋の底の焦げは、作った人が食べてよい。","sem":"「灰の食べ物」","ex":{"t":"say father:s that love he_she:s burnt:o . q true it_dry:s ?","ja":"父は焦げが好きだと言う。ほんとうかな。"}}
+{"id":"trousers","from":["clothes","leg"],"pos":"n","cls":"wet","ja":["ズボン"],"sem":"「脚の服」","ex":{"t":"short trousers:s sibling:g ; not short.EBB trousers:s , long.EBB leg:s .","ja":"ズボンが短い。縮んだんじゃない、脚が伸びたんだ。"}}
+{"id":"skirt","from":["clothes","round"],"pos":"n","cls":"wet","ja":["腰布"],"note":"渡りのときは帯にはさんで上げる。男女とも着る。","sem":"「まるい服」"}
+{"id":"hem","from":["shore","clothes"],"pos":"n","cls":"wet","ja":["すそ"],"sem":"「服の岸」","ex":{"t":"wet_adj hem:s they:g : play.EBB.TRACE they:s in under_house:g .","ja":"すそが濡れている。床下で遊んでいたらしい。"}}
+{"id":"braid","from":["weave","hair"],"pos":"v","ja":["髪を編む"],"ex":{"t":"braid.EBB mother:s hair:o I:g , and hurt.EBB head:s .","ja":"母が髪を編んでくれて、頭が痛かった。"}}
+{"id":"land_house","from":["house","land"],"pos":"n","cls":"dry","ja":["陸の家"],"ex":{"t":"quiet land_house:s : not hear.FLOW you:s tide:o there .","ja":"陸の家は静かだ。あそこでは潮が聞こえない。"}}
+{"id":"sew_box","from":["box","thread"],"pos":"n","cls":"wet","ja":["裁縫箱"],"sem":"「糸の箱」","ex":{"t":"open.EBB I:s sew_box:o for cake:g , but dwell thread:s only .","ja":"菓子かと思って裁縫箱を開けたら、糸だけだった。"}}
+{"id":"babysit","from":["sit","child"],"pos":"v","ja":["子守をする"],"sem":"「子どもとすわる」","ex":{"t":"babysit.EBB I:s , and tired.EBB I:s more over child:g .","ja":"子守をして、子どもより先に私が疲れた。"}}
+{"id":"night_food","from":["food","night"],"pos":"n","cls":"wet","ja":["夜食"],"sem":"「夜の食べ物」","ex":{"t":"find.EBB I:s father:o with night_food:g in kitchen:g .","ja":"台所で、夜食を手にした父を見つけた。"}}
+{"id":"simmer","from":["sing","pot"],"pos":"v","ja":["ことこと煮える"],"sem":"「鍋が歌う」","ex":{"t":"simmer soup:s , and wait we_all:s .","ja":"汁はことこと煮え、私たちは待つ。"}}
+{"id":"knead","from":["hand","bread"],"pos":"v","ja":["こねる"],"sem":"「焼き餅の手」","ex":{"t":"knead.FLOW until soft it:s like ear:g .","ja":"耳のようにやわらかくなるまでこねて。"}}
+{"id":"ferment","from":["wake","salt"],"pos":"v","ja":["発酵する","わく"],"sem":"「塩が目をさます」","ex":{"t":"ferment.FLOW fish_sauce:s ; not sleep.FLOW near jar:g .","ja":"魚汁がわいてきた。かめのそばで寝ないこと。"}}
+{"id":"mix_n","from":["soup","mud"],"pos":"n","cls":"wet","ja":["ごたまぜ"],"sem":"「泥の汁」","ex":{"t":"be mix_n:s room:s sibling:g .","ja":"きょうだいの部屋はごたまぜだ。"}}
+{"id":"rice_store","from":["box","rice"],"pos":"n","cls":"wet","ja":["米びつ"]}
+{"id":"fish_head","from":["head","fish"],"pos":"n","cls":"wet","ja":["魚の頭"],"note":"いちばんよい所。その日いちばん働いた人へ。","ex":{"t":"give.EBB grandmother:s fish_head:o to dog:g today .","ja":"祖母は今日、魚の頭を犬にやった。"}}
+{"id":"fish_scale","from":["shell","fish"],"pos":"n","cls":"dry","ja":["うろこ"],"sem":"「魚の貝」","ex":{"t":"dwell fish_scale:s on cheek:g you:g , and light:s in it_dry:g .","ja":"ほおにうろこがついて、光っているよ。"}}
+{"id":"snail_soup","from":["soup","sleep"],"pos":"n","cls":"wet","ja":["寝しなの汁"],"note":"薄い海草の汁。寝る前に子どもと年寄りが飲む。","sem":"「眠りの汁」"}
+{"id":"crab_boil","from":["crab","hot"],"pos":"n","cls":"wet","ja":["ゆでがに"],"sem":"「熱いかに」","ex":{"t":"quiet table:s all , when eat.FLOW we_all:s crab_boil:o .","ja":"ゆでがにを食べるときは、卓のみんなが黙る。"}}
+{"id":"jam","from":["honey","fruit"],"pos":"n","cls":"wet","ja":["果物の煮つめ","ジャム"],"sem":"「実のみつ」","ex":{"t":"red finger:s baby:g by jam:g , and red wall:s .","ja":"赤ん坊の指がジャムで赤い。壁も赤い。"}}
+{"id":"juice","from":["water","fruit"],"pos":"n","cls":"wet","ja":["果汁"],"sem":"「実の水」"}
+{"id":"cheese","from":["stone","milk"],"pos":"n","cls":"wet","ja":["乳固め","チーズ"],"sem":"「乳の石」"}
+{"id":"sleeping_child","from":["bed","boat"],"pos":"n","cls":"wet","ja":["舟寝床"],"note":"荒れた晩、家族が一つの舟で寝る習わし。家が流れても離れないように。","sem":"「舟の寝床」","ex":{"t":"sleep.EBB we_us:s in sleeping_child:g , when come.EBB wind:s big .","ja":"大風の来た晩、私たちは舟寝床で寝た。"}}
+{"id":"house_song","from":["song","house"],"pos":"n","cls":"dry","ja":["家歌"],"note":"家ごとに一つある短い歌。夜の帰りに、灯りの見えない所で歌って場所を知らせる。","sem":"「家の歌」","ex":{"t":"sing.FLOW house_song:o , open.FLOW I:s door:o .","ja":"家歌を歌って。私が戸を開けるから。"}}
+{"id":"sitting_warmth","from":["fire","sit"],"pos":"n","cls":"wet","ja":["すわりぬくもり"],"note":"人が立ったあとの敷物の温かさ。客の長居をほめて言う。","sem":"「すわった火」","ex":{"t":"dwell still sitting_warmth:s you:g on mat:g .","ja":"敷物に、まだあなたのぬくもりがある。"}}
+{"id":"quiet_house","from":["house","quiet"],"pos":"n","cls":"dry","ja":["静か家"],"note":"人が亡くなって八日のあいだ、灯りを一つにする家。","sem":"「静かな家」","ex":{"t":"not sing.FLOW near quiet_house:g .","ja":"静か家のそばでは歌わないで。"}}
+{"id":"under_mat","from":["mat","sand"],"pos":"n","cls":"wet","ja":["へそくり"],"sem":"「砂の敷物」","ex":{"t":"find.EBB father:s under_mat:o mother:g , and not say.EBB he_she:s it:o .","ja":"父は母のへそくりを見つけたが、黙っていた。"}}
+{"id":"spare_room","from":["room","tide"],"pos":"n","cls":"dry","ja":["潮部屋"],"note":"床の低い、大潮には水の入る部屋。濡れてよい物だけ置く。","sem":"「潮の部屋」","ex":{"t":"dwell fish:s in spare_room:g again .","ja":"また潮部屋に魚がいる。"}}
+{"id":"doorstep_shoes","from":["skin","land"],"pos":"n","cls":"wet","ja":["陸靴"],"note":"町の陸の側へ行く日だけの靴。祝いの服より傷みが少ない。","sem":"「陸の皮」","ex":{"t":"small.EBB doorstep_shoes:s ; not wear.EBB I:s it:o in time:g many .","ja":"陸靴が小さくなった。何度もはいていないのに。"}}
+{"id":"storm_shutter","from":["door","wind"],"pos":"n","cls":"dry","ja":["風戸","雨戸"],"sem":"「風の戸」","ex":{"t":"close.FLOW storm_shutter:o , sing.FLOW pillar.PL:s .","ja":"風戸を閉めて。柱が鳴りだすよ。"}}
+{"id":"squeak_door","from":["bird","door"],"pos":"n","cls":"wet","ja":["戸の鳴り","蝶つがいの音"],"sem":"「戸の鳥」"}
+{"id":"corner_child","from":["corner","child"],"pos":"n","cls":"dry","ja":["子どもの隅"],"note":"叱られた子が自分から行く場所。迎えに行くのは叱った人の役目。","sem":"「子どものすみ」","ex":{"t":"sleep.EBB sibling:s in corner_child:g , and carry.EBB mother:s he_she:o .","ja":"きょうだいは子どもの隅で眠ってしまい、母が運んだ。"}}
+{"id":"window_seat","from":["chair","window"],"pos":"n","cls":"dry","ja":["窓辺の席"],"sem":"「窓のいす」"}
+{"id":"pulley","from":["wheel","rope"],"pos":"n","cls":"wet","ja":["滑車"],"sem":"「綱の車輪」"}
+{"id":"stilts","from":["leg","wood"],"pos":"n","cls":"wet","ja":["竹馬","高あし"],"note":"満ち始めの浅い水を、服を濡らさず渡るのに使う。","sem":"「木の脚」","ex":{"t":"walk child:s by stilts:g , and high more over father:g .","ja":"子どもは高あしで歩いて、父より背が高い。"}}
+{"id":"tape_sticky","from":["cloth","honey"],"pos":"n","cls":"wet","ja":["粘着テープ"],"sem":"「みつの布」","ex":{"t":"repair father:s all by tape_sticky:g .","ja":"父は何でもテープで直す。"}}
+{"id":"driftglass","from":["stone","light"],"pos":"n","cls":"dry","ja":["海ガラス"],"note":"角の取れた波のガラス。子どもの銭。","sem":"「光の石」","ex":{"t":"give.EBB child:s driftglass:o to I:g for cake:g .","ja":"子どもは菓子の代に海ガラスをくれた。"}}
+{"id":"resin","from":["blood","tree"],"pos":"n","cls":"wet","ja":["木のやに"],"sem":"「木の血」"}
+{"id":"lime_white","from":["dust","shell"],"pos":"n","cls":"dry","ja":["貝の粉","石灰"],"note":"壁の白塗りに使う。","sem":"「貝のほこり」","ex":{"t":"white hand:s all by lime_white:g .","ja":"貝の粉でみんな手が白い。"}}
+{"id":"hunch","from":["back","crooked"],"pos":"adj","ja":["背のまがった"],"sem":"「背が曲がった」"}
+{"id":"tiptoe","from":["walk","finger"],"pos":"v","ja":["つま先で歩く"],"sem":"「指で歩く」","ex":{"t":"tiptoe.FLOW ; wake.FLOW baby:s .","ja":"つま先で歩いて。赤ん坊が起きる。"}}
+{"id":"lap","from":["table","child"],"pos":"n","cls":"wet","ja":["ひざの上"],"sem":"「子どもの卓」","ex":{"t":"sleep cat:s on lap:g I:g : not can I:s go .","ja":"ひざで猫が眠っていて、行けない。"}}
+{"id":"numb","from":["foot","sand"],"pos":"adj","ja":["しびれた"],"sem":"「足が砂」","ex":{"t":"numb.EBB foot:s I:g ; go.FLOW without I:g .","ja":"足がしびれた。先に行って。"}}
+{"id":"hoarse","from":["voice","sand"],"pos":"adj","ja":["声のかれた"],"sem":"「声が砂」","ex":{"t":"hoarse.EBB I:s , because sing.EBB we_all:s all night:o .","ja":"一晩じゅう歌って、声がかれた。"}}
+{"id":"appetite","from":["mouth","tide"],"pos":"n","cls":"wet","ja":["食欲"],"sem":"「口の潮」","ex":{"t":"return.EBB appetite:s sick_person:g .","ja":"病人の食欲が戻って来た。"}}
+{"id":"childbirth_house","from":["house","be_born"],"pos":"n","cls":"dry","ja":["産屋"],"sem":"「生まれる家」"}
+{"id":"soothe","from":["wind","forehead"],"pos":"v","ja":["熱をさます","あおいでやる"],"sem":"「ひたいの風」","ex":{"t":"soothe.EBB grandmother:s I:o by fan:g until morning:g .","ja":"祖母は朝までうちわで私をあおいでくれた。"}}
+{"id":"reed_yellow","from":["yellow","reed"],"pos":"adj","ja":["枯れ葦色の"],"sem":"「葦の黄色」"}
+{"id":"deep_red","from":["red","night"],"pos":"adj","ja":["えんじの","濃い赤の"],"sem":"「夜の赤」"}
+{"id":"foam_white","from":["white","sea"],"pos":"adj","ja":["泡白の"],"note":"動いている白。じっとした白とは別の色とされる。","sem":"「海の白」","ex":{"t":"foam_white shore:s today : not go.FLOW .","ja":"今日は岸が泡白だ。行くのはよそう。"}}
+{"id":"tide_blue","from":["blue","tide"],"pos":"adj","ja":["潮青の"],"note":"満ちてくる水の、緑がかった青。","sem":"「潮の青」","ex":{"t":"tide_blue eye:s dog:g old , but see he_she:s still .","ja":"老犬の目は潮青くにごったが、まだ見えている。"}}
+{"id":"no_colour","from":["colour","wind"],"pos":"n","cls":"breath","ja":["名のない色"],"note":"夕方、呼び名を決めかねる一瞬の色。皆で黙って見る。","sem":"「風の色」","ex":{"t":"come.FLOW no_colour:s . quiet !","ja":"名のない色が来る。静かに!"}}
+{"id":"paint_n","from":["honey","colour"],"pos":"n","cls":"wet","ja":["絵の具","塗料"],"sem":"「色のみつ」","ex":{"t":"drink.EBB cat:s paint_n:o , and blue tongue:s now .","ja":"猫が絵の具をなめて、舌が青い。"}}
+{"id":"salt_flower","from":["flower","dry_adj"],"pos":"n","cls":"wet","ja":["塩の花"],"note":"塩田の水面に最初に張る薄い結晶。料理の仕上げに。","sem":"「乾いた花」","ex":{"t":"take.FLOW salt_flower:o quickly , come.FLOW wind:s .","ja":"塩の花を早くすくって。風が来る。"}}
+{"id":"hand_down","from":["clothes","sibling"],"pos":"n","cls":"wet","ja":["おさがり"],"sem":"「きょうだいの服」","ex":{"t":"love I:s hand_down:o ; know it:s already hand:o I:g .","ja":"おさがりが好き。もう私の手を知っているから。"}}
+{"id":"paint_v","from":["colour","do"],"pos":"v","ja":["塗る","色をつける"],"sem":"「色をなす」","ex":{"t":"paint_v.FLOW I:s door:o , by colour:g that want child:s .","ja":"子どもののぞむ色で、戸を塗るよ。"}}
+{"id":"share_table","from":["table","wall"],"pos":"n","cls":"dry","ja":["隣組の卓"],"note":"隣どうしの戸板を外して並べた長い卓。祝いにも相談にも使う。","sem":"「壁の卓」","ex":{"t":"laugh they:s near share_table:g still , and high moon:s .","ja":"みんなまだ長い卓で笑っている。月はもう高い。"}}
+{"id":"sick_person","from":["sick","-ne"],"pos":"n","cls":"breath","ja":["病人"],"ex":{"t":"want sick_person:s see sea:o again .","ja":"病人はもう一度海を見たがっている。"}}
+{"id":"rapid","from":["wind","foot"],"pos":"adj","ja":["足ばやの","せわしい"],"sem":"「風の足」"}
+{"id":"nap","from":["sleep","small"],"pos":"n","cls":"dry","ja":["昼寝"],"sem":"「小さい眠り」","ex":{"t":"love grandfather:s nap:o more over meal:g .","ja":"祖父は食事より昼寝が好きだ。"}}
+{"id":"clumsy","from":["hand","sleep"],"pos":"adj","ja":["不器用な"],"sem":"「手が眠っている」","ex":{"t":"clumsy father:s , but beautiful knot:s he_she:g .","ja":"父は不器用だが、結び目だけは美しい。"}}
+{"id":"skilled","from":["hand","wake"],"pos":"adj","ja":["器用な","腕のいい"],"sem":"「手が起きている」","ex":{"t":"skilled weaver:s this , and not say he_she:s it:o .","ja":"この編み手は腕がいいが、自分では言わない。"}}

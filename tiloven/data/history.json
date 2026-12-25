@@ -1,0 +1,44 @@
+{
+  "eras": [
+    { "id": "proto", "ja": "舟で来たころ", "when": "約2000年前", "about": "書いたものは残っていません。三つのことばを見くらべて、さかのぼって組み立てた形です。星じるし * は「たぶんこうだった」の合図。" },
+    { "id": "old", "ja": "古いティロヴェン", "when": "約1300年前", "about": "石に刻まれた最初の文字。母音のあいだの p t k はもうにごっていますが、語の終わりの子音は全部そろっています。" },
+    { "id": "mid", "ja": "中ごろのティロヴェン", "when": "約600年前", "about": "航海日誌や借金の証文が山ほど残る時代。舌が前へ出て、ch と sh の音が生まれました。" },
+    { "id": "now", "ja": "今のティロヴェン", "when": "約300年前から", "about": "語の終わりの p t k が沈みました。年寄りの手紙には、発音しない子音を書くくせがしばらく残ったそうです。" }
+  ],
+  "passages": [
+    { "id": "rowing", "title": "舟こぎの掛け声", "era": "proto", "about": "どの町にも、島にも、川上にも、少しずつちがう形で残る掛け声。くらべて戻すとこうなります。", "lines": [
+      { "t": "row.FLOW , row.FLOW , friend.PL !", "ja": "こげ、こげ、友よ。" },
+      { "t": "rise.FLOW water:s , go.FLOW boat:s landward .", "ja": "水が満ちる、舟は陸へ行く。" },
+      { "t": "wait fire:s and food:s on sand:g .", "ja": "砂の上で火と食べ物が待っている。" } ] },
+    { "id": "pact", "title": "八町の取り決めの石", "era": "old", "about": "引き潮のときだけ全文が読める石碑。下の二行は、たいてい泥の中です。", "lines": [
+      { "t": "dwell town:s eight on flat:g .", "ja": "干潟の上に八つの町がある。" },
+      { "t": "drink town.PL:s all from river:g one .", "ja": "町はみな一つの川から飲む。" },
+      { "t": "help town:s town:o other when rise.FLOW sea:s .", "ja": "海が満ちてくるとき、町は町を助ける。" },
+      { "t": "not close person:s road:o tide:g .", "ja": "人は潮の道をふさがない。" },
+      { "t": "stand.FLOW stone:s this until forget.FLOW.DREAM we_all:s name.PL:o we_all:g .", "ja": "私たちが自分たちの名を忘れる日まで、この石は立つ。" } ] },
+    { "id": "log", "title": "ロンに寄った舟の日誌", "era": "mid", "about": "九つめの町が砂に埋もれたあと、最初に近くを通った舟の記録。最後の一行だけ、書いた人の手がちがいます。", "lines": [
+      { "t": "come.EBB we_us:s near town:g lon_town:g in morning:g .", "ja": "朝、ロンの町の近くに来た。" },
+      { "t": "not see.EBB we_us:s house:o , see.EBB we_us:s sand:o only .", "ja": "家は見えず、砂だけを見た。" },
+      { "t": "sink.EBB.TRACE road.PL:s under sand:g .", "ja": "道は砂の下に沈んだらしい。" },
+      { "t": "stand still door:s one .", "ja": "戸がひとつ、まだ立っている。" },
+      { "t": "lose.EBB we_us:s town:o , but not lose.EBB we_us:s name:o it_dry:g .", "ja": "町はなくした。けれど、その名はなくしていない。" } ] },
+    { "id": "dam", "title": "堤に反対するビラ", "era": "now", "about": "60年ほど前の投票の前の週、八つの町の戸という戸に貼られました。", "lines": [
+      { "t": "q want you_all:s sea:o quiet ?", "ja": "静かな海がほしいですか。" },
+      { "t": "if close.FLOW.DREAM we_all:s tide:o , forget.FLOW.DREAM child.PL:s we_all:g word:o water:g .", "ja": "潮を閉じれば、子どもたちは水のことばを忘れるでしょう。" },
+      { "t": "return sea:s always . q return flat:s ?", "ja": "海はいつも帰ってきます。干潟は帰ってきますか。" } ] },
+    { "id": "school", "title": "学校の布告", "era": "now", "about": "このことばで教えると決めた年、いちばん小さな学校の戸に貼られた紙。", "lines": [
+      { "t": "tomorrow , read.FLOW and write.FLOW child.PL:s word:o we_all:g .", "ja": "あしたから、子どもたちは私たちのことばを読み、書きます。" },
+      { "t": "not know we_us:s letter.PL:o all .", "ja": "教える私たちも、文字を全部は知りません。" },
+      { "t": "so come.FLOW.DREAM also , grandmother.PL and grandfather.PL .", "ja": "ですから、おばあさん、おじいさんも来てください。" } ] }
+  ],
+  "picks": ["fire", "water", "hand", "sand", "child", "word", "love", "sea", "tree", "heart", "town", "two"],
+  "correspondence": [
+    { "ja": "語末の破裂音: 沈む / 残る / 高い声になる", "ids": ["water", "bird", "hand", "night"] },
+    { "ja": "母音のあいだの t: d / t / r", "ids": ["head", "mountain", "year", "island"] },
+    { "ja": "母音のあいだの k: g / k / 消える", "ids": ["eye", "blood", "rope", "oar"] },
+    { "ja": "i の前の t: t / s / ch", "ids": ["say", "learn", "rain", "sibling"] },
+    { "ja": "語頭の s: s / h / s", "ids": ["flat", "reed", "salt", "three"] },
+    { "ja": "語頭の w: v / w / g", "ids": ["tide", "dog", "town", "lose"] },
+    { "ja": "語末の l: l / l / 母音にとける", "ids": ["foot", "sky", "house", "sand"] }
+  ]
+}

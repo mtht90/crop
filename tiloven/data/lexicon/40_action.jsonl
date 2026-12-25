@@ -1,0 +1,532 @@
+{"id": "continue", "proto": "kiko", "pos": "v", "ja": ["続く", "続ける"], "note": "途切れずに同じことが先へのびる。", "ex": {"t": "continue.FLOW still rainfall:s .", "ja": "雨はまだ続いている。"}}
+{"id": "stop", "proto": "wola", "pos": "v", "ja": ["止まる", "やめる"], "note": "動きが止まる。潮が止まるのは「憩う」で、これは使わない。", "ex": {"t": "stop.EBB wind:s , and quiet sea:s now .", "ja": "風がやんで、海はいま静かだ。"}}
+{"id": "push", "proto": "pirik", "pos": "v", "ja": ["押す"], "note": "手や体で向こうへ動かす。", "ex": {"t": "push.EBB seaward child.PL:s boat:o .", "ja": "子どもたちが舟を沖へ押した。"}}
+{"id": "pull", "proto": "pimuna", "pos": "v", "ja": ["引く", "引っぱる"], "note": "こちらへ寄せる。潮が「引く」とは別の語。", "ex": {"t": "pull.FLOW together rope:o !", "ja": "いっしょに綱を引け!"}}
+{"id": "throw", "proto": "kupa", "pos": "v", "ja": ["投げる"], "ex": {"t": "throw.EBB sibling:s I:g rope:o to boat:g .", "ja": "きょうだいが舟へ綱を投げた。"}}
+{"id": "catch", "proto": "remep", "pos": "v", "ja": ["つかまえる", "受けとめる"], "note": "動いているものを手や網に入れる。", "ex": {"t": "catch.EBB cat:s he_she:g bird:o small .", "ja": "あの人の猫が小さな鳥をつかまえた。"}}
+{"id": "hold", "proto": "ropohum", "pos": "v", "ja": ["手に持つ", "にぎる"], "note": "手の中にある。所有のことは dwell … with で言う。", "ex": {"t": "hold.FLOW hand:o I:g .", "ja": "私の手をにぎっていて。"}}
+{"id": "leave", "proto": "nathu", "pos": "v", "ja": ["去る", "離れる"], "note": "場所や人を置いて去る。残されるほうに心が寄る言い方。たがいに道を分けるのは part_v。", "ex": {"t": "leave.EBB he_she:s town:o without word:g .", "ja": "あの人は何も言わずに町を去った。"}}
+{"id": "stay", "proto": "ruke", "pos": "v", "ja": ["とどまる", "残る"], "note": "まわりが動くなかで動かずにいる。", "ex": {"t": "stay.EBB house:s only and tree:s one .", "ja": "家と木が一本だけ残った。"}}
+{"id": "arrive", "proto": "mirap", "pos": "v", "ja": ["着く"], "ex": {"t": "arrive.EBB.HEAR already letter:s to school:g .", "ja": "手紙はもう学校に着いたそうだ。"}}
+{"id": "enter", "proto": "nilu", "pos": "v", "ja": ["入る"], "ex": {"t": "enter.EBB again crab:s in house:g .", "ja": "またかにが家に入った。"}}
+{"id": "go_out", "proto": "kumtup", "pos": "v", "ja": ["出る", "出かける"], "note": "中から外へ。"}
+{"id": "pass", "proto": "ope", "pos": "v", "ja": ["通る", "過ぎる"], "note": "道にも時にも使う。", "ex": {"t": "pass.EBB quickly year:s that_there .", "ja": "あの年は速く過ぎた。"}}
+{"id": "cross", "proto": "kolot", "pos": "v", "ja": ["渡る"], "note": "干潟や橋を向こう側まで行く。潮を読む技がいる。", "ex": {"t": "cross.FLOW we_us:s flat:o when sink water:s .", "ja": "水が下がったら、私たちは干潟を渡る。"}}
+{"id": "run", "proto": "kahen", "pos": "v", "ja": ["走る"], "ex": {"t": "run.EBB quickly dog:s on sand:g wet_adj .", "ja": "犬は濡れた砂の上を速く走った。"}}
+{"id": "jump", "proto": "surul", "pos": "v", "ja": ["跳ぶ", "はねる"]}
+{"id": "climb", "proto": "kakaso", "pos": "v", "ja": ["登る"]}
+{"id": "spin", "proto": "kasup", "pos": "v", "ja": ["回る"], "note": "同じ場所でくるくる回る。"}
+{"id": "move", "proto": "rasa", "pos": "v", "ja": ["動く"], "note": "いちばん広い「動く」。", "ex": {"t": "not move stone:s this .", "ja": "この石は動かない。"}}
+{"id": "send", "proto": "lemilul", "pos": "v", "ja": ["送る"], "ex": {"t": "send.EBB I:s letter:o to father:g yesterday .", "ja": "きのう父に手紙を送った。"}}
+{"id": "bring", "proto": "rowit", "pos": "v", "ja": ["持って来る"], "note": "来る側から見る。持って行くのは carry。", "ex": {"t": "bring.FLOW.DREAM salt:o , please .", "ja": "塩を持って来てもらえますか。"}}
+{"id": "show", "from": ["see", "-is"], "pos": "v", "ja": ["見せる"], "note": "「見えるようにする」。", "ex": {"t": "show.FLOW.DREAM to I:g road:o .", "ja": "道を見せて(教えて)ください。"}}
+{"id": "seek", "proto": "onma", "pos": "v", "ja": ["さがす"], "note": "まだ見つかっていないあいだの動き。見つかれば find。", "ex": {"t": "seek.FLOW grandfather:s oar:o he_she:g .", "ja": "祖父は自分の櫂をさがしている。"}}
+{"id": "change", "proto": "arot", "pos": "v", "ja": ["変わる", "変える"], "note": "濡れたものはみな変わる、という言い回しがある。", "ex": {"t": "change always thing.PL:s wet_adj .", "ja": "濡れたものはいつも変わる。"}}
+{"id": "become", "proto": "makop", "pos": "v", "ja": ["〜になる"], "note": "なったものを先に言う。be と同じ語順。", "ex": {"t": "become.EBB man:s child:s that_there .", "ja": "あの子はもう大人の男になった。"}}
+{"id": "grow", "proto": "sisu", "pos": "v", "ja": ["育つ", "のびる"], "ex": {"t": "grow quickly reed:s near water:g .", "ja": "水辺の葦は速くのびる。"}}
+{"id": "tear", "proto": "ratap", "pos": "v", "ja": ["やぶれる", "裂ける"], "note": "布や網のように薄いもの、編んだものに。", "ex": {"t": "tear.EBB net:s I:g on stone:g .", "ja": "網が石でやぶれた。"}}
+{"id": "bend", "proto": "kuken", "pos": "v", "ja": ["曲げる", "まがる"], "note": "棒や体の形が弓のようになる。向きを変えるのは turn。", "ex": {"t": "bend.FLOW foot:o you:g , and stand.FLOW slowly .", "ja": "ひざを曲げて、ゆっくり立ちなさい。"}}
+{"id": "cover", "proto": "poka", "pos": "v", "ja": ["おおう", "かぶせる"], "ex": {"t": "cover.EBB sand:s road.PL:o all of_old .", "ja": "昔、砂がすべての道をおおった。"}}
+{"id": "fill", "proto": "wotlup", "pos": "v", "ja": ["満たす", "いっぱいにする"], "note": "器をいっぱいにする。潮が満ちるのは rise。", "ex": {"t": "fill.FLOW mouth:o you:g with food:g , but not say.FLOW !", "ja": "口いっぱいに食べていいから、しゃべらないで。"}}
+{"id": "empty_v", "from": ["empty", "-is"], "pos": "v", "ja": ["からにする", "あける"], "note": "からっぽの状態にする。", "ex": {"t": "empty_v.EBB we_us:s boat:o by hand.DU:g .", "ja": "私たちは両手で舟の水をかき出した。"}}
+{"id": "pour", "proto": "kusut", "pos": "v", "ja": ["そそぐ", "つぐ"], "note": "客に汁や水をつぐのは家でいちばん若い人の役目。", "ex": {"t": "pour.FLOW water:o for grandmother:g first .", "ja": "まず祖母に水をついで。"}}
+{"id": "spread", "proto": "koku", "pos": "v", "ja": ["広がる", "広げる"], "note": "布も、うわさも、水も広がる。", "ex": {"t": "spread.EBB quickly story:s this in town:g .", "ja": "この話は町にたちまち広まった。"}}
+{"id": "separate", "proto": "mol", "pos": "v", "ja": ["分かれる", "分ける"], "note": "おのずと分かれるのにも使う。数や分け前で割るのは divide。", "ex": {"t": "separate road:s near tree:g big .", "ja": "道は大きな木のそばで分かれている。"}}
+{"id": "join", "proto": "nelis", "pos": "v", "ja": ["つなぐ", "くっつく"], "note": "二つのものを一つに続ける。綱や結び目でつなぐのは tie。", "ex": {"t": "join bridge:s island.DU:o .", "ja": "橋が二つの島をつないでいる。"}}
+{"id": "hang", "proto": "lanul", "pos": "v", "ja": ["かかる", "つるす"], "ex": {"t": "hang net.PL:s between house.DU:g .", "ja": "二軒の家のあいだに網がかかっている。"}}
+{"id": "lean", "proto": "lise", "pos": "v", "ja": ["かたむく", "寄りかかる"], "note": "舟にも家にも、気持ちがある人に傾くことにも。", "ex": {"t": "lean seaward house:s this .", "ja": "この家は沖のほうへかたむいている。"}}
+{"id": "lie_down", "proto": "yohat", "pos": "v", "ja": ["横になる"]}
+{"id": "lift", "proto": "seta", "pos": "v", "ja": ["持ち上げる"], "ex": {"t": "lift.FLOW together , one , two , three !", "ja": "いっしょに持ち上げるよ、一、二、三!"}}
+{"id": "lower", "proto": "kes", "pos": "v", "ja": ["下ろす", "下げる"]}
+{"id": "touch", "proto": "sepuk", "pos": "v", "ja": ["さわる", "ふれる"], "note": "指でふれる。心にふれることにも。", "ex": {"t": "not touch.FLOW fire:o !", "ja": "火にさわるな!"}}
+{"id": "hit", "proto": "sekam", "pos": "v", "ja": ["打つ", "たたく"], "ex": {"t": "hit rainfall:s door:o in night:g all .", "ja": "一晩じゅう雨が戸を打つ。"}}
+{"id": "strike_against", "proto": "ripu", "pos": "v", "ja": ["ぶつかる"]}
+{"id": "shake", "proto": "muku", "pos": "v", "ja": ["ゆれる", "ふる"], "ex": {"t": "shake.EBB house:s , and wake.EBB we_all:s .", "ja": "家がゆれて、みんな目をさました。"}}
+{"id": "flow", "proto": "wipa", "pos": "v", "ja": ["流れる"], "note": "水、時、音が一つの向きへ動く。", "ex": {"t": "flow slowly river:s to sea:g .", "ja": "川はゆっくり海へ流れる。"}}
+{"id": "dig", "proto": "lupel", "pos": "v", "ja": ["掘る"], "ex": {"t": "dig child.PL:s mud:o until evening:g .", "ja": "子どもたちは夕方まで泥を掘る。"}}
+{"id": "burn", "proto": "teka", "pos": "v", "ja": ["燃える", "燃やす"]}
+{"id": "melt", "proto": "tanap", "pos": "v", "ja": ["とける"]}
+{"id": "freeze", "proto": "terikor", "pos": "v", "ja": ["こおる"], "note": "サナルではめったに起こらない。水の標を乾に移して「乾いた水」と言うことも多い。", "ex": {"t": "freeze.EBB flat:s in night:g that_there .", "ja": "あの夜、干潟がこおった。"}}
+{"id": "wash", "proto": "nilat", "pos": "v", "ja": ["洗う"], "ex": {"t": "wash.FLOW hand.DU:o before that eat you:s .", "ja": "食べる前に両手を洗いなさい。"}}
+{"id": "wipe", "proto": "nute", "pos": "v", "ja": ["ふく", "ぬぐう"]}
+{"id": "use", "proto": "ami", "pos": "v", "ja": ["使う"], "ex": {"t": "use still father:s oar:o grandfather:g .", "ja": "父はまだ祖父の櫂を使っている。"}}
+{"id": "prepare", "proto": "laka", "pos": "v", "ja": ["用意する", "したくする"], "ex": {"t": "q prepare.EBB you:s boat:o ?", "ja": "舟のしたくはできた?"}}
+{"id": "keep", "proto": "setet", "pos": "v", "ja": ["とっておく", "守る"], "note": "物をしまっておく、約束を守る、の両方。お金をためるのは save_money、危険から守るのは protect。", "ex": {"t": "keep I:s letter.PL:o you:g all .", "ja": "あなたの手紙は全部とってある。"}}
+{"id": "allow", "proto": "kalip", "pos": "v", "ja": ["許す", "〜させておく"], "note": "しようとすることを止めない。罪を許すのは forgive。", "ex": {"t": "not allow.EBB mother:s that go.FLOW seaward I:s .", "ja": "母は私が沖へ行くのを許さなかった。"}}
+{"id": "try", "proto": "ephu", "pos": "v", "ja": ["やってみる", "試す"], "ex": {"t": "try.FLOW I:s again .", "ja": "もう一度やってみる。"}}
+{"id": "succeed", "proto": "yakmus", "pos": "v", "ja": ["うまくいく", "成しとげる"]}
+{"id": "fail", "proto": "memik", "pos": "v", "ja": ["しくじる", "うまくいかない"], "note": "満ちきれずに引いた潮にたとえる。責める響きは弱い。", "ex": {"t": "fail.EBB I:s , but learn.EBB I:s .", "ja": "しくじったが、学んだ。"}}
+{"id": "finish", "proto": "pume", "pos": "v", "ja": ["仕上げる"], "note": "最後まで作り終える。ものごとが終わるのは end。", "ex": {"t": "finish.EBB he_she:s boat:o new .", "ja": "あの人は新しい舟を仕上げた。"}}
+{"id": "happen", "proto": "rol", "pos": "v", "ja": ["起こる"], "ex": {"t": "what:s happen.EBB here ?", "ja": "ここで何が起こったの。"}}
+{"id": "appear", "proto": "peso", "pos": "v", "ja": ["現れる"], "note": "隠れていたものが見えてくる。干潟が現れるときの語。", "ex": {"t": "two in day:g , appear flat:s .", "ja": "干潟は一日に二度、現れる。"}}
+{"id": "disappear", "from": ["he-", "appear"], "pos": "v", "ja": ["消える", "見えなくなる"], "note": "水の下に行っただけかもしれない、という含みがある。", "ex": {"t": "disappear.EBB boat:s behind island:g .", "ja": "舟は島のうしろに消えた。"}}
+{"id": "seem", "proto": "hihas", "pos": "v", "ja": ["〜に見える", "〜のようだ"], "note": "見た目の印象。跡から分かるときは動詞の「跡」の形を使う。", "ex": {"t": "seem he_she:s young , but old more he_she:s over I:g .", "ja": "若く見えるけれど、あの人は私より年上だ。"}}
+{"id": "need", "proto": "sopal", "pos": "v", "ja": ["要る", "必要とする"], "note": "なくては困る。ほしいだけなら want。", "ex": {"t": "need boat:s this rope:o new .", "ja": "この舟には新しい綱が要る。"}}
+{"id": "lack", "proto": "norol", "pos": "v", "ja": ["足りない"]}
+{"id": "remain", "proto": "nenap", "pos": "v", "ja": ["余る", "残っている"], "note": "使ったあとになお有る。人が場に残るのは stay。", "ex": {"t": "remain soup:s few .", "ja": "汁が少し余っている。"}}
+{"id": "exchange", "proto": "sowek", "pos": "v", "ja": ["取りかえる", "交わす"]}
+{"id": "call", "proto": "yomun", "pos": "v", "ja": ["呼ぶ"], "note": "声で呼ぶ、名を呼ぶ。電話をかけるのは call_phone。", "ex": {"t": "who:s call.EBB I:o ?", "ja": "誰が私を呼んだの。"}}
+{"id": "before", "proto": "tomo", "pos": "prep", "ja": ["〜の前に", "〜までに"], "note": "時の前。節をうけるときは before that …。"}
+{"id": "after", "proto": "tasek", "pos": "prep", "ja": ["〜のあとに"], "note": "時のあと。節をうけるときは after that …。", "ex": {"t": "sleep.EBB we_all:s after soup:g .", "ja": "汁のあと、みんな眠った。"}}
+{"id": "behind", "proto": "rura", "pos": "prep", "ja": ["〜のうしろに"]}
+{"id": "in_front", "proto": "salanek", "pos": "prep", "ja": ["〜の前に(場所)"], "note": "場所の前。時の前は before。", "ex": {"t": "stand.EBB dog:s in_front door:g .", "ja": "犬が戸の前に立っていた。"}}
+{"id": "through", "proto": "kularol", "pos": "prep", "ja": ["〜を通って"], "ex": {"t": "come light:s through reed.PL:g .", "ja": "葦のあいだを通って光がさす。"}}
+{"id": "around", "proto": "puhep", "pos": "prep", "ja": ["〜のまわりに"], "ex": {"t": "sit.EBB we_us:s around fire:g .", "ja": "私たちは火のまわりにすわった。"}}
+{"id": "against", "proto": "wolek", "pos": "prep", "ja": ["〜に逆らって", "〜に向かって"], "ex": {"t": "row he_she:s against wind:g .", "ja": "あの人は風に逆らってこぐ。"}}
+{"id": "along", "proto": "pun", "pos": "prep", "ja": ["〜にそって"], "ex": {"t": "walk.EBB we_us:s along river:g .", "ja": "私たちは川にそって歩いた。"}}
+{"id": "since", "proto": "wamu", "pos": "prep", "ja": ["〜以来", "〜からずっと"], "ex": {"t": "not eat.EBB I:s since morning:g .", "ja": "朝から何も食べていない。"}}
+{"id": "instead", "proto": "topomo", "pos": "prep", "ja": ["〜のかわりに"], "ex": {"t": "go.EBB I:s instead father:g .", "ja": "父のかわりに私が行った。"}}
+{"id": "except", "proto": "urim", "pos": "prep", "ja": ["〜をのぞいて"]}
+{"id": "although", "proto": "meyat", "pos": "conj", "ja": ["〜けれども", "〜なのに"], "note": "文の頭に立って、逆らうことを先に言う。", "ex": {"t": "although cold water:s , play child.PL:s .", "ja": "水は冷たいのに、子どもたちは遊んでいる。"}}
+{"id": "while", "proto": "kesani", "pos": "conj", "ja": ["〜しているあいだに", "〜しながら"], "ex": {"t": "sing grandmother:s while work he_she:s .", "ja": "祖母は働きながら歌う。"}}
+{"id": "as_if", "proto": "sutet", "pos": "conj", "ja": ["まるで〜かのように"], "note": "続く動詞は夢の形。", "ex": {"t": "laugh.EBB he_she:s as_if know.DREAM he_she:s .", "ja": "あの人は、まるで知っているかのように笑った。"}}
+{"id": "than_not", "proto": "rusam", "pos": "conj", "ja": ["さもないと"], "ex": {"t": "wake.FLOW , than_not leave.FLOW boat:s !", "ja": "起きなさい、さもないと舟が出ちゃうよ!"}}
+{"id": "whether", "proto": "yanyam", "pos": "conj", "ja": ["〜かどうか"], "ex": {"t": "not know I:s whether come.FLOW he_she:s .", "ja": "あの人が来るかどうか分からない。"}}
+{"id": "then", "proto": "rumi", "pos": "adv", "ja": ["それから", "そのとき"], "note": "話を先へ進めるいちばんふつうの語。", "ex": {"t": "eat.EBB we_us:s ; then go.EBB we_us:s to boat:g .", "ja": "食べて、それから舟へ行った。"}}
+{"id": "afterwards", "proto": "irwan", "pos": "adv", "ja": ["あとで", "のちに"], "ex": {"t": "say.FLOW I:s to you:g afterwards .", "ja": "あとで話すね。"}}
+{"id": "finally", "proto": "haten", "pos": "adv", "ja": ["ついに", "とうとう"], "ex": {"t": "finally , return.EBB he_she:s .", "ja": "とうとう、あの人が帰ってきた。"}}
+{"id": "however", "proto": "nekena", "pos": "adv", "ja": ["とはいえ", "しかしながら"], "note": "文頭に置いて「,」で切る。but より重く、書きことば。", "ex": {"t": "however , not true all .", "ja": "とはいえ、すべてがほんとうではない。"}}
+{"id": "therefore", "proto": "renus", "pos": "adv", "ja": ["そういうわけで"], "note": "so より重い。議論や手紙で使う。", "ex": {"t": "therefore , refuse we_us:s .", "ja": "そういうわけで、私たちはおことわりします。"}}
+{"id": "moreover", "proto": "molot", "pos": "adv", "ja": ["そのうえ", "しかも"], "ex": {"t": "moreover , not dwell boat:s with we_us:g .", "ja": "しかも、うちには舟がない。"}}
+{"id": "for_example", "proto": "mar", "pos": "adv", "ja": ["たとえば"]}
+{"id": "in_truth", "from": ["true", "-ha"], "pos": "adv", "ja": ["じつは", "ほんとうは"], "note": "打ち明ける前に置く。", "ex": {"t": "in_truth , fear I:s sea:o .", "ja": "じつは、私は海がこわい。"}}
+{"id": "perhaps", "proto": "lima", "pos": "adv", "ja": ["たぶん", "もしかすると"], "note": "自信のなさ。跡からの推しはかりなら動詞の「跡」。", "ex": {"t": "perhaps , rain.FLOW in evening:g .", "ja": "夕方は雨かもしれない。"}}
+{"id": "surely", "proto": "semunu", "pos": "adv", "ja": ["きっと", "かならず"], "ex": {"t": "surely , return tide:s .", "ja": "潮はかならず帰ってくる。"}}
+{"id": "suddenly", "proto": "sakotpot", "pos": "adv", "ja": ["とつぜん", "急に"], "ex": {"t": "suddenly , stop.EBB song:s .", "ja": "とつぜん、歌がやんだ。"}}
+{"id": "soon", "proto": "suhup", "pos": "adv", "ja": ["まもなく", "すぐに"], "ex": {"t": "come.FLOW soon morning:s .", "ja": "まもなく朝が来る。"}}
+{"id": "sometimes", "proto": "ruwo", "pos": "adv", "ja": ["ときどき"], "ex": {"t": "sometimes , want I:s fly like bird:g .", "ja": "ときどき、鳥のように飛びたくなる。"}}
+{"id": "often", "proto": "sani", "pos": "adv", "ja": ["よく", "しばしば"]}
+{"id": "rarely", "proto": "nerup", "pos": "adv", "ja": ["めったに〜ない"], "note": "not といっしょには使わない。", "ex": {"t": "rarely laugh he_she:s .", "ja": "あの人はめったに笑わない。"}}
+{"id": "every_day", "from": ["day", "all"], "pos": "adv", "ja": ["毎日"], "ex": {"t": "write grandfather:s about wind:g every_day .", "ja": "祖父は毎日、風のことを書いている。"}}
+{"id": "every_year", "from": ["year", "all"], "pos": "adv", "ja": ["毎年"], "ex": {"t": "return bird.PL:s same every_year .", "ja": "毎年、同じ鳥たちが帰ってくる。"}}
+{"id": "someday", "from": ["day", "other"], "pos": "adv", "ja": ["いつか"], "note": "「ほかの日」。今日ではない、というやさしい言い方にもなる。", "ex": {"t": "someday , cross.FLOW I:s sea:o this .", "ja": "いつか、この海を渡る。"}}
+{"id": "long_ago", "from": ["year", "old"], "pos": "adv", "ja": ["ずっと昔に"], "note": "昔話の出だし。動詞は「聞き」の形になる。", "ex": {"t": "long_ago , not dwell.EBB.HEAR bridge:s here .", "ja": "ずっと昔、ここには橋がなかったそうだ。"}}
+{"id": "of_old", "proto": "rapni", "pos": "adv", "ja": ["昔", "かつて"], "note": "人がおぼえているくらいの昔。もっと遠ければ long_ago。"}
+{"id": "recently", "proto": "taras", "pos": "adv", "ja": ["このごろ", "最近"]}
+{"id": "just_now", "proto": "natkap", "pos": "adv", "ja": ["たったいま"], "ex": {"t": "just_now , go_out.EBB he_she:s .", "ja": "たったいま出て行ったところだよ。"}}
+{"id": "day_after", "from": ["tomorrow", "other"], "pos": "adv", "ja": ["あさって"]}
+{"id": "day_before", "from": ["yesterday", "other"], "pos": "adv", "ja": ["おととい"]}
+{"id": "everywhere", "from": ["place", "all"], "pos": "adv", "ja": ["どこでも", "いたるところに"], "ex": {"t": "dwell everywhere sand:s .", "ja": "いたるところ砂だらけだ。"}}
+{"id": "nowhere", "proto": "metol", "pos": "adv", "ja": ["どこにも〜ない"], "note": "not といっしょには使わない。", "ex": {"t": "dwell nowhere cat:s !", "ja": "猫がどこにもいない!"}}
+{"id": "somewhere", "from": ["place", "other"], "pos": "adv", "ja": ["どこかに"], "ex": {"t": "sing.FLOW somewhere bird:s .", "ja": "どこかで鳥が歌っている。"}}
+{"id": "almost", "proto": "wasal", "pos": "adv", "ja": ["ほとんど", "もう少しで"], "ex": {"t": "fall.EBB almost I:s in mud:g .", "ja": "もう少しで泥に落ちるところだった。"}}
+{"id": "enough", "proto": "mohor", "pos": "adv", "ja": ["じゅうぶんに"], "ex": {"t": "eat.EBB enough I:s , thanks .", "ja": "もうじゅうぶんいただきました、ありがとう。"}}
+{"id": "too", "proto": "lonomor", "pos": "adv", "ja": ["〜すぎる"], "note": "ほどを越えたとき。続く形容詞のすぐうしろに置く。", "ex": {"t": "hot too soup:s this .", "ja": "この汁は熱すぎる。"}}
+{"id": "rather", "proto": "kake", "pos": "adv", "ja": ["かなり", "わりと"]}
+{"id": "exactly", "proto": "sure", "pos": "adv", "ja": ["ちょうど", "まさに"], "ex": {"t": "exactly here , meet.EBB we_us:s .", "ja": "ちょうどここで、私たちは出会った。"}}
+{"id": "firmly", "proto": "rital", "pos": "adv", "ja": ["しっかりと", "かたく"]}
+{"id": "gently", "proto": "olosu", "pos": "adv", "ja": ["そっと", "やさしく"], "ex": {"t": "close.FLOW gently door:o , because sleep child:s .", "ja": "子どもが眠っているから、戸をそっと閉めて。"}}
+{"id": "secretly", "from": ["hide", "-ak"], "pos": "adv", "ja": ["こっそり"], "ex": {"t": "eat.EBB secretly cat:s fish:o .", "ja": "猫がこっそり魚を食べた。"}}
+{"id": "alone", "proto": "keruk", "pos": "adv", "ja": ["ひとりで"], "ex": {"t": "live alone he_she:s , but not lonely he_she:s .", "ja": "あの人はひとりで暮らしているが、さびしくはない。"}}
+{"id": "by_turns", "proto": "nun", "pos": "adv", "ja": ["かわるがわる", "代わりばんこに"]}
+{"id": "in_vain", "proto": "patek", "pos": "adv", "ja": ["むだに", "むなしく"], "ex": {"t": "seek.EBB in_vain we_us:s until night:g .", "ja": "夜までさがしたが、むだだった。"}}
+{"id": "on_purpose", "proto": "numak", "pos": "adv", "ja": ["わざと"]}
+{"id": "by_chance", "proto": "sehe", "pos": "adv", "ja": ["たまたま", "偶然"], "ex": {"t": "meet.EBB by_chance I:s friend:o old on bridge:g .", "ja": "橋の上でたまたま昔の友だちに会った。"}}
+{"id": "upward", "proto": "tonek", "pos": "adv", "ja": ["上へ"], "ex": {"t": "rise upward fire:s , and sink downward water:s .", "ja": "火は上へのぼり、水は下へ沈む。"}}
+{"id": "downward", "proto": "ipar", "pos": "adv", "ja": ["下へ"]}
+{"id": "forward", "proto": "ayo", "pos": "adv", "ja": ["前へ"]}
+{"id": "backward", "proto": "malot", "pos": "adv", "ja": ["うしろへ"], "note": "時を「さかのぼって」の意味でも使う。"}
+{"id": "outside", "proto": "nese", "pos": "adv", "ja": ["外で", "外へ"], "ex": {"t": "dwell outside child.PL:s , with dog:g .", "ja": "子どもたちは犬と外にいる。"}}
+{"id": "inside", "proto": "pusot", "pos": "adv", "ja": ["中で", "中へ"], "ex": {"t": "come.FLOW inside , hot fire:s .", "ja": "中へお入り、火があたたかいよ。"}}
+{"id": "apart", "proto": "matam", "pos": "adv", "ja": ["離れて", "べつべつに"]}
+{"id": "at_once", "proto": "pumap", "pos": "adv", "ja": ["いっせいに", "同時に"], "ex": {"t": "fly.EBB at_once bird.PL:s .", "ja": "鳥がいっせいに飛んだ。"}}
+{"id": "once", "proto": "nakus", "pos": "adv", "ja": ["一度", "いちど"], "note": "一度きり。「二度」からは turn_n(番・回)に数詞をつけて言う。", "ex": {"t": "once , see.EBB I:s he_she:o in town:g .", "ja": "一度、町であの人を見かけた。"}}
+{"id": "fly", "proto": "lurim", "pos": "v", "ja": ["飛ぶ"]}
+{"id": "listen", "from": ["hear", "go"], "pos": "v", "ja": ["耳をすます"], "note": "聞こえる(hear)でなく、聞きに行くこと。", "ex": {"t": "listen.FLOW ! come.FLOW tide:s .", "ja": "耳をすまして! 潮が来る。"}}
+{"id": "look", "from": ["see", "go"], "pos": "v", "ja": ["よく見る", "ながめる"], "note": "目に入る(see)でなく、見に行くこと。", "ex": {"t": "look grandfather:s sky:o every_day .", "ja": "祖父は毎日、空をながめる。"}}
+{"id": "empty", "proto": "hawik", "pos": "adj", "ja": ["からの", "うつろな"], "ex": {"t": "empty net:s , but big heart:s .", "ja": "網はからだが、心は大きい。"}}
+{"id": "clear", "proto": "sepo", "pos": "adj", "ja": ["澄んだ", "はっきりした"], "note": "水にも話にも。"}
+{"id": "muddy", "from": ["mud", "-os"], "pos": "adj", "ja": ["にごった", "泥の多い"], "note": "話がはっきりしないことにも。", "ex": {"t": "muddy story:s this .", "ja": "この話はどうもはっきりしない。"}}
+{"id": "wide", "proto": "torok", "pos": "adj", "ja": ["広い"], "ex": {"t": "wide flat:s , and small we_all:s .", "ja": "干潟は広く、私たちは小さい。"}}
+{"id": "narrow", "proto": "letarmip", "pos": "adj", "ja": ["せまい", "細い"], "ex": {"t": "narrow road:s , go.FLOW slowly .", "ja": "道がせまいから、ゆっくり行って。"}}
+{"id": "thick", "proto": "kolon", "pos": "adj", "ja": ["厚い", "太い"]}
+{"id": "thin", "proto": "siyus", "pos": "adj", "ja": ["薄い", "細い"]}
+{"id": "round", "proto": "yopat", "pos": "adj", "ja": ["まるい"], "ex": {"t": "round moon:s in night:g this .", "ja": "今夜は月がまるい。"}}
+{"id": "square", "proto": "nahup", "pos": "adj", "ja": ["四角い", "角ばった"]}
+{"id": "flat_adj", "from": ["flat", "-os"], "pos": "adj", "ja": ["平らな"]}
+{"id": "straight", "proto": "welo", "pos": "adj", "ja": ["まっすぐな"], "ex": {"t": "not straight road:s in flat:g .", "ja": "干潟の道はまっすぐではない。"}}
+{"id": "crooked", "from": ["bend", "-os"], "pos": "adj", "ja": ["曲がった", "ゆがんだ"]}
+{"id": "sharp", "proto": "pal", "pos": "adj", "ja": ["するどい", "とがった"], "ex": {"t": "sharp bone.PL:s fish:g this .", "ja": "この魚の骨はするどい。"}}
+{"id": "blunt", "from": ["he-", "sharp"], "pos": "adj", "ja": ["にぶい", "切れない"]}
+{"id": "smooth", "proto": "rokenu", "pos": "adj", "ja": ["なめらかな"], "ex": {"t": "smooth stone.PL:s from river:g .", "ja": "川の石はなめらかだ。"}}
+{"id": "rough", "proto": "tirit", "pos": "adj", "ja": ["ざらざらした", "荒い"], "note": "手ざわりにも海にも。", "ex": {"t": "rough sea:s today , stay.FLOW we_us:s .", "ja": "今日は海が荒いから、残ることにする。"}}
+{"id": "soft", "proto": "nume", "pos": "adj", "ja": ["やわらかい"], "ex": {"t": "soft mud:s under foot:g .", "ja": "足の下で泥がやわらかい。"}}
+{"id": "hard", "proto": "nasap", "pos": "adj", "ja": ["かたい"]}
+{"id": "difficult", "from": ["hard", "-os"], "pos": "adj", "ja": ["むずかしい"], "note": "「かたいところの多い」。"}
+{"id": "easy", "from": ["soft", "-os"], "pos": "adj", "ja": ["たやすい"], "note": "する側から見て手間がかからない。人がやさしいのは kind か gentle。", "ex": {"t": "easy that ask , difficult that wait .", "ja": "たずねるのはやさしく、待つのはむずかしい。"}}
+{"id": "gentle", "proto": "utos", "pos": "adj", "ja": ["おだやかな", "あたりのやわらかい"], "note": "声や手つきがやわらかい。心の親切さは kind、おちついているのは calm。"}
+{"id": "slow", "from": ["slowly", "-os"], "pos": "adj", "ja": ["おそい", "のろい"], "note": "急がない、というよい意味にもなる。"}
+{"id": "bright", "from": ["light", "-os"], "pos": "adj", "ja": ["明るい"], "ex": {"t": "bright always house:s grandmother:g .", "ja": "祖母の家はいつも明るい。"}}
+{"id": "dark", "proto": "keha", "pos": "adj", "ja": ["暗い"], "ex": {"t": "dark already , but not return.EBB he_she:s .", "ja": "もう暗いのに、あの人は帰らない。"}}
+{"id": "clean", "from": ["wash", "-os"], "pos": "adj", "ja": ["きれいな", "清潔な"], "note": "見た目の美しさは beautiful。"}
+{"id": "dirty", "proto": "tanis", "pos": "adj", "ja": ["きたない", "よごれた"], "note": "泥はよごれとは言わない。食べ物の残りや油に使う。"}
+{"id": "warm", "proto": "rorap", "pos": "adj", "ja": ["あたたかい"], "ex": {"t": "warm hand.DU:s mother:g .", "ja": "母の両手はあたたかい。"}}
+{"id": "cool", "proto": "lipu", "pos": "adj", "ja": ["すずしい"], "ex": {"t": "cool wind:s from sea:g .", "ja": "海からの風はすずしい。"}}
+{"id": "rich", "proto": "surra", "pos": "adj", "ja": ["豊かな"]}
+{"id": "poor", "proto": "pemet", "pos": "adj", "ja": ["まずしい", "とぼしい"]}
+{"id": "free", "from": ["untie", "-os"], "pos": "adj", "ja": ["自由な"], "note": "「ほどけている」舟の姿から。", "ex": {"t": "free bird:s , but need also he_she:s land:o .", "ja": "鳥は自由だが、陸も要る。"}}
+{"id": "busy", "proto": "elam", "pos": "adj", "ja": ["いそがしい"]}
+{"id": "idle", "proto": "ron", "pos": "adj", "ja": ["ひまな", "手のあいた"]}
+{"id": "safe", "from": ["protect", "-os"], "pos": "adj", "ja": ["安全な", "無事な"], "ex": {"t": "safe road:s until evening:g .", "ja": "道は夕方まで安全だ。"}}
+{"id": "dangerous", "proto": "keka", "pos": "adj", "ja": ["あぶない"], "ex": {"t": "dangerous mud:s near river:g .", "ja": "川の近くの泥はあぶない。"}}
+{"id": "important", "from": ["heavy", "-os"], "pos": "adj", "ja": ["大切な", "重要な"], "ex": {"t": "important more heart:s over word:g .", "ja": "ことばより心が大切だ。"}}
+{"id": "necessary", "from": ["need", "-os"], "pos": "adj", "ja": ["必要な"]}
+{"id": "useful", "from": ["use", "-os"], "pos": "adj", "ja": ["役に立つ", "便利な"], "ex": {"t": "useful rope:s short also .", "ja": "短い綱も役に立つ。"}}
+{"id": "ordinary", "from": ["every_day", "-os"], "pos": "adj", "ja": ["ふつうの", "日ごろの"], "note": "「毎日のような」。けなす意味はない。", "ex": {"t": "be.EBB day:s ordinary it_dry:s , and good it_dry:s .", "ja": "ふつうの日だった。よい日だった。"}}
+{"id": "famous", "from": ["name", "-os"], "pos": "adj", "ja": ["有名な", "名のある"]}
+{"id": "secret_adj", "from": ["hide", "-os"], "pos": "adj", "ja": ["秘密の", "かくれた"]}
+{"id": "similar", "from": ["same", "-os"], "pos": "adj", "ja": ["似ている"], "ex": {"t": "similar very sibling.DU:s that_there .", "ja": "あのきょうだい二人はとても似ている。"}}
+{"id": "different", "from": ["he-", "same"], "pos": "adj", "ja": ["ちがう", "異なる"], "ex": {"t": "different we_all:s , but same tide:s we_all:g .", "ja": "私たちはちがうが、潮は同じだ。"}}
+{"id": "special", "proto": "rimas", "pos": "adj", "ja": ["特別な"]}
+{"id": "right", "proto": "humo", "pos": "adj", "ja": ["正しい"], "ex": {"t": "perhaps , right you:s .", "ja": "あなたが正しいかもしれない。"}}
+{"id": "wrong", "from": ["he-", "right"], "pos": "adj", "ja": ["まちがった"], "ex": {"t": "be road:s wrong it_dry:s .", "ja": "これはまちがった道だ。"}}
+{"id": "ready", "from": ["prepare", "-os"], "pos": "adj", "ja": ["用意のできた"], "ex": {"t": "q ready boat:s ?", "ja": "舟の用意はできた?"}}
+{"id": "alive", "from": ["live", "-os"], "pos": "adj", "ja": ["生き生きした", "生きている"], "ex": {"t": "alive still fire:s .", "ja": "火はまだ生きている。"}}
+{"id": "careful", "proto": "mato", "pos": "adj", "ja": ["用心ぶかい", "ていねいな"], "note": "危なくないよう気をくばる。ことばづかいがていねいなのは polite。", "ex": {"t": "careful grandmother:s when cross he_she:s flat:o .", "ja": "干潟を渡るとき、祖母は用心ぶかい。"}}
+{"id": "careless", "from": ["he-", "careful"], "pos": "adj", "ja": ["うっかりした", "不注意な"]}
+{"id": "loud", "from": ["voice", "big"], "pos": "adj", "ja": ["うるさい", "声の大きい"]}
+{"id": "silent", "from": ["voice", "few"], "pos": "adj", "ja": ["だまった", "無口な"], "note": "人について。場所や海が静かなのは quiet。", "ex": {"t": "silent he_she:s since day:g that_there .", "ja": "あの日から、あの人は口をきかない。"}}
+{"id": "sudden", "from": ["suddenly", "-os"], "pos": "adj", "ja": ["とつぜんの", "急な"]}
+{"id": "eternal", "proto": "sulem", "pos": "adj", "ja": ["いつまでも続く"]}
+{"id": "possible", "from": ["can", "-os"], "pos": "adj", "ja": ["ありうる", "できそうな"]}
+{"id": "impossible", "from": ["he-", "possible"], "pos": "adj", "ja": ["ありえない", "できない"], "ex": {"t": "not be thing:s impossible it_dry:s .", "ja": "それはありえないことではない。"}}
+{"id": "certain", "from": ["surely", "-os"], "pos": "adj", "ja": ["確かな"]}
+{"id": "doubtful", "from": ["perhaps", "-os"], "pos": "adj", "ja": ["疑わしい", "はっきりしない"]}
+{"id": "broken", "from": ["break", "-os"], "pos": "adj", "ja": ["こわれた"]}
+{"id": "whole", "proto": "nikutor", "pos": "adj", "ja": ["まるごとの", "欠けていない"], "ex": {"t": "eat.EBB he_she:s fish:o whole .", "ja": "あの人は魚をまるごと食べた。"}}
+{"id": "next", "from": ["after", "-os"], "pos": "adj", "ja": ["次の"], "ex": {"t": "wait.FLOW we_us:s tide:o next .", "ja": "次の潮を待とう。"}}
+{"id": "previous", "from": ["before", "-os"], "pos": "adj", "ja": ["前の", "先の"], "ex": {"t": "remember also he_she:s tide:o previous .", "ja": "あの人は前の潮のこともおぼえている。"}}
+{"id": "main", "proto": "tepop", "pos": "adj", "ja": ["おもな", "いちばん太い"]}
+{"id": "left_behind", "from": ["stay", "-om"], "pos": "adj", "ja": ["取り残された"]}
+{"id": "inner", "from": ["inside", "-os"], "pos": "adj", "ja": ["内側の", "奥の"]}
+{"id": "outer", "from": ["outside", "-os"], "pos": "adj", "ja": ["外側の", "よその"]}
+{"id": "enough_adj", "from": ["enough", "-os"], "pos": "adj", "ja": ["足りている", "じゅうぶんな"]}
+{"id": "rare", "from": ["rarely", "-os"], "pos": "adj", "ja": ["めずらしい"], "ex": {"t": "rare flower:s white in flat:g .", "ja": "干潟で白い花はめずらしい。"}}
+{"id": "place", "proto": "paman", "pos": "n", "cls": "dry", "ja": ["場所", "ところ"]}
+{"id": "start_up", "from": ["begin", "-is"], "pos": "v", "ja": ["始めさせる", "起こす"], "note": "人や会を動き出させる。自分から始まるのは begin。", "ex": {"t": "start_up.EBB teacher:s song:o .", "ja": "先生が歌の口火を切った。"}}
+{"id": "sink_v", "from": ["sink", "-is"], "pos": "v", "ja": ["沈める"]}
+{"id": "wake_up", "from": ["wake", "-is"], "pos": "v", "ja": ["起こす"], "ex": {"t": "not wake_up.FLOW child:o !", "ja": "子どもを起こさないで!"}}
+{"id": "feed", "from": ["eat", "-is"], "pos": "v", "ja": ["食べさせる", "養う"], "ex": {"t": "feed grandmother:s bird.PL:o every_day .", "ja": "祖母は毎日、鳥に食べさせている。"}}
+{"id": "put_to_sleep", "from": ["sleep", "-is"], "pos": "v", "ja": ["寝かしつける"], "ex": {"t": "put_to_sleep father:s child:o by song:g .", "ja": "父は歌で子どもを寝かしつける。"}}
+{"id": "kill", "from": ["die", "-is"], "pos": "v", "ja": ["殺す"], "note": "魚や虫には使わず「取る」と言う。重い語。"}
+{"id": "bear_child", "from": ["be_born", "-is"], "pos": "v", "ja": ["産む"]}
+{"id": "remind", "from": ["remember", "-is"], "pos": "v", "ja": ["思い出させる"], "ex": {"t": "remind song:s this I:o about mother:g .", "ja": "この歌は母のことを思い出させる。"}}
+{"id": "frighten", "from": ["fear", "-is"], "pos": "v", "ja": ["こわがらせる"]}
+{"id": "amuse", "from": ["laugh", "-is"], "pos": "v", "ja": ["笑わせる"], "ex": {"t": "amuse.EBB grandfather:s we_all:o until night:g .", "ja": "祖父は夜まで私たちを笑わせた。"}}
+{"id": "make_weep", "from": ["weep", "-is"], "pos": "v", "ja": ["泣かせる"]}
+{"id": "revive", "from": ["live", "-is"], "pos": "v", "ja": ["よみがえらせる", "生かす"], "ex": {"t": "revive.EBB rainfall:s flower.PL:o .", "ja": "雨が花をよみがえらせた。"}}
+{"id": "move_house", "from": ["move", "house"], "pos": "v", "ja": ["引っこす"]}
+{"id": "introduce", "from": ["meet", "-is"], "pos": "v", "ja": ["引きあわせる", "紹介する"], "ex": {"t": "introduce.EBB he_she:s I:o to mother:g .", "ja": "あの人は私を母に引きあわせた。"}}
+{"id": "stop_v", "from": ["stop", "-is"], "pos": "v", "ja": ["止める"]}
+{"id": "turn_around", "from": ["turn", "-om"], "pos": "v", "ja": ["ふり返る"], "ex": {"t": "not turn_around.EBB he_she:s .", "ja": "あの人はふり返らなかった。"}}
+{"id": "hide_self", "from": ["hide", "-om"], "pos": "v", "ja": ["身をかくす"]}
+{"id": "collect_self", "from": ["catch", "-om"], "pos": "v", "ja": ["気をとりなおす"], "note": "「自分をつかまえる」。", "ex": {"t": "weep.EBB he_she:s ; then collect_self.EBB he_she:s .", "ja": "あの人は泣いて、それから気をとりなおした。"}}
+{"id": "be_heard", "from": ["hear", "-om"], "pos": "v", "ja": ["聞こえる"], "ex": {"t": "be_heard here voice:s sea:g .", "ja": "ここでは海の声が聞こえる。"}}
+{"id": "be_seen", "from": ["see", "-om"], "pos": "v", "ja": ["見える"], "ex": {"t": "be_seen island:s when clear sky:s .", "ja": "空が澄むと島が見える。"}}
+{"id": "be_called", "from": ["call", "-om"], "pos": "v", "ja": ["〜と呼ばれる"], "note": "呼び名を先に言う。", "ex": {"t": "be_called sanal_land:s land:s this .", "ja": "この土地はサナルと呼ばれる。"}}
+{"id": "be_made", "from": ["make", "-om"], "pos": "v", "ja": ["できあがる", "作られる"]}
+{"id": "open_self", "from": ["open", "-om"], "pos": "v", "ja": ["ひとりでに開く", "ひらける"], "ex": {"t": "open_self.EBB door:s by wind:g .", "ja": "風で戸がひとりでに開いた。"}}
+{"id": "scatter_apart", "from": ["separate", "-om"], "pos": "v", "ja": ["ばらばらになる"]}
+{"id": "unload", "from": ["he-", "carry"], "pos": "v", "ja": ["荷を下ろす"], "ex": {"t": "unload.EBB we_us:s boat:o before evening:g .", "ja": "夕方までに舟の荷を下ろした。"}}
+{"id": "uncover", "from": ["he-", "cover"], "pos": "v", "ja": ["おおいを取る", "あらわにする"], "ex": {"t": "uncover tide:s stone.PL:o old .", "ja": "潮が古い石をあらわにする。"}}
+{"id": "unlearn", "from": ["he-", "learn"], "pos": "v", "ja": ["身についたことを捨てる"]}
+{"id": "undo", "from": ["he-", "do"], "pos": "v", "ja": ["なかったことにする", "やり直す"], "ex": {"t": "not can we_all:s undo word:o .", "ja": "ことばはなかったことにできない。"}}
+{"id": "wind_back", "from": ["he-", "spin"], "pos": "v", "ja": ["巻きもどす"]}
+{"id": "expose", "from": ["he-", "hide"], "pos": "v", "ja": ["見つけ出す", "あばく"], "note": "かくされていたものを表に出す。偶然なら find。"}
+{"id": "rest", "proto": "hiyat", "pos": "v", "ja": ["休む", "いこう"], "note": "潮止まりの「憩い」もこの語から言う。", "ex": {"t": "rest.FLOW here , near tree:g .", "ja": "ここで、木のそばで休もう。"}}
+{"id": "hesitate", "proto": "pupa", "pos": "v", "ja": ["ためらう"]}
+{"id": "decide_not", "from": ["decide", "refuse"], "pos": "v", "ja": ["やめることにする"]}
+{"id": "mean_v", "proto": "kuntum", "pos": "v", "ja": ["意味する", "〜のつもりだ"], "ex": {"t": "what:o mean_v word:s this ?", "ja": "このことばはどういう意味?"}}
+{"id": "check", "proto": "tulas", "pos": "v", "ja": ["確かめる"], "note": "出かける前に潮を確かめる。", "ex": {"t": "check.FLOW again rope:o before that go_out you:s .", "ja": "出る前にもう一度綱を確かめなさい。"}}
+{"id": "practice", "from": ["learn", "do"], "pos": "v", "ja": ["練習する"]}
+{"id": "solve", "from": ["untie", "-is"], "pos": "v", "ja": ["解く", "解決する"]}
+{"id": "plan_v", "from": ["think", "before"], "pos": "v", "ja": ["計画する", "もくろむ"]}
+{"id": "begin_day", "from": ["begin", "day"], "pos": "v", "ja": ["一日を始める"]}
+{"id": "obey", "proto": "korop", "pos": "v", "ja": ["言うことを聞く"]}
+{"id": "oppose", "from": ["against", "stand"], "pos": "v", "ja": ["反対する", "逆らう"], "ex": {"t": "oppose.EBB.HEAR first town:s this .", "ja": "この町がまず反対したそうだ。"}}
+{"id": "support", "from": ["hold", "stand"], "pos": "v", "ja": ["支える"], "ex": {"t": "support stone:s eight house:o this .", "ja": "八つの石がこの家を支えている。"}}
+{"id": "join_in", "from": ["enter", "together"], "pos": "v", "ja": ["加わる", "仲間に入る"], "ex": {"t": "join_in.FLOW !", "ja": "仲間に入りなよ!"}}
+{"id": "avoid", "proto": "wemam", "pos": "v", "ja": ["さける", "よける"], "ex": {"t": "avoid.FLOW mud:o black .", "ja": "黒い泥はよけなさい。"}}
+{"id": "escape", "proto": "nayaka", "pos": "v", "ja": ["にげる"], "ex": {"t": "escape.EBB crab:s from net:g .", "ja": "かにが網からにげた。"}}
+{"id": "chase", "proto": "noke", "pos": "v", "ja": ["追いかける"], "ex": {"t": "chase.FLOW dog:s bird.PL:o on flat:g .", "ja": "犬が干潟で鳥を追いかけている。"}}
+{"id": "overtake", "from": ["arrive", "go"], "pos": "v", "ja": ["追いこす", "追いつく"], "ex": {"t": "overtake.EBB tide:s we_us:o .", "ja": "潮が私たちに追いついてしまった。"}}
+{"id": "approach", "from": ["near_adj", "go"], "pos": "v", "ja": ["近づく"], "ex": {"t": "approach.FLOW cloud:s black .", "ja": "黒い雲が近づいている。"}}
+{"id": "surround", "from": ["around", "go"], "pos": "v", "ja": ["とりかこむ"], "ex": {"t": "surround water:s town:o in night:g .", "ja": "夜には水が町をとりかこむ。"}}
+{"id": "go_ahead", "from": ["before", "go"], "pos": "v", "ja": ["先に行く"], "ex": {"t": "go_ahead.FLOW , come.FLOW I:s afterwards .", "ja": "先に行って、あとから行くから。"}}
+{"id": "shrink", "from": ["he-", "swell"], "pos": "v", "ja": ["ちぢむ"]}
+{"id": "crack", "proto": "patopo", "pos": "v", "ja": ["ひびが入る"]}
+{"id": "rot", "proto": "kamuk", "pos": "v", "ja": ["くさる", "朽ちる"]}
+{"id": "shine", "proto": "rokusop", "pos": "v", "ja": ["光る", "かがやく"], "ex": {"t": "shine flat:s under moon:g .", "ja": "月の下で干潟が光る。"}}
+{"id": "grow_dark", "from": ["dark", "-om"], "pos": "v", "ja": ["暗くなる", "暮れる"], "ex": {"t": "grow_dark.FLOW ; return.FLOW we_all:s .", "ja": "暗くなってきた、帰ろう。"}}
+{"id": "brighten", "from": ["bright", "-om"], "pos": "v", "ja": ["明るくなる"]}
+{"id": "grow_quiet", "from": ["quiet", "-om"], "pos": "v", "ja": ["しずまる"], "ex": {"t": "grow_quiet.EBB finally wind:s .", "ja": "風がようやくしずまった。"}}
+{"id": "grow_old", "from": ["old", "-om"], "pos": "v", "ja": ["年をとる", "古びる"], "ex": {"t": "grow_old we_all:s together with house:g .", "ja": "私たちは家といっしょに年をとる。"}}
+{"id": "grow_cold", "from": ["cold", "-om"], "pos": "v", "ja": ["さめる", "冷える"], "ex": {"t": "eat.FLOW , grow_cold.FLOW soup:s !", "ja": "食べて、汁がさめちゃうよ!"}}
+{"id": "warm_v", "from": ["warm", "-is"], "pos": "v", "ja": ["あたためる"]}
+{"id": "improve", "from": ["good", "-om"], "pos": "v", "ja": ["よくなる"], "ex": {"t": "improve.EBB foot:s I:g .", "ja": "足はよくなった。"}}
+{"id": "worsen", "from": ["bad", "-om"], "pos": "v", "ja": ["わるくなる"]}
+{"id": "enlarge", "from": ["big", "-is"], "pos": "v", "ja": ["大きくする", "広げる"]}
+{"id": "shorten", "from": ["short", "-is"], "pos": "v", "ja": ["ちぢめる", "短くする"]}
+{"id": "lengthen", "from": ["long", "-is"], "pos": "v", "ja": ["のばす", "長くする"], "note": "ものや期間を長くする。体をのばすのは stretch。"}
+{"id": "increase", "from": ["many", "-om"], "pos": "v", "ja": ["ふえる"], "ex": {"t": "increase crab.PL:s here every_year .", "ja": "ここではかにが毎年ふえている。"}}
+{"id": "decrease", "from": ["few", "-om"], "pos": "v", "ja": ["へる"], "ex": {"t": "decrease.EBB fish:s since year:g that_there .", "ja": "あの年から魚がへった。"}}
+{"id": "weaken", "from": ["weak", "-om"], "pos": "v", "ja": ["弱まる", "おとろえる"], "ex": {"t": "weaken.FLOW already rainfall:s .", "ja": "雨はもう弱まってきた。"}}
+{"id": "strengthen", "from": ["strong", "-is"], "pos": "v", "ja": ["強くする"]}
+{"id": "renew", "from": ["new", "-is"], "pos": "v", "ja": ["新しくする", "とりかえる"], "ex": {"t": "renew.EBB we_us:s rope.PL:o all .", "ja": "綱をすべて新しくした。"}}
+{"id": "settle", "from": ["calm", "-om"], "pos": "v", "ja": ["おちつく"], "ex": {"t": "settle.FLOW ; not escape.FLOW boat:s .", "ja": "おちついて。舟はにげないよ。"}}
+{"id": "crawl", "proto": "nerupep", "pos": "v", "ja": ["はう"]}
+{"id": "slip", "proto": "yuya", "pos": "v", "ja": ["すべる"], "ex": {"t": "slip.EBB I:s in mud:g , and laugh.EBB dog:s also .", "ja": "泥ですべったら、犬まで笑った。"}}
+{"id": "stumble", "proto": "kakas", "pos": "v", "ja": ["つまずく"]}
+{"id": "wander", "from": ["walk", "-om"], "pos": "v", "ja": ["さまよう", "ぶらつく"], "ex": {"t": "wander cat:s old in town:g .", "ja": "年とった猫が町をぶらついている。"}}
+{"id": "kick", "from": ["foot", "throw"], "pos": "v", "ja": ["ける"]}
+{"id": "point_v", "proto": "yespil", "pos": "v", "ja": ["指さす", "指し示す"], "ex": {"t": "point_v.EBB seaward child:s , but not see.EBB I:s thing:o .", "ja": "子どもは沖を指さしたが、私には何も見えなかった。"}}
+{"id": "pile", "proto": "litak", "pos": "v", "ja": ["積む", "かさねる"], "ex": {"t": "who:s pile.EBB stone.PL:o here ?", "ja": "ここに石を積んだのは誰。"}}
+{"id": "roll", "from": ["spin", "go"], "pos": "v", "ja": ["ころがる"], "note": "物がころころと進む。"}
+{"id": "wrap", "proto": "narok", "pos": "v", "ja": ["つつむ"], "ex": {"t": "wrap.EBB mother:s fish:o , and give.EBB to I:g .", "ja": "母は魚をつつんで私にくれた。"}}
+{"id": "scatter", "proto": "loso", "pos": "v", "ja": ["まきちらす", "散る"], "ex": {"t": "scatter.EBB wind:s letter.PL:o .", "ja": "風が手紙をまきちらした。"}}
+{"id": "squeeze", "proto": "kelak", "pos": "v", "ja": ["しぼる", "しめつける"]}
+{"id": "scrape", "proto": "ruwek", "pos": "v", "ja": ["こする", "けずる"]}
+{"id": "pierce", "proto": "kehos", "pos": "v", "ja": ["突きさす", "つらぬく"]}
+{"id": "load_v", "from": ["put", "boat"], "pos": "v", "ja": ["積みこむ"]}
+{"id": "miss_v", "proto": "ilo", "pos": "v", "ja": ["のがす", "乗りそこなう"], "ex": {"t": "miss_v.EBB I:s boat:o last_adj .", "ja": "最後の舟に乗りそこねた。"}}
+{"id": "miss_person", "from": ["heart", "go"], "pos": "v", "ja": ["恋しく思う"], "note": "「心が行く」。", "ex": {"t": "miss_person I:s house:o .", "ja": "家が恋しい。"}}
+{"id": "welcome_v", "from": ["open", "door"], "pos": "v", "ja": ["むかえる"], "note": "「戸をひらく」。"}
+{"id": "reach", "from": ["arrive", "hand"], "pos": "v", "ja": ["手がとどく"], "ex": {"t": "not reach upward I:s .", "ja": "上には手がとどかない。"}}
+{"id": "case", "from": ["happen", "-ak"], "pos": "n", "cls": "dry", "ja": ["場合", "できごと"], "note": "「in case:g this」で「この場合」。", "ex": {"t": "in case:g this , wait.FLOW .", "ja": "この場合は待ちなさい。"}}
+{"id": "continuation", "from": ["continue", "-ak"], "pos": "n", "cls": "dry", "ja": ["続き"], "ex": {"t": "say.FLOW.DREAM continuation:o story:g .", "ja": "話の続きを聞かせてください。"}}
+{"id": "change_n", "from": ["change", "-ak"], "pos": "n", "cls": "dry", "ja": ["変化"]}
+{"id": "forgetting", "from": ["forget", "-ak"], "pos": "n", "cls": "dry", "ja": ["わすれること", "忘却"]}
+{"id": "failure", "from": ["fail", "-ak"], "pos": "n", "cls": "dry", "ja": ["しくじり", "失敗"], "ex": {"t": "learn I:s from failure:g .", "ja": "私はしくじりから学ぶ。"}}
+{"id": "success", "from": ["succeed", "-ak"], "pos": "n", "cls": "dry", "ja": ["成功"]}
+{"id": "beauty", "from": ["beautiful", "-ha"], "pos": "n", "cls": "dry", "ja": ["美しさ"]}
+{"id": "goodness", "from": ["good", "-ha"], "pos": "n", "cls": "dry", "ja": ["よさ", "善さ"]}
+{"id": "badness", "from": ["bad", "-ha"], "pos": "n", "cls": "dry", "ja": ["わるさ"]}
+{"id": "strength", "from": ["strong", "-ha"], "pos": "n", "cls": "dry", "ja": ["強さ", "力"], "ex": {"t": "return.FLOW strength:s after sleep_n:g .", "ja": "眠ったあとには力がもどる。"}}
+{"id": "weakness", "from": ["weak", "-ha"], "pos": "n", "cls": "dry", "ja": ["弱さ"]}
+{"id": "height", "from": ["high", "-ha"], "pos": "n", "cls": "dry", "ja": ["高さ"]}
+{"id": "depth", "from": ["deep", "-ha"], "pos": "n", "cls": "dry", "ja": ["深さ"], "ex": {"t": "ask.EBB he_she:s about depth:g river:g .", "ja": "あの人は川の深さをたずねた。"}}
+{"id": "width", "from": ["wide", "-ha"], "pos": "n", "cls": "dry", "ja": ["広さ", "はば"]}
+{"id": "nearness", "from": ["near_adj", "-ha"], "pos": "n", "cls": "dry", "ja": ["近さ", "親しさ"]}
+{"id": "darkness", "from": ["dark", "-ha"], "pos": "n", "cls": "dry", "ja": ["暗がり", "闇"], "ex": {"t": "not fear I:s darkness:o .", "ja": "闇はこわくない。"}}
+{"id": "newness", "from": ["new", "-ha"], "pos": "n", "cls": "dry", "ja": ["新しさ"]}
+{"id": "difference", "from": ["different", "-ha"], "pos": "n", "cls": "dry", "ja": ["ちがい"], "ex": {"t": "small difference:s between word.DU:g this .", "ja": "この二語のちがいは小さい。"}}
+{"id": "sameness", "from": ["same", "-ha"], "pos": "n", "cls": "dry", "ja": ["同じであること"]}
+{"id": "safety", "from": ["safe", "-ha"], "pos": "n", "cls": "dry", "ja": ["安全"]}
+{"id": "difficulty", "from": ["difficult", "-ha"], "pos": "n", "cls": "dry", "ja": ["むずかしさ", "苦労"], "ex": {"t": "not say he_she:s about difficulty:g .", "ja": "あの人は苦労のことを言わない。"}}
+{"id": "importance", "from": ["important", "-ha"], "pos": "n", "cls": "dry", "ja": ["大切さ"]}
+{"id": "need_n", "from": ["need", "-ak"], "pos": "n", "cls": "dry", "ja": ["必要", "用"]}
+{"id": "possibility", "from": ["possible", "-ha"], "pos": "n", "cls": "dry", "ja": ["見こみ", "可能性"]}
+{"id": "movement", "from": ["move", "-ak"], "pos": "n", "cls": "dry", "ja": ["動き"]}
+{"id": "way", "from": ["do", "road"], "pos": "n", "cls": "dry", "ja": ["やり方", "方法"], "note": "「するための道」。", "ex": {"t": "learn.EBB I:s way:o from father:g .", "ja": "やり方は父に教わった。"}}
+{"id": "order", "from": ["follow", "-ha"], "pos": "n", "cls": "dry", "ja": ["順番", "順序"], "ex": {"t": "wait.FLOW order:o you:g .", "ja": "自分の番を待ちなさい。"}}
+{"id": "habit", "from": ["every_day", "-ha"], "pos": "n", "cls": "dry", "ja": ["習わし", "くせ"]}
+{"id": "whole_n", "from": ["whole", "-ha"], "pos": "n", "cls": "dry", "ja": ["全体"]}
+{"id": "shape", "proto": "nuta", "pos": "n", "cls": "dry", "ja": ["形"], "ex": {"t": "change always shape:s cloud:g .", "ja": "雲の形はいつも変わる。"}}
+{"id": "sign", "proto": "takak", "pos": "n", "cls": "dry", "ja": ["きざし"], "note": "何かが来ることを告げるもの。人が送る合図は signal。", "ex": {"t": "see I:s sign:o rainfall:g in cloud:g .", "ja": "雲に雨のきざしが見える。"}}
+{"id": "amount", "from": ["many", "-ha"], "pos": "n", "cls": "dry", "ja": ["量", "多さ"]}
+{"id": "state", "from": ["dwell", "-ak"], "pos": "n", "cls": "dry", "ja": ["ようす", "状態"], "ex": {"t": "ask.EBB I:s about state:g road:g .", "ja": "道のようすをたずねた。"}}
+{"id": "use_n", "from": ["use", "-ak"], "pos": "n", "cls": "dry", "ja": ["使い道", "役目"]}
+{"id": "matter", "from": ["say", "thing"], "pos": "n", "cls": "dry", "ja": ["事がら", "用件"], "note": "話や用の中身。会話や番組のテーマは topic。", "ex": {"t": "be matter:s other it_dry:s .", "ja": "それは別の話だ。"}}
+{"id": "middle", "proto": "omo", "pos": "n", "cls": "dry", "ja": ["まんなか"], "ex": {"t": "stand tree:s one in middle:g flat:g .", "ja": "干潟のまんなかに木が一本立っている。"}}
+{"id": "side", "proto": "mapna", "pos": "n", "cls": "dry", "ja": ["がわ", "横"], "ex": {"t": "dwell house:s I:g on side:g other .", "ja": "私の家は向こうがわにある。"}}
+{"id": "top", "from": ["high", "place"], "pos": "n", "cls": "dry", "ja": ["てっぺん", "上"]}
+{"id": "surface", "proto": "retuk", "pos": "n", "cls": "dry", "ja": ["表面", "おもて"], "ex": {"t": "shine surface:s sea:g .", "ja": "海のおもてが光る。"}}
+{"id": "inside_n", "from": ["inside", "-ha"], "pos": "n", "cls": "dry", "ja": ["中", "内"]}
+{"id": "outside_n", "from": ["outside", "-ha"], "pos": "n", "cls": "dry", "ja": ["外", "おもて"]}
+{"id": "front", "from": ["in_front", "-ha"], "pos": "n", "cls": "dry", "ja": ["前", "正面"]}
+{"id": "hole", "from": ["dig", "-ak"], "pos": "n", "cls": "dry", "ja": ["穴"], "note": "地面や岩にあいた穴、掘った穴。", "ex": {"t": "hide_self.EBB crab:s in hole:g .", "ja": "かにが穴にかくれた。"}}
+{"id": "direction", "from": ["point_v", "-ak"], "pos": "n", "cls": "dry", "ja": ["向き", "方角"], "note": "「陸のほう」「沖のほう」の二つが基本。", "ex": {"t": "ask.FLOW direction:o from he_she:g .", "ja": "向きはあの人に聞いて。"}}
+{"id": "land_side", "from": ["side", "land"], "pos": "n", "cls": "dry", "ja": ["陸側"]}
+{"id": "sea_side", "from": ["side", "sea"], "pos": "n", "cls": "dry", "ja": ["沖側"]}
+{"id": "entrance", "from": ["enter", "-mil"], "pos": "n", "cls": "dry", "ja": ["入り口"]}
+{"id": "exit", "from": ["go_out", "-mil"], "pos": "n", "cls": "dry", "ja": ["出口"]}
+{"id": "crossing", "from": ["cross", "-mil"], "pos": "n", "cls": "dry", "ja": ["渡り場"], "note": "歩いて渡れる浅いところ。", "ex": {"t": "dwell crossing:s near tree:g .", "ja": "渡り場は木の近くにある。"}}
+{"id": "resting_place", "from": ["rest", "-mil"], "pos": "n", "cls": "dry", "ja": ["休み場"]}
+{"id": "hiding_place", "from": ["hide", "-mil"], "pos": "n", "cls": "dry", "ja": ["かくれが"]}
+{"id": "vacant_lot", "from": ["empty", "place"], "pos": "n", "cls": "dry", "ja": ["空き地"]}
+{"id": "circle", "from": ["round", "-ha"], "pos": "n", "cls": "dry", "ja": ["輪", "円陣"], "note": "人や物が作る輪。図形としての円は circle_shape。", "ex": {"t": "sit.EBB we_all:s in circle:g .", "ja": "私たちは輪になってすわった。"}}
+{"id": "row_n", "from": ["stand", "together"], "pos": "n", "cls": "dry", "ja": ["ならび", "列"], "note": "横にならんだもの。順番を待つ列は queue。"}
+{"id": "someone", "from": ["person", "other"], "pos": "n", "cls": "breath", "ja": ["だれか"], "ex": {"t": "wait someone:s near door:g .", "ja": "戸のそばでだれかが待っている。"}}
+{"id": "something", "from": ["thing", "other"], "pos": "n", "cls": "dry", "ja": ["なにか"], "ex": {"t": "move.EBB something:s under water:g .", "ja": "水の下でなにかが動いた。"}}
+{"id": "nobody", "proto": "namur", "pos": "n", "cls": "breath", "ja": ["だれも〜ない"], "note": "not といっしょには使わない。", "ex": {"t": "dwell nobody:s in house:g that_there .", "ja": "あの家にはだれもいない。"}}
+{"id": "nothing", "proto": "pata", "pos": "n", "cls": "dry", "ja": ["なにも〜ない"], "note": "not といっしょには使わない。", "ex": {"t": "say.EBB grandfather:s nothing:o .", "ja": "祖父はなにも言わなかった。"}}
+{"id": "everything", "from": ["thing", "all"], "pos": "n", "cls": "dry", "ja": ["なにもかも", "すべて"], "ex": {"t": "lose.EBB he_she:s everything:o , but not weep.EBB he_she:s .", "ja": "あの人はなにもかも失ったが、泣かなかった。"}}
+{"id": "each", "proto": "rerop", "pos": "adj", "ja": ["それぞれの", "〜ごとの"], "ex": {"t": "hold.EBB child:s each stone:o one .", "ja": "子どもはそれぞれ石を一つ持っていた。"}}
+{"id": "both", "from": ["two", "all"], "pos": "adj", "ja": ["両方の"], "ex": {"t": "hold.FLOW hand:o both .", "ja": "両方の手でにぎって。"}}
+{"id": "some", "proto": "satal", "pos": "adj", "ja": ["いくつかの", "ある〜"], "note": "数や名を言わずにすませるとき。", "ex": {"t": "come.EBB.HEAR person:s some from sea:g .", "ja": "ある人が海から来たそうだ。"}}
+{"id": "any", "proto": "uka", "pos": "adj", "ja": ["どの〜でも"], "ex": {"t": "take.FLOW fish:o any .", "ja": "どの魚でも持っていって。"}}
+{"id": "such", "proto": "hakul", "pos": "adj", "ja": ["このような", "そんな"]}
+{"id": "own", "proto": "nasowe", "pos": "adj", "ja": ["自分の", "〜自身の"], "ex": {"t": "repair.EBB he_she:s boat:o own .", "ja": "あの人は自分の舟を直した。"}}
+{"id": "unless", "proto": "lahok", "pos": "conj", "ja": ["〜でないかぎり"], "note": "動詞は夢の形になる。"}
+{"id": "in_order", "proto": "matak", "pos": "conj", "ja": ["〜するために"], "note": "名詞なら for。", "ex": {"t": "sleep.FLOW now , in_order wake.DREAM you:s with tide:g .", "ja": "潮といっしょに起きられるように、もう寝なさい。"}}
+{"id": "as_soon_as", "proto": "upuk", "pos": "conj", "ja": ["〜するとすぐに"], "ex": {"t": "as_soon_as sink.EBB water:s , appear.EBB road:s .", "ja": "水が下がるとすぐ、道が現れた。"}}
+{"id": "every_time", "from": ["time", "all"], "pos": "conj", "ja": ["〜するたびに"], "ex": {"t": "every_time rain , sing grandmother:s .", "ja": "雨がふるたび、祖母は歌う。"}}
+{"id": "even_if", "proto": "talokot", "pos": "conj", "ja": ["たとえ〜でも"], "note": "動詞は夢の形。", "ex": {"t": "even_if rain.DREAM , go.FLOW I:s .", "ja": "たとえ雨でも行くよ。"}}
+{"id": "as_far_as", "proto": "kaniye", "pos": "conj", "ja": ["〜するかぎり"], "ex": {"t": "as_far_as know I:s , true story:s this .", "ja": "私の知るかぎり、この話はほんとうだ。"}}
+{"id": "since_then", "from": ["since", "time"], "pos": "adv", "ja": ["それ以来"], "ex": {"t": "since_then , not see.EBB I:s he_she:o .", "ja": "それ以来、あの人を見ていない。"}}
+{"id": "otherwise", "from": ["other", "way"], "pos": "adv", "ja": ["ほかのやり方で", "べつに"]}
+{"id": "in_that_case", "from": ["case", "one"], "pos": "adv", "ja": ["それなら", "その場合は"], "ex": {"t": "in_that_case , wait.FLOW I:s here .", "ja": "それなら、ここで待っている。"}}
+{"id": "in_short", "from": ["short", "-ha"], "pos": "adv", "ja": ["つまり", "要するに"], "ex": {"t": "in_short , need we_us:s boat:o new .", "ja": "つまり、新しい舟が要るのです。"}}
+{"id": "by_the_way", "from": ["side", "road"], "pos": "adv", "ja": ["ところで"], "note": "「わき道」。"}
+{"id": "on_the_contrary", "proto": "soknul", "pos": "adv", "ja": ["かえって", "逆に"]}
+{"id": "nevertheless", "proto": "rosepek", "pos": "adv", "ja": ["それでも", "それなのに"], "ex": {"t": "fear.EBB I:s . nevertheless , go.EBB I:s .", "ja": "こわかった。それでも行った。"}}
+{"id": "as_expected", "proto": "kapome", "pos": "adv", "ja": ["やっぱり", "思ったとおり"], "ex": {"t": "as_expected , forget.EBB he_she:s oar:o .", "ja": "やっぱり、あの人は櫂をわすれた。"}}
+{"id": "to_begin_with", "from": ["beginning", "-os"], "pos": "adv", "ja": ["そもそも"]}
+{"id": "in_addition", "proto": "netal", "pos": "adv", "ja": ["ほかに", "加えて"]}
+{"id": "well_adv", "from": ["good", "-el"], "pos": "adv", "ja": ["うまく", "よく"], "ex": {"t": "sing well_adv he_she:s .", "ja": "あの人は歌がうまい。"}}
+{"id": "badly", "from": ["bad", "-el"], "pos": "adv", "ja": ["へたに", "ひどく"]}
+{"id": "even", "proto": "luwal", "pos": "adv", "ja": ["〜さえ", "〜でも"], "note": "強めたい語のすぐうしろ。also はただの「も」。", "ex": {"t": "know child:s even it_dry:o .", "ja": "それは子どもでさえ知っている。"}}
+{"id": "at_least", "proto": "ote", "pos": "adv", "ja": ["せめて", "少なくとも"], "ex": {"t": "eat.FLOW at_least soup:o .", "ja": "せめて汁だけでも食べなさい。"}}
+{"id": "at_most", "proto": "maret", "pos": "adv", "ja": ["せいぜい", "多くても"]}
+{"id": "about_approx", "proto": "nirun", "pos": "adv", "ja": ["およそ", "約"], "note": "数の前に置く。"}
+{"id": "equally", "from": ["same", "-el"], "pos": "adv", "ja": ["同じくらい", "ひとしく"], "ex": {"t": "fear equally I:s sea:o and land:o .", "ja": "海も陸も、同じくらいこわい。"}}
+{"id": "a_little", "from": ["few", "-el"], "pos": "adv", "ja": ["ちょっと", "少し"], "ex": {"t": "wait.FLOW a_little !", "ja": "ちょっと待って!"}}
+{"id": "more_and_more", "proto": "numok", "pos": "adv", "ja": ["ますます", "だんだん"]}
+{"id": "gradually", "from": ["slowly", "walk"], "pos": "adv", "ja": ["しだいに", "少しずつ"], "ex": {"t": "gradually , change.EBB voice:s he_she:g .", "ja": "少しずつ、あの人の声は変わっていった。"}}
+{"id": "completely", "proto": "tawom", "pos": "adv", "ja": ["すっかり", "まったく"], "ex": {"t": "forget.EBB completely I:s !", "ja": "すっかりわすれてた!"}}
+{"id": "especially", "from": ["special", "-el"], "pos": "adv", "ja": ["とくに", "とりわけ"]}
+{"id": "mostly", "from": ["many", "-el"], "pos": "adv", "ja": ["たいてい", "おおかた"]}
+{"id": "immediately", "proto": "melik", "pos": "adv", "ja": ["ただちに"]}
+{"id": "meanwhile", "from": ["while", "time"], "pos": "adv", "ja": ["そのあいだに"]}
+{"id": "early", "proto": "lekal", "pos": "adv", "ja": ["早く"], "note": "時刻や時期が早いこと。潮の来る前に、と言うときは before_tide。"}
+{"id": "late", "proto": "pewelol", "pos": "adv", "ja": ["おそく"], "ex": {"t": "return.EBB late father:s yesterday .", "ja": "きのう父はおそく帰った。"}}
+{"id": "long_time", "from": ["time", "long"], "pos": "adv", "ja": ["長いあいだ"], "ex": {"t": "long_time , not laugh.EBB mother:s .", "ja": "長いあいだ、母は笑わなかった。"}}
+{"id": "tonight", "from": ["night", "one"], "pos": "adv", "ja": ["今夜"], "ex": {"t": "go_out.FLOW boat.PL:s tonight .", "ja": "今夜、舟が出る。"}}
+{"id": "this_year", "proto": "rotakut", "pos": "adv", "ja": ["今年"]}
+{"id": "last_year", "from": ["year", "before"], "pos": "adv", "ja": ["去年"], "ex": {"t": "die.EBB grandmother:s!dry last_year .", "ja": "祖母は去年亡くなった。"}}
+{"id": "next_year", "from": ["year", "after"], "pos": "adv", "ja": ["来年"], "ex": {"t": "return.FLOW we_us:s next_year .", "ja": "来年また帰ります。"}}
+{"id": "this_morning", "from": ["morning", "one"], "pos": "adv", "ja": ["けさ"], "ex": {"t": "see.EBB I:s footprint:o this_morning .", "ja": "けさ、足あとを見た。"}}
+{"id": "one_day", "from": ["day", "some"], "pos": "adv", "ja": ["ある日"], "note": "物語で使う。未来の「いつか」は someday。", "ex": {"t": "one_day , come.EBB.HEAR bird:s white .", "ja": "ある日、白い鳥が来たそうだ。"}}
+{"id": "all_day", "from": ["day", "whole"], "pos": "adv", "ja": ["一日じゅう"]}
+{"id": "forever", "proto": "lori", "pos": "adv", "ja": ["いつまでも", "永遠に"], "ex": {"t": "remember.FLOW forever I:s day:o this .", "ja": "この日をいつまでもおぼえているだろう。"}}
+{"id": "again_and_again", "proto": "rotwa", "pos": "adv", "ja": ["くりかえし", "何度も"], "ex": {"t": "ask again_and_again child:s .", "ja": "子どもは何度もたずねる。"}}
+{"id": "from_now", "from": ["now", "after"], "pos": "adv", "ja": ["これから"], "ex": {"t": "from_now , live.FLOW we_all:s here .", "ja": "これから、私たちはここで暮らす。"}}
+{"id": "face_to_face", "proto": "kulin", "pos": "adv", "ja": ["向かいあって"]}
+{"id": "side_by_side", "from": ["side", "together"], "pos": "adv", "ja": ["並んで"], "ex": {"t": "sleep side_by_side dog:s and cat:s .", "ja": "犬と猫が並んで眠っている。"}}
+{"id": "halfway", "from": ["half", "road"], "pos": "adv", "ja": ["とちゅうで"], "ex": {"t": "halfway , stop.EBB rainfall:s .", "ja": "とちゅうで雨がやんだ。"}}
+{"id": "aloud", "from": ["voice", "-el"], "pos": "adv", "ja": ["声に出して"], "ex": {"t": "read.FLOW aloud .", "ja": "声に出して読みなさい。"}}
+{"id": "by_heart", "from": ["heart", "-el"], "pos": "adv", "ja": ["そらで", "心から"], "ex": {"t": "know he_she:s by_heart song.PL:o all .", "ja": "あの人はすべての歌をそらで知っている。"}}
+{"id": "on_foot", "from": ["foot", "-el"], "pos": "adv", "ja": ["歩いて"]}
+{"id": "barely", "proto": "palot", "pos": "adv", "ja": ["かろうじて", "やっと"], "ex": {"t": "arrive.EBB barely we_us:s on land:g .", "ja": "かろうじて陸に着いた。"}}
+{"id": "by_mistake", "from": ["mistake", "-el"], "pos": "adv", "ja": ["うっかり", "まちがえて"]}
+{"id": "willingly", "proto": "layo", "pos": "adv", "ja": ["すすんで", "よろこんで"]}
+{"id": "really", "from": ["true", "-el"], "pos": "adv", "ja": ["ほんとうに", "まったく"], "ex": {"t": "really , beautiful night:s this .", "ja": "ほんとうに、美しい夜だ。"}}
+{"id": "not_at_all", "proto": "kanet", "pos": "adv", "ja": ["ちっとも〜ない"], "note": "not といっしょには使わない。強い打ち消し。", "ex": {"t": "not_at_all cold I:s !", "ja": "ちっとも寒くないよ!"}}
+{"id": "no_longer", "proto": "mekos", "pos": "adv", "ja": ["もう〜ない"], "note": "not といっしょには使わない。", "ex": {"t": "no_longer dwell he_she:s here .", "ja": "あの人はもうここにいない。"}}
+{"id": "not_yet", "proto": "ruku", "pos": "adv", "ja": ["まだ〜ない"], "note": "not といっしょには使わない。「まだ続いている」は still。", "ex": {"t": "not_yet arrive.EBB letter:s .", "ja": "手紙はまだ着いていない。"}}
+{"id": "present_n", "from": ["now", "-ha"], "pos": "n", "cls": "dry", "ja": ["現在", "今というとき"]}
+{"id": "moment", "proto": "saput", "pos": "n", "cls": "dry", "ja": ["瞬間", "ちょっとの間"], "ex": {"t": "wait.FLOW moment:o one .", "ja": "ほんの少し待って。"}}
+{"id": "period", "from": ["between_n", "time"], "pos": "n", "cls": "dry", "ja": ["期間"]}
+{"id": "dusk", "from": ["end", "light"], "pos": "n", "cls": "dry", "ja": ["たそがれ"], "ex": {"t": "beautiful dusk:s today .", "ja": "今日のたそがれは美しい。"}}
+{"id": "occasion", "from": ["time", "good"], "pos": "n", "cls": "dry", "ja": ["折", "機会"]}
+{"id": "turn_n", "proto": "sapsa", "pos": "n", "cls": "dry", "ja": ["番", "回"], "note": "「二回」のように数えるときも使う。", "ex": {"t": "come.EBB finally turn_n:s I:g .", "ja": "やっと私の番が来た。"}}
+{"id": "age", "from": ["year", "-ha"], "pos": "n", "cls": "dry", "ja": ["年齢"]}
+{"id": "schedule", "from": ["day", "-tu"], "pos": "n", "cls": "wet", "ja": ["予定", "日どり"], "note": "潮しだいで変わるので濡の類。", "ex": {"t": "change.EBB schedule:s because rough sea:s .", "ja": "海が荒れて、予定が変わった。"}}
+{"id": "delay", "from": ["late", "-ha"], "pos": "n", "cls": "dry", "ja": ["おくれ"]}
+{"id": "cause", "proto": "hukowan", "pos": "n", "cls": "dry", "ja": ["原因", "もと"], "ex": {"t": "seek.FLOW we_us:s cause:o .", "ja": "原因をさがしているところだ。"}}
+{"id": "purpose", "proto": "sunes", "pos": "n", "cls": "dry", "ja": ["目的", "めあて"]}
+{"id": "effort", "from": ["strong", "do"], "pos": "n", "cls": "dry", "ja": ["努力", "がんばり"]}
+{"id": "chance", "proto": "puwot", "pos": "n", "cls": "dry", "ja": ["運", "めぐりあわせ"]}
+{"id": "balance", "proto": "putma", "pos": "n", "cls": "dry", "ja": ["つりあい"], "ex": {"t": "lose.EBB I:s balance:o on boat:g .", "ja": "舟の上でつりあいを失った。"}}
+{"id": "limit", "from": ["end", "-mil"], "pos": "n", "cls": "dry", "ja": ["限り", "限界"]}
+{"id": "preparation", "from": ["prepare", "-ak"], "pos": "n", "cls": "dry", "ja": ["用意", "したく"], "ex": {"t": "begin.FLOW preparation:o now .", "ja": "いま、したくを始めなさい。"}}
+{"id": "arrival", "from": ["arrive", "-ak"], "pos": "n", "cls": "dry", "ja": ["到着"]}
+{"id": "departure", "from": ["go_out", "-ak"], "pos": "n", "cls": "dry", "ja": ["出発"]}
+{"id": "noise", "from": ["loud", "-ha"], "pos": "n", "cls": "dry", "ja": ["物音", "さわがしさ"]}
+{"id": "brown", "proto": "nasut", "pos": "adj", "ja": ["茶色い"]}
+{"id": "pale", "from": ["white", "-el"], "pos": "adj", "ja": ["色のうすい", "青白い"]}
+{"id": "colourful", "from": ["colour", "-os"], "pos": "adj", "ja": ["色とりどりの"]}
+{"id": "opposite", "from": ["against", "-os"], "pos": "adj", "ja": ["反対の", "逆の"], "ex": {"t": "dwell school:s on side:g opposite .", "ja": "学校は反対がわにある。"}}
+{"id": "simple", "proto": "yowori", "pos": "adj", "ja": ["かんたんな", "素朴な"], "ex": {"t": "love I:s food:o simple .", "ja": "素朴な食べ物が好きだ。"}}
+{"id": "complicated", "from": ["tie", "many"], "pos": "adj", "ja": ["こみいった", "ややこしい"], "note": "「結び目の多い」。", "ex": {"t": "complicated reason:s .", "ja": "わけはこみいっている。"}}
+{"id": "absent", "proto": "kosel", "pos": "adj", "ja": ["いない", "欠けた"]}
+{"id": "present_adj", "from": ["dwell", "-os"], "pos": "adj", "ja": ["その場にいる"]}
+{"id": "steep", "proto": "renu", "pos": "adj", "ja": ["けわしい", "急な"]}
+{"id": "loose", "from": ["he-", "firmly"], "pos": "adj", "ja": ["ゆるい"], "ex": {"t": "loose rope:s ; tie.FLOW again .", "ja": "綱がゆるいよ、結び直して。"}}
+{"id": "tight", "from": ["firmly", "-os"], "pos": "adj", "ja": ["きつい", "かたい"]}
+{"id": "transparent", "from": ["clear", "water"], "pos": "adj", "ja": ["すきとおった"]}
+{"id": "gleaming", "from": ["shine", "-os"], "pos": "adj", "ja": ["きらきらした"]}
+{"id": "floating", "from": ["float", "-os"], "pos": "adj", "ja": ["浮いている", "おちつかない"], "note": "気持ちの定まらない人にも。", "ex": {"t": "floating he_she:s today .", "ja": "あの人、今日はうわの空だ。"}}
+{"id": "frozen", "from": ["freeze", "-os"], "pos": "adj", "ja": ["こおった"]}
+{"id": "buried", "from": ["bury", "-os"], "pos": "adj", "ja": ["うもれた"], "ex": {"t": "be town:s buried lon_town:s .", "ja": "ロンはうもれた町だ。"}}
+{"id": "forgotten", "from": ["forget", "-os"], "pos": "adj", "ja": ["わすれられた"], "ex": {"t": "seek he_she:s word.PL:o forgotten .", "ja": "あの人はわすれられたことばをさがしている。"}}
+{"id": "lost", "from": ["lose", "-os"], "pos": "adj", "ja": ["なくした", "迷った"]}
+{"id": "beloved", "from": ["love", "-os"], "pos": "adj", "ja": ["いとしい", "大切にされた"], "note": "手紙の書き出しに使う。", "ex": {"t": "friend beloved , come.FLOW again .", "ja": "いとしい友よ、また来て。"}}
+{"id": "worn_out", "from": ["use", "old"], "pos": "adj", "ja": ["使い古した"]}
+{"id": "suitable", "from": ["join", "-os"], "pos": "adj", "ja": ["ふさわしい", "合った"]}
+{"id": "pick_up", "proto": "raha", "pos": "v", "ja": ["拾う"], "ex": {"t": "pick_up child.PL:s shell.PL:o .", "ja": "子どもたちは貝がらを拾う。"}}
+{"id": "spill", "proto": "sotyem", "pos": "v", "ja": ["こぼす", "こぼれる"], "ex": {"t": "spill.EBB cat:s soup:o .", "ja": "猫が汁をこぼした。"}}
+{"id": "leave_behind", "from": ["stay", "-is"], "pos": "v", "ja": ["置いていく", "残す"], "ex": {"t": "not leave_behind.FLOW I:o !", "ja": "置いていかないで!"}}
+{"id": "hand_over", "from": ["hand", "give"], "pos": "v", "ja": ["手わたす"]}
+{"id": "insert", "from": ["enter", "-is"], "pos": "v", "ja": ["入れる"], "ex": {"t": "insert.FLOW salt:o few in soup:g .", "ja": "汁に塩を少し入れて。"}}
+{"id": "take_out", "from": ["go_out", "-is"], "pos": "v", "ja": ["出す", "取り出す"], "ex": {"t": "take_out.EBB he_she:s letter:o from book:g .", "ja": "あの人は本から手紙を取り出した。"}}
+{"id": "step_on", "proto": "tuton", "pos": "v", "ja": ["ふむ"], "ex": {"t": "step_on.EBB I:s crab:o .", "ja": "かにをふんでしまった。"}}
+{"id": "arrange", "from": ["order", "-is"], "pos": "v", "ja": ["並べる", "ととのえる"]}
+{"id": "sort_out", "proto": "naka", "pos": "v", "ja": ["かたづける"], "ex": {"t": "sort_out.FLOW thing.PL:o you:g .", "ja": "自分のものをかたづけなさい。"}}
+{"id": "rub", "proto": "morip", "pos": "v", "ja": ["さする", "こする"]}
+{"id": "scoop", "proto": "miyup", "pos": "v", "ja": ["すくう"], "ex": {"t": "scoop.FLOW water:o by hand.DU:g .", "ja": "両手で水をすくって。"}}
+{"id": "sprinkle", "proto": "nopor", "pos": "v", "ja": ["ふりかける"]}
+{"id": "soak", "from": ["wet_adj", "-is"], "pos": "v", "ja": ["ひたす", "ぬらす"]}
+{"id": "get_wet", "from": ["wet_adj", "-om"], "pos": "v", "ja": ["ぬれる"], "ex": {"t": "get_wet.EBB foot.DU:s I:g .", "ja": "両足がぬれた。"}}
+{"id": "lose_way", "from": ["lose", "road"], "pos": "v", "ja": ["道に迷う"], "ex": {"t": "lose_way.EBB we_us:s in flat:g .", "ja": "干潟で道に迷った。"}}
+{"id": "get_used", "from": ["friend", "-om"], "pos": "v", "ja": ["慣れる"], "note": "「友だちになる」。", "ex": {"t": "get_used.EBB already I:s to wind:g .", "ja": "もう風には慣れた。"}}
+{"id": "give_up", "from": ["untie", "hand"], "pos": "v", "ja": ["あきらめる"], "note": "「手をほどく」。", "ex": {"t": "not give_up.FLOW !", "ja": "あきらめるな!"}}
+{"id": "rely", "from": ["lean", "-om"], "pos": "v", "ja": ["頼る", "あてにする"]}
+{"id": "interrupt", "from": ["between_n", "cut"], "pos": "v", "ja": ["さえぎる", "割りこむ"]}
+{"id": "disturb", "proto": "keke", "pos": "v", "ja": ["じゃまする"], "ex": {"t": "disturb.EBB noise:s sleep_n:o child:g .", "ja": "物音が子どもの眠りをじゃました。"}}
+{"id": "delay_v", "from": ["late", "-is"], "pos": "v", "ja": ["おくらせる"], "note": "予定や出発をおくらせる。", "ex": {"t": "delay_v.EBB wind:s boat:o .", "ja": "風で舟がおくれた。"}}
+{"id": "be_late", "from": ["late", "-om"], "pos": "v", "ja": ["おくれる"], "ex": {"t": "be_late.FLOW we_all:s , hurry.FLOW !", "ja": "おくれちゃうよ、急いで!"}}
+{"id": "set_out", "from": ["foot", "begin"], "pos": "v", "ja": ["出かける", "旅立つ"], "ex": {"t": "set_out.EBB he_she:s before dawn:g .", "ja": "夜明け前に、あの人は旅立った。"}}
+{"id": "depend", "proto": "kekop", "pos": "v", "ja": ["〜しだいである"], "note": "「潮しだい」はほとんどの問いの答えになる。", "ex": {"t": "depend everything:s on tide:g .", "ja": "なにもかも潮しだいだ。"}}
+{"id": "cause_v", "from": ["cause", "-is"], "pos": "v", "ja": ["ひきおこす"]}
+{"id": "manage", "proto": "nowe", "pos": "v", "ja": ["切り盛りする", "とりしきる"], "ex": {"t": "manage grandmother:s house:o whole .", "ja": "祖母が家をすべて切り盛りしている。"}}
+{"id": "describe", "from": ["shape", "say"], "pos": "v", "ja": ["ようすを述べる"]}
+{"id": "pretend", "from": ["do", "as_if"], "pos": "v", "ja": ["〜のふりをする"], "ex": {"t": "pretend.EBB I:s that sleep I:s .", "ja": "眠っているふりをした。"}}
+{"id": "stand_still", "from": ["stand", "stay"], "pos": "v", "ja": ["立ちつくす"], "ex": {"t": "stand_still.EBB I:s in rainfall:g .", "ja": "私は雨の中に立ちつくした。"}}
+{"id": "peek", "proto": "takep", "pos": "v", "ja": ["のぞく"], "ex": {"t": "peek.EBB child:s through door:g .", "ja": "子どもが戸ごしにのぞいた。"}}
+{"id": "stare", "from": ["look", "long"], "pos": "v", "ja": ["見つめる"]}
+{"id": "glance", "from": ["look", "short"], "pos": "v", "ja": ["ちらっと見る"]}
+{"id": "come_down", "from": ["come", "downward"], "pos": "v", "ja": ["降りてくる"], "ex": {"t": "come_down.EBB finally cat:s from tree:g .", "ja": "猫がやっと木から降りてきた。"}}
+{"id": "go_up", "from": ["go", "upward"], "pos": "v", "ja": ["上がっていく"]}
+{"id": "go_inside", "from": ["go", "inside"], "pos": "v", "ja": ["中へ入っていく"]}
+{"id": "go_with", "from": ["go", "together"], "pos": "v", "ja": ["つれだって行く", "つきそう"], "ex": {"t": "go_with.FLOW I:s until crossing:g .", "ja": "渡り場までつきそうよ。"}}
+{"id": "say_again", "proto": "kastep", "pos": "v", "ja": ["言いなおす", "くりかえす"], "ex": {"t": "say_again.FLOW.DREAM , please .", "ja": "もう一度言っていただけますか。"}}
+{"id": "go_wrong", "from": ["go", "wrong"], "pos": "v", "ja": ["こじれる", "おかしくなる"], "ex": {"t": "begin.EBB well_adv story:s , but go_wrong.EBB it_dry:s .", "ja": "話はうまく始まったが、こじれてしまった。"}}
+{"id": "come_true", "from": ["come", "true"], "pos": "v", "ja": ["ほんとうになる", "かなう"], "ex": {"t": "hope_v I:s that come_true.FLOW.DREAM word:s this .", "ja": "このことばがほんとうになりますように。"}}
+{"id": "come_back_to_mind", "from": ["come", "heart"], "pos": "v", "ja": ["ふと心にうかぶ"], "ex": {"t": "come_back_to_mind.EBB face:s mother:g .", "ja": "母の顔がふと心にうかんだ。"}}
+{"id": "make_do", "from": ["do", "enough"], "pos": "v", "ja": ["間に合わせる", "すませる"], "ex": {"t": "make_do.FLOW we_us:s with rope:g old .", "ja": "古い綱で間に合わせよう。"}}
+{"id": "take_turns", "from": ["take", "by_turns"], "pos": "v", "ja": ["交代する"], "ex": {"t": "take_turns.EBB we_us:s with oar:g .", "ja": "私たちは交代で櫂をとった。"}}
+{"id": "take_care", "from": ["careful", "do"], "pos": "v", "ja": ["気をつける"], "ex": {"t": "take_care.FLOW in road:g !", "ja": "道中、気をつけて!"}}
+{"id": "overlap", "proto": "pote", "pos": "v", "ja": ["かさなる"], "ex": {"t": "overlap.EBB voice:s they:g .", "ja": "二人の声がかさなった。"}}
+{"id": "wait_for_water", "from": ["wait", "water"], "pos": "v", "ja": ["潮待ちをする"], "note": "舟や荷といっしょに時を待つこと。待ち時間を責めない言い方。", "ex": {"t": "wait_for_water.FLOW boat.PL:s all .", "ja": "舟はみな潮待ちをしている。"}}
+{"id": "lose_time", "from": ["lose", "time"], "pos": "v", "ja": ["手間どる", "時をむだにする"], "ex": {"t": "lose_time.EBB we_us:s with rope:g .", "ja": "綱で手間どってしまった。"}}
+{"id": "hold_back", "from": ["hold", "hard"], "pos": "v", "ja": ["こらえる", "がまんする"], "ex": {"t": "hold_back.EBB he_she:s word:o .", "ja": "あの人はことばをこらえた。"}}
+{"id": "stay_awake", "from": ["stay", "wake"], "pos": "v", "ja": ["起きている", "夜ふかしする"], "ex": {"t": "stay_awake grandfather:s until dawn:g .", "ja": "祖父は夜明けまで起きている。"}}
+{"id": "set_apart", "from": ["put", "apart"], "pos": "v", "ja": ["別にしておく", "とりのける"]}
+{"id": "be_left_over", "from": ["remain", "-om"], "pos": "v", "ja": ["売れ残る", "のけ者になる"]}
+{"id": "come_loose", "from": ["loose", "-om"], "pos": "v", "ja": ["ゆるむ", "ほどける"], "ex": {"t": "come_loose.EBB rope:s in night:g .", "ja": "夜のうちに綱がゆるんだ。"}}
+{"id": "tighten", "from": ["tight", "-is"], "pos": "v", "ja": ["しめる", "きつくする"], "ex": {"t": "tighten.FLOW rope:o , approach.FLOW wind:s .", "ja": "綱をしめて、風が近づいてる。"}}
+{"id": "thicken", "from": ["thick", "-om"], "pos": "v", "ja": ["太くなる", "濃くなる"]}
+{"id": "wear_out", "from": ["use", "end"], "pos": "v", "ja": ["使いつくす", "すりへる"], "ex": {"t": "wear_out.EBB hand:s father:g by oar:g .", "ja": "父の手は櫂ですりへった。"}}
+{"id": "deepen", "from": ["deep", "-om"], "pos": "v", "ja": ["深まる"], "ex": {"t": "deepen night:s , and grow_quiet town:s .", "ja": "夜が深まり、町がしずまる。"}}
+{"id": "widen", "from": ["wide", "-om"], "pos": "v", "ja": ["ひらける", "幅が広がる"], "note": "道や場所の幅がひらける。うわさや水が広がるのは spread。", "ex": {"t": "widen.EBB road:s after bridge:g .", "ja": "橋のあとで道がひらけた。"}}
+{"id": "straighten", "from": ["straight", "-is"], "pos": "v", "ja": ["まっすぐにする"], "note": "曲がったものをまっすぐに。体をのばすのは stretch。"}
+{"id": "surrounding", "from": ["surround", "-ak"], "pos": "n", "cls": "dry", "ja": ["まわり", "周囲"]}
+{"id": "pause", "from": ["stop", "-ak"], "pos": "n", "cls": "dry", "ja": ["間", "とぎれ"], "note": "話の途中の静けさ。サナルでは急いで埋めない。", "ex": {"t": "not fill.FLOW pause:o by word:g .", "ja": "間をことばで埋めなさんな。"}}
+{"id": "repetition", "from": ["say_again", "-ak"], "pos": "n", "cls": "dry", "ja": ["くりかえし"]}
+{"id": "detour", "from": ["road", "crooked"], "pos": "n", "cls": "dry", "ja": ["まわり道"], "ex": {"t": "safe more detour:s .", "ja": "まわり道のほうが安全だ。"}}
+{"id": "shortcut", "from": ["road", "short"], "pos": "n", "cls": "dry", "ja": ["近道"], "ex": {"t": "not be shortcut:s it_dry:s , because deep mud:s .", "ja": "泥が深いから、それは近道ではない。"}}
+{"id": "turning_point", "from": ["turn", "-mil"], "pos": "n", "cls": "dry", "ja": ["曲がり角", "変わり目"], "ex": {"t": "wait.EBB friend:s near turning_point:g .", "ja": "友だちが曲がり角の近くで待っていた。"}}
+{"id": "leftover_n", "from": ["remain", "-ak"], "pos": "n", "cls": "dry", "ja": ["残り", "余り"]}
+{"id": "exchange_n", "from": ["exchange", "-ak"], "pos": "n", "cls": "dry", "ja": ["やりとり", "交換"]}
+{"id": "secret", "from": ["hide", "word"], "pos": "n", "cls": "dry", "ja": ["秘密"], "note": "「かくしたことば」。人に言わずにいる事がら。", "ex": {"t": "keep.FLOW secret:o this .", "ja": "この秘密を守ってね。"}}
+{"id": "hesitation", "from": ["hesitate", "-ak"], "pos": "n", "cls": "dry", "ja": ["ためらい"]}
+{"id": "certainty", "from": ["certain", "-ha"], "pos": "n", "cls": "dry", "ja": ["確かさ"], "note": "文法の「確かさ」もこの語。", "ex": {"t": "ask teacher:s about certainty:g .", "ja": "先生は確かさのことをたずねる。"}}
+{"id": "beginner", "from": ["begin", "-ne"], "pos": "n", "cls": "breath", "ja": ["初心者"]}
+{"id": "seeker", "from": ["seek", "-ne"], "pos": "n", "cls": "breath", "ja": ["さがす人"]}
+{"id": "last_one", "from": ["last_adj", "-ne"], "pos": "n", "cls": "breath", "ja": ["最後の人", "しんがり"], "note": "干潟を渡るとき、うしろで人数をたしかめる役。", "ex": {"t": "call last_one:s name.PL:o all .", "ja": "しんがりがみんなの名を呼ぶ。"}}
+{"id": "fast", "proto": "nemel", "pos": "adj", "ja": ["速い"], "ex": {"t": "fast more boat:s you:g over wind:g !", "ja": "あなたの舟は風より速い!"}}
+{"id": "full", "proto": "moyas", "pos": "adj", "ja": ["いっぱいの", "満ちた"], "note": "器や部屋がいっぱい。潮が満ちるのは動詞の rise。", "ex": {"t": "full net.DU:s , but empty mouth:s I:g !", "ja": "網は二つともいっぱいだが、私の口はからっぽだ!"}}
+{"id": "every_night", "from": ["night", "all"], "pos": "adv", "ja": ["毎晩"], "ex": {"t": "hear we_us:s voice:o sea:g every_night .", "ja": "私たちは毎晩、海の声を聞いている。"}}
+{"id": "swell", "proto": "nakuwal", "pos": "v", "ja": ["ふくらむ", "はれる"], "note": "帆やパン生地、虫にさされた肌にも。"}
+{"id": "send_back", "from": ["return", "-is"], "pos": "v", "ja": ["返す", "もどす"], "note": "借りたものは返す。海から借りたものも。", "ex": {"t": "send_back.FLOW I:s book:o tomorrow .", "ja": "あした本を返すよ。"}}

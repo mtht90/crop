@@ -1,0 +1,346 @@
+{"id":"family","proto":"lomuk","pos":"n","cls":"breath","ja":["家族"],"note":"血のつながりより、同じ鍋の汁を飲むかどうかで決まる。ひとり暮らしの隣人が入っていることも多い。","ex":{"t":"eat we_us:s and family:s you:g soup:o same .","ja":"私たちとあなたの家族は同じ汁を食べる仲だ。"}}
+{"id":"parents","from":["mother","father"],"pos":"n","cls":"breath","ja":["両親","親"],"note":"ふつう一対の形で言わず、この一語で二人を指す。","ex":{"t":"wait.EBB parents:s I:g on bridge:g until come.EBB I:s .","ja":"両親は私が来るまで橋の上で待っていた。"}}
+{"id":"spouse","proto":"hemul","pos":"n","cls":"breath","ja":["連れ合い","夫","妻"],"note":"夫と妻を言い分けない。いっしょに舟をこぐ相手、という含みがある。","ex":{"t":"row spouse:s I:g more quickly over I:g .","ja":"連れ合いは私より速くこぐ。"}}
+{"id":"twin","from":["sibling","two"],"pos":"n","cls":"breath","ja":["双子"],"note":"片方だけを指すときもこう言う。","ex":{"t":"laugh twin.DU:s like person:g one .","ja":"双子はひとりの人みたいに笑う。"}}
+{"id":"older_sibling","from":["sibling","old"],"pos":"n","cls":"breath","ja":["兄","姉"],"note":"男女を分けない。先に潮を渡って、あとの子に足場を教える人。","ex":{"t":"carry.EBB older_sibling:s I:o over mud:g .","ja":"兄が私を背負って泥を越えてくれた。"}}
+{"id":"younger_sibling","from":["sibling","young"],"pos":"n","cls":"breath","ja":["弟","妹"],"note":"男女を分けない。","ex":{"t":"forget younger_sibling:s net:o always .","ja":"弟はいつも網を忘れる。"}}
+{"id":"cousin","from":["sibling","boat"],"pos":"n","cls":"breath","ja":["いとこ"],"note":"「舟ちがいのきょうだい」。祭りの日は家ごとに舟が分かれることから。","ex":{"t":"come.FLOW cousin.PL:s all I:g tomorrow .","ja":"あした、いとこが全員来る。"}}
+{"id":"aunt","proto":"sahul","pos":"n","cls":"breath","ja":["おば"],"note":"母方も父方も同じ。頼みごとは親より先におばにするものとされる。","ex":{"t":"say aunt:s I:g word.PL:o hot , but give food:o many .","ja":"おばは口が悪いけれど、食べ物をたくさんくれる。"}}
+{"id":"uncle","proto":"rohak","pos":"n","cls":"breath","ja":["おじ"],"note":"母方も父方も同じ。","ex":{"t":"sell uncle:s fish:o in morning:g , sleep he_she:s in day:g .","ja":"おじは朝に魚を売り、昼は寝ている。"}}
+{"id":"grandchild","from":["child","child"],"pos":"n","cls":"breath","ja":["孫"],"note":"「子の子」。音がつまって早口に聞こえるので、孫をからかう歌に使われる。","ex":{"t":"write.EBB grandchild:s you:g name:o you:g on sand:g .","ja":"お孫さんが、砂にあなたの名前を書いていましたよ。"}}
+{"id":"ancestor","from":["person","boat"],"pos":"n","cls":"breath","ja":["先祖"],"note":"「舟の人」。約二千年前に舟で来た人びと。墓前では標を te にして呼ぶ。","ex":{"t":"come.EBB.HEAR ancestor.PL:s!dry from sea:g far .","ja":"先祖たちは遠い海から来たという。"}}
+{"id":"descendant","from":["person","tomorrow"],"pos":"n","cls":"breath","ja":["子孫","あとの人"],"note":"まだ生まれていない人にも息の標をつける。","ex":{"t":"dwell land:s for descendant.PL:g also .","ja":"土地は、あとの人たちのためにもある。"}}
+{"id":"tide_child","from":["child","tide"],"pos":"n","cls":"breath","ja":["みなしご","町の子"],"note":"「潮の子」。親をなくした子は町が順番に育てる。さげすむ響きはなく、名乗る人も多い。","ex":{"t":"be tide_child:s father:s I:g , so be house.PL:s all house:s he_she:g .","ja":"父は町の子だった。だから、どの家も父の家だ。"}}
+{"id":"bereaved","from":["spouse","dry_adj"],"pos":"n","cls":"breath","ja":["連れ合いをなくした人"],"note":"食事の席をひとつ空けておくのが一年のならわし。","ex":{"t":"sit.EBB bereaved:s near water:g quiet .","ja":"連れ合いをなくしたその人は、静かな水のそばにすわった。"}}
+{"id":"elder","proto":"morahun","pos":"n","cls":"breath","ja":["年寄り","長老"],"note":"役職ではない。潮の読みちがいを二度直してくれた人は、若くてもこう呼ばれる。","ex":{"t":"ask.EBB we_all:s elder:o about tide:g that come.FLOW .","ja":"私たちは次の潮のことを年寄りにたずねた。"}}
+{"id":"adult","proto":"sepor","pos":"n","cls":"breath","ja":["大人"],"note":"ひとりで沖の杭まで行って帰れたら大人。年齢では決まらない。","ex":{"t":"want child:s be adult:s , want adult:s sleep .","ja":"子どもは大人になりたがり、大人は眠りたがる。"}}
+{"id":"youth","from":["person","young"],"pos":"n","cls":"breath","ja":["若者"],"note":"複数で言うと「近ごろの若いの」という含みが出る。","ex":{"t":"sit youth.PL:s near road:g until night:g .","ja":"若者たちが夜まで道ばたにすわっている。"}}
+{"id":"guest","from":["come","-ne"],"pos":"n","cls":"breath","ja":["客"],"note":"潮が満ちて帰れなくなった人は、知らない人でも客になる。","ex":{"t":"eat.FLOW guest:s first , and we_us:s with he_she:g .","ja":"お客が先に、そして私たちもいっしょに食べる。"}}
+{"id":"stranger","from":["far","-ne"],"pos":"n","cls":"breath","ja":["よその人","知らない人"],"note":"悪い響きはない。三度食事をともにすると、もうこうは呼ばれない。","ex":{"t":"stand stranger:s on bridge:g ; sink.TRACE road:s he_she:g .","ja":"橋に知らない人が立っている。道が沈んでしまったらしい。"}}
+{"id":"traveler","from":["walk","-ne"],"pos":"n","cls":"breath","ja":["旅人","歩く人"],"note":"舟でなく干潟を歩いて来る人。足の泥で分かる。","ex":{"t":"open.EBB grandmother:s door:o to traveler:g .","ja":"祖母は旅の人に戸を開けた。"}}
+{"id":"resident","from":["dwell","-ne"],"pos":"n","cls":"breath","ja":["住人"],"note":"投票の名簿ではこの語を使う。","ex":{"t":"write.EBB resident.PL:s name:o they:g in book:g town:g .","ja":"住人たちは町の名簿に名前を書いた。"}}
+{"id":"townsfolk","from":["person","town"],"pos":"n","cls":"breath","ja":["町の人"],"note":"町の名をあとにつけて「〜の人」と言う。","ex":{"t":"know townsfolk:s all dog:o this .","ja":"町の人はみんなこの犬を知っている。"}}
+{"id":"sweetheart","from":["love","-ne"],"pos":"n","cls":"breath","ja":["恋人"],"note":"結婚の前もあとも使える。","ex":{"t":"write.EBB sweetheart:s I:g letter:o short : “ rain . come.FLOW . ”","ja":"恋人が短い手紙をよこした。「雨。来て。」"}}
+{"id":"darling","from":["heart","-el"],"pos":"n","cls":"breath","ja":["いとしい子","かわいい人"],"note":"呼びかけに使う。標はつけない。","ex":{"t":"come.FLOW landward , darling , cold wind:s .","ja":"こっち(陸のほう)へおいで、いい子。風が冷たいよ。"}}
+{"id":"playmate","from":["play","-ne"],"pos":"n","cls":"breath","ja":["遊び仲間"],"note":"大人になってからも、この間柄の人には借りを数えない。","ex":{"t":"be playmate:s I:g driver_boat:s this .","ja":"この渡し守は私の幼なじみだ。"}}
+{"id":"driver_boat","from":["row","-ne"],"pos":"n","cls":"breath","ja":["こぎ手","渡し守"],"note":"潮の合間に人を渡す。乗せた人の話を外でもらさないのが決まり。","ex":{"t":"know rower_secret:o driver_boat:s , but not say he_she:s .","ja":"渡し守は人の秘密を知っているが、言わない。"}}
+{"id":"rower_secret","proto":"kolupat","pos":"n","cls":"dry","ja":["秘密"],"note":"こぼすと町じゅうが濡れる、と言う。","ex":{"t":"not sink rower_secret:s in town:g small .","ja":"小さな町では秘密は沈まない。"}}
+{"id":"friend_old","from":["friend","salt"],"pos":"n","cls":"breath","ja":["古い友だち","親友"],"note":"「塩の友」。塩を一瓶使い切るほど一緒に食べた友。","ex":{"t":"not wait friend_old:s that ask.FLOW you:s .","ja":"ほんとうの友は、あなたが頼むのを待たない。"}}
+{"id":"rival","proto":"sikumal","pos":"n","cls":"breath","ja":["張り合う相手","好敵手"],"note":"負けると祝いの汁をおごる。","ex":{"t":"help.EBB rival:s I:g I:o when lose.EBB I:s oar:o .","ja":"櫂をなくしたとき、好敵手が私を助けてくれた。"}}
+{"id":"enemy","proto":"hetorak","pos":"n","cls":"breath","ja":["敵"],"note":"日常ではまず使わない強い語。","ex":{"t":"not be wind:s enemy:s you:g .","ja":"風はおまえの敵ではない。"}}
+{"id":"companion","from":["same","boat"],"pos":"n","cls":"breath","ja":["仲間","同じ舟の人"],"note":"仕事仲間にも、たまたま乗り合わせた人にも。","ex":{"t":"be we_all:s companion.PL:s until morning:g .","ja":"朝まで、私たちは同じ舟の仲間だ。"}}
+{"id":"crowd","proto":"musat","pos":"n","cls":"breath","ja":["人の集まり","人だかり"],"note":"鳥の群れにも言う。","ex":{"t":"open.EBB crowd:s like water:g .","ja":"人だかりが水のように開いた。"}}
+{"id":"group","proto":"yolep","pos":"n","cls":"breath","ja":["集まり","組"],"note":"人が三人以上。祭りの準備は組に分かれてする。","ex":{"t":"sing.FLOW group:s we_us:g after_song:o .","ja":"私たちの組が締めの歌をうたう。"}}
+{"id":"after_song","from":["song","return"],"pos":"n","cls":"dry","ja":["帰り歌"],"note":"宴の終わりにうたう歌。これが始まったら櫂を探す。","ex":{"t":"begin.EBB after_song:s ; where oar:s I:g ?","ja":"帰り歌が始まった。私の櫂はどこ?"}}
+{"id":"person_alone","from":["person","one"],"pos":"n","cls":"breath","ja":["ひとり者","ひとりの人"],"note":"さびしいとは限らない。","ex":{"t":"laugh.EBB person_alone:s in house:g he_she:g .","ja":"ひとり暮らしのその人は、家の中で笑った。"}}
+{"id":"name_child","from":["child","name"],"pos":"n","cls":"breath","ja":["名を分けた子"],"note":"自分の名の一部をもらった子。名を分けた大人は一生の相談役になる。","ex":{"t":"ask name_child:s I:g I:o about thing.PL:g all .","ja":"名を分けた子は、何でも私に相談する。"}}
+{"id":"name_giver","from":["give","name"],"pos":"n","cls":"breath","ja":["名づけ親"],"note":"「名をくれた」。赤ん坊が初めて干潟を見る日に名を言う役。","ex":{"t":"say.EBB name_giver:s name:o slowly , and sleep.EBB baby:s .","ja":"名づけ親がゆっくり名を言うと、赤ん坊は眠った。"}}
+{"id":"birth","from":["be_born","-ak"],"pos":"n","cls":"dry","ja":["誕生","生まれたこと"],"note":"日付より潮で覚える。「満ちの誕生」は食いしん坊になるという。","ex":{"t":"dwell birth:s I:g in tide:g low .","ja":"私の生まれは引き潮どきだ。"}}
+{"id":"death","from":["die","-ak"],"pos":"n","cls":"dry","ja":["死"],"note":"避けずに口にする語。","ex":{"t":"be death:s word:s last_adj , not thing:s bad .","ja":"死は最後のことばであって、悪いものではない。"}}
+{"id":"last_adj","proto":"kolim","pos":"adj","ja":["最後の"],"note":"舟の「最終便」にも使う。","ex":{"t":"be boat:s last_adj it:s this ?","ja":"これが最終の舟ですか。"}}
+{"id":"first","proto":"arepul","pos":"adj","ja":["最初の","はじめの"],"ex":{"t":"be word:s first baby:g “ water ” .","ja":"赤ん坊の最初のことばは「水」だった。"}}
+{"id":"life","from":["live","-ak"],"pos":"n","cls":"dry","ja":["一生","人生"],"note":"生きている間でも乾の類。「もう残っていくもの」と考える。","ex":{"t":"long life:s , but short day.PL:s .","ja":"一生は長いが、日々は短い。"}}
+{"id":"childhood","from":["child","time"],"pos":"n","cls":"dry","ja":["子ども時代"],"note":"町ごとに数え終わりがちがう。","ex":{"t":"dwell childhood:s I:g in smell_mud:g .","ja":"私の子ども時代は、泥のにおいの中にある。"}}
+{"id":"smell_mud","proto":"pelurak","pos":"n","cls":"wet","ja":["干潟のにおい"],"note":"引き潮のときに立つ、泥と草と塩のまじったにおい。帰郷の合図。","ex":{"t":"come.EBB smell_mud:s , and know.EBB I:s that near_adj house:s .","ja":"干潟のにおいがして、家が近いと分かった。"}}
+{"id":"old_age","from":["old","-ha"],"pos":"n","cls":"dry","ja":["老い","年を取ること"],"note":"「潮が浅くなる」とも言う。","ex":{"t":"give old_age:s time:o , take it_dry:s knee:o .","ja":"老いは時間をくれて、膝を取っていく。"}}
+{"id":"knee","proto":"kulom","pos":"n","cls":"wet","ja":["膝"],"note":"子どもがすわる場所、という意味でもよく使う。","ex":{"t":"sleep cat:s on knee:g grandmother:g .","ja":"猫が祖母の膝で眠っている。"}}
+{"id":"wedding","proto":"tokimar","pos":"n","cls":"dry","ja":["結婚","結婚の祝い"],"note":"二人が一そうの舟で満ち潮に乗り、引き潮で戻ってくる。その間に客は食べる。","ex":{"t":"rain.EBB in wedding:g they:g , and laugh.EBB all_people:s .","ja":"二人の結婚式は雨で、みんな笑った。"}}
+{"id":"marry","proto":"yamohet","pos":"v","ja":["結婚する"],"note":"「〜と」は with で言う。","ex":{"t":"marry.FLOW cousin:s I:g with person:g from island:g .","ja":"いとこが島の人と結婚する。"}}
+{"id":"part_v","proto":"wehalut","pos":"v","ja":["別れる","離れる"],"note":"人にも舟にも。","ex":{"t":"part_v.EBB we_us:s on road:g between house.DU:g .","ja":"私たちは二軒の家のあいだの道で別れた。"}}
+{"id":"parting","from":["part_v","-ak"],"pos":"n","cls":"dry","ja":["別れ"],"note":"帰る人の舟が見えなくなるまで手をふらず、手のひらを見せる。","ex":{"t":"short.DREAM parting:s .","ja":"別れは短くありますように。"}}
+{"id":"raise","proto":"enusat","pos":"v","ja":["育てる"],"note":"子にも葦にも。","ex":{"t":"raise.EBB town:s I:o .","ja":"町が私を育ててくれた。"}}
+{"id":"upbringing","from":["raise","-ak"],"pos":"n","cls":"dry","ja":["育ち","しつけ"],"ex":{"t":"hear you:s upbringing:o he_she:g in voice:g .","ja":"あの人の育ちのよさは声で分かる。"}}
+{"id":"resemble","proto":"henetum","pos":"v","ja":["似る"],"note":"「〜に」は to。","ex":{"t":"resemble you:s to mother:g you:g when laugh you:s .","ja":"笑うと、お母さんにそっくりだね。"}}
+{"id":"scold","proto":"raket","pos":"v","ja":["叱る"],"note":"大声で叱るのは恥。低い声ほどこわい。","ex":{"t":"scold.EBB father:s we_us:o with voice:g low .","ja":"父は低い声で私たちを叱った。"}}
+{"id":"praise","proto":"yelom","pos":"v","ja":["ほめる"],"note":"本人より先に、その道具をほめるのが礼儀。","ex":{"t":"praise.EBB he_she:s boat:o I:g , so give.EBB I:s soup:o to he_she:g .","ja":"舟をほめてくれたので、汁を出した。"}}
+{"id":"praise_n","from":["praise","-ak"],"pos":"n","cls":"dry","ja":["ほめことば"],"ex":{"t":"light_adj praise_n:s , but carry it_dry:s person:o .","ja":"ほめことばは軽いが、人を運ぶ。"}}
+{"id":"hug","proto":"humal","pos":"v","ja":["抱きしめる"],"ex":{"t":"hug.EBB grandmother:s dog:o wet_adj .","ja":"祖母はずぶぬれの犬を抱きしめた。"}}
+{"id":"kiss","proto":"musil","pos":"v","ja":["口づけする"],"note":"額にするのがふつう。","ex":{"t":"kiss.EBB mother:s head:o baby:g .","ja":"母は赤ん坊の額に口づけした。"}}
+{"id":"hold_hand","from":["take","hand"],"pos":"v","ja":["手をつなぐ"],"note":"泥の深いところを渡るときの習慣から、「助け合う」の意味にも。","ex":{"t":"hold_hand.FLOW , child.PL !","ja":"手をつなぎなさい、子どもたち!"}}
+{"id":"visit","proto":"horekat","pos":"v","ja":["たずねていく","訪問する"],"note":"手ぶらでよいが、長靴は洗っていく。","ex":{"t":"visit.EBB I:s aunt:o , but sleep.EBB he_she:s .","ja":"おばを訪ねたが、寝ていた。"}}
+{"id":"visit_n","from":["visit","-ak"],"pos":"n","cls":"dry","ja":["訪問"],"ex":{"t":"end.EBB visit_n:s when rise.EBB tide:s .","ja":"潮が満ちて、訪問は終わった。"}}
+{"id":"invite","proto":"yorikat","pos":"v","ja":["招く","さそう"],"ex":{"t":"invite.EBB neighbor:s rain_even:o .","ja":"お隣さんは雨まで招いたらしい。"}}
+{"id":"rain_even","from":["rainfall","heavy"],"pos":"n","cls":"wet","ja":["どしゃ降り"],"note":"屋根を打つ重い雨。声が聞こえないので、手ぶりで話す。","ex":{"t":"laugh.EBB we_us:s in rain_even:g .","ja":"どしゃ降りの中で私たちは笑った。"}}
+{"id":"gather","proto":"musel","pos":"v","ja":["集まる","集める"],"ex":{"t":"gather all_people:s on bridge:g when rise moon:s .","ja":"月がのぼると、みんな橋に集まる。"}}
+{"id":"gathering","from":["gather","-ak"],"pos":"n","cls":"dry","ja":["集まり","寄り合い"],"note":"話がまとまるまで灯を消さない。","ex":{"t":"long.EBB gathering:s , cold.EBB soup:s .","ja":"寄り合いは長引き、汁は冷めた。"}}
+{"id":"follow","proto":"lirek","pos":"v","ja":["ついていく","したがう"],"ex":{"t":"follow.EBB dog:s boat:o until water:g .","ja":"犬は水ぎわまで舟を追っていった。"}}
+{"id":"lead","proto":"toreha","pos":"v","ja":["導く","先に立つ"],"note":"いちばん前を歩く人は、棒で泥の深さをはかる。","ex":{"t":"lead.FLOW you:s , because know you:s mud:o .","ja":"あなたが先に立って。泥を知っているから。"}}
+{"id":"leader","from":["lead","-ne"],"pos":"n","cls":"breath","ja":["先に立つ人","案内役"],"note":"身分ではなく、そのときの役。","ex":{"t":"wet_adj foot:s leader:g .","ja":"先に立つ人の足は濡れている。"}}
+{"id":"belong","proto":"remukat","pos":"v","ja":["属する","〜の一員である"],"ex":{"t":"not belong cat:s to house:g , belong house:s to cat:g .","ja":"猫が家に属しているのではない。家が猫のものなのだ。"}}
+{"id":"trust","proto":"solumat","pos":"v","ja":["信じて任せる"],"note":"信じるとは、背中を向けてこげること。","ex":{"t":"trust I:s hand.PL:o you:g .","ja":"あなたの手を信じて任せる。"}}
+{"id":"trust_n","from":["trust","-ak"],"pos":"n","cls":"dry","ja":["信頼"],"ex":{"t":"make.EBB trust_n:o year.PL:s , not word.PL:s .","ja":"信頼を作ったのは年月で、ことばではない。"}}
+{"id":"betray","from":["he-","trust"],"pos":"v","ja":["裏切る"],"ex":{"t":"not fear I:s that betray.FLOW.DREAM you:s I:o .","ja":"あなたに裏切られるとは思っていない。"}}
+{"id":"respect","proto":"nomel","pos":"v","ja":["敬う"],"ex":{"t":"respect.EBB grandfather:s sea:o , and love.EBB he_she:s it:o .","ja":"祖父は海を敬い、そして愛した。"}}
+{"id":"envy_v","proto":"perusat","pos":"v","ja":["うらやむ"],"ex":{"t":"envy_v I:s bird.PL:o .","ja":"鳥がうらやましい。"}}
+{"id":"quarrel","proto":"karut","pos":"v","ja":["けんかする","言い争う"],"note":"舟の上では禁じられている。続きは岸で。","ex":{"t":"quarrel.EBB we_us:s in boat:g , and laugh.EBB sea:s .","ja":"私たちは舟でけんかをし、海に笑われた。"}}
+{"id":"quarrel_n","from":["quarrel","-ak"],"pos":"n","cls":"dry","ja":["けんか","口論"],"ex":{"t":"be quarrel_n:s about oar:g , not about love_n:g .","ja":"けんかは櫂のことで、愛のことではなかった。"}}
+{"id":"love_n","from":["love","-ak"],"pos":"n","cls":"dry","ja":["愛"],"note":"乾の類。気持ちとしての揺れる恋は「濡」の語で別に言う。","ex":{"t":"not say grandfather:s about love_n:g ; make he_she:s boat:o .","ja":"祖父は愛を語らない。舟を作る。"}}
+{"id":"reconcile","proto":"wilumek","pos":"v","ja":["仲直りする"],"note":"貝の汁をひとつの椀で飲むと成立。","ex":{"t":"reconcile.EBB.TRACE they:s ; hear I:s song:o .","ja":"二人は仲直りしたようだ。歌が聞こえる。"}}
+{"id":"forgive","proto":"holumat","pos":"v","ja":["ゆるす"],"note":"泥のついた手を洗ってあげる、が古い意味。","ex":{"t":"forgive.EBB I:s you:o yesterday already .","ja":"きのうのうちに、もうゆるしたよ。"}}
+{"id":"forgiveness","from":["forgive","-ak"],"pos":"n","cls":"dry","ja":["ゆるし"],"ex":{"t":"come forgiveness:s slowly , like tide:g over mud:g .","ja":"ゆるしはゆっくり来る。泥をわたる潮のように。"}}
+{"id":"apologize","proto":"tosimat","pos":"v","ja":["あやまる"],"note":"目を見ず、相手の手を見て言う。","ex":{"t":"apologize.EBB child:s to crab:g .","ja":"子どもはかにに謝った。"}}
+{"id":"apology","from":["apologize","-ak"],"pos":"n","cls":"dry","ja":["おわび"],"ex":{"t":"write.EBB I:s apology:o , but take.EBB water:s it_dry:o .","ja":"おわびを書いたが、水に持っていかれた。"}}
+{"id":"hurt_v","proto":"kisorat","pos":"v","ja":["傷つける"],"ex":{"t":"hurt_v.EBB word:s you:g I:o , not hand:s .","ja":"私を傷つけたのは手ではなく、あなたのことばだ。"}}
+{"id":"comfort","proto":"limosat","pos":"v","ja":["なぐさめる"],"ex":{"t":"not comfort.EBB he_she:s I:o ; sit.EBB only .","ja":"その人は慰めなかった。ただすわっていた。"}}
+{"id":"protect","proto":"wakomet","pos":"v","ja":["守る"],"ex":{"t":"protect reed.PL:s town:o from wind:g .","ja":"葦が町を風から守っている。"}}
+{"id":"kind","proto":"hilom","pos":"adj","ja":["やさしい"],"note":"声や手つきについても言う。","ex":{"t":"kind.EBB hand:s he_she:g , cold also .","ja":"その人の手はやさしく、そして冷たかった。"}}
+{"id":"kindness","from":["kind","-ha"],"pos":"n","cls":"dry","ja":["やさしさ","親切"],"note":"受けた親切は、別の人に回すのがならわし。","ex":{"t":"give.FLOW kindness:o this to person:g other .","ja":"この親切は、別の人に渡してください。"}}
+{"id":"honest","proto":"loheran","pos":"adj","ja":["正直な"],"note":"澄んだ水にも言う。","ex":{"t":"honest sea:s today , see I:s stone.PL:o all .","ja":"今日の海は正直だ。石がみんな見える。"}}
+{"id":"lie_n","proto":"tisok","pos":"n","cls":"dry","ja":["うそ"],"note":"伝え聞いたことを「見た」形で言えば、それもうそに数える。","ex":{"t":"say.EBB you:s lie_n:o ; hear.EBB you:s only , not see.EBB .","ja":"うそを言ったね。聞いただけで、見ていないのに。"}}
+{"id":"tell_lie","proto":"tisomat","pos":"v","ja":["うそをつく"],"ex":{"t":"not tell_lie mud:s about foot.PL:g .","ja":"泥は足のことでうそをつかない。"}}
+{"id":"liar","from":["tell_lie","-ne"],"pos":"n","cls":"breath","ja":["うそつき","ほら吹き"],"note":"話のうまい人を親しんで呼ぶことも。","ex":{"t":"love child.PL:s liar:o that_there .","ja":"子どもたちはあのほら吹きが大好きだ。"}}
+{"id":"proud","proto":"kotuwal","pos":"adj","ja":["誇らしい","得意げな"],"ex":{"t":"proud child:s , because carry he_she:s fish:o first .","ja":"初めての魚を運ぶので、その子は得意げだ。"}}
+{"id":"shy","proto":"numesil","pos":"adj","ja":["内気な","はにかみ屋の"],"note":"巣穴に引っこむかにのしぐさに重ねる。","ex":{"t":"shy dog:s I:g ; hide he_she:s under guest:g .","ja":"うちの犬は内気で、お客の下にかくれる。"}}
+{"id":"hide","proto":"kopenit","pos":"v","ja":["かくれる","かくす"],"ex":{"t":"hide.EBB moon:s , and quiet.EBB dog.PL:s .","ja":"月がかくれ、犬たちは静かになった。"}}
+{"id":"behind_cloud","proto":"mulaket","pos":"adv","ja":["陰で","見えないところで"],"note":"ほめるときにも、とがめるときにも使う。","sem":"もとは「雲のうしろで」","ex":{"t":"help friend_old:s I:o always behind_cloud .","ja":"古い友はいつも陰で私を助けてくれる。"}}
+{"id":"brave","proto":"kirolat","pos":"adj","ja":["勇敢な"],"note":"恐れを知らないことではなく、恐れながら歩くこと。","ex":{"t":"fear.EBB he_she:s , and brave.EBB .","ja":"あの人はこわがっていた。そして勇敢だった。"}}
+{"id":"courage","from":["brave","-ha"],"pos":"n","cls":"dry","ja":["勇気"],"ex":{"t":"dwell courage:s in foot:g , not in mouth:g .","ja":"勇気は口ではなく足に宿る。"}}
+{"id":"fearful_one","from":["fear","-ne"],"pos":"n","cls":"breath","ja":["こわがり","用心深い人"],"note":"潮をこわがる人は長生きするので、悪口とは限らない。","ex":{"t":"return fearful_one:s to house:g always .","ja":"こわがりは、いつも家に帰ってくる。"}}
+{"id":"stubborn","proto":"tokulam","pos":"adj","ja":["がんこな"],"note":"抜けない杭にも言う。","ex":{"t":"stubborn grandfather:s like oar:g in mud:g .","ja":"祖父は泥にささった櫂みたいにがんこだ。"}}
+{"id":"lazy","proto":"muluset","pos":"adj","ja":["なまけ者の","のんびりした"],"note":"昼の憩い潮に寝ている人に。半分はほめことば。","ex":{"t":"lazy.EBB cat:s , and take.EBB he_she:s fish:o big most .","ja":"猫はのんびりしていて、いちばん大きな魚を取った。"}}
+{"id":"diligent","from":["work","-os"],"pos":"adj","ja":["働き者の"],"ex":{"t":"diligent mother:s you:g ; not dwell hand:s dry_adj with he_she:g .","ja":"お母さんは働き者だね。手の乾くひまがない。"}}
+{"id":"clever","proto":"sikonel","pos":"adj","ja":["かしこい","抜け目ない"],"note":"ほめるなら「物知り」のほうを使う。","ex":{"t":"clever child:s , write.EBB he_she:s name:o two on boat:g one .","ja":"ちゃっかりした子で、一そうの舟に名前を二つ書いた。"}}
+{"id":"wise","from":["know","-os"],"pos":"adj","ja":["思慮深い","物知りの"],"note":"答えを急がない人に言う。","ex":{"t":"ask elder:s wise three , answer he_she:s one .","ja":"思慮深い年寄りは三つたずねて一つ答える。"}}
+{"id":"wisdom","from":["know","-ha"],"pos":"n","cls":"dry","ja":["知恵"],"note":"教わった知恵には「聞き」、自分の知恵には何もつけずに話す。","ex":{"t":"give.EBB grandmother:s wisdom:o to I:g about salt:g .","ja":"祖母は塩についての知恵をくれた。"}}
+{"id":"foolish","proto":"wakul","pos":"adj","ja":["ばかな","おろかな"],"note":"自分に使うぶんには愛嬌になる。","ex":{"t":"foolish.EBB I:s ; stand.EBB I:s in rainfall:g for bird:g .","ja":"ばかだったよ、鳥のために雨の中に立っていたんだ。"}}
+{"id":"calm","proto":"sulomer","pos":"adj","ja":["落ち着いた","おだやかな"],"note":"人にも海にも。","ex":{"t":"calm.FLOW ; come.FLOW boat:s already .","ja":"落ち着いて。舟はもう来るところだ。"}}
+{"id":"hasty","proto":"tirosup","pos":"adj","ja":["せっかちな"],"note":"「潮より先に出て、潮より遅く着く」とからかう。","ex":{"t":"hasty younger_sibling:s I:g ; eat he_she:s soup:o hot .","ja":"弟はせっかちで、熱い汁をそのまま食べる。"}}
+{"id":"patient","from":["wait","-os"],"pos":"adj","ja":["がまん強い","待つのが上手な"],"note":"サナルでいちばんのほめことばの一つ。","ex":{"t":"patient more tree:s over person:g .","ja":"木は人よりがまん強い。"}}
+{"id":"generous","proto":"temuhal","pos":"adj","ja":["気前のよい"],"ex":{"t":"generous sea:s in morning:g this .","ja":"今朝の海は気前がいい。"}}
+{"id":"stingy","proto":"kinsel","pos":"adj","ja":["けちな"],"note":"貝の身を殻に残さない人、とも言う。","ex":{"t":"stingy uncle:s I:g , but only to self:g .","ja":"おじはけちだが、自分に対してだけだ。"}}
+{"id":"talkative","from":["say","-os"],"pos":"adj","ja":["おしゃべりな"],"ex":{"t":"talkative driver_boat:s ; short road:s with he_she:g .","ja":"渡し守はおしゃべりで、いっしょだと道のりが短い。"}}
+{"id":"silent_person","from":["quiet","-ne"],"pos":"n","cls":"breath","ja":["無口な人"],"note":"無口な人の「はい」は証文と同じ重さ、とされる。","ex":{"t":"laugh.EBB silent_person:s today , and remember all townsfolk:s .","ja":"今日あの無口な人が笑い、町じゅうがおぼえている。"}}
+{"id":"polite","proto":"holemis","pos":"adj","ja":["ていねいな","礼儀正しい"],"note":"「夢」の語尾をよく使う人。","ex":{"t":"say.FLOW word:o polite one , and open.FLOW door:s .","ja":"ていねいなことばを一つ言えば、戸は開く。"}}
+{"id":"rude","from":["he-","polite"],"pos":"adj","ja":["無礼な","ぞんざいな"],"note":"長靴のまま上がることなど。","ex":{"t":"not rude question:s child:g .","ja":"子どもの問いは無礼ではない。"}}
+{"id":"funny","from":["laugh","-os"],"pos":"adj","ja":["おかしい","笑える"],"ex":{"t":"funny story:s this when hear you:s it_dry:o again .","ja":"この話は二度目に聞くとおかしい。"}}
+{"id":"strange","proto":"osumer","pos":"adj","ja":["ふしぎな","変わった"],"note":"遠さの語と縁がある。","ex":{"t":"strange light:s that_there over sea:g .","ja":"海の上のあの光はふしぎだ。"}}
+{"id":"mood","from":["heart","wind"],"pos":"n","cls":"wet","ja":["気分"],"note":"「胸の風」。向きが変わるものとして話す。","ex":{"t":"low mood:s I:g when rain long .","ja":"長雨のとき、私の気分は低い。"}}
+{"id":"feeling","proto":"halomek","pos":"n","cls":"wet","ja":["気持ち","感情"],"note":"感情の名はみな濡の類。変わるものだから。","ex":{"t":"be feeling:s water:s , be promise:s stone:s .","ja":"気持ちは水、約束は石。"}}
+{"id":"feel","proto":"halonat","pos":"v","ja":["感じる"],"ex":{"t":"feel.EBB I:s wind:o new on hand:g .","ja":"手に新しい風を感じた。"}}
+{"id":"joy","proto":"wilanut","pos":"n","cls":"wet","ja":["よろこび"],"ex":{"t":"rise joy:s in heart:g like tide:g big .","ja":"よろこびが大潮のように胸に満ちる。"}}
+{"id":"glad","proto":"wilanik","pos":"adj","ja":["うれしい"],"ex":{"t":"glad.EBB dog:s more over I:g that return.EBB I:s .","ja":"私が帰って、犬は私以上によろこんだ。"}}
+{"id":"sadness","proto":"umolek","pos":"n","cls":"wet","ja":["悲しみ"],"note":"「悲しみが引く」とは言うが、「消える」とは言わない。","ex":{"t":"sink.EBB sadness:s , but not end.EBB .","ja":"悲しみは引いたが、終わってはいない。"}}
+{"id":"sad","proto":"umol","pos":"adj","ja":["悲しい"],"ex":{"t":"sad song:s this , why laugh you:s ?","ja":"この歌は悲しいのに、なぜ笑うの。"}}
+{"id":"angry","proto":"kahur","pos":"adj","ja":["怒った"],"note":"怒りの潮は一日二度まで、と子をさとす。","ex":{"t":"angry.EBB.TRACE mother:s ; open door:s and cold soup:s .","ja":"母は怒ったらしい。戸は開いたまま、汁は冷たい。"}}
+{"id":"lonely","proto":"sunoret","pos":"adj","ja":["さびしい"],"ex":{"t":"lonely.EBB I:s in crowd:g , not on flat:g .","ja":"さびしかったのは人だかりの中で、干潟の上ではなかった。"}}
+{"id":"loneliness","from":["lonely","-ha"],"pos":"n","cls":"dry","ja":["さびしさ"],"note":"感情なのに乾の類。居すわるものだから、と言われる。","ex":{"t":"sit.EBB loneliness:s with I:g , so give.EBB I:s it_dry:o name:o .","ja":"さびしさが横にすわったので、名前をつけてやった。"}}
+{"id":"fear_n","from":["fear","-ak"],"pos":"n","cls":"dry","ja":["恐れ"],"ex":{"t":"carry fear_n:s I:o quickly over flat:g .","ja":"恐れが私を足早に干潟の向こうへ運ぶ。"}}
+{"id":"worry_v","proto":"nurekat","pos":"v","ja":["心配する"],"note":"くり返す寝返りにもたとえる。","ex":{"t":"not worry_v , know boat:s road:o house:g .","ja":"心配しないで。舟は家への道を知っている。"}}
+{"id":"worry","proto":"nurek","pos":"n","cls":"wet","ja":["心配"],"ex":{"t":"light_adj worry:s in morning:g , heavy in night:g .","ja":"心配は朝には軽く、夜には重い。"}}
+{"id":"surprise_v","proto":"kipasut","pos":"v","ja":["おどろく"],"ex":{"t":"surprise_v.EBB fish:s and I:s together .","ja":"魚と私は同時におどろいた。"}}
+{"id":"shame","proto":"rosep","pos":"n","cls":"wet","ja":["恥ずかしさ"],"ex":{"t":"red.EBB head:s I:g from shame:g .","ja":"恥ずかしさで顔が赤くなった。"}}
+{"id":"regret_v","proto":"losekir","pos":"v","ja":["くやむ"],"ex":{"t":"regret_v I:s that not ask.EBB I:s name:o he_she:g .","ja":"名前をきかなかったことを悔やんでいる。"}}
+{"id":"regret","from":["regret_v","-ak"],"pos":"n","cls":"dry","ja":["後悔"],"note":"「忘れそこねたもの」と言う人もいる。","ex":{"t":"not carry.FLOW regret:o in boat:g small .","ja":"小さな舟に後悔を積むな。"}}
+{"id":"hope","proto":"risenat","pos":"n","cls":"wet","ja":["望み","希望"],"note":"朝の語と縁がある。","ex":{"t":"dwell hope:s small in letter:g without name:g .","ja":"名のない手紙に、小さな望みがある。"}}
+{"id":"hope_v","proto":"risenam","pos":"v","ja":["望む","期待する"],"note":"つづく節は夢の形。","ex":{"t":"hope_v I:s that hear.DREAM you:s song:o this .","ja":"あなたがこの歌を聞いてくれますように。"}}
+{"id":"despair","from":["sink","heart"],"pos":"n","cls":"wet","ja":["落ちこみ","絶望"],"note":"「心の沈み」。沈んだ子音と同じで、何かが続けば浮かぶと言う。","ex":{"t":"end despair:s when come soup:s .","ja":"落ちこみは、汁が来ると終わる。"}}
+{"id":"pride","from":["proud","-ha"],"pos":"n","cls":"dry","ja":["誇り"],"ex":{"t":"eat.FLOW you:s pride:o ? cold it_dry:s .","ja":"誇りを食べるのか。冷たいぞ。"}}
+{"id":"desire","from":["want","-ak"],"pos":"n","cls":"dry","ja":["願い","欲"],"ex":{"t":"give.EBB sea:s desire:o I:g , not net:o .","ja":"海がくれたのは網ではなく、私の願いだった。"}}
+{"id":"boredom","proto":"muwelas","pos":"n","cls":"wet","ja":["退屈"],"note":"波のない昼のような気分。","ex":{"t":"teach.EBB boredom:s song:o to I:g .","ja":"退屈が私に歌を教えた。"}}
+{"id":"tired","proto":"losumat","pos":"adj","ja":["疲れた"],"note":"別れのあいさつに添えると「よく働いたね」になる。","ex":{"t":"tired.EBB hand.PL:s , sleep.FLOW they_wet:s also .","ja":"手も疲れた。手も眠るところだ。"}}
+{"id":"comfortable","proto":"luminat","pos":"adj","ja":["居心地のよい"],"ex":{"t":"comfortable house:s small with rainfall:g on it_dry:g .","ja":"雨のあたる小さな家は居心地がいい。"}}
+{"id":"thank","proto":"omilat","pos":"v","ja":["感謝する","礼を言う"],"ex":{"t":"thank.EBB we_us:s sea:o , and eat.EBB we_us:s .","ja":"海に礼を言って、私たちは食べた。"}}
+{"id":"gratitude","from":["thank","-ak"],"pos":"n","cls":"dry","ja":["感謝"],"ex":{"t":"carry I:s gratitude:o you:g until year.PL:g far .","ja":"この感謝を、遠い年まで持っていく。"}}
+{"id":"ebb_calm","from":["heart","flat"],"pos":"n","cls":"wet","ja":["泣いたあとの広々とした静けさ"],"note":"「胸の干潟」。大泣きが引いたあと、心に歩ける場所が出てくる感じ。","ex":{"t":"weep.EBB child:s long , and walk.FLOW now in ebb_calm:g .","ja":"子どもは長く泣いて、今は泣いたあとの静けさの中を歩いている。"}}
+{"id":"halfway_joy","proto":"wilanusop","pos":"n","cls":"wet","ja":["満ちはじめの胸さわぎ"],"note":"良いことが来ると分かっていて、まだ来ていない間のうれしさ。来てしまうと終わる。","ex":{"t":"good more halfway_joy:s over wedding:g .","ja":"結婚の祝いそのものより、その前の胸さわぎがいい。"}}
+{"id":"unsaid_weight","proto":"sarumelok","pos":"n","cls":"wet","ja":["言いそびれたことばの重さ"],"note":"舟が岸を離れてから、言うべき一言を思い出すあの感じ。","ex":{"t":"dwell unsaid_weight:s in mouth:g I:g ; row.FLOW I:s landward again .","ja":"言いそびれたことばが口に残っている。もう一度岸へこぎもどそう。"}}
+{"id":"trace_love","proto":"yalumer","pos":"n","cls":"wet","ja":["いた人の跡へのいとしさ"],"note":"へこんだ枕、ぬれた床の足あとなど、さっきまで誰かがいた跡を見たときの気持ち。跡の語尾で話すことが多い。","ex":{"t":"come trace_love:s to I:g ; drink.EBB.TRACE he_she:s water:o here .","ja":"あの人の跡がいとしい。ここで水を飲んだらしい。"}}
+{"id":"moving_ground","proto":"pelukas","pos":"n","cls":"wet","ja":["足もとが抜けるような頼りなさ"],"note":"固いと思った泥に沈んだときの感じ。信じていた話がちがったときにも。","ex":{"t":"hear.EBB I:s word:o that_there , and take.EBB moving_ground:s I:o .","ja":"そのことばを聞いて、足もとが抜けたようだった。"}}
+{"id":"shared_quiet","from":["quiet","two"],"pos":"n","cls":"wet","ja":["二人で黙っている心地よさ"],"note":"ことばのいらない仲の証し。夫婦の祝いの文句にも入る。","ex":{"t":"sit.EBB we_us:s in shared_quiet:g until night:g .","ja":"私たちは黙っていることを楽しみながら、夜まですわっていた。"}}
+{"id":"last_light_ache","proto":"kolusem","pos":"n","cls":"wet","ja":["日の残りが惜しい気持ち"],"note":"夕方、遊びをやめて帰らねばならないときの胸の細い痛み。大人にもある。","ex":{"t":"play.EBB child.PL:s more quickly from last_light_ache:g .","ja":"日が惜しくて、子どもたちはいっそう急いで遊んだ。"}}
+{"id":"proud_grief","proto":"tosehal","pos":"n","cls":"dry","ja":["乾の標をはじめて言うときの気持ち"],"note":"亡くなった人の名に te をつけた瞬間の、悲しみと誇らしさがまじったもの。感情ではめずらしく乾の類。","ex":{"t":"heavy.EBB proud_grief:s in voice:g older_sibling:g .","ja":"兄の声には、初めて乾の標を言う重みがあった。"}}
+{"id":"borrowed_sorrow","proto":"umolikas","pos":"n","cls":"wet","ja":["人の悲しみが移ること"],"note":"他人の涙でこちらの胸まで濡れること。止めなくてよいとされる。","ex":{"t":"weep.EBB I:s from borrowed_sorrow:g ; know.EBB not I:s name:o he_she:g .","ja":"人の悲しみが移って泣いた。名も知らない人なのに。"}}
+{"id":"safe_guilt","proto":"hanumir","pos":"n","cls":"wet","ja":["自分だけ乾いている後ろめたさ"],"note":"嵐の夜、よその舟を思いながら温かい家にいる気持ち。","ex":{"t":"not sleep.EBB mother:s from safe_guilt:g .","ja":"母は自分だけ無事なのがつらくて、眠れなかった。"}}
+{"id":"return_strange","proto":"mirelosu","pos":"n","cls":"wet","ja":["帰ったのによその家のような感じ"],"note":"長く島にいた人が、自分の椀の置き場所を忘れていたときなど。","ex":{"t":"open.EBB I:s door:o I:g with return_strange:g .","ja":"よその家のような気がしながら、自分の家の戸を開けた。"}}
+{"id":"tide_patience","proto":"sutenol","pos":"n","cls":"wet","ja":["どうしようもないから待てる安らかさ"],"note":"急いでも潮は早まらない、と腹をくくったあとの楽な気持ち。","ex":{"t":"sit.FLOW ; drink.FLOW tide_patience:o with I:g .","ja":"おすわりよ。待つほかない安らかさを、いっしょに味わおう。"}}
+{"id":"small_vastness","proto":"inelahut","pos":"n","cls":"wet","ja":["広い所で自分が小さくなるうれしさ"],"note":"引き潮の沖まで歩いて振りかえったときの感じ。","ex":{"t":"go I:s seaward for small_vastness:g .","ja":"自分が小さくなるあのうれしさのために、私は沖へ行く。"}}
+{"id":"old_joke_warmth","proto":"kakenor","pos":"n","cls":"wet","ja":["何度も聞いた冗談のあたたかさ"],"note":"おかしくはないが、同じところで笑えるのがうれしい。","ex":{"t":"say.FLOW it_dry:o again ; want I:s old_joke_warmth:o .","ja":"もう一度言って。いつもの冗談のあたたかさがほしい。"}}
+{"id":"name_tickle","proto":"yulikel","pos":"n","cls":"wet","ja":["自分の名が遠くで聞こえたときのこそばゆさ"],"note":"よい話か悪い話か分からないうちの、あの感じ。","ex":{"t":"stand.EBB I:s near door:g with name_tickle:g .","ja":"自分の名が聞こえてこそばゆく、戸のそばに立っていた。"}}
+{"id":"late_kindness","proto":"temihul","pos":"n","cls":"wet","ja":["あとから気づく親切のありがたさ"],"note":"受けたときには分からず、何年もして胸に満ちてくる。","ex":{"t":"come.EBB late_kindness:s when be.EBB I:s mother:s .","ja":"私が母になったとき、昔の親切のありがたさが分かった。"}}
+{"id":"other_life","proto":"welahan","pos":"n","cls":"wet","ja":["選ばなかった道をのぞく気持ち"],"note":"別の舟に乗った自分は今どうしているか、とふと思うこと。後悔とはちがう。","ex":{"t":"see.EBB I:s boat:o he_she:g , and rise.EBB other_life:s .","ja":"あの人の舟を見て、選ばなかった暮らしのことを思った。"}}
+{"id":"too_full","proto":"omalupet","pos":"n","cls":"wet","ja":["うれしすぎて黙ること"],"note":"満ちすぎた潮は音がしない、という。","ex":{"t":"not say.EBB he_she:s ; be.EBB it:s too_full:s .","ja":"その人は何も言わなかった。うれしすぎたのだ。"}}
+{"id":"waiting_ear","proto":"nosutem","pos":"n","cls":"wet","ja":["足音を待つ耳"],"note":"帰りの遅い人を待って、物音のたびに顔が上がること。","ex":{"t":"sleep.EBB dog:s , but not sleep.EBB waiting_ear:s he_she:g .","ja":"犬は眠ったが、足音を待つ耳は眠らなかった。"}}
+{"id":"clean_tired","proto":"losumilan","pos":"n","cls":"wet","ja":["よく働いた日の快い疲れ"],"note":"泥を洗い落としたあとの体に来る。","ex":{"t":"eat.EBB we_us:s with clean_tired:g , and forget.EBB we_us:s song:o .","ja":"快く疲れて食べて、歌のことは忘れてしまった。"}}
+{"id":"not_yet_leave","proto":"wehanom","pos":"n","cls":"wet","ja":["別れのまえの長居"],"note":"帰ると言ってから本当に帰るまでの、戸口での時間とその気持ち。","ex":{"t":"long more not_yet_leave:s over visit_n:g .","ja":"訪問そのものより、戸口の長居のほうが長い。"}}
+{"id":"storm_fun","proto":"huwakel","pos":"n","cls":"wet","ja":["嵐の夜のわくわく"],"note":"こわいのに、灯のまわりに寄るのが楽しい気持ち。大人は隠す。","ex":{"t":"laugh.EBB child.PL:s from storm_fun:g ; count.EBB father:s rope.PL:o .","ja":"子どもたちは嵐にわくわくして笑い、父は綱を数えていた。"}}
+{"id":"thought","from":["think","-ak"],"pos":"n","cls":"dry","ja":["考え"],"ex":{"t":"short.EBB thought:s , but long.EBB road:s it_dry:g .","ja":"短い考えだったが、そこまでの道は長かった。"}}
+{"id":"idea","proto":"arelom","pos":"n","cls":"wet","ja":["思いつき"],"note":"すぐ乾くので、濡れているうちに言え、とされる。","ex":{"t":"come idea:s when wet_adj hand.PL:s .","ja":"思いつきは手が濡れているときに来る。"}}
+{"id":"memory","from":["remember","-ak"],"pos":"n","cls":"dry","ja":["記憶","思い出"],"note":"人から聞いた思い出には「聞き」をつけて話す。","ex":{"t":"dwell in memory:g I:g house:s that not see.EBB I:s .","ja":"私の記憶には、見たことのない家がある。"}}
+{"id":"dream_n","proto":"muliset","pos":"n","cls":"wet","ja":["夢"],"note":"夢の話は必ず「夢」の語尾で語る。","ex":{"t":"row.EBB.DREAM we_us:s in sky:g ; be dream_n:s it:s .","ja":"私たちは空をこいでいた。夢の話だ。"}}
+{"id":"doubt_v","proto":"welokat","pos":"v","ja":["疑う","あやしむ"],"ex":{"t":"doubt_v I:s tide_table:o , trust I:s bird.PL:o .","ja":"潮見表は疑い、鳥を信じる。"}}
+{"id":"doubt","from":["doubt_v","-ak"],"pos":"n","cls":"dry","ja":["疑い"],"note":"潮の話では美徳、人の話では無礼になりうる。","ex":{"t":"help doubt:s I:o in sea:g , not in house:g .","ja":"疑いは海では私を助けるが、家では助けない。"}}
+{"id":"understand","proto":"kapisat","pos":"v","ja":["理解する","のみこむ"],"note":"知っているより深い。手のひらに乗せた感じ。","ex":{"t":"understand.EBB I:s word:o you:g on road:g .","ja":"あなたのことばが、帰り道でのみこめた。"}}
+{"id":"decide","proto":"tosenik","pos":"v","ja":["決める"],"note":"石を置く、が古い意味。決めたことは乾く。","ex":{"t":"decide.EBB we_all:s ; go.FLOW we_all:s landward .","ja":"決まった。陸へ向かおう。"}}
+{"id":"decision","from":["decide","-ak"],"pos":"n","cls":"dry","ja":["決めたこと","決定"],"ex":{"t":"heavy decision:s , because carry it_dry:o person.PL:s many .","ja":"決定は重い。大勢で運ぶものだから。"}}
+{"id":"choose","proto":"pilohat","pos":"v","ja":["選ぶ"],"ex":{"t":"choose.EBB cat:s house:o we_us:g .","ja":"猫がうちを選んだ。"}}
+{"id":"choice","from":["choose","-ak"],"pos":"n","cls":"dry","ja":["選択"],"ex":{"t":"dwell choice:s two : wait , or walk .","ja":"道は二つ。待つか、歩くか。"}}
+{"id":"believe","proto":"solun","pos":"v","ja":["信じる","そうだと思う"],"note":"証しがなくてもそう思うこと。","ex":{"t":"believe grandmother:s that hear moon:s .","ja":"祖母は月が聞いていると信じている。"}}
+{"id":"reason","proto":"yolumat","pos":"n","cls":"dry","ja":["理由","わけ"],"ex":{"t":"not ask reason:o , give.FLOW soup:o .","ja":"わけは聞かず、汁を出しなさい。"}}
+{"id":"question","from":["ask","-ak"],"pos":"n","cls":"dry","ja":["問い","質問"],"note":"子どもの問いには仕事の手を止めて答える。","ex":{"t":"give.EBB child:s question:o to sea:g , and wait.EBB he_she:s .","ja":"子どもは海に問いかけて、待っていた。"}}
+{"id":"answer_n","from":["answer","-ak"],"pos":"n","cls":"dry","ja":["答え"],"note":"「引き潮まで待って」も正式な答えのひとつ。","ex":{"t":"give.EBB sea:s answer_n:o , but not give.EBB question:o .","ja":"海は答えをくれたが、問いはくれなかった。"}}
+{"id":"truth","from":["true","-ha"],"pos":"n","cls":"dry","ja":["ほんとうのこと","真実"],"ex":{"t":"say child.PL:s truth:o in morning:g .","ja":"朝の子どもはほんとうのことを言う。"}}
+{"id":"mistake","from":["mistake_v","-ak"],"pos":"n","cls":"dry","ja":["まちがい"],"ex":{"t":"love I:s mistake.PL:o you:g in letter:g .","ja":"手紙の中のあなたの書きまちがいが好きだ。"}}
+{"id":"mistake_v","proto":"wilosat","pos":"v","ja":["まちがえる"],"ex":{"t":"mistake_v.EBB I:s road:o , and find.EBB I:s you:o .","ja":"道をまちがえて、あなたを見つけた。"}}
+{"id":"meaning","proto":"tilanok","pos":"n","cls":"dry","ja":["意味"],"ex":{"t":"wet_adj still meaning:s word:g this .","ja":"この語の意味はまだ濡れている(定まっていない)。"}}
+{"id":"curious","proto":"nosihet","pos":"adj","ja":["知りたがりの","好奇心のある"],"ex":{"t":"curious crab:s ; stand he_she:s near foot:g I:g .","ja":"かには知りたがりで、私の足のそばに立っている。"}}
+{"id":"guess","proto":"limukat","pos":"v","ja":["推しはかる","見当をつける"],"note":"跡の語尾で言うことを、動詞で言うとき。","ex":{"t":"guess.FLOW : how_many bird:s in tree:g this ?","ja":"当ててごらん。この木に鳥は何羽いる?"}}
+{"id":"compare","proto":"imohenat","pos":"v","ja":["比べる"],"ex":{"t":"not compare sibling.PL:o ; compare.FLOW boat.PL:o .","ja":"きょうだいを比べるな。舟を比べなさい。"}}
+{"id":"notice","proto":"yekusat","pos":"v","ja":["気づく"],"ex":{"t":"notice.EBB dog:s first that rise.EBB water:s .","ja":"水が上がったのに最初に気づいたのは犬だ。"}}
+{"id":"imagine","proto":"muliyat","pos":"v","ja":["思いえがく"],"note":"続く節は夢の形。","ex":{"t":"imagine.FLOW that be.DREAM sea:s land:s .","ja":"海が陸だったらと思いえがいてごらん。"}}
+{"id":"attention","proto":"yekunam","pos":"n","cls":"wet","ja":["気くばり","注意"]}
+{"id":"promise","proto":"tosilek","pos":"n","cls":"dry","ja":["約束"],"note":"乾の類の代表。口で言い、石をひとつ渡して固める。","ex":{"t":"not sink promise:s when rise tide:s .","ja":"潮が満ちても約束は沈まない。"}}
+{"id":"promise_v","proto":"tosiler","pos":"v","ja":["約束する"],"ex":{"t":"promise_v.EBB I:s that return.FLOW I:s with salt:g .","ja":"塩を持って帰ると約束した。"}}
+{"id":"promise_stone","from":["stone","promise"],"pos":"n","cls":"dry","ja":["約束石"],"note":"約束のしるしに渡す手のひらほどの石。果たされると浜に返す。","ex":{"t":"find.EBB I:s promise_stone:o in boat:g father:g .","ja":"父の舟の中で約束石を見つけた。"}}
+{"id":"break_promise","from":["he-","promise_v"],"pos":"v","ja":["約束をやぶる"],"ex":{"t":"break_promise.EBB he_she:s , but carry he_she:s still stone:o .","ja":"あの人は約束を破ったが、石はまだ持っている。"}}
+{"id":"wet_promise","from":["promise","wet_adj"],"pos":"n","cls":"wet","ja":["その場かぎりの約束"],"note":"「濡れた約束」。乾くまえに流れてしまうもの。","ex":{"t":"say.EBB cousin:s : “ tomorrow , tomorrow . ” be wet_promise:s .","ja":"いとこは「あした、あした」と言った。その場かぎりの約束だ。"}}
+{"id":"debt","proto":"temelas","pos":"n","cls":"dry","ja":["借り","恩"],"note":"手間の借りも金の借りも同じ語。年の終わりの引き潮までに返す。","ex":{"t":"dwell debt:s old with I:g to house:g that_there .","ja":"あの家には古い恩がある。"}}
+{"id":"borrow","proto":"kapusem","pos":"v","ja":["借りる"],"note":"返すときは、少しきれいにして返す。","ex":{"t":"borrow.EBB I:s book:o , but read.EBB dog:s it_dry:o with mouth:g .","ja":"本を借りたのに、犬が口で読んでしまった。"}}
+{"id":"share","proto":"imolat","pos":"v","ja":["分ける","分け合う"],"note":"まず二つに割り、大きいほうを渡す。","ex":{"t":"share.EBB we_us:s crab:o one between person:g seven .","ja":"かに一匹を七人で分けた。"}}
+{"id":"gift","from":["give","-ak"],"pos":"n","cls":"dry","ja":["贈りもの"],"note":"包まずに渡し、使ってみせてもらう。","ex":{"t":"small gift:s , because big road:s to house:g you:g .","ja":"贈りものは小さい。あなたの家への道が長かったから。"}}
+{"id":"souvenir","proto":"temelur","pos":"n","cls":"dry","ja":["みやげ"],"note":"旅先の砂をひとつまみ持ち帰るのがいちばん古い形。","ex":{"t":"carry.EBB aunt:s souvenir:o from town:g far : stone:o one .","ja":"おばは遠い町からみやげを持ってきた。石ひとつだった。"}}
+{"id":"conversation","proto":"yamotil","pos":"n","cls":"wet","ja":["会話","おしゃべり"],"note":"濡の類。残らないからよいのだ、とされる。","ex":{"t":"cold.EBB soup:s in conversation:g .","ja":"おしゃべりするうちに汁が冷めた。"}}
+{"id":"chat","proto":"yamotir","pos":"v","ja":["おしゃべりする"],"ex":{"t":"chat elder.PL:s under tree:g until go sun:s .","ja":"年寄りたちは日が沈むまで木の下でおしゃべりをする。"}}
+{"id":"whisper","proto":"musihat","pos":"v","ja":["ささやく"],"ex":{"t":"whisper.EBB reed.PL:s name:o you:g .","ja":"葦があなたの名をささやいた。"}}
+{"id":"shout","proto":"karohat","pos":"v","ja":["叫ぶ","大声で呼ぶ"],"note":"沖の舟へは母音を長くのばして叫ぶ。","ex":{"t":"shout.EBB I:s , but take.EBB wind:s voice:o .","ja":"叫んだけれど、声は風に取られた。"}}
+{"id":"call_v","proto":"yulapat","pos":"v","ja":["呼ぶ","名を呼ぶ"],"ex":{"t":"call_v mother:s name:o that_there still in evening:g .","ja":"母は今も夕方にその名を呼ぶ。"}}
+{"id":"tell_story","proto":"harakat","pos":"v","ja":["物語る"],"note":"昔話は「聞き」の形でつらぬくのが作法。","ex":{"t":"tell_story.FLOW again , but slowly , please .","ja":"もう一度話して。でも、ゆっくりね。"}}
+{"id":"storyteller","from":["tell_story","-ne"],"pos":"n","cls":"breath","ja":["語り手"],"note":"嵐の晩に家々を回った。いまはラジオでも語る。","ex":{"t":"end.EBB voice:s storyteller:g , and hear.EBB we_all:s wind:o .","ja":"語り手の声が終わり、私たちは風の音を聞いた。"}}
+{"id":"listener","from":["hear","-ne"],"pos":"n","cls":"breath","ja":["聞き手"],"note":"語り手より先に茶をもらえる。","ex":{"t":"be cat:s listener:s good most .","ja":"猫がいちばんよい聞き手だ。"}}
+{"id":"joke","proto":"kakenal","pos":"n","cls":"wet","ja":["冗談"],"ex":{"t":"forget.EBB I:s end_n:o joke:g .","ja":"冗談のおちを忘れてしまった。"}}
+{"id":"end_n","from":["end","-ak"],"pos":"n","cls":"dry","ja":["終わり","結び"],"ex":{"t":"good end_n:s , because open.EBB door:s .","ja":"よい結びだった。戸が開いたから。"}}
+{"id":"beginning","from":["begin","-ak"],"pos":"n","cls":"dry","ja":["始まり"],"ex":{"t":"dwell end_n:s in beginning:g , like bone:g in fish:g .","ja":"魚の中の骨のように、始まりの中に終わりがある。"}}
+{"id":"riddle","proto":"kolusip","pos":"n","cls":"dry","ja":["なぞなぞ"],"note":"三つ外したら相手の頼みを聞く。","ex":{"t":"answer.EBB child:s riddle:o with question:g .","ja":"子どもはなぞなぞに問いで答えた。"}}
+{"id":"proverb","from":["word","salt"],"pos":"n","cls":"dry","ja":["ことわざ"],"note":"「塩のことば」。少しで足り、長くもつ。","ex":{"t":"know father:s proverb:o one , and say he_she:s it_dry:o always .","ja":"父が知っていることわざは一つで、いつもそれを言う。"}}
+{"id":"rumor","proto":"wihasun","pos":"n","cls":"breath","ja":["うわさ"],"note":"風のものなので息の類。必ず「聞き」の形で話す。","ex":{"t":"walk rumor:s more quickly over boat:g .","ja":"うわさは舟より足が速い。"}}
+{"id":"news","proto":"yorusal","pos":"n","cls":"dry","ja":["知らせ","ニュース"],"ex":{"t":"carry driver_boat:s news:o with fish:g , and old thing.DU:s quickly .","ja":"渡し守は知らせを魚といっしょに運ぶ。どちらもすぐ古くなる。"}}
+{"id":"agree","proto":"henusal","pos":"v","ja":["賛成する","同意する"],"note":"手のひらを上に向けて示す。","ex":{"t":"agree I:s with word:g last_adj you:g , only .","ja":"あなたの最後の一言にだけ賛成だ。"}}
+{"id":"disagree","from":["he-","agree"],"pos":"v","ja":["反対する"],"note":"手のひらを伏せる。声を上げなくても数に入る。","ex":{"t":"disagree.EBB grandmother:s , and quiet.EBB gathering:s .","ja":"祖母が反対すると、寄り合いは静まった。"}}
+{"id":"argue","proto":"kolumer","pos":"v","ja":["話し合う","論じる"],"note":"けんかとちがい、終わりに同じ汁を飲むもの。","ex":{"t":"argue.EBB we_all:s about road:g until morning:g .","ja":"道のことで朝まで話し合った。"}}
+{"id":"advise","proto":"sumenot","pos":"v","ja":["助言する"],"ex":{"t":"not can you:s advise wind:o .","ja":"風に助言はできない。"}}
+{"id":"advice","from":["advise","-ak"],"pos":"n","cls":"dry","ja":["助言"],"note":"求められてから三つ数えて言う。","ex":{"t":"give.EBB elder:s advice:o short : “ eat.FLOW first . ”","ja":"年寄りの助言は短かった。「まず食べなさい。」"}}
+{"id":"request","proto":"yanelut","pos":"v","ja":["頼む","お願いする"],"note":"満ち+夢の形を使えばこの動詞はいらない。改まったときの語。","ex":{"t":"request.EBB he_she:s that not say.DREAM I:s to person:g .","ja":"人には言わないでくれと、その人は頼んだ。"}}
+{"id":"refuse","proto":"elukat","pos":"v","ja":["ことわる"],"ex":{"t":"refuse.EBB I:s boat:o big , because small sea:s I:g .","ja":"大きな舟はことわった。私の海は小さいから。"}}
+{"id":"permit","proto":"pahum","pos":"v","ja":["ゆるす","〜させておく"],"note":"戸を開けておく、の意から。","ex":{"t":"permit.EBB mother:s that sleep child.PL:s in boat:g .","ja":"母は子どもたちに、舟で眠ることをゆるした。"}}
+{"id":"forbid","from":["he-","permit"],"pos":"v","ja":["禁じる"],"ex":{"t":"forbid elder.PL:s quarrel_n:o in boat:g .","ja":"年寄りたちは舟でのけんかを禁じている。"}}
+{"id":"explain","from":["open","word"],"pos":"v","ja":["説明する"],"note":"「ことばを開く」。","ex":{"t":"explain.EBB uncle:s net:o with word:g many , but not understand.EBB net:s .","ja":"おじは網のことを言葉を尽くして説明したが、網には通じなかった。"}}
+{"id":"silence","proto":"murelat","pos":"n","cls":"wet","ja":["沈黙","黙ること"],"note":"会話で三呼吸の沈黙は「考えている」のしるし。","ex":{"t":"answer.EBB he_she:s with silence:g long and one “ yes ” .","ja":"長い沈黙と、ひとつの「はい」が答えだった。"}}
+{"id":"gesture","from":["hand","word"],"pos":"n","cls":"dry","ja":["手ぶり","手のことば"],"note":"風の強い沖で使う。五十ほどの決まった形がある。","ex":{"t":"teach.EBB uncle:s gesture:o first to I:g : “ return . ”","ja":"おじが最初に教えてくれた手ぶりは「帰れ」だった。"}}
+{"id":"language","proto":"tilohun","pos":"n","cls":"dry","ja":["言語","ことば"],"note":"人ではなく土地が話すものと考え、「この土地のことばは」と言う。","ex":{"t":"dwell in language:g we_all:g word.PL:s many for mud:g .","ja":"私たちのことばには泥を表す語がたくさんある。"}}
+{"id":"accent","from":["voice","land"],"pos":"n","cls":"wet","ja":["なまり"],"note":"「土地の声」。八つの町それぞれにある。","ex":{"t":"return accent:s I:g when hear I:s mother:o .","ja":"母の声を聞くと、私のなまりがもどる。"}}
+{"id":"nickname","from":["name","small"],"pos":"n","cls":"dry","ja":["あだ名"],"note":"舟の仲間がつける。本人は断れない。","ex":{"t":"take.EBB father:s nickname:o from fish:g that lose.EBB he_she:s .","ja":"父は、逃がした魚からあだ名をもらった。"}}
+{"id":"title_n","from":["name","high"],"pos":"n","cls":"dry","ja":["肩書き","題"],"ex":{"t":"long title_n:s book:g , short book:s .","ja":"題は長く、本は短い。"}}
+{"id":"signature","from":["name","hand"],"pos":"n","cls":"dry","ja":["署名"],"note":"手形を押した時代のなごりの語。","ex":{"t":"see.EBB I:s signature:o grandfather:g in book:g old .","ja":"古い本に祖父の署名を見つけた。"}}
+{"id":"morning_greeting","proto":"risela","pos":"intj","ja":["おはよう"],"note":"「目はさめたか」のくずれた形という。","ex":{"t":"morning_greeting , grandmother ! q sleep.EBB you:s ?","ja":"おはよう、おばあちゃん! 眠れた?"}}
+{"id":"evening_greeting","proto":"kolula","pos":"intj","ja":["こんばんは"],"note":"灯をつける時刻から使う。","ex":{"t":"evening_greeting ! q dwell soup:s still ?","ja":"こんばんは! 汁はまだある?"}}
+{"id":"goodnight","proto":"uluka","pos":"intj","ja":["おやすみ"],"ex":{"t":"goodnight , darling . sleep.FLOW sea:s also .","ja":"おやすみ、いい子。海も眠るところだよ。"}}
+{"id":"farewell","proto":"mirela","pos":"intj","ja":["さようなら","また"],"note":"「帰っておいで」の意。もう会わない相手にも使う。","ex":{"t":"farewell ! not forget.FLOW salt:o !","ja":"さようなら! 塩を忘れないで!"}}
+{"id":"sorry","proto":"tosila","pos":"intj","ja":["ごめんなさい"],"ex":{"t":"sorry , eat.EBB I:s food:o you:g . good.EBB it:s .","ja":"ごめん、あなたのごはんを食べちゃった。おいしかった。"}}
+{"id":"welcome","proto":"yorila","pos":"intj","ja":["ようこそ","おかえり"],"note":"客にも家族にも同じことば。","ex":{"t":"welcome ! wet_adj you:s ; sit.FLOW near fire:g .","ja":"おかえり! 濡れてるね。火のそばにおすわり。"}}
+{"id":"congratulations","proto":"wilana","pos":"intj","ja":["おめでとう"],"note":"生まれた子、着いた舟、直った屋根、何にでも言う。","ex":{"t":"congratulations ! long.FLOW.DREAM road:s you_all:g .","ja":"おめでとう! お二人の道が長くありますように。"}}
+{"id":"good_luck","proto":"huwena","pos":"intj","ja":["よい風を","がんばって"],"note":"舟を出す人にも、試験の子にも。","ex":{"t":"good_luck ! wait door:s open .","ja":"よい風を! 戸は開けておくよ。"}}
+{"id":"condolence","proto":"terunat","pos":"intj","ja":["お悔やみ申します"],"note":"これだけ言って、あとは黙ってすわる。","ex":{"t":"“ condolence ” , say.EBB guest:s , and sit.EBB .","ja":"「お悔やみ申します」と客は言って、すわった。"}}
+{"id":"cheers","proto":"pokula","pos":"intj","ja":["乾杯","いただきます"],"note":"椀を持ち上げて言う。食事にも酒にも。","ex":{"t":"cheers ! eat.FLOW we_all:s .","ja":"いただきます! さあ食べよう。"}}
+{"id":"after_meal","proto":"namila","pos":"intj","ja":["ごちそうさま"],"note":"返事は「また潮は来る」。","ex":{"t":"after_meal ! good.EBB crab:s .","ja":"ごちそうさま! かにがおいしかった。"}}
+{"id":"hey","proto":"hoya","pos":"intj","ja":["おーい","ねえ"],"ex":{"t":"hey ! where go.FLOW you:s with dog:g I:g ?","ja":"おーい! うちの犬を連れてどこへ行くの?"}}
+{"id":"oops","proto":"alup","pos":"intj","ja":["あっ","しまった"],"ex":{"t":"oops , sink.EBB oar:s .","ja":"しまった、櫂が沈んだ。"}}
+{"id":"well_then","proto":"hatan","pos":"intj","ja":["さて","では"],"note":"腰を上げるときの声。言ってからが長い。","ex":{"t":"well_then , return.FLOW I:s . where dog:s I:g ?","ja":"さて、帰るよ。うちの犬はどこ?"}}
+{"id":"no_worry","proto":"melihu","pos":"intj","ja":["いいんだよ","気にしないで"],"note":"おわびへの決まった返事。","ex":{"t":"no_worry , come tide:s again always .","ja":"いいんだよ。潮はいつもまた来る。"}}
+{"id":"greet","proto":"wenalut","pos":"v","ja":["あいさつする"],"note":"知らない舟にも必ずする。","ex":{"t":"greet.EBB I:s person:o , but be.EBB he_she:s tree:s .","ja":"人にあいさつしたら、木だった。"}}
+{"id":"greeting","from":["greet","-ak"],"pos":"n","cls":"dry","ja":["あいさつ"],"ex":{"t":"light_adj greeting:s , and open it_dry:s door:o heavy .","ja":"あいさつは軽いが、重い戸を開ける。"}}
+{"id":"bow_head","proto":"kosulat","pos":"v","ja":["頭を下げる","おじぎする"],"note":"目は相手の手に置く。","ex":{"t":"bow_head reed.PL:s to wind:g , but not stone.PL:s .","ja":"葦は風に頭を下げるが、石は下げない。"}}
+{"id":"wave_hand","proto":"weratem","pos":"v","ja":["手のひらを見せる","手をふる"],"note":"帰る舟へ、見えなくなるまで手のひらを向ける。","ex":{"t":"wave_hand.EBB we_us:s until small.EBB boat:s like bird:g .","ja":"舟が鳥ほどに小さくなるまで手のひらを向けていた。"}}
+{"id":"eight_towns","from":["town","eight"],"pos":"n","cls":"dry","ja":["八町","サナルの八つの町"],"note":"ひとまとまりとして単数で扱う。","ex":{"t":"agree.EBB.HEAR eight_towns:s in night:g one .","ja":"八つの町は一晩で話をまとめたという。"}}
+{"id":"council","proto":"musenar","pos":"n","cls":"breath","ja":["町の会","議会"],"note":"戸ごとに一人、丸くすわる。満ち潮で始め、引くまでに終える。","ex":{"t":"decide.EBB council:s that open.FLOW bridge:s .","ja":"町の会は橋を通すことに決めた。"}}
+{"id":"council_house","from":["house","council"],"pos":"n","cls":"dry","ja":["会所","役場"],"note":"町でいちばん高い杭の上に建ち、嵐の日は避難所になる。","ex":{"t":"dwell light:s in council_house:g still .","ja":"会所にはまだ灯がともっている。"}}
+{"id":"chairperson","from":["sit","-ne"],"pos":"n","cls":"breath","ja":["まとめ役","町長"],"note":"「すわる人」。立って歩き回る人には務まらない。","ex":{"t":"not say chairperson:s ; hear he_she:s .","ja":"まとめ役は話さない。聞く。"}}
+{"id":"vote_v","proto":"tosakir","pos":"v","ja":["投票する"],"note":"石を籠に入れたことから。白い石が賛成、黒い石が反対。","ex":{"t":"vote_v.EBB we_us:s with stone:g white .","ja":"私たちは白い石で投票した。"}}
+{"id":"vote","from":["vote_v","-ak"],"pos":"n","cls":"dry","ja":["投票","票"],"ex":{"t":"long.EBB.HEAR vote:s about dike_n:g , and quiet.EBB.HEAR town:s .","ja":"堤の投票は長くかかり、町は静まりかえっていたという。"}}
+{"id":"dike_n","proto":"wakotar","pos":"n","cls":"dry","ja":["堤","大堤防"],"note":"六十年ほど前に投票で断られた計画をさすことが多い。","ex":{"t":"not dwell dike_n:s here ; dwell question:s still .","ja":"堤はここにない。問いはまだある。"}}
+{"id":"law","proto":"ekomat","pos":"n","cls":"dry","ja":["おきて","法"],"note":"八町の取り決めにもとづく。子どもが暗唱できる長さに保つ。","ex":{"t":"short law:s we_all:g , because must child.PL:s remember it_dry:o .","ja":"私たちのおきては短い。子どもがおぼえるものだから。"}}
+{"id":"agreement","from":["agree","-ak"],"pos":"n","cls":"dry","ja":["取り決め","合意"],"note":"「八町の取り決め」は学校の壁に貼ってある。","ex":{"t":"write.EBB.HEAR ancestor.PL:s!dry agreement:o on stone:g one .","ja":"先祖たちは取り決めを一つの石に書いたという。"}}
+{"id":"rule","proto":"henotal","pos":"n","cls":"dry","ja":["決まり","規則"],"note":"家や遊びの決まり。法より軽い。","ex":{"t":"dwell rule:s one in game:g this : laugh.FLOW .","ja":"この遊びの決まりは一つ、笑うこと。"}}
+{"id":"right_n","proto":"wenukel","pos":"n","cls":"dry","ja":["権利"],"note":"「席」と同じで、立っても失わない、と教わる。","ex":{"t":"dwell right_n:s same with child:g and with elder:g .","ja":"子どもにも年寄りにも同じ権利がある。"}}
+{"id":"duty","from":["must","-ak"],"pos":"n","cls":"dry","ja":["つとめ","義務"],"note":"橋の修理と杭の見回りは全戸のつとめ。","ex":{"t":"end.EBB duty:s , and begin.EBB we_us:s soup:o .","ja":"つとめが終わって、汁にした。"}}
+{"id":"tax","proto":"temikor","pos":"n","cls":"dry","ja":["町費","税"],"note":"魚や塩で納めた時代があり、今も「塩を納める」と言う。","ex":{"t":"give.EBB we_us:s tax:o , and come.EBB bridge:s new .","ja":"町費を納めたら、新しい橋ができた。"}}
+{"id":"public","proto":"orasem","pos":"adj","ja":["みんなの","公の"],"ex":{"t":"public boat:s white ; take.FLOW , send_back.FLOW .","ja":"白い舟はみんなのもの。使って、返すこと。"}}
+{"id":"own_adj","proto":"kerosum","pos":"adj","ja":["自分の","私的な"],"ex":{"t":"row.EBB he_she:s boat:o own_adj .","ja":"その人は自分の舟をこいでいた。"}}
+{"id":"meeting_place","from":["meet","-mil"],"pos":"n","cls":"dry","ja":["待ち合わせ場所","広場"],"note":"どの町にも大きな杭が一本あり、その下。","ex":{"t":"wait.EBB I:s in meeting_place:g ; come.EBB dog:s only .","ja":"広場で待っていたら、来たのは犬だけだった。"}}
+{"id":"town_bell","proto":"kolanut","pos":"n","cls":"dry","ja":["町の鐘"],"note":"潮の変わり目と葬儀に鳴らす。","ex":{"t":"say.EBB town_bell:s time:o , but not say.EBB reason:o .","ja":"鐘は時を告げたが、わけは告げなかった。"}}
+{"id":"official","from":["town","-ne"],"pos":"n","cls":"breath","ja":["役場の人"],"note":"「町の仕事の人」。たいてい漁師やパン焼きを兼ねる。","ex":{"t":"sell official:s fish:o in morning:g .","ja":"役場の人は、朝は魚を売っている。"}}
+{"id":"police","from":["night","walk"],"pos":"n","cls":"breath","ja":["夜回り","巡査"],"note":"「夜を歩く人」。灯の消し忘れを知らせるのが主な仕事。","ex":{"t":"know police:s cat:o all with name:g .","ja":"夜回りは猫をみんな名前で知っている。"}}
+{"id":"thief","proto":"kapusir","pos":"n","cls":"breath","ja":["どろぼう"],"ex":{"t":"take.EBB.TRACE thief:s soup:o , not salt:o .","ja":"どろぼうは汁を取り、塩は取らなかったらしい。"}}
+{"id":"steal","proto":"kapusil","pos":"v","ja":["盗む"],"ex":{"t":"steal.EBB bird:s fish:o from hand:g I:g .","ja":"鳥が私の手から魚を盗んだ。"}}
+{"id":"judge_v","proto":"imohar","pos":"v","ja":["裁く","判断する"],"ex":{"t":"not judge_v.FLOW sea:o from day:g one .","ja":"一日だけで海を判断するな。"}}
+{"id":"fair","proto":"imohes","pos":"adj","ja":["公平な"],"note":"同じ荷で同じ深さに浮く二そうの舟から。","ex":{"t":"fair tide:s ; come it:s to house.PL:g all .","ja":"潮は公平だ。どの家にも来る。"}}
+{"id":"punish","proto":"tokarem","pos":"v","ja":["罰する"],"ex":{"t":"not punish.EBB father:s I:o ; quiet.EBB he_she:s only .","ja":"父は罰しなかった。ただ黙った。"}}
+{"id":"punishment","from":["punish","-ak"],"pos":"n","cls":"dry","ja":["罰"],"note":"昔いちばん重かったのは「一年、あいさつを返されない」罰。","ex":{"t":"be punishment:s heavy most silence:s .","ja":"沈黙がいちばん重い罰だ。"}}
+{"id":"peace","proto":"sulomenat","pos":"n","cls":"wet","ja":["平和","おだやかさ"],"note":"濡の類。手入れしないと変わるものだから。","ex":{"t":"not be peace:s gift:s ; be work_n:s .","ja":"平和は贈りものではない。仕事だ。"}}
+{"id":"war","proto":"hetokar","pos":"n","cls":"dry","ja":["戦争"],"note":"サナルの語りにはほとんど出ない。ラジオで聞く語。","ex":{"t":"hear we_all:s word:o “ war ” from land:g far only .","ja":"「戦争」という語は、遠い国の話でだけ聞く。"}}
+{"id":"country","proto":"weritor","pos":"n","cls":"dry","ja":["国"],"note":"八町をまとめて言うときは「土地」のほうが好まれる。","ex":{"t":"small country:s we_all:g , and small more in tide:g big .","ja":"私たちの国は小さい。大潮のときはもっと小さい。"}}
+{"id":"border","proto":"torumik","pos":"n","cls":"dry","ja":["境"],"note":"潮で動くので、杭で示す。","ex":{"t":"walk crab:s over border:g without question:g .","ja":"かには何もきかれずに境を越える。"}}
+{"id":"foreigner","proto":"osumanut","pos":"n","cls":"breath","ja":["外の国の人"],"note":"着いた日に潮見表と長靴を渡される。","ex":{"t":"ask.EBB foreigner:s : “ where sea:s ? ” say.EBB I:s : “ wait.FLOW . ”","ja":"外の国の人が「海はどこですか」ときき、私は「待っていて」と答えた。"}}
+{"id":"stay_over","proto":"lumuret","pos":"v","ja":["泊まる"],"note":"潮待ちで泊まるのはごくふつうのこと。","ex":{"t":"stay_over.FLOW ; rise.EBB water:s already .","ja":"泊まっていって。もう水が上がったよ。"}}
+{"id":"turn_duty","proto":"imolen","pos":"n","cls":"dry","ja":["当番","順番"],"ex":{"t":"come.EBB turn_duty:s I:g , and rain.EBB .","ja":"私の当番が来たら、雨になった。"}}
+{"id":"volunteer","from":["help","heart"],"pos":"n","cls":"breath","ja":["進んで手伝う人"],"note":"「手伝う心」。","ex":{"t":"come.EBB volunteer:s two , and dog:s one .","ja":"手伝いが二人と、犬が一匹来た。"}}
+{"id":"neighbor_help","from":["help","together"],"pos":"n","cls":"dry","ja":["手助け","助け合い"],"note":"頼んだ人は昼の汁を出す。","ex":{"t":"come.EBB neighbor_help:s with boat:g six .","ja":"舟六そうで助けが来た。"}}
+{"id":"ceremony","proto":"orulam","pos":"n","cls":"dry","ja":["儀式","式"],"ex":{"t":"begin ceremony:s when quiet water:s .","ja":"式は水が静まると始まる。"}}
+{"id":"festival","proto":"wilasem","pos":"n","cls":"dry","ja":["祭り"],"note":"大きな祭りは年に二度、いちばん大きな潮の夜。","ex":{"t":"not sleep town:s in night:g festival:g .","ja":"祭りの夜、町は眠らない。"}}
+{"id":"lantern_boat","from":["boat","light"],"pos":"n","cls":"wet","ja":["灯し舟"],"note":"手のひらほどの葦舟に火をのせて沖へ流す。祭りにも弔いにも。","ex":{"t":"give.EBB we_us:s lantern_boat:o to tide:g , and return.EBB it:s .","ja":"灯し舟を潮にゆだねたら、戻ってきてしまった。"}}
+{"id":"naming_day","from":["day","name"],"pos":"n","cls":"dry","ja":["名づけの日"],"note":"生まれて八つめの引き潮の日。赤ん坊の足のうらに泥をつける。","ex":{"t":"weep.EBB in naming_day:g not child:s , but father:s .","ja":"名づけの日に泣いたのは、子ではなく父だった。"}}
+{"id":"first_mud","from":["mud","first"],"pos":"n","cls":"dry","ja":["初泥","初めて干潟を踏むこと"],"note":"歩けるようになった子が自分の足で泥に立つ祝い。","ex":{"t":"laugh.EBB child:s in first_mud:g and eat.EBB it_dry:o .","ja":"初泥の日、その子は笑って泥を食べた。"}}
+{"id":"stake_day","from":["day","adult"],"pos":"n","cls":"dry","ja":["成人の日","杭まわりの日"],"note":"ひとりで沖の杭まで行き、綱の切れはしを結んで帰る。","ex":{"t":"return.EBB I:s from stake_day:g , and small.EBB house:s .","ja":"杭まわりから帰ったら、家が小さく見えた。"}}
+{"id":"wedding_boat","from":["boat","wedding"],"pos":"n","cls":"wet","ja":["祝い舟"],"note":"古い舟ほどよいとされ、借りて使う。","ex":{"t":"carry.EBB wedding_boat:s this grandmother:o I:g also .","ja":"この祝い舟は、私の祖母も乗せた。"}}
+{"id":"funeral","proto":"sohalem","pos":"n","cls":"dry","ja":["葬儀","弔い"],"note":"引き潮に合わせる。遺族がはじめて乾の標で名を呼び、みなが繰り返す。","ex":{"t":"say.EBB in funeral:g younger_sibling:s name:o with voice:g calm .","ja":"葬儀で、妹は落ち着いた声で名を言った。"}}
+{"id":"shift_v","proto":"temirok","pos":"v","ja":["標を移す","類を移す"],"note":"弔いで名の標を na から te へ変えること。文法の用語でもある。","ex":{"t":"not can.EBB I:s shift_v name:o grandfather:g .","ja":"祖父の名の標を、私は移すことができなかった。"}}
+{"id":"shift_n","from":["shift_v","-ak"],"pos":"n","cls":"dry","ja":["標移し"],"note":"葬儀の中心。言いまちがえても誰も直さず、待つ。","ex":{"t":"quiet.EBB town_bell:s until end.EBB shift_n:s .","ja":"標移しが終わるまで、鐘は鳴らなかった。"}}
+{"id":"marker_word","from":["word","hand"],"pos":"n","cls":"dry","ja":["標(しるべ)"],"note":"名詞の前に立って類と格を示す小さな語。「ことばの手」。","ex":{"t":"small marker_word:s , but carry it_dry:s thing:o heavy .","ja":"標は小さいが、重いものを運ぶ。"}}
+{"id":"the_dead","from":["die","-ne"],"pos":"n","cls":"breath","ja":["亡くなった人"],"note":"多くは標を te にして言う。","ex":{"t":"sit the_dead.PL:s!dry with we_all:g in festival:g .","ja":"祭りには、亡くなった人たちも私たちといっしょにすわる。"}}
+{"id":"grave","proto":"sohanil","pos":"n","cls":"dry","ja":["墓"],"note":"高い砂地に貝がらを敷く。石には名と標だけを刻む。","ex":{"t":"sleep dog:s near grave:g in day:g hot .","ja":"暑い日、犬は墓のそばで眠る。"}}
+{"id":"grave_shell","proto":"sohamer","pos":"n","cls":"dry","ja":["墓に置く貝"],"note":"訪れるたび一枚ずつ重ねる。枚数は数えない。","ex":{"t":"give.EBB child:s grave_shell:o small most .","ja":"子どもはいちばん小さな貝を供えた。"}}
+{"id":"bury","proto":"pelukol","pos":"v","ja":["埋める","葬る"],"ex":{"t":"bury.EBB we_us:s oar:o he_she:g with it_dry:g .","ja":"あの人の櫂もいっしょに葬った。"}}
+{"id":"mourn","proto":"umolat","pos":"v","ja":["悼む","喪に服す"],"note":"一年、食卓の席をひとつ空けておく。","ex":{"t":"mourn.EBB dog:s long more over I:g .","ja":"犬は私より長く悼んだ。"}}
+{"id":"mourning_year","from":["year","mourn"],"pos":"n","cls":"dry","ja":["喪の年"],"note":"一年たつと、空けておいた席に最初に子どもをすわらせる。","ex":{"t":"end.EBB mourning_year:s ; sit child:s near I:g .","ja":"喪の年が明け、私のそばに子どもがすわっている。"}}
+{"id":"soul","proto":"huwalum","pos":"n","cls":"breath","ja":["いのちの息","魂"],"note":"死ぬと風にまじる、と言い伝える。","ex":{"t":"go.EBB.HEAR soul:s seaward with bird.PL:g .","ja":"魂は鳥たちと沖へ行ったという。"}}
+{"id":"lon_day","from":["day","lon_town"],"pos":"n","cls":"dry","ja":["ロンの日"],"note":"砂に埋もれた九つめの町を思う日。汁に塩を入れない。","ex":{"t":"not dwell salt:s in soup:g on lon_day:g .","ja":"ロンの日の汁には塩がない。"}}
+{"id":"pray","proto":"nurilat","pos":"v","ja":["祈る"],"note":"願いごとより、黙って沖を見ることをさす。","ex":{"t":"pray.EBB uncle:s , or sleep.EBB .","ja":"おじは祈っていた。それとも眠っていた。"}}
+{"id":"prayer","from":["pray","-ak"],"pos":"n","cls":"dry","ja":["祈り"],"ex":{"t":"short.EBB prayer:s , because come.EBB rainfall:s .","ja":"雨が来たので、祈りは短くなった。"}}
+{"id":"bless","proto":"wilanom","pos":"v","ja":["祝う","祝福する"],"note":"塩をひとつまみ頭にのせる。","ex":{"t":"bless.EBB elder:s boat:o new with salt:g .","ja":"年寄りが新しい舟を塩で祝った。"}}
+{"id":"taboo","proto":"elumat","pos":"n","cls":"dry","ja":["してはいけないこと","忌みごと"],"note":"舟で口笛を吹くこと、椀を伏せることなど。","ex":{"t":"love child.PL:s taboo:o , because fear they:s it_dry:o .","ja":"子どもは忌みごとが好きだ。こわいから。"}}
+{"id":"luck","proto":"huwenik","pos":"n","cls":"breath","ja":["運","めぐりあわせ"],"note":"風のものなので息の類。","ex":{"t":"come luck:s when not call_v you:s he_she:o .","ja":"運は呼ばないときに来る。"}}
+{"id":"omen","proto":"lekisum","pos":"n","cls":"dry","ja":["きざし","前ぶれ"],"ex":{"t":"be omen:s ? no , be crab:s only .","ja":"きざしか。いや、ただのかにだ。"}}
+{"id":"legend","proto":"harakon","pos":"n","cls":"dry","ja":["言い伝え"],"note":"「聞き」の形で語り、語り手は自分の考えを混ぜない。","ex":{"t":"say legend:s that be.EBB.HEAR fish:s island:s that_there .","ja":"言い伝えでは、あの島は魚だったという。"}}
+{"id":"ghost","proto":"sohuwar","pos":"n","cls":"breath","ja":["幽霊"],"note":"言い伝えでは、標をもらえなかった人。頼みごとはひとつ、名を呼んでほしい、だけ。","ex":{"t":"want.HEAR ghost:s name:o he_she:g only .","ja":"幽霊がほしいのは自分の名だけだという。"}}
+{"id":"sea_grandmother","from":["grandmother","sea"],"pos":"n","cls":"breath","ja":["海の祖母"],"note":"昔話に出てくる、潮を編んでいるおばあさん。","ex":{"t":"sleep.EBB.HEAR sea_grandmother:s , and forget.EBB.HEAR tide:s return .","ja":"海の祖母が眠りこみ、潮は帰るのを忘れたという。"}}
+{"id":"game","from":["play","-ak"],"pos":"n","cls":"dry","ja":["遊び","ゲーム"],"ex":{"t":"not end game:s when lose.EBB you:s .","ja":"おまえが負けたからって、遊びは終わりじゃない。"}}
+{"id":"toy","from":["play","-tu"],"pos":"n","cls":"wet","ja":["おもちゃ"],"ex":{"t":"be oar:s toy:s first I:g .","ja":"櫂が私の最初のおもちゃだった。"}}
+{"id":"win","proto":"kirasot","pos":"v","ja":["勝つ"],"note":"勝った人が片づける。","ex":{"t":"win.EBB child:s , because sleep.EBB grandfather:s .","ja":"祖父が寝てしまったので、子どもが勝った。"}}
+{"id":"race","proto":"tirokal","pos":"n","cls":"dry","ja":["競走","競争"],"note":"泥の上のすべり板競走は祭りの花。","ex":{"t":"win.EBB dog:s race:o , but want.EBB he_she:s fish:o only .","ja":"競走は犬が勝ったが、犬がほしかったのは魚だけだ。"}}
+{"id":"stone_game","from":["stone","play"],"pos":"n","cls":"dry","ja":["石置き"],"note":"八つの穴に小石を配って進める盤遊び。引き潮の間に一局。","ex":{"t":"play elder.DU:s stone_game:o without word:g .","ja":"年寄り二人が黙って石置きをしている。"}}
+{"id":"hide_seek","from":["play","find"],"pos":"n","cls":"dry","ja":["かくれんぼ"],"note":"日没の鐘で終わり。見つからない子は「潮の勝ち」。","ex":{"t":"end.EBB hide_seek:s , but dwell child:s one still behind_cloud .","ja":"かくれんぼは終わったのに、一人がまだ隠れている。"}}
+{"id":"kite","proto":"nakuhal","pos":"n","cls":"wet","ja":["凧"],"note":"葦の骨に古い帆布。風のない日は「風待ち」と言って地面で遊ぶ。","ex":{"t":"give.EBB I:s kite:o to wind:g , but not return.EBB it:s .","ja":"風に凧を渡したら、戻ってこなかった。"}}
+{"id":"string_play","from":["rope","play"],"pos":"n","cls":"dry","ja":["あやとり"],"note":"網の結び方の練習を兼ねる。","ex":{"t":"make grandmother:s bridge:o in string_play:g .","ja":"祖母はあやとりで橋を作る。"}}
+{"id":"ball","proto":"pulom","pos":"n","cls":"wet","ja":["まり","ボール"],"ex":{"t":"go.EBB ball:s seaward , and stand.EBB child.PL:s quiet .","ja":"まりが沖へ流れ、子どもたちは静かに立っていた。"}}
+{"id":"doll","proto":"kinusel","pos":"n","cls":"wet","ja":["人形"],"note":"葦と布で作る。こわれても標は移さず、「休んでいる」と言う。","ex":{"t":"give.EBB child:s food:o to doll:g first .","ja":"子どもはまず人形にごはんをあげた。"}}
+{"id":"dance","proto":"yulomat","pos":"v","ja":["踊る"],"note":"輪になり、泥を踏む足どりで、手はほとんど動かさない。","ex":{"t":"dance.EBB we_us:s until forget.EBB foot.PL:s road:o .","ja":"足が道を忘れるまで踊った。"}}
+{"id":"dance_n","from":["dance","-ak"],"pos":"n","cls":"dry","ja":["踊り"],"ex":{"t":"begin.EBB dance_n:s from foot:g one .","ja":"踊りは一つの足から始まった。"}}
+{"id":"swim_play","from":["play","sea"],"pos":"n","cls":"wet","ja":["水遊び"],"note":"満ち潮の浅いうちだけ許される。","ex":{"t":"dry_adj.EBB dog:s until begin.EBB swim_play:s .","ja":"水遊びが始まるまで、犬は乾いていた。"}}
+{"id":"hobby","from":["heart","play"],"pos":"n","cls":"wet","ja":["楽しみ","趣味"],"ex":{"t":"be hobby:s father:g that read he_she:s letter:o old .","ja":"父の楽しみは古い手紙を読むことだ。"}}
+{"id":"singer","from":["sing","-ne"],"pos":"n","cls":"breath","ja":["歌い手"],"note":"歌だけで暮らす人はいない。昼は舟を直していたりする。","ex":{"t":"small singer:s , but big voice:s he_she:g .","ja":"小柄な歌い手だが、声は大きい。"}}
+{"id":"melody","proto":"liamer","pos":"n","cls":"breath","ja":["節","メロディー"],"note":"風と同じく息の類。","ex":{"t":"return.EBB melody:s to I:g , but not return.EBB word.PL:s .","ja":"節は思い出したが、ことばは戻らなかった。"}}
+{"id":"lullaby","from":["song","sleep"],"pos":"n","cls":"dry","ja":["子守歌"],"note":"どの町の子守歌も、最後は舟が帰ってくる。","ex":{"t":"sleep.EBB mother:s first from lullaby:g .","ja":"子守歌で先に眠ったのは母だった。"}}
+{"id":"row_song","from":["song","row"],"pos":"n","cls":"dry","ja":["舟歌"],"note":"櫂の拍子をそろえる歌。一人がかけ、みなが返す。","ex":{"t":"short.EBB sea:s with row_song:g .","ja":"舟歌のおかげで海が短かった。"}}
+{"id":"mourn_song","from":["song","mourn"],"pos":"n","cls":"dry","ja":["弔い歌"],"note":"ことばは少なく、名を何度もくり返す。","ex":{"t":"not sing they:s mourn_song:o quickly .","ja":"弔い歌を急いで歌うことはない。"}}
+{"id":"poem","proto":"tilosem","pos":"n","cls":"dry","ja":["詩"],"note":"引き潮の間に作り、砂に書くのが古い形。","ex":{"t":"take.EBB tide:s poem:o ; be it_dry:s good more now .","ja":"詩は潮に取られた。今のほうがよくなった。"}}
+{"id":"poet","from":["poem","-ne"],"pos":"n","cls":"breath","ja":["詩人"],"ex":{"t":"q weep.EBB tide:s ? no , wet_adj poet:s only .","ja":"潮が泣いたのか。いや、詩人が濡れているだけだ。"}}
+{"id":"music","proto":"liamun","pos":"n","cls":"breath","ja":["音楽"],"ex":{"t":"dwell music:s in house:g wet_adj this .","ja":"この濡れた家には音楽がある。"}}
+{"id":"drum","proto":"tumuk","pos":"n","cls":"wet","ja":["太鼓"],"ex":{"t":"hear.EBB we_us:s drum:o in foot.PL:g first .","ja":"太鼓の音は、まず足に聞こえた。"}}
+{"id":"flute","proto":"huliran","pos":"n","cls":"wet","ja":["笛"],"note":"葦で作る。舟では吹かない。","ex":{"t":"make.EBB grandfather:s flute:o , and answer.EBB bird:s .","ja":"祖父が笛を作ると、鳥が答えた。"}}
+{"id":"string_box","proto":"liakot","pos":"n","cls":"wet","ja":["弦の箱","琴"],"note":"四本の弦。流木の胴なので一台ごとに声がちがう。","ex":{"t":"say.EBB string_box:s , and quiet.EBB liar:s .","ja":"琴が語り、ほら吹きは黙った。"}}
+{"id":"rhythm","proto":"tumal","pos":"n","cls":"dry","ja":["拍子"],"ex":{"t":"lose.EBB I:s rhythm:o when see.EBB I:s you:o .","ja":"あなたを見て、拍子を見失った。"}}
+{"id":"chorus","from":["voice","many"],"pos":"n","cls":"breath","ja":["みんなで歌う声","合唱"],"note":"出だしは合わせず、一人ずつ加わる。","ex":{"t":"rise.EBB chorus:s from boat.PL:g .","ja":"舟々から歌声がわき上がった。"}}
+{"id":"whistle_v","proto":"sihulet","pos":"v","ja":["口笛を吹く"],"note":"舟の上では風を呼ぶので忌む。","ex":{"t":"not whistle_v.FLOW here , hear wind:s .","ja":"ここで口笛を吹くな。風が聞いている。"}}
+{"id":"picture","proto":"lekisar","pos":"n","cls":"dry","ja":["絵"],"ex":{"t":"open.EBB I:s book:o , and dwell.EBB picture:s mother:g in it_dry:g .","ja":"本を開くと、母の絵がはさんであった。"}}
+{"id":"draw","proto":"lekisat","pos":"v","ja":["絵をかく"],"ex":{"t":"draw.EBB child:s house:o without door:g .","ja":"子どもは戸のない家をかいた。"}}
+{"id":"actor","from":["be","other"],"pos":"n","cls":"breath","ja":["役者"],"note":"「ほかの人である人」。祭りの晩だけの役。","ex":{"t":"forget.EBB actor:s word:o , and laugh.EBB grandmother:s most .","ja":"役者がせりふを忘れて、祖母がいちばん笑った。"}}
+{"id":"mask","proto":"lekumor","pos":"n","cls":"wet","ja":["面"],"note":"祭りで鳥やかにの面をつける。声は変えない。","ex":{"t":"know I:s you:o under mask:g ; laugh foot.PL:s .","ja":"面の下のあなたが分かるよ。足が笑っている。"}}
+{"id":"prize","proto":"kiramel","pos":"n","cls":"dry","ja":["ほうび","賞"],"note":"たいてい食べ物。","ex":{"t":"be salt:s prize:s , and laugh.EBB rival:s .","ja":"ほうびは塩で、好敵手は笑った。"}}
