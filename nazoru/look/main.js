@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadFighter, sample } from './char.js';
 import { WORLDS, dot } from './worlds.js';
-import { Board, COLORS } from './board.js';
+import { Board, COLORS, GEMS } from './board.js';
 
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, V = (a, b, c) => new THREE.Vector3(a, b, c);
 const CHARS = { kitsune: { name: 'コン', url: 'chars/kitsune.glb', sword: 'katana' }, ki: { name: 'キイ', url: 'chars/ki.glb', sword: 'sword' } };
@@ -28,7 +28,7 @@ scene.fog = new THREE.Fog('#fff', 10, 50);
 const HOME = V(.62, 0, 0), FOE = V(-.5, 0, 4.1), GAP = FOE.clone().add(V(.34, 0, -1.32)), FACE = Math.atan2(FOE.x - HOME.x, FOE.z - HOME.z);
 let world, wkey, group, foe, fig, ckey, T = 0, fx = [], stop = 0, slow = 0, shake = 0, zoom = 0, el = 0, pend = null, foeA = { hit: 0, atk: -1, dead: 0, flash: 0 }, foeMats = [];
 let G = { fhp: 1, fmax: 180, turn: 3, hp: 100 };
-const accent = () => COLORS[world.gem][el];
+const accent = () => COLORS[el];
 
 function setWorld(k) {
   wkey = k; world = WORLDS[k]; if (group) scene.remove(group); if (foe) scene.remove(foe);
@@ -38,7 +38,7 @@ function setWorld(k) {
   foe = new THREE.Group(); foe.add(w.foe()); foe.size = (foe.children[0].size || .9) * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(foe.size); scene.add(foe);
   foeMats = []; foe.traverse(o => { if (o.material?.emissive) { foeMats.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); } });
   const b = document.body.style; for (const p of ['bg', 'board', 'ink', 'bar', 'hud', 'halo']) b.setProperty('--' + p, w.ui[p]);
-  board.skin(w.gem); G.fhp = G.fmax; G.turn = 3; $('fname').textContent = w.enemy; hud(); lookChar(); press('ws', k);
+  G.fhp = G.fmax; G.turn = 3; $('fname').textContent = w.enemy; hud(); lookChar(); press('ws', k);
 }
 const figs = {};
 async function setChar(k) {
@@ -116,7 +116,7 @@ function camera(dt) {
   cam.position.copy(cp).add(V((Math.random() - .5) * shake, (Math.random() - .5) * shake + Math.sin(T * .7) * .012, 0)); cam.lookAt(look);
 }
 function size() {
-  const vw = innerWidth, vh = innerHeight; board.size(Math.min(vw - 20, 470), vh * .47); const r = $('stage').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const vw = innerWidth, vh = innerHeight; board.size(Math.min(vw - 20, 470), vh * .45); const r = $('stage').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   R.setPixelRatio(d); R.setSize(r.width, r.height, false); comp.setPixelRatio(d); comp.setSize(r.width, r.height); cam.aspect = r.width / r.height; cam.fov = cam.aspect < .95 ? 2 * Math.atan(Math.tan(.332) * .95 / cam.aspect) * 57.3 : 38; cam.updateProjectionMatrix();
 }
 addEventListener('resize', size);
@@ -135,7 +135,10 @@ function tick(raw) {
   comp.render(raw);
 }
 for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
+const setGem = k => { board.skin(k); press('gs', k); };
+for (const k in GEMS) { const b = document.createElement('button'), i = document.createElement('i'); b.dataset.k = k; b.setAttribute('aria-label', GEMS[k]); i.style.backgroundImage = `url(gems/${k}.webp)`; b.append(i); b.onclick = () => { setGem(k); $('gn').textContent = GEMS[k]; }; $('gs').append(b); }
+{ const k = GEMS[location.hash.slice(1)] ? location.hash.slice(1) : 'glass'; setGem(k); $('gn').textContent = GEMS[k]; }
 setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'faded'); size();
 setChar('ki').catch(e => { $('load').textContent = 'キャラを読み込めませんでした。開き直してください'; console.error(e); });
 requestAnimationFrame(frame);
-window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };
+window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, setGem, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };

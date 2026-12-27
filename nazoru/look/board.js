@@ -1,19 +1,11 @@
-// 盤。同じ色を 8 方向につなぐ。世界ごとに玉の見た目だけ変わる
+// 盤。同じ色を 8 方向につなぐ。玉の見た目は skin() で差し替える
 const W = 6, H = 5, N = W * H;
-const COL = { relic: ['#a83c2c', '#33617a', '#b5832a', '#5f7544'] };
+const COL = ['#e23a22', '#2387d8', '#f2a90c', '#3f9e48']; // 線と火花の色
+export const GEMS = { glass: 'ガラス玉', stone: '光る石', gem: '宝石', crystal: '結晶', pottery: '金継ぎ', core: '機械の核', light: 'ともしび', coin: '錆びたメダル' }; // gems/<名前>.webp に 4 色が横並び
 const near = (a, b) => a !== b && Math.abs(a % W - b % W) < 2 && Math.abs((a / W | 0) - (b / W | 0)) < 2;
-// 炎・水・雷・葉
-function glyph(x, k, r) {
-  x.beginPath();
-  if (k === 0) { x.moveTo(0, -r); x.bezierCurveTo(r * .2, -r * .35, r * .85, -r * .1, r * .62, r * .5); x.bezierCurveTo(r * .4, r * 1.05, -r * .5, r * 1.05, -r * .64, r * .4); x.bezierCurveTo(-r * .7, 0, -r * .4, -r * .1, -r * .32, -r * .42); x.bezierCurveTo(-r * .1, -r * .25, -r * .05, -r * .5, 0, -r); }
-  if (k === 1) { x.moveTo(0, -r); x.bezierCurveTo(r * .35, -r * .35, r * .72, 0, r * .68, r * .35); x.arc(0, r * .3, r * .68, 0, Math.PI); x.bezierCurveTo(-r * .72, 0, -r * .35, -r * .35, 0, -r); }
-  if (k === 2) { x.moveTo(r * .2, -r); x.lineTo(-r * .6, r * .15); x.lineTo(-r * .05, r * .15); x.lineTo(-r * .25, r); x.lineTo(r * .6, -r * .22); x.lineTo(r * .05, -r * .22); x.closePath(); }
-  if (k === 3) { x.moveTo(-r * .75, r * .75); x.bezierCurveTo(-r * 1.1, -r * .5, 0, -r * .9, r * .85, -r * .85); x.bezierCurveTo(r * .9, r * .1, r * .35, r * 1, -r * .75, r * .75); }
-  x.fill();
-}
 export class Board {
   constructor(cv, done) {
-    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.lock = false; this.style = 'relic'; this.fill();
+    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.lock = false; this.style = 'glass'; this.img = {}; this.fill();
     let hold = null; const at = (e, first) => { const r = cv.getBoundingClientRect(), px = (e.x - r.left - this.pad) / this.c, py = (e.y - r.top - this.pad) / this.c, a = Math.floor(px), b = Math.floor(py); return a < 0 || b < 0 || a >= W || b >= H || (!first && Math.hypot(px - a - .5, py - b - .5) > .42) ? -1 : b * W + a; };
     cv.addEventListener('pointerdown', e => { if (hold || this.lock) return; const i = at(e, true); if (i < 0) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} this.chain = [i]; });
     cv.addEventListener('pointermove', e => {
@@ -28,12 +20,12 @@ export class Board {
     this.c = Math.floor(Math.min((w - 16) / W, (h - 16) / H, 76)); this.pad = 8; const d = Math.min(devicePixelRatio || 1, 3), a = this.c * W + 16, b = this.c * H + 16;
     this.cv.width = a * d; this.cv.height = b * d; this.cv.style.width = a + 'px'; this.cv.style.height = b + 'px'; this.d = d; this.skin();
   }
+  // 玉の絵を今の大きさに縮めておく。読み込むまでは色の丸で遊べる
   skin(s = this.style) {
-    this.style = s; const c = this.c, d = this.d; if (!c) return;
-    this.spr = COL[s].map((col, k) => { const o = document.createElement('canvas'); o.width = o.height = c * d; const x = o.getContext('2d'), r = c * .41; x.scale(d, d); x.translate(c / 2, c / 2);
-      // 古い札。角ばった紙に細い罫と印
-      const L = (a, b, w, c2) => { x.fillStyle = c2; x.fillRect(a, b, w, w); }; L(-r + 1.5, -r + 2.5, r * 2, '#2a262055'); L(-r, -r, r * 2, '#e4dcc6'); const g = x.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#fff8e655'); g.addColorStop(1, '#6b5f4840'); x.fillStyle = g; x.fillRect(-r, -r, r * 2, r * 2);
-      x.fillStyle = col; x.fillRect(-r * .8, -r * .8, r * 1.6, r * 1.6); x.strokeStyle = '#efe6d0'; x.lineWidth = 1; x.strokeRect(-r * .68, -r * .68, r * 1.36, r * 1.36); x.fillStyle = '#f3ecd9'; glyph(x, k, r * .46); return o; });
+    this.style = s; const im = this.img[s] ||= Object.assign(new Image(), { src: `gems/${s}.webp`, onload: () => this.style === s && this.skin() }), c = this.c, d = this.d; if (!c) return;
+    this.spr = COL.map((col, k) => { const o = document.createElement('canvas'), n = o.width = o.height = Math.round(c * d), x = o.getContext('2d'); x.imageSmoothingQuality = 'high';
+      if (im.complete && im.naturalWidth) { if (s !== 'light') { x.shadowColor = '#0006'; x.shadowBlur = n * .06; x.shadowOffsetY = n * .035; } x.drawImage(im, k * 320, 0, 320, 320, n * .04, n * .03, n * .92, n * .92); }
+      else { x.fillStyle = col; x.arc(n / 2, n / 2, n * .4, 0, 7); x.fill(); } return o; });
   }
   fill() {
     const g = this.g; for (let a = 0; a < W; a++) { let to = H - 1; for (let b = H - 1; b >= 0; b--) { const p = g[b * W + a]; if (p) { g[b * W + a] = null; g[to-- * W + a] = p; } } }
@@ -47,7 +39,7 @@ export class Board {
     this.g.forEach((p, i) => { const r = i / W | 0; p.v = p.y < r ? p.v + dt * 80 : 0; p.y = Math.min(r, p.y + p.v * dt); const a = this.pad + i % W * c, b = this.pad + p.y * c, on = chain.includes(i), z = on ? 1.14 : 1; x.globalAlpha = k0 < 0 || p.k === k0 ? 1 : .34; x.drawImage(this.spr[p.k], a - (z - 1) * c / 2, b - (z - 1) * c / 2, c * z, c * z); }); x.globalAlpha = 1;
     this.fly = this.fly.filter(f => { f.a += dt * 4.5; if (f.a > 1) return false; const [a, b] = this.at(f.i), z = c * (1 + f.a * .5); x.globalAlpha = 1 - f.a; x.drawImage(this.spr[f.k], a - z / 2, b - z / 2 - f.a * 26, z, z); x.globalAlpha = 1; return true; });
     if (chain.length) {
-      x.lineCap = x.lineJoin = 'round'; x.beginPath(); chain.forEach((i, n) => { const p = this.at(i); n ? x.lineTo(...p) : x.moveTo(...p); }); if (this.tip) x.lineTo(...this.tip); x.strokeStyle = COL[this.style][k0]; x.lineWidth = 15; x.globalAlpha = .45; x.stroke(); x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke();
+      x.lineCap = x.lineJoin = 'round'; x.beginPath(); chain.forEach((i, n) => { const p = this.at(i); n ? x.lineTo(...p) : x.moveTo(...p); }); if (this.tip) x.lineTo(...this.tip); x.strokeStyle = COL[k0]; x.lineWidth = 15; x.globalAlpha = .45; x.stroke(); x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke();
       if (chain.length > 2) { const [a, b] = this.at(chain.at(-1)); x.font = `700 ${Math.min(56, 28 + chain.length * 2.4)}px ${getComputedStyle(document.body).fontFamily}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = '#20242e'; const u = Math.min(this.c * W - 14, Math.max(30, a)), v = Math.max(28, b - c * 1.05); x.strokeText(chain.length, u, v); x.fillStyle = '#fff'; x.fillText(chain.length, u, v); }
     }
   }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>なぞってバトル 世界観の見本</title>
-<meta name="claude:search" content="なぞりパズルバトルの世界観の見本、廃墟編。上半分で後ろ姿の3Dキャラが白い番人と向き合い、下の盤で同じ色を長くつなぐと、その長さに応じた剣の技が出る。褪せた白・緑に呑まれた街・夕暮れの3つの空気感とキャラ2体を切り替えて見比べられる。">
+<meta name="claude:search" content="なぞりパズルバトルの世界観の見本、廃墟編。上半分で後ろ姿の3Dキャラが白い番人と向き合い、下の盤で同じ色を長くつなぐと、その長さに応じた剣の技が出る。褪せた白・緑に呑まれた街・夕暮れの3つの空気感、玉8種(ガラス玉・光る石・宝石・結晶・金継ぎ・機械の核・ともしび・錆びたメダル)、キャラ2体を切り替えて見比べられる。">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@ body{--bg:#cfc8b4;--board:#bdb5a0;--ink:#454138;--bar:#454138;font:600 16px/1.3 
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 nav{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:8px 10px}
 nav div{display:flex;gap:4px}#cs button{padding:0 10px}
-button{font:inherit;font-size:14px;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;border:1px solid #e9e1cc80;border-radius:0;background:#2a262070;color:#f1ead8;cursor:pointer}
+button{font:inherit;font-size:14px;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;border:0;border-radius:22px;background:#2a262070;color:#f1ead8;cursor:pointer}
 button[aria-pressed=true]{background:#e4dcc6;color:#35312a}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #foe{position:absolute;left:50%;top:60px;width:min(62%,300px);transform:translateX(-50%);color:var(--hud);text-shadow:0 0 3px var(--halo),0 0 7px var(--halo),0 0 12px var(--halo);display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:end;font-size:15px}
@@ -26,7 +26,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #under{padding:8px 10px max(10px,env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:6px}
 #hp{width:min(100%,430px);display:flex;align-items:center;gap:8px;font-size:14px}
 #hp .bar{flex:1;background:color-mix(in srgb,var(--ink) 25%,transparent)}
-#bd{display:block;touch-action:none;background:var(--board);outline:1px solid color-mix(in srgb,var(--ink) 45%,transparent);outline-offset:-4px}
+#bd{display:block;touch-action:none;border-radius:30px;background:color-mix(in srgb,var(--board) 55%,transparent)}
+#gs{display:flex;width:min(100%,430px);justify-content:space-between}#gs button{flex:1;height:44px;padding:0;min-width:0;background:none;border-radius:22px;display:grid;place-items:center}#gs i{width:34px;height:34px;background-size:400% 100%}#gs button[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 28%,transparent)}
+#gn{min-width:6.2em;text-align:right}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--bg);color:var(--ink);font-size:18px}
 #load[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){#num span{animation-timing-function:steps(1)}}
@@ -35,7 +37,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="foe"><span id="fname"></span><span id="turn"></span><div class="bar"><i id="fhp"></i></div></div>
 <nav><div id="ws"></div><div id="cs"></div></nav>
 <div id="load">読み込み中 <span id="pct">0%</span></div></div>
-<div id="under"><div id="hp"><span>HP</span><div class="bar"><i id="php"></i></div><span id="phn">100</span></div><canvas id="bd" aria-label="盤面"></canvas></div>
+<div id="under"><div id="hp"><span>HP</span><div class="bar"><i id="php"></i></div><span id="phn">100</span><span id="gn"></span></div><div id="gs" role="group" aria-label="玉の見た目"></div><canvas id="bd" aria-label="盤面"></canvas></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.2/lib/three-vrm.module.min.js"}}</script>
 <script type="module" src="main.js"></script>
 </body></html>

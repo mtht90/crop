@@ -11,3 +11,6 @@ python3 -m http.server
 ```
 
 利用条件(VRM 内の設定を確認): コン・キイとも、誰でも利用可・暴力表現可・改変可・再配布可・商用可・クレジット不要。
+
+玉は 8 種の下書き。`gems/<名前>.webp` は 320px 角の 4 色(炎・水・雷・葉)横並びで、`gems/make/r.html` の three.js の場面を撮ったもの。
+外部素材はすべて Poly Haven(CC0、表記不要): 環境光 `studio_small_09` `brown_photostudio_02`、質感 `rusty_metal_02` `marble_01` `metal_plate`、岩 `rock_moss_set_02`。作り直すときは 1k 版を `gems/make/a/` に置く(読み先は `r.html` を見る)。

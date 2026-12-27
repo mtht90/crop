@@ -105,7 +105,7 @@ function foe(o) {
   const arms = []; for (const k of [-1, 1]) { const a = new THREE.Group(); a.add(mesh(new THREE.SphereGeometry(.13, 16, 12), sh), mesh(new THREE.CylinderGeometry(.04, .035, .5, 8), bk, [k * .16, -.18, -.04], [0, 0, k * .75]), mesh(bg, sh, [k * .32, -.34, -.08], [.12, 0, k * .12], [k, 1, 1])); a.position.set(k * .78, 1.42, 0); g.add(a); arms.push(a); }
   g.float = .12; g.size = .74; g.tick = t => { ring.rotation.z = t * .35; arms[0].rotation.z = Math.sin(t * 1.3) * .07; arms[1].rotation.z = -Math.sin(t * 1.3 + .5) * .07; }; return g;
 }
-const make = o => ({ gem: 'relic', enemy: '白殻の番人', ...o, build: S => build(S, o), foe: () => foe(o) });
+const make = o => ({ enemy: '白殻の番人', ...o, build: S => build(S, o), foe: () => foe(o) });
 const SUN = [.2, .3, .92]; // 奥から差す逆光。キャラの輪郭が光る
 export const WORLDS = {
   faded: make({
