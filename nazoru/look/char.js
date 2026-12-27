@@ -93,7 +93,7 @@ export class Fighter {
     }
     for (const j of ['Proximal', 'Distal']) { const n = this.vrm.humanoid.getNormalizedBoneNode('rightThumb' + j); if (n) n.rotation.y = -.45; }
   }
-  play(name) { this.att = ATTACKS[name]; this.t = 0; }
+  play(name) { this.prev = clonePose(this.pose); this.hold = this.att ? this.pose.go : 0; this.att = ATTACKS[name]; this.t = 0; } // 前の技の途中からでもつながる
   set(b, w) { if (this.q[b]) this.q[b].copy(w); }
   fk(b) { // 親の位置と回転から、この関節の位置
     const a = this.par[b]; this.p[b].copy(this.off[b]).applyQuaternion(this.q[a]).add(this.p[a]); return this.p[b];
@@ -115,6 +115,8 @@ export class Fighter {
     this.life += dt; const P = this.pose;
     if (this.att) { this.t += dt; if (this.t >= this.att.keys.at(-1).t) this.att = null; }
     sample(this.att ? this.att.keys : REST, this.att ? this.t : 0, P);
+    if (this.att && this.prev) { const w = Math.min(1, this.t / .12); mixPose(this.prev, P, w * w * (3 - 2 * w)); if (w === 1) this.prev = null; }
+    if (this.att && this.hold) { if (P.go >= this.hold) this.hold = 0; else P.go = this.hold; } // 連続技では踏み込んだまま戻らない
     const br = Math.sin(this.life * 2.1), sw = Math.sin(this.life * 1.05), idle = this.att ? 0 : 1, s = this.s;
     const q = this.q, qa = Q();
     // 胴
@@ -164,6 +166,8 @@ export class Fighter {
     out[0].copy(h).addScaledVector(b, .3); out[1].copy(h).addScaledVector(b, 1.12); out.dir = b; out.grip = h; return out;
   }
 }
+const clonePose = p => { const o = {}; for (const k in p) o[k] = p[k]?.isVector3 ? p[k].clone() : p[k]; return o; };
+function mixPose(a, p, w) { for (const k in p) { if (p[k]?.isVector3) p[k].lerpVectors(a[k], p[k], w); else if (typeof p[k] === 'number' && k !== 'spin') p[k] = a[k] + (p[k] - a[k]) * w; } p.bd.normalize(); }
 function basis(a, b) { // a と、a に直角にした b で回転を作る
   const y = b.clone().addScaledVector(a, -a.dot(b)).normalize(), z = a.clone().cross(y);
   return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a.clone(), y, z));

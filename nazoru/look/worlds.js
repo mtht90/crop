@@ -1,4 +1,4 @@
-// 廃墟の世界。空・地面・建物・敵・光・色味をひとまとめに作り、3 つの空気感に塗り分ける
+// 廃墟の世界。空・地面・建物・光・色味をひとまとめに作り、3 つの空気感に塗り分ける
 import * as THREE from 'three';
 const C = c => new THREE.Color(c), rnd = (a, b) => a + Math.random() * (b - a);
 const NOISE = `float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -92,37 +92,24 @@ function build(S, o) {
   for (const [x, z, w] of [[3.4, 8.5, 1.6], [.8, 12, 2.6], [-2.6, 9, 1.2], [5, 12, 3], [-4.4, 12, 2.2]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 15), rm); p.position.set(x, 4.6, z); p.rotation.z = o.ray[2]; p.renderOrder = 5; p.tick = q => rm.uniforms.t.value = q; S.add(p); }
   S.add(motes(...o.motes));
 }
-// 白い殻が割れ、黒い芯と赤い目がのぞく番人。背に壊れた輪が回る
-function foe(o) {
-  const g = new THREE.Group(), sh = new THREE.MeshStandardMaterial({ color: o.shell, roughness: .55, metalness: .05, emissive: '#000', map: tx().slab, side: THREE.DoubleSide }), bk = new THREE.MeshStandardMaterial({ color: '#26241f', roughness: .4, metalness: .6, emissive: '#000' }), red = new THREE.MeshBasicMaterial({ color: new THREE.Color(o.eye).multiplyScalar(1.7) });
-  const core = mesh(new THREE.SphereGeometry(.5, 32, 24), bk, [0, 1.55, 0]); g.add(core);
-  for (const [ps, pl, ts, tl, p, r] of [[.35, 2.5, .15, 1.05, [0, 1.62, 0], [0, .2, .06]], [3.4, 2.3, .2, 1.5, [.03, 1.58, .02], [.05, 0, -.1]], [.6, 1.7, 1.95, .7, [-.03, 1.47, 0], [.12, 0, 0]], [2.8, 2.6, 1.8, .9, [.03, 1.45, .02], [.05, .2, 0]]]) g.add(mesh(new THREE.SphereGeometry(.62, 28, 18, ps, pl, ts, tl), sh, p, r));
-  g.add(mesh(new THREE.TorusGeometry(.17, .03, 8, 28), bk, [0, 1.5, -.53]), mesh(new THREE.SphereGeometry(.13, 20, 16), red, [0, 1.5, -.5], [0, 0, 0], [1, 1, .6]));
-  const ring = new THREE.Group(); for (let i = 0; i < 9; i++) if (i !== 2 && i !== 6) ring.add(mesh(new THREE.TorusGeometry(1.12, .045, 6, 10, .52), i % 2 ? sh : bk, [0, 0, 0], [0, 0, i * .698])), i % 2 && ring.add(mesh(new THREE.ConeGeometry(.06, .55, 4), bk, [Math.cos(i * .698 + .26) * 1.42, Math.sin(i * .698 + .26) * 1.42, 0], [0, 0, i * .698 + .26 - Math.PI / 2])); ring.position.set(0, 1.55, .34); g.add(ring);
-  // 細い背骨と、垂れた刃の腕
-  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.CylinderGeometry(.1 - i * .012, .08 - i * .012, .12, 10), i % 2 ? sh : bk, [0, .92 - i * .13, .02 + i * .012]));
-  const bl = new THREE.Shape(); bl.moveTo(-.07, 0); bl.lineTo(.07, 0); bl.quadraticCurveTo(.13, -.65, -.05, -1.15); bl.quadraticCurveTo(-.02, -.6, -.07, 0); const bg = new THREE.ExtrudeGeometry(bl, { depth: .025, bevelEnabled: true, bevelSize: .012, bevelThickness: .01, bevelSegments: 1 });
-  const arms = []; for (const k of [-1, 1]) { const a = new THREE.Group(); a.add(mesh(new THREE.SphereGeometry(.13, 16, 12), sh), mesh(new THREE.CylinderGeometry(.04, .035, .5, 8), bk, [k * .16, -.18, -.04], [0, 0, k * .75]), mesh(bg, sh, [k * .32, -.34, -.08], [.12, 0, k * .12], [k, 1, 1])); a.position.set(k * .78, 1.42, 0); g.add(a); arms.push(a); }
-  g.float = .12; g.size = .74; g.tick = t => { ring.rotation.z = t * .35; arms[0].rotation.z = Math.sin(t * 1.3) * .07; arms[1].rotation.z = -Math.sin(t * 1.3 + .5) * .07; }; return g;
-}
-const make = o => ({ enemy: '白殻の番人', ...o, build: S => build(S, o), foe: () => foe(o) });
+const make = o => ({ ...o, build: S => build(S, o) });
 const SUN = [.2, .3, .92]; // 奥から差す逆光。キャラの輪郭が光る
 export const WORLDS = {
   faded: make({
     name: '白', fog: ['#f1ebde', 4, 50], light: ['#fff3d8', 3, [3.2, 6, 7.5]], hemi: ['#f4eee0', '#b5ad9a', 3.1], bloom: .32, rim: '#fff6e2', rimK: .2, skin: .6, gain: 1.2,
-    grade: { sat: .42, tint: '#f3e9d2', dark: '#3a362c', con: 1.06, vig: .28, grain: .045 }, stone: '#f0eada', dark: '#5b554a', road: '#d8d1c0', shell: '#fbf7ec', eye: '#ff3b22',
+    grade: { sat: .42, tint: '#f3e9d2', dark: '#3a362c', con: 1.06, vig: .28, grain: .045 }, stone: '#f0eada', dark: '#5b554a', road: '#d8d1c0',
     ui: { bg: '#cfc8b4', board: '#bdb5a0', ink: '#454138', bar: '#454138', hud: '#35312a', halo: '#fff9ea' }, sky: { top: '#cfcabb', mid: '#e9e3d4', low: '#fdf8ec', cloud: '#fffcf4', shade: '#d3cdbe', sun: SUN, sunColor: '#fffaea', amount: .55, size: .9988 }, ray: ['#fff3d4', .15, .42],
     grass: [2600, '#85836a', '#c4bf9b', .9, 1.5], motes: [80, '#fffaf0', .04, { wind: .25, rise: -.12, op: .85 }],
   }),
   green: make({
     name: '緑', fog: ['#dbe6d6', 5, 52], light: ['#fff0c4', 3.3, [3.2, 6, 7.5]], hemi: ['#e6f0e2', '#8a9070', 2.8], bloom: .32, rim: '#fff0c0', rimK: .22, skin: .6, gain: 1.16, green: 1,
-    grade: { sat: .74, tint: '#eef0d6', dark: '#24332c', con: 1.06, vig: .3, grain: .035 }, stone: '#dcdccb', dark: '#4a4c40', road: '#b4b69d', shell: '#f4f4e6', eye: '#ff4a28',
+    grade: { sat: .74, tint: '#eef0d6', dark: '#24332c', con: 1.06, vig: .3, grain: .035 }, stone: '#dcdccb', dark: '#4a4c40', road: '#b4b69d',
     ui: { bg: '#c6cab3', board: '#b0b69c', ink: '#363f33', bar: '#3f4f3a', hud: '#28331f', halo: '#f6fbe6' }, sky: { top: '#93b4b8', mid: '#d0e0d6', low: '#eef0da', cloud: '#f8f7e8', shade: '#a9bcb4', sun: SUN, sunColor: '#fff4cc', amount: .5, size: .9988 }, ray: ['#fff0b8', .18, .42],
     grass: [14000, '#4d6233', '#b9c36c', 1.15, 0], motes: [70, '#f4ffd0', .05, { wind: .4, rise: .04, op: .8 }],
   }),
   dusk: make({
     name: '夕', fog: ['#d6936a', 5, 54], light: ['#ffb070', 3.6, [3.2, 4.6, 8]], hemi: ['#c4a5b4', '#6a5054', 2.3], bloom: .5, rim: '#ffb27a', rimK: .5, skin: .72, gain: 1.12,
-    grade: { sat: .66, tint: '#ffd9b4', dark: '#251a26', con: 1.1, vig: .4, grain: .05 }, stone: '#cbb3a4', dark: '#3c3034', road: '#9d877f', shell: '#f2ddcf', eye: '#ff2f1c',
+    grade: { sat: .66, tint: '#ffd9b4', dark: '#251a26', con: 1.1, vig: .4, grain: .05 }, stone: '#cbb3a4', dark: '#3c3034', road: '#9d877f',
     ui: { bg: '#4a3a3d', board: '#3a2d32', ink: '#f0d9c4', bar: '#e08a5c', hud: '#fbeedb', halo: '#3a1f18' }, sky: { top: '#5b4c66', mid: '#b3756a', low: '#ffc689', cloud: '#ffcf9c', shade: '#7d5a68', sun: [.2, .2, .95], sunColor: '#ffe0a8', amount: .56, size: .9975 }, ray: ['#ff9c5a', .18, .42],
     grass: [3600, '#4a3b34', '#c08a5e', 1.05, 1.5], motes: [70, '#ffc48a', .05, { wind: .35, rise: .1, add: true }],
   }),

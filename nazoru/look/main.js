@@ -7,7 +7,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadFighter, sample } from './char.js';
 import { WORLDS, dot } from './worlds.js';
-import { Board, COLORS, GEMS } from './board.js';
+import { Board, COLORS } from './board.js';
+import { FOES, loadFoe } from './foes.js';
 
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, V = (a, b, c) => new THREE.Vector3(a, b, c);
 const CHARS = { kitsune: { name: 'コン', url: 'chars/kitsune.glb', sword: 'katana' }, ki: { name: 'キイ', url: 'chars/ki.glb', sword: 'sword' } };
@@ -31,14 +32,19 @@ let G = { fhp: 1, fmax: 180, turn: 3, hp: 100 };
 const accent = () => COLORS[el];
 
 function setWorld(k) {
-  wkey = k; world = WORLDS[k]; if (group) scene.remove(group); if (foe) scene.remove(foe);
+  wkey = k; world = WORLDS[k]; if (group) scene.remove(group);
   group = new THREE.Group(); world.build(group); scene.add(group);
   const w = world; scene.fog.color.set(w.fog[0]); scene.fog.near = w.fog[1]; scene.fog.far = w.fog[2];
   sun.color.set(w.light[0]); sun.intensity = w.light[1]; sun.position.set(...w.light[2]).add(sun.target.position); hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2]; bloom.strength = w.bloom; bloom.threshold = .9; { const u = grade.uniforms, q = w.grade; for (const n of ['sat', 'con', 'vig', 'grain']) u[n].value = q[n]; u.gain.value = w.gain; u.tint.value.setStyle(q.tint, THREE.LinearSRGBColorSpace); u.dark.value.setStyle(q.dark, THREE.LinearSRGBColorSpace); }
-  foe = new THREE.Group(); foe.add(w.foe()); foe.size = (foe.children[0].size || .9) * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(foe.size); scene.add(foe);
-  foeMats = []; foe.traverse(o => { if (o.material?.emissive) { foeMats.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); } });
   const b = document.body.style; for (const p of ['bg', 'board', 'ink', 'bar', 'hud', 'halo']) b.setProperty('--' + p, w.ui[p]);
-  G.fhp = G.fmax; G.turn = 3; $('fname').textContent = w.enemy; hud(); lookChar(); press('ws', k);
+  lookChar(); press('ws', k);
+}
+const foeKeys = Object.keys(FOES); let foeKey = null;
+async function setFoe(k) {
+  foeKey = k; press('fs', k); const o = FOES[k], old = foeA.gone, b = await loadFoe(k).catch(e => (console.error(e), null)); if (foeKey !== k) return; if (!b) { if (old) setTimeout(() => foeKey === k && setFoe(k), 1500); return; }
+  if (foe) scene.remove(foe); foe = new THREE.Group(); foe.add(b); foe.size = b.size * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(foe.size); scene.add(foe);
+  foeMats = []; foe.traverse(o => { for (const m of [].concat(o.material || [])) if (m.emissive) foeMats.push([m, m.userData.e0 ||= m.emissive.clone(), m.userData.i0 ??= m.emissiveIntensity]); });
+  foeA = { hit: 0, atk: -1, dead: 0, flash: 0, in: 0 }; G.fmax = o.hp; G.fhp = o.hp; G.tmax = G.turn = o.turn; G.pow = o.pow; $('fname').textContent = o.name; hud(); loadFoe(foeKeys[(foeKeys.indexOf(k) + 1) % foeKeys.length]).catch(() => {});
 }
 const figs = {};
 async function setChar(k) {
@@ -47,7 +53,7 @@ async function setChar(k) {
     const f = await loadFighter(CHARS[k].url, e => { if (ckey === k) $('pct').textContent = e.total ? Math.min(99, e.loaded / e.total * 100 | 0) + '%' : (e.loaded / 1e6).toFixed(1) + 'MB'; });
     f.home = HOME; f.gap = GAP; f.face = FACE; f.sword = sword(CHARS[k].sword); figs[k] = f;
   }
-  if (ckey !== k) return; if (fig) scene.remove(fig.root, fig.sword); fig = figs[k]; fig.att = null; pend = null; board.lock = false; scene.add(fig.root, fig.sword); lookChar(); $('load').hidden = true;
+  if (ckey !== k) return; if (fig) scene.remove(fig.root, fig.sword); fig = figs[k]; fig.att = null; pend = null; scene.add(fig.root, fig.sword); lookChar(); $('load').hidden = true;
 }
 function lookChar() { fig?.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMToonMaterial) { m.parametricRimColorFactor?.set(world.rim).multiplyScalar(world.rimK); m.parametricRimFresnelPowerFactor = 3.2; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .4; m.lit0 ||= m.color.clone(); m.sh0 ||= m.shadeColorFactor.clone(); m.color.copy(m.lit0).multiplyScalar(world.skin); m.shadeColorFactor.copy(m.sh0).multiplyScalar(world.skin * .85); } }); }
 function sword(kind) { // +Y が刃先。にぎりは原点
@@ -82,31 +88,37 @@ function burst(p, n, big) {
 function num(t, p, s, c = '#fff') { const q = p.clone().project(cam), e = document.createElement('span'), r = $('gl').getBoundingClientRect(); e.textContent = t; e.style.cssText = `left:${(q.x + 1) / 2 * r.width + (Math.random() - .5) * 40}px;top:${Math.max(110, (1 - q.y) / 2 * r.height)}px;font-size:${s}px;color:${c}`; $('num').append(e); setTimeout(() => e.remove(), 950); }
 
 const board = new Board($('bd'), (n, k) => {
-  if (!fig) return; el = k; board.lock = true; const a = n < 5 ? 'light' : n < 8 ? 'mid' : 'heavy', total = n * (n + 1) / 2, hits = a === 'light' ? [1] : a === 'mid' ? [.4, .6] : [.15, .15, .2, .5];
-  tm.uniforms.c.value.set(accent()); fig.sword.blade.emissive.set(accent()); fig.play(a); let sum = 0; pend = { n, k, hits: hits.map((h, i) => { const d = i === hits.length - 1 ? total - sum : Math.round(total * h); sum += d; return d; }), i: 0, a };
+  if (!fig) return; queue.push([n, k]); hud();
 });
+// なぞった分は順番待ちにためて、キャラが次々に繰り出す
+const queue = [];
+function next() {
+  if (!queue.length || pend || !foe || foeA.dead > 0 || foeA.atk >= 0) return; const [n, k] = queue.shift(); el = k; const a = n < 5 ? 'light' : n < 8 ? 'mid' : 'heavy', total = n * (n + 1) / 2, hits = a === 'light' ? [1] : a === 'mid' ? [.4, .6] : [.15, .15, .2, .5];
+  tm.uniforms.c.value.set(accent()); fig.sword.blade.emissive.set(accent()); fig.play(a); let sum = 0; pend = { n, k, hits: hits.map((h, i) => { const d = i === hits.length - 1 ? total - sum : Math.round(total * h); sum += d; return d; }), i: 0, a };
+}
 function step(dt) { // 技の進みにあわせて当たり・締めを処理
+  next();
   if (pend) {
     const at = fig.att; if (at && pend.i < pend.hits.length && fig.t >= at.hits[pend.i]) {
       const last = pend.i === pend.hits.length - 1, big = pend.a === 'heavy' && last, p = foe.position.clone().add(V(.1, 1.05, -.6)), d = pend.hits[pend.i++];
       if (pend.k === 3 && last) { G.hp = Math.min(100, G.hp + pend.n * 3); num('+' + pend.n * 3, fig.root.position.clone().add(V(0, 1.5, 0)), 28, '#8df0a0'); }
       G.fhp = Math.max(0, G.fhp - d); foeA.hit = big ? 1.5 : 1; foeA.flash = 1; if (!calm) { stop = big ? .16 : last ? .075 : .05; shake = big ? .2 : .07; } if (big) slow = .3; burst(p, big ? 46 : 16, big); num(d, p.add(V(0, .7, 0)), big ? 62 : 34 + Math.min(16, pend.n * 2)); hud();
     }
-    if (!at) { pend = null; fig.sword.blade.emissive.set('#8fa9c4'); G.turn--; hud(); if (G.fhp <= 0) foeA.dead = .01; else if (G.turn <= 0) foeA.atk = 0; else board.lock = false; }
+    if (!at || (pend.i === pend.hits.length && (queue.length || G.fhp <= 0) && fig.t > at.hits.at(-1) + .16)) { pend = null; fig.sword.blade.emissive.set('#8fa9c4'); G.turn--; hud(); if (G.fhp <= 0) foeA.dead = .01; else if (G.turn <= 0) { foeA.atk = 0; foe.children[0].attack?.(); } }
   }
-  if (foeA.dead > 0) { foeA.dead += dt; if (foeA.dead > 1.5) { foeA.dead = 0; foe.scale.setScalar(foe.size); G.fhp = G.fmax; G.turn = 3; hud(); board.lock = false; } }
-  if (foeA.atk >= 0) { const b = foeA.atk; foeA.atk += dt; if (b < .5 && foeA.atk >= .5) { shake = calm ? 0 : .12; G.hp -= 12; const p = fig.root.position.clone().add(V(0, 1.2, .3)); const o = el; el = 0; burst(p, 10, false); el = o; num('-12', p, 34, '#ff8a75'); if (G.hp <= 0) G.hp = 100; hud(); } if (foeA.atk > 1) { foeA.atk = -1; G.turn = 3; hud(); board.lock = false; } }
+  if (foeA.dead > 0) { foeA.dead += dt; if (foeA.dead > .8 && !foeA.gone) { foeA.gone = true; setFoe(foeKeys[(foeKeys.indexOf(foeKey) + 1) % foeKeys.length]); } } // 倒したら次の敵
+  if (foeA.atk >= 0) { const b = foeA.atk; foeA.atk += dt; if (b < .5 && foeA.atk >= .5) { shake = calm ? 0 : .12; G.hp -= G.pow; const p = fig.root.position.clone().add(V(0, 1.2, .3)); const o = el; el = 0; burst(p, 10, false); el = o; num('-' + G.pow, p, 34, '#ff8a75'); if (G.hp <= 0) G.hp = 100; hud(); } if (foeA.atk > 1) { foeA.atk = -1; G.turn = G.tmax; hud(); } }
 }
 function hud() { $('fhp').style.width = G.fhp / G.fmax * 100 + '%'; $('turn').textContent = `あと${Math.max(0, G.turn)}`; $('php').style.width = G.hp + '%'; $('phn').textContent = G.hp; }
 function press(id, k) { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); }
 
 function foeMove(dt) {
-  const b = foe.children[0], h = foeA.hit = Math.max(0, foeA.hit - dt * 3.2), sl = false, w = Math.sin(T * 2.6); foeA.flash = Math.max(0, foeA.flash - dt * 7);
+  foeA.in = Math.min(1, (foeA.in || 0) + dt * 2.2); const b = foe.children[0], h = foeA.hit = Math.max(0, foeA.hit - dt * 3.2), sl = false, w = Math.sin(T * 2.6); foeA.flash = Math.max(0, foeA.flash - dt * 7);
   const k = Math.sin(Math.min(1, h) * Math.PI) * Math.min(1.4, h + .5); b.position.set((h > 0 ? Math.sin(T * 60) * .04 * h : 0), (b.float || 0) + (b.float ? w * .09 : 0), k * .45);
   b.scale.set(1 + (sl ? w * .035 : 0) + k * .16, 1 - (sl ? w * .05 : 0) - k * .2, 1 + k * .1); b.rotation.x = k * .3; b.rotation.z = b.float ? Math.sin(T * 1.3) * .06 : 0;
   if (foeA.atk >= 0) { const t = foeA.atk, f = t < .32 ? -Math.sin(t / .32 * 1.57) * .4 : t < .5 ? -.4 + (t - .32) / .18 * 3 : 2.6 * (1 - (t - .5) / .5); foe.position.set(FOE.x + (HOME.x - FOE.x) * f / 4, Math.max(0, f > 0 ? Math.sin(f / 2.6 * Math.PI) * .3 : 0), FOE.z - f); } else foe.position.copy(FOE);
-  if (foeA.dead > 0) { const s = foeA.dead < .45 ? 1 - foeA.dead / .45 : foeA.dead > 1 ? (foeA.dead - 1) * 2 : 0; foe.scale.setScalar(Math.max(.001, s) * foe.size); if (foeA.dead < .03) burst(foe.position.clone().add(V(0, 1, 0)), 40, true); }
-  for (const [m, c, i] of foeMats) { m.emissive.copy(c).lerp(white, foeA.flash * .5); m.emissiveIntensity = i + foeA.flash * .25; }
+  if (foeA.dead > 0) { const s = foeA.gone ? 0 : Math.max(0, 1 - foeA.dead / .45); foe.scale.setScalar(Math.max(.001, s) * foe.size); if (foeA.dead < .03 && !foeA.gone) burst(foe.position.clone().add(V(0, 1, 0)), 40, true); } else foe.scale.setScalar(foe.size * (1 - (1 - foeA.in) ** 3));
+  for (const [m, c, i] of foeMats) { m.emissive.copy(c).lerp(white, foeA.flash * .5); m.emissiveIntensity = i + foeA.flash * .5; }
 }
 const white = new THREE.Color('#fff'), cp = V(.05, 1.62, -3.5), look = V(-.05, 1.02, 2.2), cT = V(0, 0, 0), lT = V(0, 0, 0);
 function camera(dt) {
@@ -125,8 +137,9 @@ function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); requestAnimationFrame(frame);
 }
 function tick(raw) {
-  let dt = raw; T += raw; board.draw(raw); if (!fig || !group) return;
+  let dt = raw; T += raw; board.draw(raw); if (!fig || !group || !foe) return;
   if (stop > 0) { stop -= raw; dt = 0; } else if (slow > 0) { slow -= raw; dt *= .3; }
+  const sp = 1 + Math.min(1.2, queue.length * .4); if (pend) dt *= sp; // たまるほど手数が速くなる
   fig.update(dt); const o = fig.blade; fig.sword.position.copy(o.grip); // 刃の平らな面を手の甲側へ
   const y = o.dir, z = V(1, 0, 0).applyQuaternion(fig.q.rightHand).applyAxisAngle(V(0, 1, 0), fig.root.rotation.y), xx = y.clone().cross(z).normalize(); fig.sword.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, xx.clone().cross(y)));
   swing(dt); step(dt); foeMove(dt || raw * .15); camera(raw);
@@ -134,11 +147,8 @@ function tick(raw) {
   fx = fx.filter(f => { f.t += raw; const u = f.t / f.life; if (u >= 1) { scene.remove(f.m); f.m.material.dispose(); return false; } if (f.v) { f.v.y -= f.g * raw; f.m.position.addScaledVector(f.v, raw); } const s = f.s * (1 + f.grow * u * .5) * (f.v ? 1 - u : 1); f.m.scale.set(s, s * f.wide, 1); f.m.material.opacity = 1 - u * u; return true; });
   comp.render(raw);
 }
-for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
-const setGem = k => { board.skin(k); press('gs', k); };
-for (const k in GEMS) { const b = document.createElement('button'), i = document.createElement('i'); b.dataset.k = k; b.setAttribute('aria-label', GEMS[k]); i.style.backgroundImage = `url(gems/${k}.webp)`; b.append(i); b.onclick = () => { setGem(k); $('gn').textContent = GEMS[k]; }; $('gs').append(b); }
-{ const k = GEMS[location.hash.slice(1)] ? location.hash.slice(1) : 'glass'; setGem(k); $('gn').textContent = GEMS[k]; }
-setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'faded'); size();
+for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar], ['fs', FOES, setFoe]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
+setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'faded'); size(); setFoe(foeKeys[0]);
 setChar('ki').catch(e => { $('load').textContent = 'キャラを読み込めませんでした。開き直してください'; console.error(e); });
 requestAnimationFrame(frame);
-window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, setGem, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };
+window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, setFoe, get foe() { return foe; }, get foeKey() { return foeKey; }, queue, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };

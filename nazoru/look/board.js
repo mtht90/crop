@@ -1,13 +1,12 @@
-// 盤。同じ色を 8 方向につなぐ。玉の見た目は skin() で差し替える
+// 盤。同じ色を 8 方向につなぐ。敵や自分の動きには関係なく、いつでもなぞれる
 const W = 6, H = 5, N = W * H;
 const COL = ['#e23a22', '#2387d8', '#f2a90c', '#3f9e48']; // 線と火花の色
-export const GEMS = { glass: 'ガラス玉', stone: '光る石', gem: '宝石', crystal: '結晶', pottery: '金継ぎ', core: '機械の核', light: 'ともしび', coin: '錆びたメダル' }; // gems/<名前>.webp に 4 色が横並び
 const near = (a, b) => a !== b && Math.abs(a % W - b % W) < 2 && Math.abs((a / W | 0) - (b / W | 0)) < 2;
 export class Board {
   constructor(cv, done) {
-    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.lock = false; this.style = 'glass'; this.img = {}; this.fill();
+    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.style = 'glass'; this.img = {}; this.fill();
     let hold = null; const at = (e, first) => { const r = cv.getBoundingClientRect(), px = (e.x - r.left - this.pad) / this.c, py = (e.y - r.top - this.pad) / this.c, a = Math.floor(px), b = Math.floor(py); return a < 0 || b < 0 || a >= W || b >= H || (!first && Math.hypot(px - a - .5, py - b - .5) > .42) ? -1 : b * W + a; };
-    cv.addEventListener('pointerdown', e => { if (hold || this.lock) return; const i = at(e, true); if (i < 0) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} this.chain = [i]; });
+    cv.addEventListener('pointerdown', e => { if (hold) return; const i = at(e, true); if (i < 0) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} this.chain = [i]; });
     cv.addEventListener('pointermove', e => {
       if (hold?.id !== e.pointerId) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
       for (let k = 1; k <= n; k++) { const i = at({ x: hold.x + dx * k / n, y: hold.y + dy * k / n }), c = this.chain; if (i < 0 || !c.length) continue; if (i === c.at(-2)) c.pop(); else if (!c.includes(i) && near(i, c.at(-1)) && this.g[i].k === this.g[c[0]].k) c.push(i); }
