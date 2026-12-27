@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>なぞってバトル 試作</title>
-<meta name="claude:search" content="丸だけのなぞりパズルバトルの試作。同じ色の丸を指でつないで攻撃し、長いほど強い。敵が盤に置く爆弾は、線を通せば消え、輪で囲めば投げ返せる。敵は5体。濃い色の盤面に4色の丸が並ぶ、スマホ縦向きの1画面ゲーム。">
+<meta name="claude:search" content="丸だけのなぞりパズルバトルの試作。同じ色の丸を指でつないで攻撃し、上から迫る敵の攻撃が届く直前に離すとカウンターになる。敵は5体。濃い色の盤面に4色の丸が並ぶ、スマホ縦向きの1画面ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
 :root{color-scheme:dark}
@@ -22,21 +22,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="panel"><div>
 <h1 id="ttl">なぞってバトル</h1>
 <div id="msg"><ul>
-<li>同じ色を3個以上なぞって、離すと攻撃。<b>長いほど強い</b>。みどりは回復</li>
-<li>敵は丸に爆弾を付ける。数字が0になると爆発して、まわりが焦げる</li>
-<li>爆弾は、線を通せば消える</li>
-<li><b>輪で囲めば、中も線の上もまとめて投げ返せる</b></li>
-<li>焦げた丸はつなげない。隣で線を消すと一緒に消える</li>
+<li>同じ色を3個以上なぞって、離すと攻撃。長いほど強い</li>
+<li>みどりは回復</li>
+<li>赤い幕が下まで届くと敵の攻撃。なぞり途中の線も切れる</li>
+<li>盤のふちが黄色く光った瞬間に、5個以上で離すとカウンター。威力2倍で、攻撃も止まる</li>
 </ul></div>
 <button id="go">はじめる</button><button id="again" class="sub" hidden>最初から</button>
 </div></div>
 <script src="core.js"></script>
 <script>
 {
-const { W, H, HEAL, ASH, RULE, ENEMIES, Game, power } = Nazoru;
+const { W, H, HEAL, RULE, ENEMIES, Game, power } = Nazoru;
 const cv = document.getElementById('cv'), x = cv.getContext('2d');
 const $ = i => document.getElementById(i), panel = $('panel');
-const COL = ['#ff6b5e', '#4db5ff', '#ffd84d', '#5fd68b', '#3d4a49'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL = ['#ff6b5e', '#4db5ff', '#ffd84d', '#5fd68b'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let g = new Game(), playing = false, holding = null, shake = 0, stop = 0, fx = [], shownE = g.ehp, shownP = g.hp, hurt = 0, red = 0, vw, vh, cell, bx, by;
 
 function size() {
@@ -75,15 +74,10 @@ cv.addEventListener('pointerup', e => {
   holding = null; if (!playing) { g.chain = []; return; }
   const colors = g.chain.map(i => g.grid[i].c), ev = g.release(); if (!ev) return;
   const [ex, ey] = enemyAt();
-  const goHeal = ev.color === HEAL;
-  colors.forEach((c, k) => { const [a, b] = at(ev.cells[k]); fx.push({ fly: 1, px: a, py: b, tx: goHeal ? vw / 2 : ex, ty: goHeal ? by - 18 : ey, c: COL[c], a: -k * .018 }); });
-  ev.thrown.forEach((i, k) => { const [a, b] = at(i); fx.push({ fly: 1, bomb: 1, px: a, py: b, tx: ex, ty: ey, a: -.12 - k * .09 }); });
-  if (ev.dmg) { pop(ev.dmg, ex, ey - 12, '#fff', Math.min(68, 26 + ev.n * 3.2)); hurt = 1; shake = Math.min(14, ev.n * .7); }
+  ev.cells.forEach((i, k) => { const [a, b] = at(i); fx.push({ fly: 1, px: a, py: b, tx: ev.color === HEAL ? vw / 2 : ex, ty: ev.color === HEAL ? by - 18 : ey, c: COL[colors[k]], a: -k * .018 }); });
+  if (ev.dmg) { pop(ev.dmg, ex, ey - 12, '#fff', Math.min(68, 26 + ev.n * 3.2)); hurt = 1; shake = Math.min(14, ev.n * (ev.counter ? 1.2 : .6)); }
   else pop('+' + ev.heal, vw / 2, by - 40, COL[HEAL], 32);
-  if (ev.thrown.length) {
-    pop('+' + ev.back, ex + 60, ey + 34, COL[2], Math.min(60, 28 + ev.thrown.length * 8)); hurt = 1; shake = 16;
-    pop(ev.thrown.length > 1 ? `${ev.thrown.length}個 投げ返した!` : '投げ返した!', vw / 2, by + cell * 2, COL[2], 34); stop = calm ? 0 : .1;
-  }
+  if (ev.counter) { pop('カウンター!', vw / 2, by + cell * 2, COL[2], 44); stop = calm ? 0 : .13; }
   if (ev.kill) { if (g.over) setTimeout(end, 700); else { shownE = g.ehp; pop('つぎ: ' + g.enemy.name, vw / 2, by + cell * 3.2, '#fff', 30); } }
 });
 const drop = e => { if (holding && e.pointerId === holding.id) { holding = null; g.chain = []; } };
@@ -101,27 +95,31 @@ function draw(dt) {
   shake *= Math.exp(-dt * 11); if (!calm) x.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
   const e = g.enemy, [ex, ey] = enemyAt(), bw = cell * W, k = 1 - Math.exp(-dt * 9);
   shownE += (g.ehp - shownE) * k; shownP += (g.hp - shownP) * k; hurt = Math.max(0, hurt - dt * 4); red = Math.max(0, red - dt * 3);
-  const gauge = Math.max(0, 1 - g.wait / g.waitMax), R = Math.min(e.r * 1.3, by * .19);
+  const gauge = g.stun > 0 ? 0 : g.gauge, R = Math.min(e.r * 1.3, by * .19);
   text(`${g.stage + 1}/${ENEMIES.length}  ${e.name}`, bx, 24, 17, '#fff', 'left'); text(e.note, bx + bw, 24, 14, '#b9cbc8', 'right');
   bar(bx, 42, bw, 12, shownE / e.hp, '#fff');
-  disc(ex, ey, R * (1 + gauge * .12 - hurt * .12), hurt > .5 ? '#fff' : '#c9a8ff');
-  // 次に爆弾を置くまで: まわりの輪が閉じる
-  x.strokeStyle = '#ff6b5e'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.arc(ex, ey, R * 1.45, -Math.PI / 2, -Math.PI / 2 + gauge * Math.PI * 2); x.stroke();
+  disc(ex, ey + gauge * 10, R * (1 + gauge * .22 - hurt * .12), hurt > .5 ? '#fff' : '#c9a8ff');
+  if (g.stun > 0 && playing && g.clock > 1.2) text('…', ex, ey, 30, '#20302f');
   bar(bx, by - 26, bw, 14, shownP / RULE.maxHp, g.hp <= 30 ? COL[0] : COL[HEAL]);
   text(Math.ceil(g.hp), bx + 10, by - 18.5, 13, '#152120', 'left');
 
   x.fillStyle = '#152120'; x.beginPath(); x.roundRect(bx - 6, by - 6, bw + 12, cell * H + 12, 18); x.fill();
-  const on = new Set(g.chain), inner = new Set(g.inside()), c0 = g.chain.length ? g.grid[g.chain[0]].c : -1;
+  const on = new Set(g.chain), c0 = g.chain.length ? g.grid[g.chain[0]].c : -1;
   g.grid.forEach((p, i) => {
     const row = i / W | 0; p.v = p.y < row ? (p.v || 0) + dt * 70 : 0; p.y = Math.min(row, p.y + p.v * dt);
     if (p.y < -.6) return;
     const a = bx + (i % W + .5) * cell, b = by + (p.y + .5) * cell;
-    x.globalAlpha = c0 >= 0 && p.c !== c0 && !inner.has(i) ? .28 : 1;
-    if (inner.has(i)) { x.fillStyle = '#ffffff40'; x.fillRect(a - cell / 2, b - cell / 2, cell, cell); }
-    disc(a, b, cell * (p.c === ASH ? .3 : on.has(i) ? .44 : .37), COL[p.c]);
+    x.globalAlpha = c0 >= 0 && p.c !== c0 ? .28 : 1;
+    disc(a, b, cell * (on.has(i) ? .44 : .37), COL[p.c]);
     if (p.c === HEAL) { x.fillStyle = '#152120'; x.fillRect(a - 2, b - 7, 4, 14); x.fillRect(a - 7, b - 2, 14, 4); }
   });
   x.globalAlpha = 1;
+  // 敵の攻撃は、盤の上から下りてくる赤い幕。目を盤から離さずに分かる
+  if (gauge > 0) {
+    const y = cell * H * gauge; x.fillStyle = '#ff3b3b38'; x.fillRect(bx - 6, by - 6, bw + 12, y + 6);
+    x.fillStyle = '#ff6b5e'; x.fillRect(bx - 6, by + y - 2, bw + 12, 4);
+  }
+  if (g.danger) { x.strokeStyle = COL[2]; x.lineWidth = 8; x.beginPath(); x.roundRect(bx - 6, by - 6, bw + 12, cell * H + 12, 18); x.stroke(); }
   if (g.chain.length) {
     x.strokeStyle = '#fff'; x.lineWidth = 7; x.lineJoin = x.lineCap = 'round'; x.beginPath();
     g.chain.forEach((i, n) => { const [a, b] = at(i); n ? x.lineTo(a, b) : x.moveTo(a, b); });
@@ -132,20 +130,10 @@ function draw(dt) {
       text(n, u, v, Math.min(60, 30 + n * 2.4), '#fff'); x.strokeStyle = '#152120'; x.lineWidth = 9; x.strokeText(n, u, v); x.fillText(n, u, v);
     }
   }
-  // 爆弾は線より上に描く。まわりの輪が導火線、数字が残り秒
-  for (const i of g.bombs) {
-    const p = g.grid[i], m = p.bomb; m.fly = Math.min(1, (m.fly || 0) + dt * 3.5);
-    const tx = bx + (i % W + .5) * cell, ty = by + (p.y + .5) * cell, a = ex + (tx - ex) * m.fly, b = ey + (ty - ey) * m.fly;
-    if (p.y < -.6 && m.fly >= 1) continue;
-    const hot = m.t < 4, puls = hot && !calm ? 1 + .1 * Math.sin(m.t * 16) : 1;
-    disc(a, b, cell * .23 * puls, '#152120');
-    x.strokeStyle = hot ? '#ff3b3b' : '#fff'; x.lineWidth = hot ? 6 : 4; x.lineCap = 'butt'; x.beginPath(); x.arc(a, b, cell * .44 * puls, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * m.t / m.max); x.stroke();
-    text(Math.ceil(m.t), a, b + 1, cell * .3, hot ? '#ff8d84' : '#fff');
-  }
   if (red > 0) { x.fillStyle = `rgba(255,59,59,${red * .5})`; x.fillRect(-20, -20, vw + 40, vh + 40); }
   fx = fx.filter(f => {
     f.a += dt;
-    if (f.fly) { if (f.a > .28) return false; const t = Math.max(0, f.a / .28) ** 2; disc(f.px + (f.tx - f.px) * t, f.py + (f.ty - f.py) * t, cell * .37 * (1 - t * .6), f.bomb ? '#fff' : f.c); return true; }
+    if (f.fly) { if (f.a > .28) return false; const t = Math.max(0, f.a / .28) ** 2; disc(f.px + (f.tx - f.px) * t, f.py + (f.ty - f.py) * t, cell * .37 * (1 - t * .6), f.c); return true; }
     if (f.a > .9) return false;
     x.globalAlpha = Math.min(1, (.9 - f.a) * 4); x.lineWidth = 7; x.strokeStyle = '#152120'; x.lineJoin = 'round';
     const s = f.s * (1 + .5 * Math.max(0, 1 - f.a * 9)), y = f.py - f.a * 30;
@@ -159,12 +147,7 @@ function loop(now) {
   if (stop > 0) { stop -= dt; dt = 0; }
   if (playing && dt) {
     const ev = g.step(dt);
-    if (ev?.boom.length) {
-      red = 1; shake = 18; pop('-' + ev.boom.reduce((s, b) => s + b[1], 0), vw / 2, by - 40, COL[0], 38);
-      for (const [i] of ev.boom) pop('ドカン', ...at(i), COL[0], 28);
-      if (ev.lost >= RULE.min) pop('切れた!', vw / 2, by + cell * 2.5, '#fff', 40);
-      if (g.over) setTimeout(end, 500);
-    }
+    if (ev) { red = 1; shake = 16; pop('-' + ev.hit, vw / 2, by - 40, COL[0], 36); if (ev.lost >= RULE.min) pop('切れた!', vw / 2, by + cell * 2.5, '#fff', 40); if (g.over) setTimeout(end, 500); }
   }
   draw(dt); requestAnimationFrame(loop);
 }
@@ -173,7 +156,7 @@ function show(t, lines, go) { playing = false; $('ttl').textContent = t; $('msg'
 function end() {
   from = g.over === 'lose' ? g.stage : 0;
   show(g.over === 'win' ? 'ぜんぶ倒した!' : `「${g.enemy.name}」に負けた`,
-    [`${Math.round(g.clock)}秒 / 最長 ${g.best}個 / 投げ返し ${g.thrown}個 / 爆発 ${g.hits}回`], g.over === 'win' ? 'もう一度' : 'この敵からやり直す');
+    [`${Math.round(g.clock)}秒 / 最長 ${g.best}個 / カウンター ${g.counters}回 / 被弾 ${g.hits}回`], g.over === 'win' ? 'もう一度' : 'この敵からやり直す');
 }
 function start(stage) { if (g.over || stage !== g.stage || g.clock) { g = new Game(); g.stage = stage; g.enter(); } shownE = g.ehp; shownP = g.hp; fx = []; playing = true; panel.hidden = true; }
 $('go').onclick = () => { if ($('go').textContent === 'つづける') { playing = true; panel.hidden = true; } else start(from); };
