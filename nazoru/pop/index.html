@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>なぞってバトル POP版</title>
+<meta name="claude:search" content="なぞりパズルのリアルタイムバトル、POP版の見本。盤のガラス玉(炎・水・雷・葉)を同じ色で長くつなぐと、3Dのキツネの女の子が剣で丸いモンスターを斬る。敵は攻撃ゲージがたまると殴ってくる。必殺技ゲージがたまると、コンは大ダメージ、キイは敵の時間を止める。のはら・おかし・おばけの3世界で、雑魚2体のあとボス。">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink)}
+body{--bg:#58c7f3;--board:#fff;--ink:#17456b;--bar:#ff6b8a;--line:#2b2350;font:400 15px/1.25 "Mochiy Pop One","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .4s}
+#stage{position:relative;overflow:hidden;border-radius:0 0 28px 28px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+nav{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;padding:8px 8px 0}nav div{display:flex;gap:4px}#ws{margin-right:auto}
+button{font:inherit;color:var(--line);background:#fff;border:3px solid var(--line);border-radius:99px;min-height:44px;min-width:44px;padding:0 10px;white-space:nowrap;cursor:pointer}
+nav button{font-size:12px;padding:0 8px}nav button[aria-pressed=true]{background:#ffe04a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#foe{position:absolute;left:12px;right:12px;top:60px;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;color:#fff;font-size:16px}
+#foe>span,#phl,#phn,#sl{-webkit-text-stroke:4px var(--line);paint-order:stroke fill}
+#wave{display:flex;gap:5px}#wave i{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--line)}#wave .boss{width:19px;height:19px;margin-top:-2px}#wave .now{background:#ff5d7d}#wave .done{background:#ffe04a}
+.bar{height:16px;border-radius:9px;background:#fff;border:3px solid var(--line);overflow:hidden}.bar i{display:block;height:100%;width:100%;transition:width .3s}
+#fhp{background:#ff4f73}#foe .bar{grid-column:1/-1}#foe .b2{grid-column:auto;height:12px}#atk{background:#ffb52e;transition:none}#at{font-size:12px;min-width:5.6em;text-align:right;color:#fff}
+.warn #atk{background:#ff2e2e}.warn #at{color:#ffe04a;animation:beat .3s infinite alternate}.stun #atk{background:#8f9bb8}.stun #at{color:#ffe04a}
+@keyframes beat{to{transform:scale(1.14)}}
+#num{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#num span{position:absolute;color:#fff;-webkit-text-stroke:8px var(--line);paint-order:stroke fill;transform:translate(-50%,-50%);animation:pop .95s both}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}16%{transform:translate(-50%,-50%) scale(1.35) rotate(-6deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{transform:translate(-50%,-130%);opacity:0}}
+#sk{position:absolute;right:12px;bottom:14px;width:84px;height:84px;padding:0;border-radius:50%;background:conic-gradient(#ffd02e calc(var(--p,0)*360deg),#ffffffd0 0);display:grid;place-items:center}
+#sf{width:62px;height:62px;border-radius:50%;background:#cfefff;border:3px solid var(--line);object-fit:cover;pointer-events:none}
+#sl{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font-size:14px;color:#fff}
+#sk.on{animation:bounce .5s infinite alternate;background:conic-gradient(#ff5d9d,#ffd02e,#6be06b,#4cc3ff,#b07bff,#ff5d9d)}#sk.on #sl{color:#ffe04a;font-size:16px}
+@keyframes bounce{to{transform:translateY(-7px) scale(1.07)}}
+#ban{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#ban div{width:130%;padding:14px 0 16px;text-align:center;color:#fff;background:#ff3d6e;border-block:5px solid #fff;outline:4px solid var(--line);transform:rotate(-6deg);animation:slam .28s both}
+#ban b{display:block;font-weight:400;font-size:34px;-webkit-text-stroke:8px var(--line);paint-order:stroke fill}#ban span{font-size:16px;-webkit-text-stroke:5px var(--line);paint-order:stroke fill}
+#ban.cut{align-items:end;padding-bottom:26px}#ban.c0 div{background:repeating-linear-gradient(115deg,#ff5a36 0 26px,#ff7a3c 0 52px)}#ban.c2 div{background:repeating-linear-gradient(115deg,#ffb800 0 26px,#ffcf33 0 52px)}
+@keyframes slam{0%{transform:rotate(-6deg) translateX(90%)}100%{transform:rotate(-6deg)}}
+#end{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:#2b235080;color:#fff}#et{font-size:32px;-webkit-text-stroke:8px var(--line);paint-order:stroke fill;animation:pop2 .4s both}#es{font-size:15px;-webkit-text-stroke:4px var(--line);paint-order:stroke fill}#eb{background:#ffe04a;font-size:17px;padding:4px 22px;min-height:54px}#end.win #et{color:#ffe04a}
+@keyframes pop2{0%{transform:scale(.2)}70%{transform:scale(1.15)}}
+#under{padding:8px 10px max(10px,env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:7px}
+#hp{width:min(100%,430px);display:flex;align-items:center;gap:8px;color:#fff;font-size:17px}#hp .bar{flex:1;height:18px}#php{background:#4fd964}#hp.low #php{background:#ff4040}#phn{min-width:2.2em;text-align:right}#hp.ouch{animation:ouch .3s}
+@keyframes ouch{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+#bd{display:block;touch-action:none;border-radius:26px;background:color-mix(in srgb,var(--board) 82%,transparent);box-shadow:0 0 0 4px var(--line)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--bg);color:var(--ink);font-size:18px}
+dialog{border:4px solid var(--line);border-radius:22px;background:#fff;color:var(--line);max-width:min(92vw,400px);font-size:14px;line-height:1.6}dialog h2{font-size:18px;font-weight:400;margin:0}dialog a{color:#a3245c}dialog::backdrop{background:#2b235099}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}#num span{animation-duration:.95s!important;animation-timing-function:steps(1)}}
+</style></head><body>
+<div id="stage"><canvas id="gl" aria-label="バトルの場面"></canvas>
+<div id="foe"><span id="fname"></span><div id="wave" aria-hidden="true"></div><div class="bar"><i id="fhp"></i></div><div class="bar b2"><i id="atk"></i></div><span id="at">こうげき</span></div>
+<div id="num"></div><button id="sk"><img id="sf" alt=""><span id="sl">0%</span></button><div id="ban" hidden></div>
+<nav><div id="ws"></div><button onclick="crd.showModal()">素材</button><div id="cs"></div></nav>
+<div id="end" hidden><div id="et"></div><div id="es"></div><button id="eb"></button></div>
+<div id="load">よみこみ中 <span id="pct">0%</span></div></div>
+<div id="under"><div id="hp"><span id="phl">HP</span><div class="bar"><i id="php"></i></div><span id="phn">100</span></div><canvas id="bd" aria-label="盤面"></canvas></div>
+<dialog id="crd"><h2>使っている素材</h2><p>モンスター・木・おかし: <a href="https://quaternius.com/" target="_blank" rel="noopener">Quaternius</a>(CC0)<br>玉の映り込み: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>(CC0)</p><form method="dialog"><button>とじる</button></form></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.4.2/lib/three-vrm.module.min.js"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>

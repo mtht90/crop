@@ -11,7 +11,7 @@ import { Board, COLORS } from './board.js';
 import { FOES, loadFoe } from './foes.js';
 
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, V = (a, b, c) => new THREE.Vector3(a, b, c);
-const CHARS = { kitsune: { name: 'コン', url: 'chars/kitsune.glb', sword: 'katana' }, ki: { name: 'キイ', url: 'chars/ki.glb', sword: 'sword' } };
+const CHARS = { kitsune: { name: 'コン', url: 'chars/kitsune.glb', sword: 'katana', fav: 0, skill: 'きつね火らんぶ', memo: '大ダメージ' }, ki: { name: 'キイ', url: 'chars/ki.glb', sword: 'sword', fav: 2, skill: 'ビリビリストップ', memo: 'ダメージ+敵を6秒とめる' } };
 const R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false, powerPreference: 'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.NoToneMapping;
 const cam = new THREE.PerspectiveCamera(38, 1, .1, 140), scene = new THREE.Scene();
@@ -22,40 +22,55 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { val
   fragmentShader: 'varying vec2 u;uniform sampler2D tDiffuse;uniform float sat,con,vig,grain,gain,t;uniform vec3 tint,dark;void main(){vec2 d=u-.5;vec3 c=vec3(texture2D(tDiffuse,u+d*.0022).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*.0022).b);float l=dot(c,vec3(.3,.59,.11));float hot=smoothstep(.25,.6,c.r-max(c.g,c.b));c=mix(vec3(l),c,mix(sat,1.15,hot));c=(c-.5)*con+.5;c=mix(dark,c*tint*gain,smoothstep(-.12,.5,l)*.85+.15);c*=1.-vig*smoothstep(.3,.85,length(d*vec2(.9,1.)));float n=fract(sin(dot(floor(u*vec2(520.,560.))+floor(t*18.),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*grain;gl_FragColor=vec4(c,1.);}' });
 comp.addPass(grade);
 const env = new THREE.PMREMGenerator(R); scene.environment = env.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
-const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 24 }); sun.shadow.normalBias = .03; sun.target.position.set(0, 0, 2); sun.shadow.radius = 3; scene.add(sun, sun.target, hemi);
+const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7, right: 6, top: 6, bottom: -6, near: 1, far: 24 }); sun.shadow.normalBias = .03; sun.target.position.set(0, 0, 2); sun.shadow.radius = 3; scene.add(sun, sun.target, hemi);
 scene.fog = new THREE.Fog('#fff', 10, 50);
 
 // 立ち位置。カメラは +Z を見るので、画面の左が +X
 const HOME = V(.62, 0, 0), FOE = V(-.5, 0, 4.1), GAP = FOE.clone().add(V(.34, 0, -1.32)), FACE = Math.atan2(FOE.x - HOME.x, FOE.z - HOME.z);
 let world, wkey, group, foe, fig, ckey, T = 0, fx = [], stop = 0, slow = 0, shake = 0, zoom = 0, el = 0, pend = null, foeA = { hit: 0, atk: -1, dead: 0, flash: 0 }, foeMats = [];
-let G = { fhp: 1, fmax: 180, turn: 3, hp: 100 };
+const SK = 45; // 必殺技がたまる玉の数。得意な色は 2 つぶん
+const G = { hp: 100, fhp: 1, fmax: 1, cd: 7, t: 0, sk: 0, wave: 0, stun: 0, cut: 0, wait: 1, over: '', time: 0 };
 const accent = () => COLORS[el];
 
-function setWorld(k) {
-  wkey = k; world = WORLDS[k]; if (group) scene.remove(group);
-  group = new THREE.Group(); world.build(group); scene.add(group);
+const built = {};
+async function setWorld(k) {
+  wkey = k; world = WORLDS[k]; press('ws', k); const g = built[k] ||= new THREE.Group(); if (!g.done) g.done = world.build(g); await g.done; if (wkey !== k) return;
+  if (group) scene.remove(group); group = g; scene.add(group);
   const w = world; scene.fog.color.set(w.fog[0]); scene.fog.near = w.fog[1]; scene.fog.far = w.fog[2];
   sun.color.set(w.light[0]); sun.intensity = w.light[1]; sun.position.set(...w.light[2]).add(sun.target.position); hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2]; bloom.strength = w.bloom; bloom.threshold = .9; { const u = grade.uniforms, q = w.grade; for (const n of ['sat', 'con', 'vig', 'grain']) u[n].value = q[n]; u.gain.value = w.gain; u.tint.value.setStyle(q.tint, THREE.LinearSRGBColorSpace); u.dark.value.setStyle(q.dark, THREE.LinearSRGBColorSpace); }
   const b = document.body.style; for (const p of ['bg', 'board', 'ink', 'bar', 'hud', 'halo']) b.setProperty('--' + p, w.ui[p]);
-  lookChar(); press('ws', k);
+  lookChar(); start();
 }
-const foeKeys = Object.keys(FOES); let foeKey = null;
-async function setFoe(k) {
-  foeKey = k; press('fs', k); const o = FOES[k], old = foeA.gone, b = await loadFoe(k).catch(e => (console.error(e), null)); if (foeKey !== k) return; if (!b) { if (old) setTimeout(() => foeKey === k && setFoe(k), 1500); return; }
-  if (foe) scene.remove(foe); foe = new THREE.Group(); foe.add(b); foe.size = b.size * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(foe.size); scene.add(foe);
+function start() { Object.assign(G, { hp: 100, sk: 0, wave: 0, stun: 0, cut: 0, over: '', time: 0 }); queue.length = 0; pend = null; if (fig) fig.att = null; $('end').hidden = true; setFoe(0); }
+async function setFoe(i) {
+  const w = wkey, k = world.foes[i], o = FOES[k]; G.wave = i; G.wait = 1e9; const b = await loadFoe(k); if (wkey !== w || G.wave !== i) return;
+  if (foe) scene.remove(foe); foe = new THREE.Group(); foe.add(b); b.revive(); foe.size = b.size * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(.001); scene.add(foe); foe.o = o;
   foeMats = []; foe.traverse(o => { for (const m of [].concat(o.material || [])) if (m.emissive) foeMats.push([m, m.userData.e0 ||= m.emissive.clone(), m.userData.i0 ??= m.emissiveIntensity]); });
-  foeA = { hit: 0, atk: -1, dead: 0, flash: 0, in: 0 }; G.fmax = o.hp; G.fhp = o.hp; G.tmax = G.turn = o.turn; G.pow = o.pow; $('fname').textContent = o.name; hud(); loadFoe(foeKeys[(foeKeys.indexOf(k) + 1) % foeKeys.length]).catch(() => {});
+  foeA = { hit: 0, atk: -1, dead: 0, flash: 0, in: 0 }; Object.assign(G, { fmax: o.hp, fhp: o.hp, cd: o.cd, t: 0, stun: 0, wait: o.boss ? 1.6 : .8 }); $('fname').textContent = o.name; $('wave').innerHTML = world.foes.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}${j === 2 ? ' boss' : ''}"></i>`).join(''); hud();
+  if (o.boss) banner('ボスとうじょう!', o.name, 1500, 'boss'); if (world.foes[i + 1]) loadFoe(world.foes[i + 1]).catch(() => {});
+}
+function banner(a, b, ms, c = '') { const e = $('ban'); e.className = c; e.innerHTML = `<div><b>${a}</b><span>${b}</span></div>`; e.hidden = false; clearTimeout(e.t); e.t = setTimeout(() => e.hidden = true, ms); }
+function over(win) {
+  G.over = win ? 'win' : 'lose'; queue.length = 0; const ks = Object.keys(WORLDS), nx = ks[(ks.indexOf(wkey) + 1) % ks.length]; if (!win && fig) fig.att = null, pend = null;
+  setTimeout(() => { if (!G.over) return; $('end').hidden = false; $('end').className = G.over; $('et').textContent = win ? 'ステージクリア!' : 'やられちゃった…'; $('es').textContent = win ? `タイム ${G.time.toFixed(1)}秒 のこりHP ${G.hp}` : `${G.wave + 1}たいめの ${foe.o.name} にまけた`; $('eb').textContent = win ? `つぎは「${WORLDS[nx].name}」` : 'もういちど'; $('eb').onclick = () => win ? setWorld(nx) : start(); }, win ? 900 : 500);
+}
+// 顔の写真を 1 枚とって、必殺技ボタンにはる
+function portrait(f) {
+  const s = new THREE.Scene(), t = new THREE.WebGLRenderTarget(192, 192, { samples: 4, colorSpace: THREE.SRGBColorSpace }), h = new THREE.Vector3(), c = new THREE.PerspectiveCamera(20, 1, .1, 9), px = new Uint8Array(192 * 192 * 4); f.update(0); f.node.head.getWorldPosition(h); const a = f.root.rotation.y, fw = V(Math.sin(a), 0, Math.cos(a)); h.y += .09;
+  c.position.copy(h).addScaledVector(fw, 1.35).add(V(.18, .02, 0)); c.lookAt(h); const l = new THREE.DirectionalLight('#fff', 2.2); l.position.copy(c.position).add(V(1, 1.5, 0)); l.target.position.copy(h); s.add(l, l.target, new THREE.AmbientLight('#fff', 1.3), f.root);
+  R.setRenderTarget(t); R.setClearColor(0, 0); R.clear(); R.render(s, c); R.readRenderTargetPixels(t, 0, 0, 192, 192, px); R.setRenderTarget(null); t.dispose(); s.remove(f.root);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 192; const x = cv.getContext('2d'), im = x.createImageData(192, 192); for (let y = 0; y < 192; y++) im.data.set(px.subarray((191 - y) * 768, (192 - y) * 768), y * 768); for (let i = 0; i < im.data.length; i += 4) for (let j = 0; j < 3; j++) { const v = im.data[i + j] / 255; im.data[i + j] = 255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055); } x.putImageData(im, 0, 0); return cv.toDataURL();
 }
 const figs = {};
 async function setChar(k) {
   press('cs', k); ckey = k; $('load').hidden = !!figs[k];
   if (!figs[k]) {
     const f = await loadFighter(CHARS[k].url, e => { if (ckey === k) $('pct').textContent = e.total ? Math.min(99, e.loaded / e.total * 100 | 0) + '%' : (e.loaded / 1e6).toFixed(1) + 'MB'; });
-    f.home = HOME; f.gap = GAP; f.face = FACE; f.sword = sword(CHARS[k].sword); figs[k] = f;
+    f.home = HOME; f.gap = GAP; f.face = FACE; f.sword = sword(CHARS[k].sword); f.face2d = portrait(f); figs[k] = f;
   }
-  if (ckey !== k) return; if (fig) scene.remove(fig.root, fig.sword); fig = figs[k]; fig.att = null; pend = null; scene.add(fig.root, fig.sword); lookChar(); $('load').hidden = true;
+  if (ckey !== k) return; if (fig) scene.remove(fig.root, fig.sword); fig = figs[k]; fig.att = null; pend = null; scene.add(fig.root, fig.sword); $('sf').src = fig.face2d; $('sk').setAttribute('aria-label', `必殺技 ${CHARS[k].skill}`); G.sk = 0; lookChar(); hud(); $('load').hidden = true;
 }
-function lookChar() { fig?.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMToonMaterial) { m.parametricRimColorFactor?.set(world.rim).multiplyScalar(world.rimK); m.parametricRimFresnelPowerFactor = 3.2; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .4; m.lit0 ||= m.color.clone(); m.sh0 ||= m.shadeColorFactor.clone(); m.color.copy(m.lit0).multiplyScalar(world.skin); m.shadeColorFactor.copy(m.sh0).multiplyScalar(world.skin * .85); } }); }
+function lookChar() { if (world) fig?.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMToonMaterial) { m.parametricRimColorFactor?.set(world.rim).multiplyScalar(world.rimK); m.parametricRimFresnelPowerFactor = 3.2; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .4; m.lit0 ||= m.color.clone(); m.sh0 ||= m.shadeColorFactor.clone(); m.color.copy(m.lit0).multiplyScalar(world.skin); m.shadeColorFactor.copy(m.sh0).multiplyScalar(world.skin * .85); } }); }
 function sword(kind) { // +Y が刃先。にぎりは原点
   const g = new THREE.Group(), kat = kind === 'katana', s = new THREE.Shape(), L = 1.12, w = kat ? .021 : .036;
   if (kat) { s.moveTo(-w, .12); s.quadraticCurveTo(-w - .045, L * .6, .028, L); s.quadraticCurveTo(w - .035, L * .6, w, .12); } else { s.moveTo(-w, .12); s.lineTo(-w * .8, L - .13); s.lineTo(0, L); s.lineTo(w * .8, L - .13); s.lineTo(w, .12); } s.closePath();
@@ -88,47 +103,67 @@ function burst(p, n, big) {
 function num(t, p, s, c = '#fff') { const q = p.clone().project(cam), e = document.createElement('span'), r = $('gl').getBoundingClientRect(); e.textContent = t; e.style.cssText = `left:${(q.x + 1) / 2 * r.width + (Math.random() - .5) * 40}px;top:${Math.max(110, (1 - q.y) / 2 * r.height)}px;font-size:${s}px;color:${c}`; $('num').append(e); setTimeout(() => e.remove(), 950); }
 
 const board = new Board($('bd'), (n, k) => {
-  if (!fig) return; queue.push([n, k]); hud();
+  if (!fig || !foe || G.over) return; queue.push([n, k]); G.sk = Math.min(SK, G.sk + n * (k === CHARS[ckey].fav ? 2 : 1)); hud();
 });
 // なぞった分は順番待ちにためて、キャラが次々に繰り出す
 const queue = [];
+function play(a, k, total, o = {}) {
+  el = k; const hits = a === 'light' ? [1] : a === 'mid' ? [.4, .6] : [.15, .15, .2, .5]; let sum = 0;
+  tm.uniforms.c.value.set(accent()); fig.sword.blade.emissive.set(accent()); fig.play(a); pend = { k, hits: hits.map((h, i) => { const d = i === hits.length - 1 ? total - sum : Math.round(total * h); sum += d; return d; }), i: 0, a, n: 0, ...o };
+}
 function next() {
-  if (!queue.length || pend || !foe || foeA.dead > 0 || foeA.atk >= 0) return; const [n, k] = queue.shift(); el = k; const a = n < 5 ? 'light' : n < 8 ? 'mid' : 'heavy', total = n * (n + 1) / 2, hits = a === 'light' ? [1] : a === 'mid' ? [.4, .6] : [.15, .15, .2, .5];
-  tm.uniforms.c.value.set(accent()); fig.sword.blade.emissive.set(accent()); fig.play(a); let sum = 0; pend = { n, k, hits: hits.map((h, i) => { const d = i === hits.length - 1 ? total - sum : Math.round(total * h); sum += d; return d; }), i: 0, a };
+  if (!queue.length || pend || !foe || foeA.dead > 0 || G.wait > 0 || G.over) return; const [n, k] = queue.shift(); play(n < 5 ? 'light' : n < 8 ? 'mid' : 'heavy', k, n * (n + 1) / 2, { n });
 }
-function step(dt) { // 技の進みにあわせて当たり・締めを処理
-  next();
-  if (pend) {
-    const at = fig.att; if (at && pend.i < pend.hits.length && fig.t >= at.hits[pend.i]) {
-      const last = pend.i === pend.hits.length - 1, big = pend.a === 'heavy' && last, p = foe.position.clone().add(V(.1, 1.05, -.6)), d = pend.hits[pend.i++];
-      if (pend.k === 3 && last) { G.hp = Math.min(100, G.hp + pend.n * 3); num('+' + pend.n * 3, fig.root.position.clone().add(V(0, 1.5, 0)), 28, '#8df0a0'); }
-      G.fhp = Math.max(0, G.fhp - d); foeA.hit = big ? 1.5 : 1; foeA.flash = 1; if (!calm) { stop = big ? .16 : last ? .075 : .05; shake = big ? .2 : .07; } if (big) slow = .3; burst(p, big ? 46 : 16, big); num(d, p.add(V(0, .7, 0)), big ? 62 : 34 + Math.min(16, pend.n * 2)); hud();
+function hurt(d, big, last) {
+  const p = foe.position.clone().add(V(.1, foe.o.h * .55 + (foe.o.float || 0), -.6)); G.fhp = Math.max(0, G.fhp - d); foeA.hit = big ? 1.5 : 1; foeA.flash = 1; if (foeA.atk < 0) foe.children[0].hurt(); if (!calm) { stop = big ? .13 : last ? .06 : .04; shake = big ? .2 : .06; } if (big) slow = .25;
+  burst(p, big ? 46 : 16, big); num(d, p.add(V(0, .7, 0)), big ? 64 : 36 + Math.min(18, d * .4)); hud(); if (!G.fhp && !foeA.dead) { foeA.dead = .001; foeA.atk = -1; foe.children[0].die(); }
+}
+function skill() {
+  if (G.sk < SK || G.over || G.cut > 0 || !foe || foeA.dead > 0 || G.wait > 0) return; const c = CHARS[ckey]; G.sk = 0; if (pend) { const left = pend.hits.slice(pend.i).reduce((a, b) => a + b, 0); pend = null; if (left) hurt(left, false, true); if (foeA.dead) { G.sk = SK; return hud(); } }
+  fig.att = null; stop = slow = 0; G.cut = 1.15; el = c.fav; banner(c.skill, c.memo, 1150, 'cut c' + c.fav); hud();
+}
+$('sk').onclick = skill;
+function step(dt, raw) {
+  if (G.over) return; if (!G.wait) G.time += raw; next();
+  if (pend) { // 技の進みにあわせて当てる
+    const at = fig.att; if (at && pend.i < pend.hits.length && fig.t >= at.hits[pend.i] && !foeA.dead) {
+      const last = pend.i === pend.hits.length - 1, big = (pend.a === 'heavy' || pend.sk) && last, d = pend.hits[pend.i++];
+      if (pend.k === 3 && last) { const h = Math.min(100 - G.hp, pend.n * 2); G.hp += h; if (h) num('+' + h, fig.root.position.clone().add(V(0, 1.5, 0)), 32, '#7dffa0'); }
+      if (pend.sk) { const p = foe.position.clone(); for (let i = 0; i < 16; i++) spr(dot(), i % 3 ? accent() : '#ffffff', p.clone().add(V((Math.random() - .5) * 1.8, Math.random() * 2, -.5)), .5 + Math.random() * .5, .5 + Math.random() * .4, { v: V(0, 2 + Math.random() * 2, 0), add: true, top: 1 }); if (last && pend.stun) G.stun = pend.stun; }
+      hurt(d, big, last);
     }
-    if (!at || (pend.i === pend.hits.length && (queue.length || G.fhp <= 0) && fig.t > at.hits.at(-1) + .16)) { pend = null; fig.sword.blade.emissive.set('#8fa9c4'); G.turn--; hud(); if (G.fhp <= 0) foeA.dead = .01; else if (G.turn <= 0) { foeA.atk = 0; foe.children[0].attack?.(); } }
+    if (!at || foeA.dead > 0 && pend.i === pend.hits.length || (pend.i === pend.hits.length && queue.length && fig.t > at.hits.at(-1) + .14)) { pend = null; fig.sword.blade.emissive.set('#8fa9c4'); }
   }
-  if (foeA.dead > 0) { foeA.dead += dt; if (foeA.dead > .8 && !foeA.gone) { foeA.gone = true; setFoe(foeKeys[(foeKeys.indexOf(foeKey) + 1) % foeKeys.length]); } } // 倒したら次の敵
-  if (foeA.atk >= 0) { const b = foeA.atk; foeA.atk += dt; if (b < .5 && foeA.atk >= .5) { shake = calm ? 0 : .12; G.hp -= G.pow; const p = fig.root.position.clone().add(V(0, 1.2, .3)); const o = el; el = 0; burst(p, 10, false); el = o; num('-' + G.pow, p, 34, '#ff8a75'); if (G.hp <= 0) G.hp = 100; hud(); } if (foeA.atk > 1) { foeA.atk = -1; G.turn = G.tmax; hud(); } }
+  if (foeA.dead > 0) { const b = foeA.dead; foeA.dead += raw; if (b < .6 && foeA.dead >= .6) burst(foe.position.clone().add(V(0, .9, 0)), 40, true); if (foeA.dead > 1.1 && !foeA.gone) { foeA.gone = true; pend = null; if (G.wave < 2) setFoe(G.wave + 1); else over(true); } return; }
+  // 敵の時間。たまると殴ってくる
+  if (G.wait > 0) { G.wait = Math.max(0, G.wait - raw); return; }
+  if (G.stun > 0) { G.stun = Math.max(0, G.stun - raw); if (Math.random() < raw * 9) spr(dot(), '#ffe34a', foe.position.clone().add(V((Math.random() - .5) * 1.4, Math.random() * foe.o.h, -.5)), .35, .3, { top: 1 }); }
+  else if (foeA.atk < 0) { G.t += raw * (foe.o.boss && G.fhp < G.fmax / 2 ? 1.4 : 1); if (G.t >= G.cd) { G.t = 0; foeA.atk = 0; foe.children[0].attack(); } }
+  if (foeA.atk >= 0) { const b = foeA.atk; foeA.atk += raw; if (b < .5 && foeA.atk >= .5) { if (!calm) shake = .13; G.hp = Math.max(0, G.hp - foe.o.pow); const p = fig.root.position.clone().add(V(0, 1.2, .3)), o = el; el = 0; burst(p, 10, false); el = o; num('-' + foe.o.pow, p, 38, '#ff6b6b'); $('hp').classList.remove('ouch'); void $('hp').offsetWidth; $('hp').classList.add('ouch'); hud(); if (!G.hp) over(false); } if (foeA.atk > 1) foeA.atk = -1; }
 }
-function hud() { $('fhp').style.width = G.fhp / G.fmax * 100 + '%'; $('turn').textContent = `あと${Math.max(0, G.turn)}`; $('php').style.width = G.hp + '%'; $('phn').textContent = G.hp; }
+function hud() { $('fhp').style.width = G.fhp / G.fmax * 100 + '%'; $('php').style.width = G.hp + '%'; $('phn').textContent = G.hp; $('hp').classList.toggle('low', G.hp <= 30); const s = G.sk / SK; $('sk').style.setProperty('--p', s); $('sk').classList.toggle('on', s >= 1); $('sl').textContent = s >= 1 ? 'ひっさつ!' : Math.floor(s * 100) + '%'; }
+function gauge() { const p = G.t / G.cd; $('atk').style.width = p * 100 + '%'; $('foe').className = G.stun > 0 ? 'stun' : p > .72 ? 'warn' : ''; $('at').textContent = G.stun > 0 ? `ストップ ${G.stun.toFixed(0)}` : p > .72 ? 'くるぞ!' : 'こうげき'; }
 function press(id, k) { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); }
 
 function foeMove(dt) {
   foeA.in = Math.min(1, (foeA.in || 0) + dt * 2.2); const b = foe.children[0], h = foeA.hit = Math.max(0, foeA.hit - dt * 3.2), sl = false, w = Math.sin(T * 2.6); foeA.flash = Math.max(0, foeA.flash - dt * 7);
   const k = Math.sin(Math.min(1, h) * Math.PI) * Math.min(1.4, h + .5); b.position.set((h > 0 ? Math.sin(T * 60) * .04 * h : 0), (b.float || 0) + (b.float ? w * .09 : 0), k * .45);
   b.scale.set(1 + (sl ? w * .035 : 0) + k * .16, 1 - (sl ? w * .05 : 0) - k * .2, 1 + k * .1); b.rotation.x = k * .3; b.rotation.z = b.float ? Math.sin(T * 1.3) * .06 : 0;
-  if (foeA.atk >= 0) { const t = foeA.atk, f = t < .32 ? -Math.sin(t / .32 * 1.57) * .4 : t < .5 ? -.4 + (t - .32) / .18 * 3 : 2.6 * (1 - (t - .5) / .5); foe.position.set(FOE.x + (HOME.x - FOE.x) * f / 4, Math.max(0, f > 0 ? Math.sin(f / 2.6 * Math.PI) * .3 : 0), FOE.z - f); } else foe.position.copy(FOE);
-  if (foeA.dead > 0) { const s = foeA.gone ? 0 : Math.max(0, 1 - foeA.dead / .45); foe.scale.setScalar(Math.max(.001, s) * foe.size); if (foeA.dead < .03 && !foeA.gone) burst(foe.position.clone().add(V(0, 1, 0)), 40, true); } else foe.scale.setScalar(foe.size * (1 - (1 - foeA.in) ** 3));
+  if (foeA.atk >= 0) { const t = foeA.atk, f = (pend ? .55 : 1) * (t < .32 ? -Math.sin(t / .32 * 1.57) * .4 : t < .5 ? -.4 + (t - .32) / .18 * 3 : 2.6 * (1 - (t - .5) / .5)); foe.position.set(FOE.x + (HOME.x - FOE.x) * f / 4, Math.max(0, f > 0 ? Math.sin(f / 2.6 * Math.PI) * .3 : 0), FOE.z - f); } else foe.position.copy(FOE);
+  const warn = !foeA.dead && !G.stun && G.t / G.cd > .72 ? Math.sin(T * 34) * .02 : 0; foe.position.x += warn;
+  foe.scale.setScalar(Math.max(.001, foeA.gone || foeA.dead > .6 ? 0 : foe.size * (1 - (1 - foeA.in) ** 3)));
   for (const [m, c, i] of foeMats) { m.emissive.copy(c).lerp(white, foeA.flash * .5); m.emissiveIntensity = i + foeA.flash * .5; }
 }
 const white = new THREE.Color('#fff'), cp = V(.05, 1.62, -3.5), look = V(-.05, 1.02, 2.2), cT = V(0, 0, 0), lT = V(0, 0, 0);
 function camera(dt) {
+  if (G.cut > 0) { cT.set(HOME.x + .4, 1.45, 2.25); lT.set(HOME.x + .04, 1.3, 0); const k = 1 - Math.exp(-dt * 16); cp.lerp(cT, k); look.lerp(lT, k); cam.position.copy(cp); cam.lookAt(look); return; }
   const heavy = fig?.att?.big && fig.t > .85 && fig.t < 2.2, go = fig ? fig.pose.go : 0; // 大技だけ、低く回りこんで見せる
   if (heavy) { cT.set(-3.7, 1.05, -.5); lT.set(-.2, 1.2 + fig.pose.up * .38, 3.1); } else { cT.set(.05 - go * .5, 1.62 - go * .12, -3.5 + go * 1.5); lT.set(-.05 - go * .1, 1.02 + go * .05, 2.2 + go * 1.4); }
   const k = 1 - Math.exp(-dt * (heavy ? 7 : 4.5)); cp.lerp(cT, k); look.lerp(lT, k); shake *= Math.exp(-dt * 9);
   cam.position.copy(cp).add(V((Math.random() - .5) * shake, (Math.random() - .5) * shake + Math.sin(T * .7) * .012, 0)); cam.lookAt(look);
 }
 function size() {
-  const vw = innerWidth, vh = innerHeight; board.size(Math.min(vw - 20, 470), vh * .45); const r = $('stage').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  const vw = innerWidth, vh = innerHeight; board.size(Math.min(vw - 20, 470), vh * .46); const r = $('stage').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   R.setPixelRatio(d); R.setSize(r.width, r.height, false); comp.setPixelRatio(d); comp.setSize(r.width, r.height); cam.aspect = r.width / r.height; cam.fov = cam.aspect < .95 ? 2 * Math.atan(Math.tan(.332) * .95 / cam.aspect) * 57.3 : 38; cam.updateProjectionMatrix();
 }
 addEventListener('resize', size);
@@ -137,18 +172,18 @@ function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); requestAnimationFrame(frame);
 }
 function tick(raw) {
-  let dt = raw; T += raw; board.draw(raw); if (!fig || !group || !foe) return;
+  let dt = raw; T += raw; const cutting = G.cut > 0; if (cutting) { G.cut = Math.max(0, G.cut - raw); if (!G.cut) { cp.set(.05, 1.62, -3.5); look.set(-.05, 1.02, 2.2); const s = ckey === 'ki'; play(s ? 'mid' : 'heavy', CHARS[ckey].fav, s ? 45 : 80, { sk: true, stun: s ? 6 : 0 }); } } board.draw(raw); if (!fig || !group?.children.length || !foe) return;
   if (stop > 0) { stop -= raw; dt = 0; } else if (slow > 0) { slow -= raw; dt *= .3; }
   const sp = 1 + Math.min(1.2, queue.length * .4); if (pend) dt *= sp; // たまるほど手数が速くなる
   fig.update(dt); const o = fig.blade; fig.sword.position.copy(o.grip); // 刃の平らな面を手の甲側へ
   const y = o.dir, z = V(1, 0, 0).applyQuaternion(fig.q.rightHand).applyAxisAngle(V(0, 1, 0), fig.root.rotation.y), xx = y.clone().cross(z).normalize(); fig.sword.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, xx.clone().cross(y)));
-  swing(dt); step(dt); foeMove(dt || raw * .15); camera(raw);
+  swing(dt); if (!cutting) step(dt, raw); foeMove(cutting ? 0 : dt || raw * .15); gauge(); foe.visible = !cutting; camera(raw);
   group.children.forEach(c => c.tick?.(T)); foe.children[0].tick?.(T); grade.uniforms.t.value = T; group.extra?.(T);
   fx = fx.filter(f => { f.t += raw; const u = f.t / f.life; if (u >= 1) { scene.remove(f.m); f.m.material.dispose(); return false; } if (f.v) { f.v.y -= f.g * raw; f.m.position.addScaledVector(f.v, raw); } const s = f.s * (1 + f.grow * u * .5) * (f.v ? 1 - u : 1); f.m.scale.set(s, s * f.wide, 1); f.m.material.opacity = 1 - u * u; return true; });
-  comp.render(raw);
+  if (!window.debug.noDraw) comp.render(raw);
 }
-for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar], ['fs', FOES, setFoe]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
-setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'faded'); size(); setFoe(foeKeys[0]);
+for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
+size(); setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'meadow').catch(e => console.error(e));
 setChar('ki').catch(e => { $('load').textContent = 'キャラを読み込めませんでした。開き直してください'; console.error(e); });
 requestAnimationFrame(frame);
-window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, setFoe, get foe() { return foe; }, get foeKey() { return foeKey; }, queue, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };
+window.debug = { tick, restart: start, board, get fig() { return fig; }, setWorld, setChar, setFoe, skill, get foe() { return foe; }, get foeA() { return foeA; }, queue, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };
