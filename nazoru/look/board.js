@@ -1,6 +1,6 @@
 // 盤。同じ色を 8 方向につなぐ。世界ごとに玉の見た目だけ変わる
 const W = 6, H = 5, N = W * H;
-const COL = { glass: ['#f0553f', '#2f9df0', '#ffc02e', '#46b65a'], flat: ['#b8493a', '#3f6f8c', '#d3a23a', '#6f8a55'], lantern: ['#ff5c3d', '#4aa8ff', '#ffc93d', '#4fd394'] };
+const COL = { relic: ['#a83c2c', '#33617a', '#b5832a', '#5f7544'] };
 const near = (a, b) => a !== b && Math.abs(a % W - b % W) < 2 && Math.abs((a / W | 0) - (b / W | 0)) < 2;
 // 炎・水・雷・葉
 function glyph(x, k, r) {
@@ -13,7 +13,7 @@ function glyph(x, k, r) {
 }
 export class Board {
   constructor(cv, done) {
-    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.lock = false; this.style = 'glass'; this.fill();
+    this.cv = cv; this.x = cv.getContext('2d'); this.done = done; this.chain = []; this.g = Array(N).fill(null); this.fly = []; this.lock = false; this.style = 'relic'; this.fill();
     let hold = null; const at = (e, first) => { const r = cv.getBoundingClientRect(), px = (e.x - r.left - this.pad) / this.c, py = (e.y - r.top - this.pad) / this.c, a = Math.floor(px), b = Math.floor(py); return a < 0 || b < 0 || a >= W || b >= H || (!first && Math.hypot(px - a - .5, py - b - .5) > .42) ? -1 : b * W + a; };
     cv.addEventListener('pointerdown', e => { if (hold || this.lock) return; const i = at(e, true); if (i < 0) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch {} this.chain = [i]; });
     cv.addEventListener('pointermove', e => {
@@ -31,10 +31,9 @@ export class Board {
   skin(s = this.style) {
     this.style = s; const c = this.c, d = this.d; if (!c) return;
     this.spr = COL[s].map((col, k) => { const o = document.createElement('canvas'); o.width = o.height = c * d; const x = o.getContext('2d'), r = c * .41; x.scale(d, d); x.translate(c / 2, c / 2);
-      if (s === 'flat') { x.fillStyle = '#8f866f'; x.beginPath(); x.roundRect(-r, -r + 2, r * 2, r * 2, r * .3); x.fill(); x.fillStyle = '#e9e2d0'; x.beginPath(); x.roundRect(-r, -r, r * 2, r * 2 - 2, r * .3); x.fill(); x.strokeStyle = col; x.lineWidth = 2.5; x.strokeRect(-r * .74, -r * .74, r * 1.48, r * 1.48 - 2); x.fillStyle = col; glyph(x, k, r * .52); return o; }
-      const g = x.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r); g.addColorStop(0, `color-mix(in srgb,${col} 45%,#fff)`); g.addColorStop(.55, col); g.addColorStop(1, `color-mix(in srgb,${col} 72%,#2a1240)`);
-      if (s === 'lantern') { x.fillStyle = '#1c1430'; for (const y of [-r, r - r * .16]) { x.beginPath(); x.roundRect(-r * .45, y, r * .9, r * .17, 2); x.fill(); } x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, r, r * .86, 0, 0, 7); x.fill(); x.strokeStyle = '#1c143038'; x.lineWidth = 1.4; for (const y of [-.5, -.18, .18, .5]) { const w = Math.sqrt(1 - (y / .86) ** 2) * r; x.beginPath(); x.ellipse(0, y * r, w, r * .06, 0, 0, Math.PI); x.stroke(); } x.fillStyle = '#fff6e0'; glyph(x, k, r * .5); return o; }
-      x.fillStyle = '#5a4a3030'; x.beginPath(); x.arc(0, 2.5, r, 0, 7); x.fill(); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.fillStyle = '#fffffff0'; glyph(x, k, r * .54); x.fillStyle = '#ffffff70'; x.beginPath(); x.ellipse(-r * .3, -r * .62, r * .34, r * .16, -.5, 0, 7); x.fill(); return o; });
+      // 古い札。角ばった紙に細い罫と印
+      const L = (a, b, w, c2) => { x.fillStyle = c2; x.fillRect(a, b, w, w); }; L(-r + 1.5, -r + 2.5, r * 2, '#2a262055'); L(-r, -r, r * 2, '#e4dcc6'); const g = x.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#fff8e655'); g.addColorStop(1, '#6b5f4840'); x.fillStyle = g; x.fillRect(-r, -r, r * 2, r * 2);
+      x.fillStyle = col; x.fillRect(-r * .8, -r * .8, r * 1.6, r * 1.6); x.strokeStyle = '#efe6d0'; x.lineWidth = 1; x.strokeRect(-r * .68, -r * .68, r * 1.36, r * 1.36); x.fillStyle = '#f3ecd9'; glyph(x, k, r * .46); return o; });
   }
   fill() {
     const g = this.g; for (let a = 0; a < W; a++) { let to = H - 1; for (let b = H - 1; b >= 0; b--) { const p = g[b * W + a]; if (p) { g[b * W + a] = null; g[to-- * W + a] = p; } } }

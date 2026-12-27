@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadFighter, sample } from './char.js';
 import { WORLDS, dot } from './worlds.js';
@@ -14,7 +16,12 @@ R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMap
 const cam = new THREE.PerspectiveCamera(38, 1, .1, 140), scene = new THREE.Scene();
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(R, rt), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .4, .55, .93);
 comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
-const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 5, bottom: -4, near: 1, far: 22 }); sun.shadow.normalBias = .03; sun.target.position.set(0, 0, 2); sun.shadow.radius = 3; scene.add(sun, sun.target, hemi);
+// 仕上げの色味: 彩度を落として紙のような色に寄せ、周辺を落とし、粒子をのせる
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 1 }, con: { value: 1 }, vig: { value: 0 }, grain: { value: 0 }, gain: { value: 1 }, t: { value: 0 }, tint: { value: new THREE.Color() }, dark: { value: new THREE.Color() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: 'varying vec2 u;uniform sampler2D tDiffuse;uniform float sat,con,vig,grain,gain,t;uniform vec3 tint,dark;void main(){vec2 d=u-.5;vec3 c=vec3(texture2D(tDiffuse,u+d*.0022).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*.0022).b);float l=dot(c,vec3(.3,.59,.11));float hot=smoothstep(.25,.6,c.r-max(c.g,c.b));c=mix(vec3(l),c,mix(sat,1.15,hot));c=(c-.5)*con+.5;c=mix(dark,c*tint*gain,smoothstep(-.12,.5,l)*.85+.15);c*=1.-vig*smoothstep(.3,.85,length(d*vec2(.9,1.)));float n=fract(sin(dot(floor(u*vec2(520.,560.))+floor(t*18.),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*grain;gl_FragColor=vec4(c,1.);}' });
+comp.addPass(grade);
+const env = new THREE.PMREMGenerator(R); scene.environment = env.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 24 }); sun.shadow.normalBias = .03; sun.target.position.set(0, 0, 2); sun.shadow.radius = 3; scene.add(sun, sun.target, hemi);
 scene.fog = new THREE.Fog('#fff', 10, 50);
 
 // 立ち位置。カメラは +Z を見るので、画面の左が +X
@@ -27,10 +34,10 @@ function setWorld(k) {
   wkey = k; world = WORLDS[k]; if (group) scene.remove(group); if (foe) scene.remove(foe);
   group = new THREE.Group(); world.build(group); scene.add(group);
   const w = world; scene.fog.color.set(w.fog[0]); scene.fog.near = w.fog[1]; scene.fog.far = w.fog[2];
-  sun.color.set(w.light[0]); sun.intensity = w.light[1]; sun.position.set(...w.light[2]).add(sun.target.position); hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2]; bloom.strength = w.bloom; bloom.threshold = k === 'night' ? .8 : .96;
+  sun.color.set(w.light[0]); sun.intensity = w.light[1]; sun.position.set(...w.light[2]).add(sun.target.position); hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2]; bloom.strength = w.bloom; bloom.threshold = .9; { const u = grade.uniforms, q = w.grade; for (const n of ['sat', 'con', 'vig', 'grain']) u[n].value = q[n]; u.gain.value = w.gain; u.tint.value.setStyle(q.tint, THREE.LinearSRGBColorSpace); u.dark.value.setStyle(q.dark, THREE.LinearSRGBColorSpace); }
   foe = new THREE.Group(); foe.add(w.foe()); foe.size = (foe.children[0].size || .9) * 1.1; foe.position.copy(FOE); foe.rotation.y = -.12; foe.scale.setScalar(foe.size); scene.add(foe);
   foeMats = []; foe.traverse(o => { if (o.material?.emissive) { foeMats.push([o.material, o.material.emissive.clone(), o.material.emissiveIntensity]); } });
-  const b = document.body.style; for (const p of ['bg', 'board', 'ink', 'bar', 'font']) b.setProperty('--' + p, w.ui[p]);
+  const b = document.body.style; for (const p of ['bg', 'board', 'ink', 'bar', 'hud', 'halo']) b.setProperty('--' + p, w.ui[p]);
   board.skin(w.gem); G.fhp = G.fmax; G.turn = 3; $('fname').textContent = w.enemy; hud(); lookChar(); press('ws', k);
 }
 const figs = {};
@@ -42,7 +49,7 @@ async function setChar(k) {
   }
   if (ckey !== k) return; if (fig) scene.remove(fig.root, fig.sword); fig = figs[k]; fig.att = null; pend = null; board.lock = false; scene.add(fig.root, fig.sword); lookChar(); $('load').hidden = true;
 }
-function lookChar() { fig?.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMToonMaterial) { m.parametricRimColorFactor?.set(world.rim).multiplyScalar(wkey === 'night' ? .55 : .3); m.parametricRimFresnelPowerFactor = 3.2; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .4; } }); }
+function lookChar() { fig?.root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMToonMaterial) { m.parametricRimColorFactor?.set(world.rim).multiplyScalar(world.rimK); m.parametricRimFresnelPowerFactor = 3.2; m.parametricRimLiftFactor = 0; m.rimLightingMixFactor = .4; m.lit0 ||= m.color.clone(); m.sh0 ||= m.shadeColorFactor.clone(); m.color.copy(m.lit0).multiplyScalar(world.skin); m.shadeColorFactor.copy(m.sh0).multiplyScalar(world.skin * .85); } }); }
 function sword(kind) { // +Y が刃先。にぎりは原点
   const g = new THREE.Group(), kat = kind === 'katana', s = new THREE.Shape(), L = 1.12, w = kat ? .021 : .036;
   if (kat) { s.moveTo(-w, .12); s.quadraticCurveTo(-w - .045, L * .6, .028, L); s.quadraticCurveTo(w - .035, L * .6, w, .12); } else { s.moveTo(-w, .12); s.lineTo(-w * .8, L - .13); s.lineTo(0, L); s.lineTo(w * .8, L - .13); s.lineTo(w, .12); } s.closePath();
@@ -70,7 +77,7 @@ const slashT = (() => { const c = document.createElement('canvas'); c.width = 25
 function spr(map, color, pos, s, life, o = {}) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false, depthTest: !o.top, blending: o.add === false ? THREE.NormalBlending : THREE.AdditiveBlending, rotation: o.rot || 0 })); m.position.copy(pos); scene.add(m); fx.push({ m, s, life, t: 0, v: o.v, g: o.g || 0, grow: o.grow || 0, wide: o.wide || 1 }); }
 function burst(p, n, big) {
   const c = accent(); spr(dot(), '#ffffff', p, big ? 1.5 : .8, .14, { top: 1 }); spr(ringT, c, p, big ? 1.2 : .6, .34, { grow: big ? 9 : 5, top: 1, add: false }); spr(slashT, '#ffffff', p, big ? 3.4 : 2, .15, { rot: Math.random() * 3, wide: .14, top: 1 });
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, u = Math.random() * 2.2 - .5, s = 1.5 + Math.random() * (big ? 5 : 3); spr(dot(), i % 3 ? c : '#ffffff', p, .1 + Math.random() * .16, .35 + Math.random() * .4, { v: V(Math.cos(a) * s, u * s * .7 + 1, Math.sin(a) * s * .5 - 1), g: 7, add: wkey === 'night' }); }
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, u = Math.random() * 2.2 - .5, s = 1.5 + Math.random() * (big ? 5 : 3); spr(dot(), i % 3 ? c : '#ffffff', p, .1 + Math.random() * .16, .35 + Math.random() * .4, { v: V(Math.cos(a) * s, u * s * .7 + 1, Math.sin(a) * s * .5 - 1), g: 7, add: true }); }
 }
 function num(t, p, s, c = '#fff') { const q = p.clone().project(cam), e = document.createElement('span'), r = $('gl').getBoundingClientRect(); e.textContent = t; e.style.cssText = `left:${(q.x + 1) / 2 * r.width + (Math.random() - .5) * 40}px;top:${Math.max(110, (1 - q.y) / 2 * r.height)}px;font-size:${s}px;color:${c}`; $('num').append(e); setTimeout(() => e.remove(), 950); }
 
@@ -94,9 +101,9 @@ function hud() { $('fhp').style.width = G.fhp / G.fmax * 100 + '%'; $('turn').te
 function press(id, k) { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); }
 
 function foeMove(dt) {
-  const b = foe.children[0], h = foeA.hit = Math.max(0, foeA.hit - dt * 3.2), sl = wkey === 'meadow', w = Math.sin(T * 2.6); foeA.flash = Math.max(0, foeA.flash - dt * 7);
+  const b = foe.children[0], h = foeA.hit = Math.max(0, foeA.hit - dt * 3.2), sl = false, w = Math.sin(T * 2.6); foeA.flash = Math.max(0, foeA.flash - dt * 7);
   const k = Math.sin(Math.min(1, h) * Math.PI) * Math.min(1.4, h + .5); b.position.set((h > 0 ? Math.sin(T * 60) * .04 * h : 0), (b.float || 0) + (b.float ? w * .09 : 0), k * .45);
-  b.scale.set(1 + (sl ? w * .035 : 0) + k * .16, 1 - (sl ? w * .05 : 0) - k * .2, 1 + k * .1); b.rotation.x = k * .3; b.rotation.z = b.float ? Math.sin(T * 1.3) * .06 : wkey === 'ruins' ? Math.sin(T * 1.6) * .03 : 0;
+  b.scale.set(1 + (sl ? w * .035 : 0) + k * .16, 1 - (sl ? w * .05 : 0) - k * .2, 1 + k * .1); b.rotation.x = k * .3; b.rotation.z = b.float ? Math.sin(T * 1.3) * .06 : 0;
   if (foeA.atk >= 0) { const t = foeA.atk, f = t < .32 ? -Math.sin(t / .32 * 1.57) * .4 : t < .5 ? -.4 + (t - .32) / .18 * 3 : 2.6 * (1 - (t - .5) / .5); foe.position.set(FOE.x + (HOME.x - FOE.x) * f / 4, Math.max(0, f > 0 ? Math.sin(f / 2.6 * Math.PI) * .3 : 0), FOE.z - f); } else foe.position.copy(FOE);
   if (foeA.dead > 0) { const s = foeA.dead < .45 ? 1 - foeA.dead / .45 : foeA.dead > 1 ? (foeA.dead - 1) * 2 : 0; foe.scale.setScalar(Math.max(.001, s) * foe.size); if (foeA.dead < .03) burst(foe.position.clone().add(V(0, 1, 0)), 40, true); }
   for (const [m, c, i] of foeMats) { m.emissive.copy(c).lerp(white, foeA.flash * .5); m.emissiveIntensity = i + foeA.flash * .25; }
@@ -123,12 +130,12 @@ function tick(raw) {
   fig.update(dt); const o = fig.blade; fig.sword.position.copy(o.grip); // 刃の平らな面を手の甲側へ
   const y = o.dir, z = V(1, 0, 0).applyQuaternion(fig.q.rightHand).applyAxisAngle(V(0, 1, 0), fig.root.rotation.y), xx = y.clone().cross(z).normalize(); fig.sword.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, xx.clone().cross(y)));
   swing(dt); step(dt); foeMove(dt || raw * .15); camera(raw);
-  group.children.forEach(c => c.tick?.(T)); group.extra?.(T);
+  group.children.forEach(c => c.tick?.(T)); foe.children[0].tick?.(T); grade.uniforms.t.value = T; group.extra?.(T);
   fx = fx.filter(f => { f.t += raw; const u = f.t / f.life; if (u >= 1) { scene.remove(f.m); f.m.material.dispose(); return false; } if (f.v) { f.v.y -= f.g * raw; f.m.position.addScaledVector(f.v, raw); } const s = f.s * (1 + f.grow * u * .5) * (f.v ? 1 - u : 1); f.m.scale.set(s, s * f.wide, 1); f.m.material.opacity = 1 - u * u; return true; });
   comp.render(raw);
 }
 for (const [id, list, f] of [['ws', WORLDS, setWorld], ['cs', CHARS, setChar]]) for (const k in list) { const b = document.createElement('button'); b.textContent = list[k].name; b.dataset.k = k; b.onclick = () => f(k); $(id).append(b); }
-setWorld(['meadow', 'ruins', 'night'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'meadow'); size();
-setChar('kitsune').catch(e => { $('load').textContent = 'キャラを読み込めませんでした。開き直してください'; console.error(e); });
+setWorld(WORLDS[location.hash.slice(1)] ? location.hash.slice(1) : 'faded'); size();
+setChar('ki').catch(e => { $('load').textContent = 'キャラを読み込めませんでした。開き直してください'; console.error(e); });
 requestAnimationFrame(frame);
 window.debug = { tick, board, get fig() { return fig; }, setWorld, setChar, play: (n, k) => board.done(n, k), G, stopLoop() { frame = () => {}; } };
