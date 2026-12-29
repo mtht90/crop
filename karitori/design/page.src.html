@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>かりとり日和 42日の設計</title>
+<meta name="claude:search" content="3Dインクリメンタルゲーム「かりとり日和」のゲームの流れを1日目から42日目まで細かく決めた設計書。日をめくると、その日の畑、コンベア、収穫ロボ、アームの配置が上から見た図で変わる。毎日の出来事、売り上げ、買う物と値段、部品や作物の決まり、つまずいた時の対応、決めたいことをまとめている。緑の畑と紺のコンベアの色づかい。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10190d);--ink:light-dark(#1d2a14,#eef5e2);--soft:light-dark(#51604a,#b3c2a6);--pale:light-dark(#eaf5d6,#1b2915);--line:light-dark(#c9ddb0,#36492a);--field:#3f8a22;--navy:#12305e;--or:light-dark(#c85400,#ff9a3a);--orange:#ff8a1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:19px}p{margin:.5em 0;max-width:42em}
+.band{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}.pale{background:var(--pale)}
+#top{background:var(--field);color:#fff;padding-bottom:26px}#top p{color:#f2ffe2;max-width:46em}
+#map{display:block;width:100%;height:auto;border-radius:12px;background:#5fa32b;margin-top:14px}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:12px}.ctl button{flex:none;min-width:56px;height:46px;border:0;border-radius:10px;background:#fff;color:#1d2a14;font:700 17px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.ctl input{flex:1;height:44px;accent-color:var(--orange)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#now{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px 34px;margin-top:14px}#now .big{font-size:25px}#now p{margin:.25em 0}#now dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;align-content:start}#now dt{font-size:14px;color:#dff5c4}#now dd{margin:0;font:22px/1.2 "Dela Gothic One",sans-serif}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav div{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px)}nav a{flex:none;padding:9px 12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;border-radius:8px}nav a:hover{background:var(--pale)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 34px;margin-top:22px}.three p{margin:.35em 0}
+.tl{list-style:none;margin:20px 0 0;padding:0}.tl li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;padding:11px 0;border-top:1px solid var(--line)}.tl b{font:19px/1.5 "Dela Gothic One",sans-serif;color:var(--or)}
+.ch{margin-top:44px;background:var(--navy);color:#fff;border-radius:12px;padding:18px 22px}.ch p{margin:.3em 0 0;max-width:none;color:#dbe7fb}
+.day{display:grid;grid-template-columns:92px minmax(0,1fr) 270px;gap:8px 26px;padding:20px 0;border-bottom:1px solid var(--line)}.day>.big{font-size:27px;color:var(--or)}.day>.big small{font:700 14px "Zen Kaku Gothic New";display:block;color:var(--soft)}.day dl{margin:8px 0 0;display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:4px 10px}.day dt{font-weight:900;color:var(--soft)}.day dd{margin:0}
+.side{font-size:15px;line-height:1.6}.side strong{font:21px/1.2 "Dela Gothic One",sans-serif}.bar{height:10px;border-radius:5px;background:var(--line);margin:6px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--orange)}.buy{list-style:none;margin:6px 0 0;padding:0}.buy li{display:flex;justify-content:space-between;gap:10px;border-top:1px dotted var(--line);padding:2px 0}.buy span:last-child{white-space:nowrap;font-weight:700}
+table{border-collapse:collapse;width:100%;margin-top:16px}th,td{text-align:start;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--soft)}td:first-child{font-weight:900}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:30px 40px;margin-top:22px}.parts ul{margin:.4em 0;padding-inline-start:1.2em}.parts li{margin:.2em 0}
+.ask{counter-reset:q;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:18px}.ask li{background:var(--bg);border-radius:12px;padding:18px 22px}.ask p{max-width:none}.ask b{color:var(--or)}
+@media(max-width:860px){.day{grid-template-columns:70px minmax(0,1fr)}.side{grid-column:1/-1}#now{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:400;color:var(--soft)}.day{grid-template-columns:minmax(0,1fr)}.tl li{grid-template-columns:62px minmax(0,1fr)}}
+</style></head><body>
+<header class="band" id="top"><div class="in"><h1>素手の9本から、38台のロボ農場まで</h1>
+<p>「かりとり日和」を1日目から42日目まで、1日ずつ計算して組んだ流れです。まだ決定ではなく、相談用の案です。日をめくると、その日の農場を上から見られます。</p>
+<svg id="map" viewBox="0 0 1180 470" role="img" aria-label="その日の農場の配置図"></svg>
+<div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="42" value="15" aria-label="日"><button id="next" aria-label="次の日">次</button></div>
+<div id="now"></div></div></header>
+<nav aria-label="目次"><div><a href="#rule">芯になる決まり</a><a href="#first">最初の90秒</a><a href="#oneday">一日の型</a><a href="#days">42日ぜんぶ</a><a href="#parts">部品</a><a href="#crops">作物</a><a href="#trouble">困ったとき</a><a href="#ask">決めたいこと</a></div></nav>
+
+<section class="band" id="rule"><div class="in"><h2>困りごとを1つ解くと、次の困りごとが見える</h2>
+<div class="three"><div><h3>面倒は順番に入れかわる</h3><p>遠い、少ししか持てない、抜くのが遅い、拾いきれない、詰まる、広すぎる。強化はいつも、今日いちばん面倒だったことへの答えにします。</p></div><div><h3>物は次の朝に届く</h3><p>体の力はその場で強くなり、置く物は翌朝ダンボールで玄関に届きます。寝る前に「明日はどこに置こう」と考える時間ができます。</p></div><div><h3>手の仕事は最後まで残る</h3><p>ロボは抜くだけ、アームは拾うだけ。どちらの円にも入らない所と、金の作物は自分の手です。最後の日でも約4分の1は人が運びます。</p></div></div>
+<h3 style="margin-top:34px">計算してみて直したこと</h3>
+<table class="stack"><thead><tr><th>見つかった問題</th><th>直し方</th></tr></thead><tbody>
+<tr><td>木箱だけ先に買うと、箱を石門まで取りに行くので、手で運ぶより遅くなる</td><td>木箱と受け口を同じ箱で売る</td></tr>
+<tr><td>ロボが4秒に1株だと、フォークを持った人に比べて弱すぎて、買う意味がない</td><td>1.5秒に1株に速めた。前に話した「4秒」は取り消し</td></tr>
+<tr><td>畑だけ広げても、手が足りずに売り上げが増えない日が続く</td><td>畑は、ロボかコンベアと必ず同じ夜に買えるようにした</td></tr>
+<tr><td>コンベアが細すぎて、14日目から4日間足踏みする</td><td>最初から毎秒5個流せるようにし、詰まるのは21日目のじゃがいもから</td></tr></tbody></table>
+<p>値段は、標準の人がその日に稼ぐ額から逆に決めています。上手な人は約39日、ゆっくりの人は約70日で同じ所に着く計算です。標準で約2時間半、ゆっくりで約4時間です。歩く速さや持てる数から出した見込みなので、作ったあと実際に遊んで直します。</p></div></section>
+
+<section class="band pale" id="first"><div class="in"><h2>最初の90秒は、文字を4回しか出さない</h2><ol class="tl" id="tl"></ol></div></section>
+
+<section class="band" id="oneday"><div class="in"><h2>一日は、朝に置いて、昼に走り、夜に買う</h2><div class="parts">
+<div><h3>朝(時計は止まっている)</h3><p>玄関の前で目がさめます。届いたダンボールを開け、置き、置きなおします。最初の1株を抜くか、玄関の鐘を鳴らすと時計が動きます。急がずに配置を考えられる時間です。</p></div>
+<div><h3>昼(90秒から始まり、最後は210秒)</h3><p>抜く、拾う、運ぶ、詰まりを直す。昼に置きなおすこともできますが、その間も時計は進みます。慌てて直すのも楽しさの1つにします。</p></div>
+<div><h3>夕方(時間切れなし)</h3><p>日が沈むと、抜くことだけができなくなります。落ちている作物は運べて、コンベアとアームも乗せ終わるまで動きます。</p></div>
+<div><h3>夜(小屋)</h3><p>その日の記録、詰まった場所、拾えなかった数を見てから、ツリーで強化します。物を買うと「明日の朝、届く物」の伝票が出ます。Spaceで次の日へ。</p></div></div></div></section>
+
+<section class="band" id="days" style="padding-top:0"><div class="in"><h2>42日ぜんぶ</h2><p>右の数字は、標準の人の見込みです。橙の帯は、売れた分のうち機械だけで石門まで届いた割合です。</p><div id="list"></div></div></section>
+
+<section class="band pale" id="parts"><div class="in"><h2>部品の細かい決まり</h2><div class="parts">
+<div><h3>ダンボール</h3><ul><li>玄関の前に積まれる。大きさは中身で変わり、ロボの箱は人の腰ほど。</li><li>長押しでテープを破ると、中身が手持ちの欄へ飛びこむ。</li><li>開けなくても消えない。3日たまると、箱がはねて知らせる。</li></ul></div>
+<div><h3>置くモード</h3><ul><li>4キーで入り、もう一度押すと出る。目線が少し高くなり、ます目が出る。1ますは90cmで、作物4株分。</li><li>左ドラッグで線を引く。Rで向き、右クリックで拾う。拾うと必ず手持ちに戻り、何度でも無料。</li><li>置けない所は赤く光り、理由を1行で出す(柵の外、石門の上、玄関の前)。</li><li>直前の3手を戻せる。</li></ul></div>
+<div><h3>コンベア</h3><ul><li>引いた方向へ流れる。曲がり角と合流は自動でつながる。</li><li>最初は毎秒5個。速い替え板で12個、とても速い替え板で30個。</li><li>満杯になると手前で止まり、赤い印が出る。作物がこぼれて消えることはない。</li><li>石門につながっていない端では、作物が山になって落ちる。端に「?」が浮かぶ。</li><li>作物の上に敷くと、そこにあった分は収穫されて手持ちに入る。人は乗って運ばれることもできる。</li></ul></div>
+<div><h3>木箱と受け口</h3><ul><li>木箱は、半径1.9mに落ちた作物を集める。10個から始まり、25個、45個と深くなる。</li><li>受け口は、コンベアの始まりに付ける。木箱を持って近づき、離すと中身だけが流れこむ。</li><li>吸引機を買ったあとも使える。受け口へ吹きこむと、こぼれない。</li></ul></div>
+<div><h3>収穫ロボ</h3><ul><li>置いた所を中心に、半径2mの円の中を歩いて抜き、その場に落とす。</li><li>最初は1.5秒に1株。強化で最後は約6倍になる。</li><li>円の中に実った作物がなければ、すわって待つ。ひま、とわかるように足をぶらぶらさせる。</li><li>とうもろこしとかぼちゃは、力の強化がないと抜けない。引っぱってあきらめる動きを見せる。</li><li>人とはぶつからない。金の作物は抜かず、指をさして教える。</li></ul></div>
+<div><h3>植えロボ</h3><ul><li>空いた土に、1秒に1株あまり植える。半径は3m。</li><li>置いたときに選んでいた種を覚える。背中の袋の絵で何を植えるかがわかり、近づいてホイールで替えられる。</li><li>自分も種はまける。最後まで、なくても遊べる。</li></ul></div>
+<div><h3>アーム</h3><ul><li>コンベアのとなりのますに置く。半径2.2mに落ちている作物を、1秒に1個拾って乗せる。</li><li>コンベアの向こう側にも少し届く。人が落とした作物も、木箱の中身も拾う。</li><li>となりにコンベアがないと、手を横に振る。詰まっているときは、つかんだまま待つ。</li><li>届く長さ、速さ、一度につかむ数(最後は3個)を強化する。</li></ul></div>
+<div><h3>途中に置く機械</h3><ul><li>洗い機、しぼり機、箱詰め機の3つ。コンベアの上に置くと、通った作物が変わる。</li><li>箱詰め機は10個を1箱にして、道を10倍に使えるようにする。後半の詰まりを解く鍵。</li><li>順番は、洗う、しぼる、詰める。違っていても壊れず、値段が上がらないだけ。</li></ul></div>
+<div><h3>石門</h3><ul><li>入れた瞬間に売れる。数が多いほど、うずの音が高くなる。</li><li>18日目から注文板が立つ。1日1枚、こなすと売り値が少し上がる。無視しても損はない。</li><li>めざめ、大うずと2回姿が変わり、口も広がる。</li></ul></div></div></div></section>
+
+<section class="band" id="crops"><div class="in"><h2>作物は、置き方が変わるように違える</h2><table class="stack"><thead><tr><th>作物</th><th>いつから</th><th>1個の値段</th><th>育つ時間</th><th>くせ</th><th>遊びがどう変わるか</th></tr></thead><tbody id="crop"></tbody></table>
+<p>育つ時間は、今遊べる版より長くしています。畑を広げた意味が出るようにするためです。</p><h3 style="margin-top:34px">本筋の88個のほかに、寄り道の強化を置く</h3><p>42日の表に出てくるのは本筋です。次の物は、買わなくても進めますが、好みの遊び方をのばします。</p>
+<table class="stack"><thead><tr><th>好み</th><th>寄り道の強化</th></tr></thead><tbody>
+<tr><td>手で掘りたい</td><td>幅広の歯、長い歯、二段がえし、いもづる式、怪力、竜巻(吸引機)</td></tr>
+<tr><td>投げたい</td><td>肩ならし、強い肩、大遠投、広い口、吸いこむ穴</td></tr>
+<tr><td>高く売りたい</td><td>甘いにんじん、あめ色のたまねぎ、完熟トマト、品ぞろえ、後払いの注文</td></tr>
+<tr><td>時間を使いたい</td><td>朝市、朝のコーヒー、月あかり、夜市、白夜</td></tr>
+<tr><td>金を探したい</td><td>金の作物、金の種、純金、朝日の金</td></tr></tbody></table></div></section>
+
+<section class="band pale" id="trouble"><div class="in"><h2>困ったときに、何が起きるか</h2><table class="stack"><thead><tr><th>起きること</th><th>ゲームの返し方</th></tr></thead><tbody>
+<tr><td>コンベアを逆向きに敷いた</td><td>作物が畑へ戻ってくる。置くモードで向きの矢印が見え、線をなぞり直すだけで直る</td></tr>
+<tr><td>お金を全部、寄り道に使った</td><td>次の日の稼ぎは減らない。本筋の値段は変わらないので、1日遅れるだけ</td></tr>
+<tr><td>種をまき忘れた</td><td>次の朝、畑が空いている。玄関に、にんじんの種が一袋だけ無料で届く</td></tr>
+<tr><td>落ちた作物が山になった</td><td>くさらず、消えない。600個をこえると、同じ種類が大きな1つの山にまとまる(中身の数はそのまま)</td></tr>
+<tr><td>ロボとアームの円が離れている</td><td>夜の記録に「拾えなかった数」が出る。押すと、その場所が地図で光る</td></tr>
+<tr><td>何日も遊びに来なかった</td><td>朝から始まる。留守の分は進まないが、減りもしない</td></tr>
+<tr><td>畑を全部コンベアで埋めた</td><td>育つ所がなくなり、稼ぎが落ちる。拾えばすぐ戻せる</td></tr>
+<tr><td>重くて動きがにぶい</td><td>落ちた作物とロボの動きを、遠い所から簡単にする。38台ずつを同時に動かすので、作るときにいちばん気をつける所</td></tr></tbody></table></div></section>
+
+<section class="band" id="ask"><div class="in"><h2>決めたいこと</h2><p>それぞれ、決まるまでは「おすすめ」で考えておきます。</p><ol class="ask">
+<li style="background:var(--pale)"><h3>ロボは抜くだけ、乗せるのはアーム?</h3><p><b>おすすめ: 分ける。</b>「アームにすればいいのか」という話を、この形だと受け取って全部を組みました。ロボを置く場所とアームを置く場所の両方を考える遊びになります。違っていたら、11日目から後ろを組みなおします。</p></li>
+<li style="background:var(--pale)"><h3>途中に置く機械は入れる?</h3><p><b>おすすめ: 入れる。</b>売り場の横にあった箱詰めの機械とは別物で、好きな所に置けます。後半にコンベアの道を組む理由になります。なくす場合は、替え板の速さを増やして詰まりを解きます。</p></li>
+<li style="background:var(--pale)"><h3>朝に時計を止める?</h3><p><b>おすすめ: 止める。</b>配置をゆっくり考えられます。止めない場合は、置くのも腕前になりますが、忙しくなります。</p></li>
+<li style="background:var(--pale)"><h3>じゃがいもの山(23日目)は残す?</h3><p><b>おすすめ: 残す。</b>一度あふれさせて、次の日に自分で解決する山場です。いつも気持ちよく進めたいなら、アームを同じ日に買えるようにして消せます。</p></li>
+<li style="background:var(--pale)"><h3>42日目のあとは?</h3><p><b>おすすめ: 終わりの場面のあと、そのまま続けて遊べる。</b>農場を売って最初から強くやり直す仕組みは、ここまで作ってから決めます。</p></li></ol></div></section>
+<script>
+/*ROWS*/
+{
+const $=q=>document.querySelector(q),yen=v=>v>=1e8?+(v/1e8).toPrecision(3)+'億':v>=1e4?+(v/1e4).toPrecision(3)+'万':v.toLocaleString('ja-JP');
+$('#tl').innerHTML=[['0:00','正面ににんじん畑。土の道の先で、石門の青いうずが回っている。「にんじんを引っこ抜く」。時計はまだ止まっている。'],['0:01','左クリックを4回。引くたびに葉がゆれ、最後にすぽっと抜けて、足もとに落ちる。ここで時計が動きだす。'],['0:02','「押したまま、つかむ」。つかむと石門の上に「17m」の印が出る。'],['0:07','石門に着くと、うずが明るくなる。「離す」。にんじんが吸いこまれ、コインが1枚飛び出して、左上の数字が0から1になる。'],['0:11','畑に戻る。ここから文字は出ない。2本目は自分でやる。'],['0:36','4本目。2本まとめて持てないか、と試す人が出る。持てないとわかる。'],['1:00','空が橙になり、影がのびる。'],['1:20','時計の数字が赤くなる。あと1往復できるかどうか。'],['1:30','日が沈む。抜いてある分は、まだ運べる。運び終えると「小屋へ帰る」と、青い屋根の印。'],['夜','記録は9本、9コイン。ツリーは1つだけ光っている。買うと、線がのびて4つ開く。']].map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');
+const CH={1:['1〜6日: 遠い','自分の仕事は、抜いて運ぶこと。18枚のコンベアを、石門の側から畑までつなぐ。'],7:['7〜10日: 少ししか運べない','木箱とフォークで、一度に動かす数を増やす。ひとりの農場の完成形。'],11:['11〜16日: ロボの後ろを拾う','抜くのはロボ、運ぶのは自分。アームが来て、初めて勝手にお金が入る。'],17:['17〜24日: 広げると、あふれる','畑、ロボ、アーム、コンベアのどれか1つが必ず足りない。それを見つけて足す。'],25:['25〜32日: 型を作る','列、ロボ、アームの並べ方に自分の型ができる。まとめて置き、まとめて動かす。'],33:['33〜38日: 高くする','洗う、しぼる、詰める。数ではなく、1個の値段を上げる道を組む。'],39:['39〜42日: 全部が動く','いちばん大きな畑で、これまで買った物が全部動く。最後だけ、もう一度自分の手で運ぶ。']};
+$('#list').innerHTML=D.map(r=>`${CH[r.d]?`<div class="ch"><h3>${CH[r.d][0]}</h3><p>${CH[r.d][1]}</p></div>`:''}<article class="day" id="d${r.d}"><div class="big">${r.d}日<small>${r.T}秒</small></div><div><h3>${r.t[0]}</h3><dl><dt>朝</dt><dd>${r.t[1]}</dd><dt>昼</dt><dd>${r.t[2]}</dd><dt>夜</dt><dd>${r.t[3]}</dd></dl></div><div class="side"><strong>${yen(r.inc)}コイン</strong><br>${r.crop} ${r.sold.toLocaleString('ja-JP')}個<div class="bar"><i style="width:${r.auto}%"></i></div>${r.auto?`機械だけで${r.auto}%`:'全部、自分の手'}${r.left>25?`、地面に約${Math.round(r.left/10)*10}個`:''}${r.buys.length?`<ul class="buy">${r.buys.map(b=>`<li><span>${b[1]}</span><span>${yen(b[2])}</span></li>`).join('')}</ul>`:''}</div></article>`).join('');
+$('#crop').innerHTML=[['にんじん','1日目','1','40秒','くせがない','ロボも最初から抜ける。困ったら戻れる作物'],['こむぎ','7日目','2','25秒','2回で抜ける','フォークでまとめて刈る'],['たまねぎ','18日目','6','60秒','抜くと1mほど転がる','アームを少し離して置く'],['じゃがいも','21日目','6(1株から3個)','80秒','数が多い','コンベアが詰まる。道を太くする'],['トマト','26日目','30','50秒','株が残り、また実る','植えロボがいらない。空いた分を別の畑へ'],['とうもろこし','31日目','95','110秒','人の背より高い','先が見えない。ロボの光を頼りに歩く'],['かぼちゃ','37日目','420','160秒','重い。転がる','素手は1個ずつ、吸引機でも半分の速さ。力持ちのロボが主役']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+// 上から見た農場。畑の左が奥、右が石門。長さは本物と同じ比率
+const map=d=>{const r=D[d-1],W=r.n*.45,VW=W+21,k=Math.min(1180/VW,470/(W+3)),ox=(1180-VW*k)/2+1.2*k,cy=235,X=x=>ox+x*k,Y=y=>cy+y*k,c=.9*k;let s='';
+ const px=v=>v.toFixed(1),soil=(x,y,w,h)=>`<rect x="${px(x)}" y="${px(y)}" width="${px(w)}" height="${px(h)}" rx="4" fill="#87481f"/><rect x="${px(x)}" y="${px(y)}" width="${px(w)}" height="${px(h)}" rx="4" fill="url(#pl)"/>`;
+ const e=.45*k*(k<16?2:1);s+=`<defs><pattern id="pl" width="${e}" height="${e}" patternUnits="userSpaceOnUse" patternTransform="translate(${X(0)} ${Y(-W/2)})"><circle cx="${e/2}" cy="${e/2}" r="${e*.36}" fill="#3d9a2a"/><circle cx="${e*.4}" cy="${e*.4}" r="${e*.17}" fill="#7cc94a"/></pattern></defs>`;
+ s+=`<path d="M${X(W)} ${cy}H${X(W+16.8)}" stroke="#b98a54" stroke-width="${2.4*k}" stroke-linecap="round"/>`+soil(X(0),Y(-W/2),W*k,W*k);
+ const belt=(x,y,x2,y2,rev)=>{const L=Math.hypot(x2-x,y2-y);if(L<1)return'';let g=`<g transform="translate(${px(x)} ${px(y)}) rotate(${Math.atan2(y2-y,x2-x)*180/Math.PI})"><rect y="${-c*.5}" width="${L}" height="${c}" fill="#b5ada1"/><rect y="${-c*.4}" width="${L}" height="${c*.8}" fill="#12305e"/><path d="M0 0H${L}" stroke="#ff981f" stroke-width="${c*.34}" stroke-dasharray="${c*.25} ${c*.55}"/>`;return g+'</g>'};
+ const gx=X(W+16.6),tr=Math.min(18,r.tiles),ys=[];for(let i=0;i<r.L;i++)ys.push((i+.5-r.L/2)*W/r.L);
+ if(r.tr>1){s+=belt(X(W+.5),Y(-1.2),gx-.6*k,Y(-1.2))+belt(X(W+.5),Y(1.2),gx-.6*k,Y(1.2))}else if(tr)s+=belt(gx-tr*c,cy,gx,cy);
+ for(const y of ys)s+=belt(X(.2),Y(y),X(W+.4),Y(y));if(r.L>1){const m=r.tr>1?1.2:0;s+=belt(X(W+.5),Y(ys[0]),X(W+.5),Y(-m))+belt(X(W+.5),Y(ys[r.L-1]),X(W+.5),Y(m))}
+ // ロボとアームは、列の両側に並べる
+ const lanes=ys.length?ys:[0],spots=(n,off,ph)=>Array.from({length:n},(_,i)=>{const sides=lanes.length*2,row=Math.ceil(n/sides),j=i%sides,q=Math.floor(i/sides),cnt=Math.floor((n-1-j)/sides)+1;return[(q+.5+ph)/Math.max(1,cnt)*W,Math.max(-W/2+.6,Math.min(W/2-.6,lanes[j>>1]+(j%2?off:-off)))]});
+ const R=spots(r.robo,ys.length?2.1:1.6,0),A=spots(r.arm,.95,.04),P=spots(r.plant,ys.length?2.9:2.4,.18);
+ for(const[x,y]of R)s+=`<circle cx="${px(X(x))}" cy="${px(Y(y))}" r="${r.rr*k}" fill="#ffd36b" fill-opacity=".13" stroke="#ffd36b" stroke-width="2" stroke-dasharray="6 5"/>`;for(const[x,y]of A)s+=`<circle cx="${px(X(x))}" cy="${px(Y(y))}" r="${r.ar*k}" fill="#9be5ff" fill-opacity=".1" stroke="#9be5ff" stroke-width="2"/>`;
+ const q=Math.max(6.5,.42*k),bot=(x,y,col)=>`<g transform="translate(${px(X(x))} ${px(Y(y))}) scale(${q/10})"><rect x="-11" y="-9" width="22" height="18" rx="5" fill="#fff" stroke="#12203a" stroke-width="2.4"/><rect x="-7" y="-4.5" width="14" height="7" rx="3.5" fill="${col}"/></g>`;
+ for(const[x,y]of P)s+=bot(x,y,'#2f9e2a');for(const[x,y]of R)s+=bot(x,y,'#ff7a10');for(const[x,y]of A)s+=`<g transform="translate(${px(X(x))} ${px(Y(y))}) scale(${q/10})"><path d="M0 0L-11 -11L-20 -4" fill="none" stroke="#7a2c08" stroke-width="8"/><path d="M0 0L-11 -11L-20 -4" fill="none" stroke="#ff981f" stroke-width="4.5"/><rect x="-7" y="-7" width="14" height="14" rx="3" fill="#d4541a" stroke="#5d2309" stroke-width="2"/></g>`;
+ const g=Math.max(13,1.6*k);s+=`<circle cx="${gx+g*.7}" cy="${cy}" r="${g}" fill="#6f6a58"/><circle cx="${gx+g*.7}" cy="${cy}" r="${g*.74}" fill="#1c55a8"/>`+[.52,.3].map(f=>`<circle cx="${gx+g*.7}" cy="${cy}" r="${g*f}" fill="none" stroke="#9fdcff" stroke-width="${g*.1}"/>`).join('');
+ const fz=Math.max(19,Math.min(40,19*760/($('#map').clientWidth||760))),lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${fz}" font-weight="900" fill="#fff" stroke="#24491a" stroke-width="5" paint-order="stroke" font-family="Zen Kaku Gothic New,sans-serif">${t}</text>`;
+ s+=lab(Math.min(1130,gx+g*.7),cy+g+fz+7,'石門');const m=X(W+8);s+=`<path d="M${m-2.5*k} 440H${m+2.5*k}M${m-2.5*k} 432V448M${m+2.5*k} 432V448" stroke="#fff" stroke-width="3"/>`+lab(m,425,'5m');s+=lab(m,fz+15,`畑 一辺${Math.round(W)}m`);if(r.robo)s+=lab(m,fz*2+26,`ロボ${r.robo} 植え${r.plant} アーム${r.arm}`);
+ $('#map').innerHTML=s;$('#now').innerHTML=`<div><div class="big">${d}日目 ${r.t[0]}</div><p>${r.t[2]}</p></div><dl><div><dt>この日の売り上げ</dt><dd>${yen(r.inc)}</dd></div><div><dt>機械だけの割合</dt><dd>${r.auto}%</dd></div><div><dt>コンベア</dt><dd>${r.tiles}枚</dd></div><div><dt>地面に残る数</dt><dd>${r.left>25?'約'+Math.round(r.left/10)*10:'ほぼなし'}</dd></div></dl>`};
+const I=$('#day'),go=v=>{I.value=v;map(+I.value)};I.oninput=()=>map(+I.value);$('#prev').onclick=()=>go(+I.value-1);$('#next').onclick=()=>go(+I.value+1);map(15);
+for(const c of document.querySelectorAll('.stack td'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent;
+}
+</script></body></html>
