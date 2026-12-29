@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
 import { TOP, type Belts } from './belts';
-import { CROPS, PIT } from './data';
+import { CROPS, PIT, aged, mood } from './data';
 import type { CropView } from './crops';
-import { fill, pile, toss, type Items } from './items';
+import { fill, pile, spoil, toss, type Items } from './items';
 import type { Cage } from './robots';
 import { cx, cz, type Game } from './state';
 
@@ -15,7 +15,7 @@ const GARAGE = { x: -3.1, z: 2.2, yaw: Math.PI };
 /** 乗れる草刈り機と、引いて走る荷車。前は (sin yaw, cos yaw) */
 export class Mower {
   readonly group = new THREE.Group(); pos = new THREE.Vector3(GARAGE.x, 0, GARAGE.z); yaw = GARAGE.yaw; v = 0; /** 乗っているか */ on = false; /** この一コマで向きが変わった分 */ turn = 0; /** 荷台をあけているか */ dump = false;
-  load: Cage = { p: new THREE.Vector3(), bag: CROPS.map(() => 0), coming: 0, cap: 0, on: false, m: new THREE.Matrix4() };
+  load: Cage = { p: new THREE.Vector3(), bag: CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, m: new THREE.Matrix4() };
   private o: THREE.Object3D; private reel: THREE.Object3D; private head: THREE.Object3D; private wheels: THREE.Object3D[]; private cart: THREE.Object3D; private cartWheels: THREE.Object3D[]; private bed: THREE.Object3D; private heap: THREE.Mesh[]; private view: CropView; private seen = '';
   private cx = 0; private cz = 0; private cyaw = 0; private steer = 0; private tip = 0; private pour = 0; private spin = 0; private tug = new Set<number>(); private slow = 1;
   constructor(a: Assets, view: CropView) {
@@ -54,12 +54,12 @@ export class Mower {
     const rx = this.cx - Math.sin(this.cyaw) * 0.75, rz = this.cz - Math.cos(this.cyaw) * 0.75, full = sum(this.load.bag); let to: { x: number; z: number; pit: boolean } | null = null;
     if (cart && full > 0) { if (belts.open && Math.hypot(rx - PIT.x, rz - PIT.z) < 2.9 + PIT.r * belts.mouth * 0.5) to = { x: PIT.x, z: PIT.z, pit: true }; else { const n = belts.near(rx, rz, 1.9); if (n) to = { x: n.x, z: n.z, pit: false }; } }
     this.dump = !!to && (tipping || (this.dump && full > 0)); this.tip += ((this.dump ? 1 : 0) - this.tip) * Math.min(1, dt * (this.dump ? 4 : 6));
-    if (this.dump && to && this.tip > 0.55) { this.pour += Math.max(70, st.cart / 2.2) * dt; const one = Math.max(1, Math.ceil(this.pour / 3)); for (let k = 0; k < 3 && this.pour >= 1; k++) { const c = this.load.bag.findIndex((n) => n > 0); if (c < 0) { this.pour = 0; break; } const n = Math.min(one, this.load.bag[c]); this.load.bag[c] -= n; this.pour -= n; const sx = rx + (Math.random() - 0.5) * 0.8, sz = rz + (Math.random() - 0.5) * 0.8, j = to.pit ? 1 : 0.35, p = new THREE.Vector3(sx, 0.95, sz); items.spawn(c, sx, 0.95, sz, toss(p, to.x + (Math.random() - 0.5) * j, to.pit ? 0 : TOP + 0.1, to.z + (Math.random() - 0.5) * j, 0.5 + Math.random() * 0.12), 0, n, true); } if (Math.random() < 0.5) h.sfx('pop', 0.4, 0.8 + Math.random() * 0.4); } else this.pour = 0;
+    if (this.dump && to && this.tip > 0.55) { this.pour += Math.max(70, st.cart / 2.2) * dt; const one = Math.max(1, Math.ceil(this.pour / 3)); for (let k = 0; k < 3 && this.pour >= 1; k++) { const c = this.load.bag.findIndex((n) => n > 0); if (c < 0) { this.pour = 0; break; } const n = Math.min(one, this.load.bag[c]); this.load.bag[c] -= n; this.pour -= n; const sx = rx + (Math.random() - 0.5) * 0.8, sz = rz + (Math.random() - 0.5) * 0.8, j = to.pit ? 1 : 0.35, p = new THREE.Vector3(sx, 0.95, sz); items.spawn(c, sx, 0.95, sz, toss(p, to.x + (Math.random() - 0.5) * j, to.pit ? 0 : TOP + 0.1, to.z + (Math.random() - 0.5) * j, 0.5 + Math.random() * 0.12), 0, n, true, this.load.age[c]); } if (Math.random() < 0.5) h.sfx('pop', 0.4, 0.8 + Math.random() * 0.4); } else this.pour = 0;
     // 絵
     const dist = this.v * dt; this.spin += this.on ? dt * (3 + Math.abs(this.v) * 3) : 0; this.o.position.copy(this.pos); if (this.on) this.o.position.y += Math.sin(g.now * 47) * 0.004; this.o.rotation.set(-lean, this.yaw, 0, 'YXZ'); for (const q of this.wheels) { const front = q.name[5] === 'F'; q.rotation.order = 'YXZ'; q.rotation.x += dist / (front ? 0.29 : 0.37); if (front) q.rotation.y = -this.steer * 0.45; }
     const k = W, thin = 1.6; this.reel.position.set(0, 0.32, AHEAD); this.reel.scale.set(k, thin, thin); this.reel.rotation.x = this.spin; this.head.position.set(0, 0, AHEAD); this.head.scale.set(k, thin, thin);
     this.cart.position.set(this.cx, belts.at(this.cx, this.cz, 0.1) >= 0 ? TOP : h.ground(this.cx, this.cz), this.cz); this.cart.rotation.y = this.cyaw; this.cart.scale.setScalar(S); for (const q of this.cartWheels) q.rotation.x += dist / 0.33; this.bed.rotation.x = -this.tip * 0.85;
-    this.load.p.set(this.cx, this.cart.position.y + 0.35, this.cz); const key = this.load.bag.join() + st.cart; if (key !== this.seen) { this.seen = key; fill(this.heap, this.view, this.load.bag, Math.max(1, st.cart)); for (const m of this.heap) m.scale.multiplyScalar(1.5); }
+    this.load.p.set(this.cx, this.cart.position.y + 0.35, this.cz); spoil(this.load, dt, st); const key = this.load.bag.join() + st.cart + mood(this.load); if (key !== this.seen) { this.seen = key; fill(this.heap, this.view, this.load, Math.max(1, st.cart)); for (const m of this.heap) m.scale.multiplyScalar(1.5); }
     return to;
   }
 }

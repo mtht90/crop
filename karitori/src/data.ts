@@ -1,16 +1,26 @@
 // 作物・スキルツリー・能力の数字はここに全部ある
 export type CropId = 'carrot' | 'wheat' | 'onion' | 'potato' | 'tomato' | 'corn' | 'pumpkin';
-export type Crop = { id: CropId; name: string; price: number; grow: number; tug: number };
-/** price: 1個の値段 / grow: 育つ秒数 / tug: 引く重さ */
+export type Crop = { id: CropId; name: string; price: number; grow: number; tug: number; rot: number };
+/** price: 1個の値段 / grow: 育つ秒数 / tug: 引く重さ / rot: 抜いたあとの傷む速さ */
 export const CROPS: Crop[] = [
-  { id: 'carrot', name: 'にんじん', price: 1, grow: 22, tug: 4 },
-  { id: 'wheat', name: 'こむぎ', price: 2, grow: 14, tug: 2 },
-  { id: 'onion', name: 'たまねぎ', price: 3, grow: 36, tug: 5 },
-  { id: 'potato', name: 'じゃがいも', price: 6, grow: 52, tug: 7 },
-  { id: 'tomato', name: 'トマト', price: 10, grow: 34, tug: 5 },
-  { id: 'corn', name: 'とうもろこし', price: 20, grow: 70, tug: 9 },
-  { id: 'pumpkin', name: 'かぼちゃ', price: 55, grow: 120, tug: 16 },
+  { id: 'carrot', name: 'にんじん', price: 1, grow: 22, tug: 4, rot: 1 },
+  { id: 'wheat', name: 'こむぎ', price: 2, grow: 14, tug: 2, rot: 0 },
+  { id: 'onion', name: 'たまねぎ', price: 3, grow: 36, tug: 5, rot: 0.55 },
+  { id: 'potato', name: 'じゃがいも', price: 6, grow: 52, tug: 7, rot: 0.45 },
+  { id: 'tomato', name: 'トマト', price: 10, grow: 34, tug: 5, rot: 1.5 },
+  { id: 'corn', name: 'とうもろこし', price: 20, grow: 70, tug: 9, rot: 1.35 },
+  { id: 'pumpkin', name: 'かぼちゃ', price: 55, grow: 120, tug: 16, rot: 0.35 },
 ];
+/** 鮮度。0 とれたて / 1 ふつう / 2 しなびた / 3 傷んだ。FRESH: 売り値の倍率 / AGE: 抜いてから、その状態になる秒 / SOIL: 植わったまま熟してから、その状態になる秒 */
+export const FRESH = [1.25, 1, 0.75, 0.5], AGE = [0, 8, 30, 60], SOIL = [0, 35, 100, 200];
+export const stageOf = (a: number, t = AGE) => (a < t[1] ? 0 : a < t[2] ? 1 : a < t[3] ? 2 : 3);
+/** 色の変わりぐあい。-1 とれたて 〜 2 傷んだ。境目の少し前から、なめらかに変わる */
+export const toneOf = (a: number) => { let s = -1; for (let k = 1; k < 4; k++) s += Math.max(0, Math.min(1, (a - AGE[k]) / 1.5 + 1)); return s; };
+/** 入れ物の中身。age: 種類ごとの、抜いてからの秒の平均 */
+export type Load = { bag: number[]; age: number[] };
+export const pack = (l: Load, c: number, n: number, a: number) => { const m = l.bag[c]; l.age[c] = (l.age[c] * m + a * n) / (m + n); l.bag[c] += n; };
+export const none = () => CROPS.map(() => 0), aged = () => CROPS.map(() => AGE[1]);
+export const mood = (l: Load) => l.bag.map((n, c) => (n ? stageOf(l.age[c]) : 0)).join('');
 export const SPACING = 0.45, MAXN = 144;
 export const FIELD = [16, 24, 34, 46, 60, 80, 100, 122, 144]; // 一辺の株の数。最後は65m四方で、歩ける所のほとんどが畑になる
 export const FRONT = -2.4; // 手前の列の z。畑は奥と左右へ広がる
@@ -44,6 +54,7 @@ export const BASE = {
   /** ハンマー: 広さ、飛ばす距離 / 爆弾にんじん: 広さ、持てる数、1本できる秒 */ ham: 0, hamR: 1.35, hamT: 2, bomb: 0, bombR: 1.9, bombN: 3, bombT: 5,
   /** 巨大作物が朝に見つかる確率と、値うち */ giant: 0, giantX: 1,
   price: 1, bulk: 0, variety: 0, early: 0, later: 0, fame: 0,
+  /** 鮮度のもち: 抜いたあと、植わっているあいだ、入れ物の中、コンベアの上 / とれたての上乗せ */ keep: 1, keepG: 1, keepB: 1, keepL: 2, fresh: 0,
   day: 60, over: 0, market: 0, pep: 0, dew: 0,
 };
 export type StatId = keyof typeof BASE;
@@ -63,6 +74,7 @@ export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
   hamR: ['たたく広さ', (v) => (v * 2).toFixed(1) + 'm'], hamT: ['飛ばす距離', (v) => x1(v) + 'm'], bombR: ['爆発の広さ', (v) => (v * 2).toFixed(1) + 'm'], bombN: ['持てる数', (v) => v + '本'], bombT: ['1本できる時間', (v) => x1(v) + '秒'],
   giant: ['朝に見つかる確率', pct], giantX: ['巨大作物の値うち', (v) => '×' + x1(v)],
   chain: ['つられて抜ける確率', pct], gold: ['金の作物が出る確率', (v) => x1(v * 100) + '%'], goldX: ['金の作物の値うち', (v) => `${GOLD * v}個ぶん`],
+  keep: ['抜いたあとのもち', pct], keepG: ['畑でのもち', pct], keepB: ['入れ物の中でのもち', pct], keepL: ['コンベアの上でのもち', pct], fresh: ['とれたての売り値', (v) => '+' + pct(FRESH[0] - 1 + v)],
   price: ['売り値', (v) => '×' + x1(v)], bulk: ['満タンの箱のおまけ', (v) => '+' + pct(v)], variety: ['1種類につき', (v) => '+' + pct(v)], early: ['朝30秒の売り値', (v) => '+' + pct(v)],
   later: ['翌朝の後払い', (v) => pct(v)], fame: ['畑の大きさ1段につき', (v) => '+' + pct(v)], day: ['1日の長さ', (v) => v + '秒'], over: ['日暮れ後も泉が動く時間', (v) => v + '秒'], market: ['日暮れ後の売り値', (v) => '+' + pct(v)],
   p0: ['にんじん', (v) => '×' + v], p1: ['こむぎ', (v) => '×' + v], p2: ['たまねぎ', (v) => '×' + v], p3: ['じゃがいも', (v) => '×' + v], p4: ['トマト', (v) => '×' + v], p5: ['とうもろこし', (v) => '×' + v], p6: ['かぼちゃ', (v) => '×' + v],
@@ -173,6 +185,8 @@ const T: Record<Branch, Row[]> = {
     ['p6', 8, -7, 'おばけかぼちゃ', 'かぼちゃが高く売れる。', 'ghost', 'c6', { p6: 'x3' }, 890000],
     ['gi1', 2, -4, '巨大作物', '朝、とても大きな作物が見つかることがある。何度も引いて抜き、泉まで運ぶ。', 'giantcrop', 'f7', { giant: '+0.4' }, 4500, 1],
     ['gi2', 2, -6, 'もっと巨大に', '', 'giantcrop', 'f11', { giant: '+0.3', giantX: 'x2.5' }, 1400000],
+    ['w5', 1, 0, '敷きわら', '植わっている作物が傷みにくくなる。', 'hills', 'o', { keepG: 'x1.3' }, 14],
+    ['w6', 6, -3, '朝ぎり', '植わっている作物が、もっと傷みにくくなる。', 'rain', 'bm3', { keepG: 'x1.6' }, 52000],
     ['bm1', 4, -2, '爆弾にんじん', '投げると、まわりの作物が全部抜ける。', 'bomb', 'p0', { bomb: '+1' }, 9000, 1],
     ['bm2', 5, -2, '火薬の肥料', '', 'fert', 'bm1', { bombR: '+0.9' }, 33000],
     ['bm3', 5, -3, 'ふくろいっぱい', '', 'pack2', 'bm1', { bombN: '+4', bombT: 'x0.5' }, 46000],
@@ -186,6 +200,8 @@ const T: Record<Branch, Row[]> = {
     ['s1', -1, -1, '元気なあいさつ', 'いい声だと、よく売れる。', 'talk', 'o', { price: 'x1.2' }, 2],
     ['s4', -1, -2, '手書きの値札', '丸い字がかわいいと評判。', 'tag', 's1', { price: 'x1.25' }, 450],
     ['s7', -1, -3, '産地の名札', 'この畑の作物だとわかるようにした。', 'laurels', 's4', { price: 'x1.25' }, 2100],
+    ['s15', 0, -2, '朝どれの札', 'とれたてが、もっと高く売れる。', 'leaves', 's4', { fresh: '+0.15' }, 620],
+    ['s16', 0, -3, '朝どれの行列', 'とれたてが、もっともっと高く売れる。', 'star', 's15', { fresh: '+0.35' }, 9000],
     ['s10', -1, -4, '町の人気もの', '行列ができるようになった。', 'trophy', 's7', { price: 'x1.3' }, 37000],
     ['s12', -1, -5, '王さまの注文', 'お城から毎週使いが来る。', 'chalice', 's10', { price: 'x1.5' }, 1000000],
     ['s14', -1, -6, '世界のごちそう', '船に乗って、海の向こうへ。', 'world', 's12 s13', { price: 'x2' }, 1000000000, 1],
@@ -216,6 +232,10 @@ const T: Record<Branch, Row[]> = {
     ['b3', -1, 3, '木箱', '箱ごと運ぶ。', 'crate', 'b2', { crate: '+1' }, 8, 1],
     ['b4', -1, 4, '深い木箱', '底を足した。', 'basket', 'b3', { bag: '+15' }, 17],
     ['b5', -1, 5, '継ぎ足した木箱', '横にも広げた。', 'box', 'b4', { bag: 'x2' }, 85],
+    ['i1', -1, 0, 'ぬれ布', '抜いた作物が傷みにくくなる。', 'dew', 'o', { keep: 'x1.3' }, 12],
+    ['i2', -2, 0, '井戸水', '抜いた作物が、もっと傷みにくくなる。', 'splash', 'i1', { keep: 'x1.3' }, 95],
+    ['i3', -6, 4, '冷えるコンベア', '流れているあいだ、ほとんど傷まない。', 'wind', 'u2', { keepL: 'x3' }, 4200],
+    ['i4', -2, 7, '氷づめ', '木箱、荷台、吸引機、ルンバのかごの中で傷みにくくなる。', 'boxup', 'b7', { keepB: 'x3' }, 62000],
     ['b6', -1, 6, '手押し車の荷台', '重いけれど、まだつかめる。', 'handtruck', 'b5', { bag: 'x2.5' }, 2000],
     ['b7', -1, 7, '貨物箱', '港でゆずってもらった。', 'cargo', 'b6', { bag: 'x3' }, 45000],
     ['b8', -1, 8, '底なしの箱', 'どこにつながっているのかは、だれも知らない。', 'crane', 'b7', { bag: 'x4' }, 2100000, 1],

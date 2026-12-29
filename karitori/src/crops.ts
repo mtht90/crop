@@ -62,17 +62,17 @@ type Patch = { m: THREE.InstancedMesh; own: Int16Array; grow: THREE.InstancedBuf
 export class CropView {
   private patches: (Patch | undefined)[] = []; private slot = new Int16Array(MAXN * MAXN).fill(-1); private kind = new Int8Array(MAXN * MAXN).fill(-1); private shade = true; private mat: THREE.Material; private depth: THREE.Material; private shapes: THREE.BufferGeometry[][]; private eye = new THREE.Vector3(1e9, 0, 0);
   shadows(v: boolean) { this.shade = v; this.eye.x = 1e9; }
-  readonly items: THREE.BufferGeometry[]; readonly itemMat: THREE.Material; readonly group = new THREE.Group();
+  readonly items: THREE.BufferGeometry[]; readonly itemMat: THREE.Material; /** 鮮度ごとの色 */ readonly itemMats: THREE.Material[]; readonly group = new THREE.Group();
   private o = new THREE.Object3D();
   constructor(a: Assets) {
     const { m, depth } = leafMaterial(a.tex.plants, { crop: true, wind: 0.11, glow: 0.2 }); this.mat = m; this.depth = depth;
-    this.itemMat = leafMaterial(a.tex.plants, { wind: 0, glow: 0.22 }).m;
+    this.itemMats = [-1, 0, 1, 2].map((v) => { const q = leafMaterial(a.tex.plants, { wind: 0, glow: 0.22, tone: true }); q.tone.value = v; return q.m; }); this.itemMat = this.itemMats[1];
     this.items = CROPS.map((c) => item(c.id, a)); this.shapes = CROPS.map((c) => [0, 1, 2].map((l) => plant(c.id, a, l)));
   }
   /** 株 i と作物 c の入るかたまり。なければ作る */
   private patch(i: number, c: number) {
     const x = Math.floor((i % MAXN) / S), z = Math.floor(i / MAXN / S), k = (z * W + x) * CROPS.length + c; let p = this.patches[k]; if (p) return p;
-    const grow = new THREE.InstancedBufferAttribute(new Float32Array(S * S * 2), 2), pull = new THREE.InstancedBufferAttribute(new Float32Array(S * S * 3), 3);
+    const grow = new THREE.InstancedBufferAttribute(new Float32Array(S * S * 3), 3), pull = new THREE.InstancedBufferAttribute(new Float32Array(S * S * 3), 3);
     const geo = this.shapes[c].map((g) => { const n = new THREE.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(g.index); n.setAttribute('aGrow', grow); n.setAttribute('aPull', pull); return n; });
     const m = new THREE.InstancedMesh(geo[0], this.mat, S * S), at = z * S * MAXN + x * S, X = cx(at) + (S / 2 - 0.5) * SPACING, Z = cz(at) - (S / 2 - 0.5) * SPACING; m.customDepthMaterial = this.depth; m.count = 0; m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, 0.6, Z), S * SPACING * 0.71 + 0.9);
     this.group.add(m); p = this.patches[k] = { m, own: new Int16Array(S * S), grow, pull, geo, x: X, z: Z }; this.eye.x = 1e9; return p;
@@ -92,12 +92,12 @@ export class CropView {
     const p = this.patch(i, c), m = p.m, s = m.count++, h = (k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     this.slot[i] = s; this.kind[i] = c; p.own[s] = (Math.floor(i / MAXN) % S) * S + ((i % MAXN) % S);
     this.o.position.set(cx(i) + (h(1) - 0.5) * 0.14, 0, cz(i) + (h(2) - 0.5) * 0.14); this.o.rotation.set(0, h(3) * T, 0); this.o.scale.setScalar(0.92 + h(4) * 0.26); this.o.updateMatrix();
-    m.setMatrixAt(s, this.o.matrix); p.grow.setXY(s, g.t0[i], g.dur[i]); p.pull.setXYZ(s, 0, 0, 0); m.visible = true; m.instanceMatrix.needsUpdate = p.grow.needsUpdate = p.pull.needsUpdate = true;
+    m.setMatrixAt(s, this.o.matrix); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(c)); p.pull.setXYZ(s, 0, 0, 0); m.visible = true; m.instanceMatrix.needsUpdate = p.grow.needsUpdate = p.pull.needsUpdate = true;
   }
   remove(i: number) {
     const s = this.slot[i]; if (s < 0) return;
     const p = this.at(i), m = p.m, l = --m.count, G = p.grow, P = p.pull;
-    if (l !== s) { const j = this.spot(p, l), M = new THREE.Matrix4(); m.getMatrixAt(l, M); m.setMatrixAt(s, M); G.setXY(s, G.getX(l), G.getY(l)); P.setXYZ(s, P.getX(l), P.getY(l), P.getZ(l)); p.own[s] = p.own[l]; this.slot[j] = s; }
+    if (l !== s) { const j = this.spot(p, l), M = new THREE.Matrix4(); m.getMatrixAt(l, M); m.setMatrixAt(s, M); G.setXYZ(s, G.getX(l), G.getY(l), G.getZ(l)); P.setXYZ(s, P.getX(l), P.getY(l), P.getZ(l)); p.own[s] = p.own[l]; this.slot[j] = s; }
     this.slot[i] = -1; this.kind[i] = -1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = G.needsUpdate = P.needsUpdate = true;
   }
   /** lift: 持ち上がり / shake: 震え / hot: ねらっているときの明るさ */

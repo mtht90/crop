@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
 import { TOP, type Belts } from './belts';
-import { BH, BW, CELL, CROPS, DIR, OI, OJ, bi, bj, bkey, bx, bz, type Stats } from './data';
+import { BH, BW, CELL, CROPS, DIR, OI, OJ, aged, bi, bj, bkey, bx, bz, type Stats } from './data';
 import ICONS from './icons.json';
 import type { Item, Items } from './items';
 import type { Dock, Game } from './state';
 
 /** ルンバの背中のかご。p は中身が飛びこむ所 / m は絵の場所 */
-export type Cage = { p: THREE.Vector3; bag: number[]; coming: number; cap: number; /** 集めているか */ on: boolean; m: THREE.Matrix4 };
+export type Cage = { p: THREE.Vector3; bag: number[]; age: number[]; coming: number; cap: number; /** 集めているか */ on: boolean; m: THREE.Matrix4 };
 type Pose = { y: number; r: number; h: number; p: number; w: number };
 type Bot = { n: number; o: THREE.Object3D; wheels: THREE.Object3D[]; basket: THREE.Object3D; mark: THREE.Sprite; cage: Cage; x: number; z: number; yaw: number; v: number; path: number[]; to: 'work' | 'dock' | 'park' | 'charge' | ''; arm: Arm | null; /** 電池(0〜1)と、向かっている充電台。lift: 台の上にのった高さ / mx, mz, my: この一コマで動いた分 */ pow: number; pad: Pad | null; lift: number; mx: number; mz: number; my: number; held: boolean; think: number; block: number; tries: number; ghost: number; lost: number; bob: number; tug: Set<number>; up: number };
 type Arm = { k: number; x: number; z: number; belt: number; dock: number; dx: number; dz: number; o: THREE.Object3D; parts: THREE.Object3D[]; pose: Pose; from: Pose; step: number; t: number; line: Bot[]; pop: number; spill: number; /** 落ちている作物を拾う動き。-1 は休み */ pk: number; grip: Item[]; tx: number; tz: number; rest: number };
@@ -43,7 +43,7 @@ export class Robots {
   /** 1台ふやす */
   add(x: number, z: number, yaw: number, bag?: number[]) {
     const n = this.bots.length, o = this.a.rig('bot' + (n % 4)), basket = this.a.rig('basket'), mark = new THREE.Sprite(this.badge), wheels = o.children.filter((c) => /^(rear|front)/.test(c.name)); mark.scale.setScalar(0.34); mark.visible = false; for (const m of [o, basket]) m.traverse((q) => { if (q instanceof THREE.Mesh) { const k = (q.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.25); q.material = k; } }); this.group.add(o, basket, mark);
-    this.bots.push({ n, o, wheels, basket, mark, cage: { p: new THREE.Vector3(x, 0, z), bag: bag ?? CROPS.map(() => 0), coming: 0, cap: 0, on: false, m: basket.matrix }, x, z, yaw, v: 0, path: [], to: '', arm: null, held: false, think: 0.5, block: 0, tries: 0, ghost: 0, lost: 0, bob: n, tug: new Set(), up: 0, pow: 1, pad: null, lift: 0, mx: 0, mz: 0, my: 0 });
+    this.bots.push({ n, o, wheels, basket, mark, cage: { p: new THREE.Vector3(x, 0, z), bag: bag ?? CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, m: basket.matrix }, x, z, yaw, v: 0, path: [], to: '', arm: null, held: false, think: 0.5, block: 0, tries: 0, ghost: 0, lost: 0, bob: n, tug: new Set(), up: 0, pow: 1, pad: null, lift: 0, mx: 0, mz: 0, my: 0 });
   }
   /** 朝、畑の前にならべる。夜のうちに電池は満タン */
   line(z: number) { let n = 0; for (const b of this.bots) { this.drop(b); b.pow = 1; b.lift = 0; for (; n < 14; n++) { const i = (n % 2 ? 1 : -1) * Math.ceil(n / 2) - 1; if (!this.open[bkey(i, 1)]) continue; b.x = bx(i); b.z = z; b.yaw = Math.PI; n++; break; } b.path = []; b.to = ''; b.think = 0.2 + b.n * 0.3; b.cage.coming = 0; } }
@@ -194,7 +194,7 @@ export class Robots {
     // ひっくり返っているあいだ、少しずつこぼれる
     if ((a.step === 3 && p.w > 1.5) || a.step === 4) {
       const [bx0, bz0] = [Math.abs(DIR[a.belt][1]), Math.abs(DIR[a.belt][0])], one = Math.max(1, Math.ceil(st.cage / 26)); a.spill += dt * st.armV * (st.cage / one) * 1.5; if (a.step === 4 && a.t >= T) a.spill = 99;
-      for (; a.spill >= 1; a.spill--) { const c = b.cage.bag.findIndex((n) => n > 0); if (c < 0) { a.spill = 0; break; } const n = Math.min(one, b.cage.bag[c]), s = (Math.random() - 0.5) * 0.7, w = (Math.random() - 0.5) * 0.3, cxx = a.x + DIR[a.belt][0] * CELL, czz = a.z + DIR[a.belt][1] * CELL; b.cage.bag[c] -= n; items.spawn(c, cxx + bx0 * s + bz0 * w, TOP + 0.42 + Math.random() * 0.15, czz + bz0 * s + bx0 * w, new THREE.Vector3(0, -0.4, 0), 0, n, true); if (Math.random() < 0.5) h.sfx('pop', 0.35, 0.8 + Math.random() * 0.3, a.x, a.z); }
+      for (; a.spill >= 1; a.spill--) { const c = b.cage.bag.findIndex((n) => n > 0); if (c < 0) { a.spill = 0; break; } const n = Math.min(one, b.cage.bag[c]), s = (Math.random() - 0.5) * 0.7, w = (Math.random() - 0.5) * 0.3, cxx = a.x + DIR[a.belt][0] * CELL, czz = a.z + DIR[a.belt][1] * CELL; b.cage.bag[c] -= n; items.spawn(c, cxx + bx0 * s + bz0 * w, TOP + 0.42 + Math.random() * 0.15, czz + bz0 * s + bx0 * w, new THREE.Vector3(0, -0.4, 0), 0, n, true, b.cage.age[c]); if (Math.random() < 0.5) h.sfx('pop', 0.35, 0.8 + Math.random() * 0.3, a.x, a.z); }
     }
     if (a.t < T) return; a.t = 0; a.from = { ...a.pose };
     if (a.step === 0) { b.held = true; h.sfx('cut', 0.6, 0.6, a.x, a.z); } if (a.step === 2) { a.spill = 1; h.sfx('poof', 0.4, 1.2, a.x, a.z); } if (a.step === 1 || a.step === 5) h.sfx('wind', 0.35, 0.8, a.x, a.z);

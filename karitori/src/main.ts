@@ -4,11 +4,11 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { BH, CELL, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, usd, type Node } from './data';
+import { AGE, BH, CELL, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, pack, stageOf, usd, type Node } from './data';
 import { U } from './foliage';
 import { Bombs, GiantView } from './extras';
 import { Hut } from './hut';
-import { Items, toss, type Hooks } from './items';
+import { Items, spoil as spoilIn, toss, type Hooks } from './items';
 import { Mower, type MowerHooks } from './mower';
 import { Parcels } from './parcels';
 import { Physics } from './physics';
@@ -198,11 +198,11 @@ const atDoor = () => Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < 2.3;
 const pep = () => (g.st.pep && g.morning ? 1.4 : 1);
 /** 1株を抜く。to: 0 その場に落とす(ころころを買えば、近くのコンベアへ飛ぶ) / 1 吸引機へ */
 function pluck(i: number, to: 0 | 1, vx: number, vy: number, vz: number, byTool = false, cage: Cage | null = null, direct = false) {
-  const st = g.st, c = g.crop[i], x = cx(i), z = cz(i), n = Math.random() < st.dbl ? 2 : 1; g.clear(i); crops.remove(i); g.picked += n; g.rec.got[c] += n;
+  const st = g.st, c = g.crop[i], x = cx(i), z = cz(i), n = Math.random() < st.dbl ? 2 : 1, a = AGE[g.stage(i)]; g.clear(i); crops.remove(i); g.picked += n; g.rec.got[c] += n;
   if (byTool && Math.random() < st.replant) { g.plant(i, g.seed); crops.add(i, g); }
   if (st.gold && Math.random() < st.gold * (st.dawn && g.morning ? 4 : 1)) { const v = g.goldValue(c); g.gain(v); g.rec.gold++; ui.earn(v); ui.toast(`+${usd(v)}`); snd.sfx('fanfare', 0.4, 1.25); items.burst(1, x, 0.5, z, 14, 1.6); }
   const b = to === 0 && st.hop && !cage && !direct ? belts.near(x, z, st.hop) : null; q2.set(x, 0.25, z);
-  if (cage) { const k = items.spawn(c, x, 0.25, z, q2.set(0, 0, 0), 6, n); k.box = cage; cage.coming += n; } else if (b) items.spawn(c, x, 0.25, z, toss(q2, b.x + (Math.random() - 0.5) * 0.4, 0.35, b.z + (Math.random() - 0.5) * 0.4, 0.5 + b.d * 0.09 + Math.random() * 0.12), 0, n, true); else items.spawn(c, x, 0.25, z, q2.set(vx, vy, vz), to, n);
+  if (cage) { const k = items.spawn(c, x, 0.25, z, q2.set(0, 0, 0), 6, n, false, a); k.box = cage; cage.coming += n; } else if (b) items.spawn(c, x, 0.25, z, toss(q2, b.x + (Math.random() - 0.5) * 0.4, 0.35, b.z + (Math.random() - 0.5) * 0.4, 0.5 + b.d * 0.09 + Math.random() * 0.12), 0, n, true, a); else items.spawn(c, x, 0.25, z, q2.set(vx, vy, vz), to, n, false, a);
   items.burst(0, x, 0.08, z, to ? (byTool ? 2 : 9) : 3, to ? 1 : 1.5);
 }
 const q2 = new THREE.Vector3(), hand = new THREE.Vector3(), hold = new THREE.Vector3(), was = new THREE.Vector3(), drift = new THREE.Vector3(), jit = (k: number) => (Math.random() - 0.5) * k;
@@ -215,16 +215,16 @@ function letGo(aimed: boolean) {
 function spit(dt: number, x: number, z: number, y: number) {
   const wide = y > 0 ? 0.5 : 0.9; // コンベアへは、こぼれないようにせまく
   const n = g.bagCount; if (!n) return; blowN += Math.max(14, g.st.bag * 0.7) * g.st.blow * dt; throwT = 0.1;
-  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; hand.set(0.3, -0.24, -1.2).applyMatrix4(cam.matrixWorld); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(wide), y, z + jit(wide), 0.24 + d * 0.045), 0, m, true); }
+  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; hand.set(0.3, -0.24, -1.2).applyMatrix4(cam.matrixWorld); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(wide), y, z + jit(wide), 0.24 + d * 0.045), 0, m, true, g.age[c]); }
   snd.sfx('pop', 0.35, 1 + Math.random() * 0.4); held.kick(0.3);
 }
 /** 穴に入ったときの、音とコイン */
-function cheer(v: number, n: number) { ui.earn(v); belts.eat(); snd.sfx('coin', 0.5, 0.95 + g.combo * 0.25 + Math.random() * 0.15); items.burst(1, PIT.x + jit(0.8), 0.45, PIT.z + jit(0.8), Math.min(12, 1 + Math.ceil(Math.log2(n + 1))), 1.3); }
+function cheer(v: number, n: number, s = 1) { ui.earn(v); belts.eat(); snd.sfx('coin', 0.5, [1.12, 0.95, 0.82, 0.7][s] + g.combo * 0.25 + Math.random() * 0.15); items.burst(1, PIT.x + jit(0.8), 0.45, PIT.z + jit(0.8), Math.min(12, 1 + Math.ceil(Math.log2(n + 1))), 1.3); }
 const hooks: Hooks = {
-  take: (c, m) => { const free = g.st.bag - g.bagCount; if (!m) return free > 0 ? 0 : -1; const k = Math.min(free, m); if (k > 0) { g.bag[c] += k; held.kick(0.5); snd.sfx('pop', 0.35, 1.3 + Math.random() * 0.4); } return Math.max(0, k); },
-  pit: (c, n, rail) => { cheer(g.drop(c, n, rail), n); },
+  take: (c, m, a = 0) => { const free = g.st.bag - g.bagCount; if (!m) return free > 0 ? 0 : -1; const k = Math.min(free, m); if (k > 0) { pack(g, c, k, a); held.kick(0.5); snd.sfx('pop', 0.35, 1.3 + Math.random() * 0.4); } return Math.max(0, k); },
+  pit: (c, n, rail, a) => { cheer(g.drop(c, n, rail, a), n, stageOf(a)); },
   giant: (c, rail) => { const v = g.giantValue(c); g.gain(v); cheer(v, 60); ui.toast(`巨大${CROPS[c].name} +${usd(v)}`); snd.sfx('fanfare', 0.6, rail ? 1.1 : 1); snd.sfx('coin', 0.8, 0.7); items.burst(1, PIT.x, 0.5, PIT.z, 26, 2.2); },
-  crate: (bag, full, rail) => { let v = 0, n = 0; bag.forEach((b, c) => { if (b) { v += g.drop(c, b, rail); n += b; } }); if (!n) return; cheer(v, n); snd.sfx('poof', 0.7, 0.8); if (full && g.st.bulk) { const e = v * g.st.bulk; g.gain(e); ui.earn(e); snd.sfx('coin', 0.7, 0.8); items.burst(1, PIT.x, 0.4, PIT.z, 10, 1.6); } },
+  crate: ({ bag, age }, full, rail) => { let v = 0, n = 0; bag.forEach((b, c) => { if (b) { v += g.drop(c, b, rail, age[c]); n += b; } }); if (!n) return; cheer(v, n); snd.sfx('poof', 0.7, 0.8); if (full && g.st.bulk) { const e = v * g.st.bulk; g.gain(e); ui.earn(e); snd.sfx('coin', 0.7, 0.8); items.burst(1, PIT.x, 0.4, PIT.z, 10, 1.6); } },
   boxed: () => snd.sfx('pop', 0.3, 1.2 + Math.random() * 0.4),
   land: (big) => { if (landT > 0) return; landT = 0.06; snd.sfx('cut', big ? 0.5 : 0.22, big ? 0.55 : 0.8 + Math.random() * 0.2); },
 };
@@ -293,11 +293,11 @@ function move(dt: number) {
 }
 function step(dt: number) {
   wilt(dt);
-  if (ending) { ending += dt; const t = 3.65 - Math.cos(ending * 0.07) * 0.6; g.now += dt; // 木や岩にさえぎられない向きだけを、ゆっくり行き来する
-    U.time.value = g.now; endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); crops.update(endCam.position); world.lod(endCam.position); world.update(dt, endCam.position, 0.78); }
+  if (ending) { ending += dt; const t = 3.65 - Math.cos(ending * 0.07) * 0.6; U.time.value += dt; // 木や岩にさえぎられない向きだけを、ゆっくり行き来する
+    endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); crops.update(endCam.position); world.lod(endCam.position); world.update(dt, endCam.position, 0.78); }
   if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.update(dt); return; }
   const idle = ui.paused || fading, stop = g.tool === 3; // コンベアを置くあいだは、時間が止まる
-  if (!stop) g.now += dt; U.time.value = g.now; const st = g.st, fast = pep(); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
+  if (!idle && !stop && (g.day > 1 || g.picked > 0)) g.now += dt; if (!stop) U.time.value += dt; U.now.value = g.now; const st = g.st, fast = pep(); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
   // 時計。いちばん最初の1本を抜くまでは進まない
   if (!idle && !stop && (g.day > 1 || g.picked > 0)) { g.clock += dt; if (g.phase === 'day' && g.clock >= st.day) { g.phase = 'dusk'; snd.sfx('fanfare', 0.35, 0.7); } }
   // 日が暮れて残業も終わると、泉とコンベアが止まる
@@ -364,7 +364,8 @@ function step(dt: number) {
   }
   if (g.phase === 'day' && !idle && !stop) autoT = Math.min(st.auto, autoT + st.auto * dt); while (autoT >= 1) { autoT--; const i = g.nextEmpty(); if (i < 0) { autoT = 0; break; } g.plant(i, g.seed); crops.add(i, g); }
   if (stop) robots.pops(dt); else if (!idle) robots.update(dt, g, work, pos, belts, items, bot);
-  if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? inCone : undefined);
+  if (!idle && !stop) spoilIn(g, dt, st);
+  items.still = stop; if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? inCone : undefined);
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
   crops.update(cam.position); world.lod(cam.position); world.update(dt, pos, stage(g.clock / st.day, Math.max(0, g.clock - st.day))); held.update(dt, g, walk * v + 0.0001, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, suck || blow, grab, charge, slam); mx = my = 0;
   hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far, !!boxed); ui.update(dt); snd.update(dt);
