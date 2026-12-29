@@ -28,7 +28,7 @@ const WINGS: { parts: [string, number, number, number, number][]; solid: [number
   { parts: [['hutTower', -9.4, -1.2, 0.3, 2.0]], solid: [[-9.4, -1.2, 4.2]], smoke: [[-8.9, -2.4, 11.9]] },
 ];
 export class World {
-  scene = new THREE.Scene(); private light = new Light(); private sky: Sky; private lamps: THREE.PointLight[] = []; private lampMat!: THREE.MeshLambertMaterial; private fence: THREE.InstancedMesh; private target = { hw: 0, d: 0 };
+  scene = new THREE.Scene(); private light = new Light(); private sky: Sky; private lamps: THREE.PointLight[] = []; private lampMat!: THREE.MeshLambertMaterial; private fence: THREE.InstancedMesh; target = { hw: 0, d: 0 };
   /** 畑が広がると切りひらかれる物。木は [x, z, 幹の太さ] */
   private wild: { x: number; z: number; pad: number; r: number; set: (on: boolean) => void; on: boolean }[] = [];
   private a: Assets; private hole = { value: new THREE.Vector3(PIT.x, PIT.z, PIT.r) };
@@ -155,6 +155,8 @@ export class World {
   /** 立っている木に重なるか */
   blocked(x: number, z: number, r: number) { return this.wild.some((w) => w.on && w.r > 0 && Math.hypot(w.x - x, w.z - z) < w.r + r); }
   /** 木から押しもどす */
+  /** 立っている木や岩 [x, z, 半径] */
+  posts() { return this.wild.filter((w) => w.on && w.r > 0).map((w): [number, number, number] => [w.x, w.z, w.r]); }
   shove(p: THREE.Vector3, r: number) { for (const w of this.wild) if (w.on && w.r > 0) { const dx = p.x - w.x, dz = p.z - w.z, m = w.r + r, d = Math.hypot(dx, dz) || 1; if (d < m) { p.x = w.x + (dx / d) * m; p.z = w.z + (dz / d) * m; } } }
   /** 畑の大きさ。柵も動かす */
   setField(n: number, now = false) { const hw = (n * SPACING) / 2 + 0.25, d = n * SPACING + 0.55; this.target = { hw, d }; for (const w of this.wild) { const on = !(Math.abs(w.x) < hw + w.pad && w.z > -d - 2 - w.pad); if (on !== w.on) { w.on = on; w.set(on); } } this.lodAt.x = 1e9; if (now) U.field.value.set(hw, d); this.layFence(); }

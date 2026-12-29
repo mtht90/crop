@@ -57,6 +57,7 @@ const music: Credit[] = [
 ];
 const others: Credit[] = [
   ['アイコン', 'Lorc, Delapouite (game-icons.net)', 'https://game-icons.net/', 'CC BY 3.0'],
+  ['物理演算 Rapier', 'Dimforge', 'https://rapier.rs/', 'Apache 2.0'],
   ['LINE Seed JP', 'LY Corporation, RixFont, Fontworks', 'https://fonts.google.com/specimen/LINE+Seed+JP', 'SIL OFL 1.1'],
 ];
 export const credits: [string, Credit[]][] = [['3Dモデルと絵', models], ['音楽', music], ['効果音', sounds], ['アイコンと文字', others]];

@@ -11,6 +11,7 @@ import { Hut } from './hut';
 import { Items, toss, type Hooks } from './items';
 import { Mower, type MowerHooks } from './mower';
 import { Parcels } from './parcels';
+import { Physics } from './physics';
 import { Robots, type Cage, type RobotHooks } from './robots';
 import { stage } from './sky';
 import { Game, TOUGH, along, base, cx, cz, type Belt, type Dock, type Tool } from './state';
@@ -27,12 +28,15 @@ const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); cam.rotation.order = 
 
 const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 100 + '%'; });
 const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a, crops), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a, crops), giant = new GiantView(crops);
+items.phys = await Physics.load();
 const first = !g.load(); if (first) g.fresh();
 await document.fonts.load('40px seed', '畑$1').catch(() => 0);
 world.scene.add(crops.group, items.group, belts.group, parcels.group, robots.group, mower.group, bombs.group, giant.group, cam); parcels.set(g.parcels); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes); items.setBigs(g.big); if (g.mower) { mower.park(g.mower); mower.load.bag = CROPS.map((_, i) => g.mower!.bag[i] ?? 0); } world.setHut(hutN());
 /** 強化の数で、小屋が大きくなる */
 function hutN() { return [18, 45, 80, 115].filter((n) => g.own.size >= n).length; }
-function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base)]); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); }
+function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base)]); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); solids(); }
+/** 物理演算の、動かない物を置きなおす */
+function solids() { items.phys?.lay(belts, [...world.solid, ...world.posts(), ...g.arms.map((k): [number, number, number] => [bx(bi(k)), bz(bj(k)), 0.3]), ...(g.giant ? [[bx(bi(g.giant.k)), bz(bj(g.giant.k)), 0.8] as [number, number, number]] : [])], world.target.hw + 0.85, -2.85 - world.target.d, FRONT + 0.6); }
 for (let i = 0; i < g.bots; i++) robots.add(0, 0, Math.PI, g.cages[i]); robots.line(bz(1));
 function crateN() { return g.st.crate ? g.st.crates : 0; }
 for (const i of g.cells()) crops.add(i, g);
@@ -199,7 +203,7 @@ function pluck(i: number, to: 0 | 1, vx: number, vy: number, vz: number, byTool 
 const q2 = new THREE.Vector3(), hand = new THREE.Vector3(), hold = new THREE.Vector3(), was = new THREE.Vector3(), drift = new THREE.Vector3(), jit = (k: number) => (Math.random() - 0.5) * k;
 /** つかんでいる物を離す。toss が真なら、ねらった穴やコンベアへ放りこむ */
 function letGo(aimed: boolean) {
-  if (!items.grabbing) return; const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1, Math.min(3, v.y)); const k = Math.min(1, (3.2 + g.st.thr * 0.5) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
+  if (!items.grabbing) return; const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1.5, Math.min(4.2, v.y)); const k = Math.min(1, ((big ? 4 : 5.5) + g.st.thr * 0.5) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
   items.release(to && { ...to, y: to.pit ? 0 : to.y }, v); throwT = 0.15; snd.sfx('wind', to ? 0.5 : 0.2, big ? 0.8 : 1.4); held.play(to ? 'punch' : 'put', 2.4, 0.12);
 }
 /** 吸引機の中身を、穴やベルトへ吹き出す */
