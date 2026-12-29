@@ -1,49 +1,187 @@
-// 作物と強化の数字はここに全部ある
+// 作物・スキルツリー・能力の数字はここに全部ある
 export type CropId = 'carrot' | 'wheat' | 'onion' | 'potato' | 'tomato' | 'corn' | 'pumpkin';
-export type Crop = { id: CropId; name: string; price: number; grow: number; tug: number; unlock: number };
-/** price: 1個の値段 / grow: 育つ秒数 / tug: 引く重さ / unlock: 種の値段 */
+export type Crop = { id: CropId; name: string; price: number; grow: number; tug: number };
+/** price: 1個の値段 / grow: 育つ秒数 / tug: 引く重さ */
 export const CROPS: Crop[] = [
-  { id: 'carrot', name: 'にんじん', price: 1, grow: 22, tug: 4, unlock: 0 },
-  { id: 'wheat', name: 'こむぎ', price: 2, grow: 14, tug: 2, unlock: 60 },
-  { id: 'onion', name: 'たまねぎ', price: 6, grow: 36, tug: 5, unlock: 400 },
-  { id: 'potato', name: 'じゃがいも', price: 16, grow: 52, tug: 7, unlock: 2200 },
-  { id: 'tomato', name: 'トマト', price: 32, grow: 34, tug: 5, unlock: 9000 },
-  { id: 'corn', name: 'とうもろこし', price: 95, grow: 70, tug: 9, unlock: 42000 },
-  { id: 'pumpkin', name: 'かぼちゃ', price: 420, grow: 120, tug: 16, unlock: 220000 },
+  { id: 'carrot', name: 'にんじん', price: 1, grow: 22, tug: 4 },
+  { id: 'wheat', name: 'こむぎ', price: 2, grow: 14, tug: 2 },
+  { id: 'onion', name: 'たまねぎ', price: 6, grow: 36, tug: 5 },
+  { id: 'potato', name: 'じゃがいも', price: 16, grow: 52, tug: 7 },
+  { id: 'tomato', name: 'トマト', price: 32, grow: 34, tug: 5 },
+  { id: 'corn', name: 'とうもろこし', price: 95, grow: 70, tug: 9 },
+  { id: 'pumpkin', name: 'かぼちゃ', price: 420, grow: 120, tug: 16 },
 ];
 export const SPACING = 0.45, MAXN = 80;
 export const FIELD = [16, 24, 34, 46, 60, 80]; // 一辺の株の数
 export const FRONT = -2.4; // 手前の列の z。畑は奥と左右へ広がる
+/** はじめの何日かは、おまけで畑いっぱいに生える */
+export const GIFT_DAYS = 3;
+/** 金の作物1つで入る、ふつうの何個ぶんか */
+export const GOLD = 25;
 
-export type UpId = 'pull' | 'hold' | 'bag' | 'speed' | 'reach' | 'fork' | 'forkW' | 'forkS' | 'field' | 'grow' | 'sow' | 'auto' | 'price';
-export type Up = { id: UpId; group: number; name: string; desc: string; icon: string; max: number; cost: number; rate: number; need?: UpId; show: (l: number) => string };
-export const GROUPS = ['からだ', 'フォーク', '畑'];
-const pow = [1, 1.5, 2.2, 3.4, 5, 8, 16], bag = [10, 20, 40, 70, 120, 200, 350, 600, 1000];
-const fw = [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0], sw = [0.3, 0.8, 1.4, 2.2, 3.4], au = [0, 3, 8, 20, 50, 130, 400];
-export const UPS: Up[] = [
-  { id: 'pull', group: 0, name: 'ひっぱる力', desc: '少ない回数で抜ける', icon: 'fist', max: 6, cost: 12, rate: 2.3, show: (l) => `力 ${pow[l]}` },
-  { id: 'hold', group: 0, name: '長押し', desc: '押しっぱなしで引きつづける', icon: 'hold', max: 1, cost: 20, rate: 1, show: (l) => (l ? '長押しOK' : '1回ずつ') },
-  { id: 'bag', group: 0, name: '大きなかご', desc: '一度に運べる数がふえる', icon: 'bag', max: 8, cost: 15, rate: 2.6, show: (l) => `${bag[l]}個` },
-  { id: 'speed', group: 0, name: '長ぐつ', desc: '歩くのが速くなる', icon: 'boot', max: 5, cost: 40, rate: 2.4, show: (l) => `速さ ${100 + l * 14}%` },
-  { id: 'reach', group: 0, name: '拾う広さ', desc: '落ちた作物が遠くから集まる', icon: 'magnet', max: 6, cost: 70, rate: 2.5, show: (l) => `${(2.2 + l * 0.7).toFixed(1)}m` },
-  { id: 'fork', group: 1, name: '熊手フォーク', desc: 'まとめて掘り起こす道具', icon: 'fork', max: 1, cost: 150, rate: 1, show: (l) => (l ? '持っている' : 'まだない') },
-  { id: 'forkW', group: 1, name: '幅広の歯', desc: 'ひと振りの広さがふえる', icon: 'width', max: 6, cost: 220, rate: 2.9, need: 'fork', show: (l) => `はば ${fw[l]}m` },
-  { id: 'forkS', group: 1, name: '軽い柄', desc: '振る速さが上がる', icon: 'swing', max: 5, cost: 260, rate: 2.7, need: 'fork', show: (l) => `${(1 / (0.62 / (1 + l * 0.28))).toFixed(1)}回/秒` },
-  { id: 'field', group: 2, name: '畑を広げる', desc: '柵を動かして植える場所をふやす', icon: 'field', max: 5, cost: 180, rate: 7, show: (l) => `${FIELD[l] ** 2}株` },
-  { id: 'auto', group: 2, name: '自動の種まき', desc: 'あいた土に種が勝手に植わる', icon: 'auto', max: 6, cost: 320, rate: 4, show: (l) => (l ? `毎秒 ${au[l]}株` : 'なし') },
-  { id: 'sow', group: 2, name: '種のばらまき', desc: '一度にまける広さがふえる', icon: 'sow', max: 4, cost: 45, rate: 3, show: (l) => `はば ${(sw[l] * 2).toFixed(1)}m` },
-  { id: 'grow', group: 2, name: 'いい肥料', desc: '作物が早く育つ', icon: 'grow', max: 7, cost: 110, rate: 3.1, show: (l) => `育つ時間 ${Math.round(100 * 0.86 ** l)}%` },
-  { id: 'price', group: 2, name: '味の良さ', desc: '作物が高く売れる', icon: 'price', max: 10, cost: 130, rate: 2.8, show: (l) => `値段 ×${(1 + l * 0.3).toFixed(1)}` },
-];
-export type Levels = Record<UpId, number>;
-export const stats = (l: Levels) => ({
-  pull: pow[l.pull], hold: l.hold > 0, bag: bag[l.bag], speed: 4.4 * (1 + l.speed * 0.14), reach: 2.2 + l.reach * 0.7, fork: l.fork > 0, forkW: fw[l.forkW],
-  forkD: 1.15 + l.forkW * 0.28, forkT: 0.62 / (1 + l.forkS * 0.28), n: FIELD[l.field], auto: au[l.auto], sow: sw[l.sow], grow: 0.86 ** l.grow, price: 1 + l.price * 0.3,
-});
-export type Stats = ReturnType<typeof stats>;
-export const costOf = (u: Up, l: number) => { const c = u.cost * u.rate ** l, m = 10 ** Math.max(0, Math.floor(Math.log10(c)) - 1); return Math.round(c / m) * m; };
-export const fmt = (v: number) => {
-  v = Math.floor(v); if (v < 1e4) return v.toLocaleString('ja-JP');
-  for (const [d, n] of [[1e12, '兆'], [1e8, '億'], [1e4, '万']] as const) if (v >= d) { const x = v / d; return (x < 10 ? x.toFixed(2) : x < 100 ? x.toFixed(1) : Math.floor(x).toLocaleString('ja-JP')) + n; }
-  return String(v);
+/** 何も持っていないときの能力 */
+export const BASE = {
+  pull: 1, tugT: 0.2, hold: 0, handN: 0, chain: 0, bag: 10, speed: 4.4, reach: 2.2,
+  fork: 0, forkW: 1, forkD: 1.15, forkT: 0.62, twice: 0, vac: 0, vacL: 3.4, vacP: 7, vacA: 0.34, storm: 0,
+  field: 0, auto: 0, sow: 0.3, grow: 1, dbl: 0, night: 0, replant: 0,
+  c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, c6: 0, p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1, gold: 0, goldX: 1, dawn: 0,
+  price: 1, bulk: 0, variety: 0, stall: 3.6, early: 0, later: 0, fame: 0,
+  day: 90, over: 0, market: 0, pep: 0, dew: 0,
 };
+export type StatId = keyof typeof BASE;
+export type Raw = Record<StatId, number>;
+const pct = (v: number) => `${Math.round(v * 100)}%`, x1 = (v: number) => (Math.round(v * 100) / 100).toString();
+/** 説明の札に出す「いま → 買ったあと」。ここにない能力は、文だけで説明する */
+export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
+  pull: ['引く力', x1], tugT: ['引く間かく', (v) => x1(v) + '秒'], bag: ['かご', (v) => fmt(v) + '個'], speed: ['歩く速さ', (v) => pct(v / BASE.speed)], reach: ['拾える広さ', (v) => v.toFixed(1) + 'm'],
+  forkW: ['ひと振りの幅', (v) => v.toFixed(1) + 'm'], forkD: ['ひと振りの奥行き', (v) => v.toFixed(1) + 'm'], forkT: ['振る速さ', (v) => (1 / v).toFixed(1) + '回/秒'],
+  vacL: ['届く長さ', (v) => v.toFixed(1) + 'm'], vacP: ['吸う力', x1], vacA: ['吸い口の広さ', (v) => Math.round((v * 360) / Math.PI) + '度'],
+  field: ['畑', (v) => fmt(FIELD[v] ** 2) + '株'], auto: ['自動の種まき', (v) => `毎秒${v}株`], sow: ['まく幅', (v) => (v * 2).toFixed(1) + 'm'], grow: ['育つ時間', pct], dbl: ['2個とれる確率', pct], replant: ['すぐ植わる確率', pct],
+  chain: ['つられて抜ける確率', pct], gold: ['金の作物が出る確率', (v) => x1(v * 100) + '%'], goldX: ['金の作物の値うち', (v) => `${GOLD * v}個ぶん`],
+  price: ['売り値', (v) => '×' + x1(v)], bulk: ['満タンで売ったとき', (v) => '+' + pct(v)], variety: ['1種類につき', (v) => '+' + pct(v)], stall: ['売り場に届く距離', (v) => v.toFixed(1) + 'm'], early: ['朝30秒の売り値', (v) => '+' + pct(v)],
+  later: ['翌朝の後払い', (v) => pct(v)], fame: ['畑の大きさ1段につき', (v) => '+' + pct(v)], day: ['1日の長さ', (v) => v + '秒'], over: ['残業できる時間', (v) => v + '秒'], market: ['日暮れ後の売り値', (v) => '+' + pct(v)],
+  p0: ['にんじん', (v) => '×' + v], p1: ['こむぎ', (v) => '×' + v], p2: ['たまねぎ', (v) => '×' + v], p3: ['じゃがいも', (v) => '×' + v], p4: ['トマト', (v) => '×' + v], p5: ['とうもろこし', (v) => '×' + v], p6: ['かぼちゃ', (v) => '×' + v],
+};
+
+export type Branch = 'O' | 'H' | 'T' | 'F' | 'C' | 'S' | 'D' | 'X';
+/** 枝の名前と、中心から見た向き(度。右が0で左回り) */
+export const BRANCH: Record<Branch, { name: string; a: number }> = {
+  O: { name: '', a: 0 }, H: { name: 'からだ', a: 180 }, T: { name: '道具', a: 240 }, F: { name: '畑', a: 300 }, C: { name: '作物', a: 120 }, S: { name: '商売', a: 0 }, D: { name: '時間', a: 60 }, X: { name: '合わせ技', a: 0 },
+};
+/** r: 中心からの段 / s: 枝の中での左右のずれ / fx: '+足す' か 'x掛ける' */
+export type Node = { id: string; b: Branch; r: number; s: number; name: string; desc: string; icon: string; need: string[]; fx: Partial<Record<StatId, string>>; cost: number; x: number; y: number };
+type Row = [id: string, r: number, s: number, name: string, desc: string, icon: string, need: string, fx: Node['fx'], cost: number, a?: number];
+const T: Partial<Record<Branch, Row[]>> = {
+  O: [['o', 0, 0, 'はじめの一株', '手で引っこ抜いた、最初のにんじん。ここから枝がのびていく。', '@0', '', {}, 0]],
+  H: [
+    ['h1', 1, 0, '軍手', 'しっかり握れて、少ない回数で抜ける。', 'gloves', 'o', { pull: 'x1.6' }, 8],
+    ['h2', 2, -0.5, '長押し', '左クリックを押しっぱなしにすると、引きつづける。', 'hand', 'h1', { hold: '+1' }, 15],
+    ['h3', 3, -1, '踏んばり', '足を開いて腰を落とす。', 'fist', 'h2', { pull: 'x1.5' }, 94],
+    ['h4', 4, -1.3, 'てこの原理', '力の入れどころがわかってきた。', 'biceps', 'h3', { pull: 'x1.7' }, 1300],
+    ['h5', 5, -1.5, '手ばやさ', '休まずに次を引く。', 'slash', 'h4', { tugT: 'x0.7' }, 16000],
+    ['h6', 6, -1.6, '両手で抜く', 'となりの1株もいっしょに引ける。', 'swap', 'h5', { handN: '+1' }, 190000],
+    ['h7', 7, -1.3, '怪力', 'さらに2株、いっしょに引ける。', 'crown', 'h6', { pull: 'x3', handN: '+2' }, 10000000],
+    ['b1', 2, 0.5, '編みかご', '一度に運べる数がふえる。', 'basket', 'h1', { bag: '+10' }, 13],
+    ['b2', 3, 1, '背負いかご', '両手があいて、たくさん運べる。', 'pack1', 'b1', { bag: '+20' }, 75],
+    ['b3', 4, 1.3, '大きな背負いかご', '肩ひもを太くした。', 'pack2', 'b2', { bag: 'x2.5' }, 1100],
+    ['b4', 5, 1.5, '荷車', '売り場への行き来がへる。', 'barrow', 'b3', { bag: 'x2.5' }, 21000],
+    ['b5', 6, 1.6, '二段の荷車', '落とさないように、そっと。', 'crate', 'b4', { bag: 'x3' }, 580000],
+    ['b6', 7, 1.3, '底なしの箱', 'どこにつながっているのかは、だれも知らない。', 'box', 'b5', { bag: 'x4' }, 38000000],
+    ['w1', 3, 0, '長ぐつ', 'ぬかるみでも平気。', 'boots', 'h2 b1', { speed: 'x1.15' }, 54],
+    ['w2', 4, 0, '拾いじょうず', '落ちた作物が、遠くから集まってくる。', 'magnet', 'w1', { reach: '+1' }, 430],
+    ['w3', 5, 0, '走りこみ', '毎朝の日課。', 'run', 'w2', { speed: 'x1.2' }, 9600],
+    ['w4', 6, 0, '引きよせる手', '呼べば来る。', 'star', 'w3', { reach: '+1.8', speed: 'x1.15' }, 110000],
+  ],
+  T: [
+    ['t1', 1, 0, '熊手フォーク', 'まとめて掘り起こす道具。2キーで持ちかえる。', 'fork', 'o', { fork: '+1' }, 75],
+    ['t2', 2, -0.5, '幅広の歯', 'ひと振りで、となりの列まで届く。', 'rake', 't1', { forkW: '+0.4' }, 230],
+    ['t3', 2, 0.5, '軽い柄', '振る速さが上がる。', 'slash2', 't1', { forkT: 'x0.8' }, 210],
+    ['t4', 3, -1, '五本歯', '歯を2本足した。', 'trident', 't2', { forkW: '+0.5' }, 2700],
+    ['t5', 3, 1, '油をさす', '動きがなめらかになる。', 'oil', 't3', { forkT: 'x0.8' }, 2200],
+    ['t6', 3, 0, '長い歯', '奥の株まで掘り起こせる。', 'spade', 't2 t3', { forkD: '+0.5' }, 1500],
+    ['t7', 4, -1.3, '鉄の歯', '固い土でも曲がらない。', 'plow', 't4', { forkW: '+0.7' }, 23000],
+    ['t8', 4, 1.3, '振りぬき', '勢いのまま次のひと振りへ。', 'blades', 't5', { forkT: 'x0.8' }, 21000],
+    ['v1', 4, 0, '吸引機', '押しているあいだ、前の作物を根こそぎ吸いこむ。3キーで持ちかえる。', 'vacuum', 't6', { vac: '+1' }, 15000],
+    ['t9', 5, -1.5, '巨大フォーク', 'もう農具には見えない。', 'tractor', 't7', { forkW: '+1.1', forkD: '+0.5' }, 310000],
+    ['t10', 5, 1.5, '二段がえし', 'ひと振りで、その奥もつづけて掘り起こす。', 'cycle', 't8', { twice: '+1' }, 360000],
+    ['v2', 5, -0.5, '長いホース', '遠くから吸える。', 'beam', 'v1', { vacL: '+1.2' }, 68000],
+    ['v3', 5, 0.5, '強い吸いこみ', '重い作物もすぐ抜ける。', 'wind', 'v1', { vacP: 'x2' }, 87000],
+    ['v4', 6, -0.6, '広い吸い口', '横まで吸える。', 'cone', 'v2', { vacA: '+0.25' }, 1200000],
+    ['v5', 6, 0.6, '大きなモーター', '音もすごい。', 'gears', 'v3', { vacP: 'x2.5' }, 1900000],
+    ['v6', 7, 0, '竜巻', '前だけでなく、自分のまわりぜんぶを吸いこむ。', 'tornado', 'v4 v5', { storm: '+1', vacL: '+0.8' }, 89000000],
+  ],
+  F: [
+    ['f1', 1, 0, '種のばらまき', '右クリックで、一度に広くまける。', 'seed', 'o', { sow: '+0.5' }, 13],
+    ['f2', 2, -0.5, '畑を広げる', '柵を外へ動かして、植える場所をふやす。', 'expand', 'f1', { field: '+1' }, 140],
+    ['f3', 2, 0.5, 'いい肥料', '作物が早く育つ。', 'fert', 'f1', { grow: 'x0.8' }, 94],
+    ['f4', 3, -1, 'となりの空き地', '畑がさらに広がる。', 'wheat', 'f2', { field: '+1' }, 5000],
+    ['a1', 3, 0, '自動の種まき', 'あいた土に、選んだ種がひとりでに植わる。', 'sprout', 'f2 f3', { auto: '+3' }, 630],
+    ['f5', 3, 1, 'たい肥', '秋の落ち葉をねかせておいた。', 'leaves', 'f3', { grow: 'x0.8' }, 1700],
+    ['f6', 4, -1.3, '丘のふもとまで', '畑がさらに広がる。', 'hills', 'f4', { field: '+1' }, 43000],
+    ['a2', 4, 0, '種まきの列', '一列ずつ、せっせと植わっていく。', 'dig', 'a1', { auto: '+9' }, 12000],
+    ['f7', 4, 1.3, 'ふかふかの土', 'ときどき、1株から2個とれる。', 'root', 'f5', { dbl: '+0.12' }, 17000],
+    ['f8', 5, -1.5, '村のはずれまで', '畑がさらに広がる。', 'village', 'f6', { field: '+1' }, 820000],
+    ['a3', 5, 0, '種まき隊', '数でおす。', 'farmer', 'a2', { auto: '+40' }, 160000],
+    ['f9', 5, 1.5, '雨のおまじない', '夜のうちに、ひと雨くる。', 'rain', 'f7', { grow: 'x0.75' }, 190000],
+    ['f10', 6, -1.6, '見わたすかぎり', '畑がいちばん大きくなる。', 'mountains', 'f8', { field: '+1' }, 26000000],
+    ['a4', 6, 0, '種の雨', 'あいたそばから植わる。', 'whirl', 'a3', { auto: '+200' }, 4300000],
+    ['f11', 6, 1.6, '双子の実', '2個とれることが、もっとふえる。', 'fruit', 'f9', { dbl: '+0.2' }, 6500000],
+    ['a5', 7, 0, '小人の夜なべ', '寝ているあいだに、あいた土ぜんぶに種が植わる。', 'dwarf', 'a4', { night: '+1' }, 81000000],
+  ],
+  C: [
+    ['c1', 1, 0, 'こむぎの種', '1個2コイン。軽くて、14秒で育つ。ホイールで種を選べる。', 'wheat2', 'o', { c1: '+1' }, 48],
+    ['c2', 2, 0, 'たまねぎの種', '1個6コイン。36秒で育つ。', '@2', 'c1', { c2: '+1' }, 860],
+    ['c3', 3, 0, 'じゃがいもの種', '1個16コイン。52秒で育つ。', '@3', 'c2', { c3: '+1' }, 12000],
+    ['c4', 4, 0, 'トマトの種', '1個32コイン。軽くて、34秒で育つ。', '@4', 'c3', { c4: '+1' }, 82000],
+    ['c5', 5, 0, 'とうもろこしの種', '1個95コイン。70秒で育つ。', '@5', 'c4', { c5: '+1' }, 1200000],
+    ['c6', 6, 0, 'かぼちゃの種', '1個420コイン。120秒で育つ。とても重い。', '@6', 'c5', { c6: '+1' }, 26000000],
+    ['p0', 2.2, -0.95, '甘いにんじん', 'にんじんが高く売れる。', 'carrot', 'c1', { p0: 'x4' }, 260],
+    ['p1', 3.3, -1.25, '焼きたてのパン', 'こむぎが高く売れる。', 'bread', 'p0', { p1: 'x4' }, 3300],
+    ['p2', 3, 1.2, 'あめ色のたまねぎ', 'たまねぎが高く売れる。', 'pot', 'c2', { p2: 'x3' }, 7000],
+    ['p3', 4.3, -1.4, 'ほくほくのいも', 'じゃがいもが高く売れる。', 'fries', 'c3', { p3: 'x3' }, 45000],
+    ['p4', 5.4, -1.4, '完熟トマト', 'トマトが高く売れる。', 'ketchup', 'c4', { p4: 'x3' }, 630000],
+    ['p5', 6.4, -1.3, '朝もぎとうもろこし', 'とうもろこしが高く売れる。', 'corn', 'c5', { p5: 'x3' }, 12000000],
+    ['p6', 7, 0, 'おばけかぼちゃ', 'かぼちゃが高く売れる。', 'pumpkin', 'c6', { p6: 'x3' }, 250000000],
+    ['g1', 4, 1.4, '金の作物', 'まれに金の作物が混じる。抜いたその場で大金になる。', 'sparkles', 'p2', { gold: '+0.01' }, 32000],
+    ['g2', 5, 1.5, '金の種', '金の作物が出やすくなる。', 'apple', 'g1', { gold: '+0.015' }, 580000],
+    ['g3', 6, 1.6, '純金', '金の作物の値うちが上がる。', 'goldstack', 'g2', { goldX: 'x2' }, 16000000],
+  ],
+  S: [
+    ['s1', 1, 0, '元気なあいさつ', 'いい声だと、よく売れる。', 'talk', 'o', { price: 'x1.2' }, 28],
+    ['s2', 2, -0.5, 'きれいに洗う', '土を落として並べる。', 'soap', 's1', { price: 'x1.2' }, 180],
+    ['s3', 2, 0.5, '満タン売り', 'かごをいっぱいにして売ると、おまけがつく。', 'chest', 's1', { bulk: '+0.2' }, 230],
+    ['s4', 3, -1, '手書きの値札', '丸い字がかわいいと評判。', 'tag', 's2', { price: 'x1.25' }, 2400],
+    ['s5', 3, 1, '品ぞろえ', 'その日に売った作物の種類が多いほど、高く売れる。', 'drop', 's3', { variety: '+0.06' }, 3600],
+    ['s6', 3, 0, '遠くからどうぞ', '売り場に近づききらなくても売れる。', 'horn', 's2 s3', { stall: '+2.4' }, 780],
+    ['s7', 4, -1.3, '産地の名札', 'この畑の作物だとわかるようにした。', 'laurels', 's4', { price: 'x1.25' }, 26000],
+    ['s8', 4, 1.3, '箱ごとどうぞ', '満タンで売ったときのおまけが大きくなる。', 'crate2', 's5', { bulk: '+0.3' }, 31000],
+    ['s9', 4, 0, '朝市', '朝の30秒は、高く売れる。', 'mug', 's6', { early: '+0.5' }, 18000],
+    ['s10', 5, -1.5, '町の人気もの', '行列ができるようになった。', 'trophy', 's7', { price: 'x1.3' }, 380000],
+    ['s11', 5, 1.5, 'なんでもそろう店', '種類の多さが、もっと効く。', 'shop', 's8', { variety: '+0.1' }, 440000],
+    ['s12', 6, -1, '王さまの注文', 'お城から毎週使いが来る。', 'chalice', 's10', { price: 'x1.5' }, 12000000],
+    ['s13', 6, 1, '後払いの注文', 'その日の売り上げの一部が、翌朝もう一度届く。', 'mail', 's11', { later: '+0.15' }, 8800000],
+    ['s14', 7, 0, '世界のごちそう', '船に乗って、海の向こうへ。', 'world', 's12 s13', { price: 'x2' }, 350000000],
+  ],
+  D: [
+    ['d1', 1, 0, '早起き', '日が暮れるまでの時間が長くなる。', 'alarm', 'o', { day: '+15' }, 22],
+    ['d2', 2, -0.5, 'もうすこしだけ', '時間がさらに長くなる。', 'glass', 'd1', { day: '+15' }, 160],
+    ['o1', 2, 0.5, '夕やけ残業', '日が暮れたあとも、少しだけ収穫をつづけられる。', 'sunset', 'd1', { over: '+10' }, 280],
+    ['d3', 3, -1, '長い午後', '時間がさらに長くなる。', 'cloud', 'd2', { day: '+20' }, 3000],
+    ['m1', 3, 0, '朝のコーヒー', '朝の30秒は、歩くのも道具を使うのも1.4倍速い。', 'coffee', 'd2 o1', { pep: '+1' }, 1300],
+    ['o2', 3, 1, '月あかり', '残業できる時間がのびる。', 'moon', 'o1', { over: '+10' }, 3900],
+    ['d4', 4, -1.3, '夏の日ざし', '時間がさらに長くなる。', 'sun', 'd3', { day: '+25' }, 28000],
+    ['m2', 4, 0, '朝つゆ', '1日の前半は、作物が2倍早く育つ。', 'dew', 'm1', { dew: '+1' }, 21000],
+    ['o3', 4, 1.3, '夜市', '日が暮れてから売ると、高く売れる。', 'lantern', 'o2', { market: '+0.25' }, 29000],
+    ['d5', 5, -1.5, 'のんびりした太陽', '時間がさらに長くなる。', 'rays', 'd4', { day: '+30' }, 470000],
+    ['o4', 5, 1.5, '畑の街灯', '残業できる時間がのびる。', 'lamp', 'o3', { over: '+20' }, 410000],
+    ['d6', 6, 0, '白夜', 'なかなか日が沈まない。', 'sunrise', 'd5 o4', { day: '+45' }, 18000000],
+  ],
+  // 2本の枝をつなぐ。最後の数字は向き
+  X: [
+    ['x1', 4.9, 0, '腰で振る', 'からだの使い方が、道具にも効いてくる。', 'rings', 'h4 t8', { forkT: 'x0.75', forkW: '+0.5' }, 96000, 210],
+    ['x2', 4.9, 0, '掘ってまく', 'フォークや吸引機で抜いた土に、その場で種が植わることがある。', 'spiral', 't7 f7', { replant: '+0.4' }, 110000, 270],
+    ['x3', 4.9, 0, '広い畑の評判', '畑が大きいほど、高く売れる。', 'twirl', 'f6 s8', { fame: '+0.1' }, 150000, 330],
+    ['x4', 4.9, 0, '夕市の行列', '日が暮れてから売ると、もっと高く売れる。', 'fire', 's7 o3', { market: '+0.4' }, 130000, 30],
+    ['x5', 4.9, 0, '朝日の金', '朝の30秒は、金の作物が4倍出やすい。', 'grail', 'd4 g1', { dawn: '+1', gold: '+0.005' }, 140000, 90],
+    ['x6', 4.9, 0, 'いもづる式', '手で抜くと、まわりの株がつられて抜けることがある。', 'vine', 'p3 b3', { chain: '+0.25' }, 68000, 150],
+  ],
+};
+const R = Math.PI / 180;
+export const NODES: Node[] = (Object.keys(T) as Branch[]).flatMap((b) => T[b]!.map(([id, r, s, name, desc, icon, need, fx, cost, a]) => {
+  const t = (a ?? BRANCH[b].a) * R;
+  return { id, b, r, s, name, desc, icon, need: need ? need.split(' ') : [], fx, cost, x: r * Math.cos(t) + s * Math.sin(t), y: -r * Math.sin(t) + s * Math.cos(t) };
+}));
+export const NODE = new Map(NODES.map((n) => [n.id, n]));
+
+export function stats(own: Iterable<string>, extra?: string) {
+  const add = { ...BASE } as Raw, mul: Partial<Raw> = {}, ids = new Set(own); if (extra) ids.add(extra);
+  for (const id of ids) { const n = NODE.get(id); if (!n) continue; for (const [k, v] of Object.entries(n.fx) as [StatId, string][]) if (v[0] === 'x') mul[k] = (mul[k] ?? 1) * +v.slice(1); else add[k] += +v.slice(1); }
+  for (const k of Object.keys(mul) as StatId[]) add[k] *= mul[k]!;
+  add.bag = Math.round(add.bag); return { ...add, n: FIELD[add.field] };
+}
+export type Stats = ReturnType<typeof stats>;
+export function fmt(v: number): string {
+  v = Math.floor(v + 1e-6); if (v < 1e4) return v.toLocaleString('ja-JP');
+  for (const [d, n] of [[1e12, '兆'], [1e8, '億'], [1e4, '万']] as const) if (v >= d) { const x = v / d; return (x < 10 ? (Math.floor(x * 100) / 100).toFixed(2) : x < 100 ? (Math.floor(x * 10) / 10).toFixed(1) : Math.floor(x).toLocaleString('ja-JP')).replace(/\.0+$/, '') + n; }
+  return String(v);
+}

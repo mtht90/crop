@@ -1,7 +1,7 @@
 // 葉・草・木に共通の、風で揺れて光を通すマテリアルと、葉の帯の形
 import * as THREE from 'three';
 
-export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() } };
+export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };
@@ -59,16 +59,16 @@ ${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uF
 
 export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
   const inject = (sh: THREE.WebGLProgramParametersWithUniforms) => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you;
+    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you; sh.uniforms.uLit = U.lit;
     sh.vertexShader = VERT_HEAD(o) + '\n' + sh.vertexShader.replace('#include <begin_vertex>', VERT(o));
   };
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: o.cut ?? 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true });
   m.onBeforeCompile = (sh) => {
     inject(sh);
     // 裏表で明るさが変わらないようにし、葉が光を通して見えるぶんを足す
-    sh.fragmentShader = (o.crop ? 'varying float vHot;\n' : '') + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uLit;\n' + (o.crop ? 'varying float vHot;\n' : '') + sh.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * uLit * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}`);
   };
   m.customProgramCacheKey = () => 'leaf' + JSON.stringify(o);
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide });

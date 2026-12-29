@@ -12,6 +12,11 @@ const models: Credit[] = [
   ["Stylized Bush", "danielpetrov", 'https://sketchfab.com/3d-models/9d9ce79d3ae040619e96d5b22c7de1a6', 'CC BY 4.0'], // bush1.glb
   ["Stylized Flowers and Dandelions", "BotanicalBlackSmith", 'https://sketchfab.com/3d-models/bffdeb9b066c43ac9456d9899e37d509', 'CC BY 4.0'], // flowers.glb
   ["Stylized Fence", "compotchino", 'https://sketchfab.com/3d-models/9d8ce953d9414a07b974af8629dda93a', 'CC BY 4.0'], // fence.glb
+  ["Stylized House", "MatthewTheoblad", 'https://sketchfab.com/3d-models/a89396566b6f43f7a1796ff8cf45c1b7', 'CC BY 4.0'], // house.glb
+  ["Lowpoly fantasy interior pack, part 1", "slagperch3d", 'https://sketchfab.com/3d-models/f48d7003c612463d8c314f45a40d9fef', 'CC BY 4.0'], // interior1.glb
+  ["Stylized Lantern", "RigiT", 'https://sketchfab.com/3d-models/a1d81e3e271d47ee8ab7c9a5625eea47', 'CC BY 4.0'], // lantern.glb
+  ["Leaf Blower", "jterry7484", 'https://sketchfab.com/3d-models/237ccd0ea03e466bbef30424dc631d6f', 'CC BY 4.0'], // blower.glb
+  ["Milky Way Skybox HDRI panorama", "alexandr.melas", 'https://sketchfab.com/3d-models/b57711d6a450410ca612c4a36f08ce21', 'CC BY 4.0'], // milky.glb
   ["Pitchfork", "drobluda", 'https://sketchfab.com/3d-models/fdb78f4805df4414a4da339015d00c6f', 'CC BY 4.0'], // fork.glb
   ["Stylized Wooden Crate (Box).", "rab8bit", 'https://sketchfab.com/3d-models/1745fd7ace2846bba2b34e31a448049a', 'CC BY 4.0'], // crate.glb
   ["Stylized Wooden Sign", "FrieDev", 'https://sketchfab.com/3d-models/7556d3e7237749eda5ee876736e5c601', 'CC BY 4.0'], // sign.glb
@@ -29,9 +34,13 @@ const sounds: Credit[] = [
   ['Error buzz (Soft UI SFX Free)', 'heyheytheree', 'https://freesound.org/s/871919/', 'CC BY 4.0'],
   ['Jingle_Achievement_00.wav', 'LittleRobotSoundFactory', 'https://freesound.org/s/270404/', 'CC BY 4.0'],
   ['short wind noise', 'michimuc2', 'https://freesound.org/s/195937/', 'CC BY 4.0'],
+  ['Rooster Calling, Close, A.wav', 'InspectorJ', 'https://freesound.org/s/439472/', 'CC BY 4.0'],
+  ['leaf blower sound effect', 'Garuda1982', 'https://freesound.org/s/570377/', 'CC BY 4.0'],
+  ['massive wooden door shut.aif', 'Tomlija', 'https://freesound.org/s/110104/', 'CC BY 3.0'],
 ];
 const music: Credit[] = [
   ['Rainbows', 'Kevin MacLeod (incompetech.com)', 'https://incompetech.com/', 'CC BY 4.0'],
+  ['Evening', 'Kevin MacLeod (incompetech.com)', 'https://incompetech.com/', 'CC BY 4.0'],
   ['Glitter Blast', 'Kevin MacLeod (incompetech.com)', 'https://incompetech.com/', 'CC BY 4.0'],
 ];
 const others: Credit[] = [

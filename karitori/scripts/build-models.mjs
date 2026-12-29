@@ -26,13 +26,19 @@ const ITEMS = [
   { name: 'stall', from: 'stall', skip: ['fish', 'hangingfish', 'woodfish', 'string', 'plane_low', 'pPlane', 'woodsupport'], pick: [''], h: 2.9 },
   { name: 'box', from: 'propfarm', pick: ['SM_StylizedFarm_Bin'], w: 1 }, { name: 'handcart', from: 'propfarm', pick: ['SM_StylizedFarm_HandCart'], w: 3 },
   { name: 'barrel', from: 'propfarm', pick: ['SM_StylizedFarm_WoodenBarrel'], h: 1 },
-  { name: 'shed', from: 'propfarm', pick: ['SM_StylizedFarm_Hen', 'SM_StylizedFarm_Coop', 'SM_StylizedFarm_Chicken', 'SM_StylizedFarm_House'], h: 3.4 },
+  // 建物は、右側の小さな棟だけを使う
+  { name: 'hut', from: 'house', pick: [''], minx: 0.48, h: 6 },
+  // 小屋の中と、外の街灯
+  { name: 'room', from: 'interior1', skip: ['Object_18', 'Object_8'], pick: [''], scale: 1, keep: 1 }, { name: 'fire', from: 'interior1', pick: ['Object_18'], scale: 1, keep: 1 },
+  { name: 'lantern', from: 'lantern', pick: [''], h: 2.7 }, { name: 'blower', from: 'blower', pick: [''], len: 0.8, center: 1 },
   { name: 'haycube', from: 'hay', pick: ['Cube_Straw01'], w: 1.5 },
   { name: 'coin', from: 'rewards', pick: ['SM_Rewards_CoinStar'], w: 0.3, center: 1 },
   { name: 'flowers', from: 'flowers', pick: ['Yellow_Flower_Patch'], h: 0.42 }, { name: 'dandelion', from: 'flowers', pick: ['Dandelion_Patch'], h: 0.4 },
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: 'rock' + i, from: 'rocks', nth: i, h: 1 })),
 ];
-const TEX = { plants: 1024, bush1: 1024, htree: 1024, stall: 1024, fence: 1024, fork: 1024, crate: 1024, sign: 512, rocks: 1024 };
+const TEX = { plants: 1024, bush1: 1024, htree: 1024, stall: 1024, fence: 1024, fork: 1024, crate: 1024, sign: 512, rocks: 1024, interior1: 768, lantern: 512, house: 1024, blower: 512 };
+// 送風機の絵は、実在の会社のロゴや注意書きが読めなくなるまでならし、黄色を朱色に寄せる
+const EDIT = { blower: (s) => s.median(23).modulate({ hue: -34, saturation: 1.05 }) };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = new Document();
@@ -60,11 +66,13 @@ async function material(from, m) {
   if (t) {
     if (!texCache.has(t)) {
       const size = TEX[from] ?? 512;
-      const img = await sharp(Buffer.from(t.getImage())).resize(size, size, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 90 }).toBuffer();
+      const im = sharp(Buffer.from(t.getImage())), img = await (EDIT[from]?.(im) ?? im).resize(size, size, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 90 }).toBuffer();
       texCache.set(t, doc.createTexture(from).setImage(img).setMimeType('image/webp'));
     }
     n.setBaseColorTexture(texCache.get(t));
   }
+  const e = m.getEmissiveTexture();
+  if (e && ['lantern', 'interior1'].includes(from)) n.setEmissiveFactor([1, 1, 1]).setEmissiveTexture(doc.createTexture(from + 'E').setImage(await sharp(Buffer.from(e.getImage())).resize(256).webp({ quality: 85 }).toBuffer()).setMimeType('image/webp'));
   matCache.set(key, n);
   return n;
 }
@@ -76,6 +84,7 @@ for (const it of ITEMS) {
   const nm = (n) => [clean(n.getName()), clean(n.getMesh().getName())];
   if (it.skip) nodes = nodes.filter((n) => !it.skip.some((p) => nm(n).some((v) => v.startsWith(p))));
   if (it.pick) nodes = nodes.filter((n) => it.pick.some((p) => clean(n.getName()).startsWith(p) || clean(n.getMesh().getName()).startsWith(p)));
+  if (it.minx !== undefined) nodes = nodes.filter((n) => { const M = n.getWorldMatrix(), P = n.getMesh().listPrimitives()[0].getAttribute('POSITION'); let lo = 1e9; for (let i = 0; i < P.getCount(); i++) lo = Math.min(lo, mul(M, P.getElement(i, []))[0]); return lo > it.minx; });
   const parts = new Map();
   for (const n of nodes) {
     const wm = n.getWorldMatrix(), skin = n.getSkin();
@@ -104,7 +113,7 @@ for (const it of ITEMS) {
   for (const g of parts.values()) for (const v of g.i) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], g.p[v * 3 + k]); hi[k] = Math.max(hi[k], g.p[v * 3 + k]); }
   const s = hi.map((v, k) => v - lo[k]);
   const sc = it.scale ?? (it.len ? it.len / Math.max(...s) : null) ?? (it.h ? it.h / s[1] : it.w / Math.max(s[0], s[2]));
-  const o = [(lo[0] + hi[0]) / 2, it.center ? (lo[1] + hi[1]) / 2 : lo[1], (lo[2] + hi[2]) / 2];
+  const o = it.keep ? [0, 0, 0] : [(lo[0] + hi[0]) / 2, it.center ? (lo[1] + hi[1]) / 2 : lo[1], (lo[2] + hi[2]) / 2];
   const mesh = doc.createMesh(it.name);
   let tris = 0;
   for (const [m, g] of parts) {
@@ -136,3 +145,5 @@ await sharp(await pull('grass', 'Grass_M')).webp({ quality: 88, alphaQuality: 90
 const hole = await sharp({ create: { width: 47, height: 104, channels: 4, background: '#000' } }).png().toBuffer();
 await sharp(await sharp(await pull('plants', 'Plants')).ensureAlpha().composite([{ input: hole, left: 494, top: 520, blend: 'dest-out' }]).png().toBuffer()).webp({ quality: 90, alphaQuality: 95 }).toFile(tdir + '/plants.webp');
 await sharp(path.join(dir, 'sky6k.jpg')).resize(4096).webp({ quality: 84 }).toFile(tdir + '/sky.webp');
+// 夜空の星。天の川の下半分だけを使う
+await sharp(Buffer.from((await load('milky')).getRoot().listTextures()[0].getImage())).extract({ left: 0, top: 545, width: 1024, height: 440 }).resize(1536, 660).webp({ quality: 80 }).toFile(tdir + '/stars.webp');

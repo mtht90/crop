@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import type { Assets } from './assets';
 import { FRONT, SPACING } from './data';
 import { Geo, U, leafMaterial } from './foliage';
+import { Light, Sky } from './sky';
 
 const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const CENTER = { x: 0, z: -18 }, ROAM = 40;
 export const STALL = new THREE.Vector3(6.6, 0, 0.9);
+/** 小屋の場所と向き、戸口の前 */
+export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0, 0, 5.4), LAMP = new THREE.Vector3(-7.1, 0, 7.4);
 /** ぶつかる物 [x, z, 半径] */
-export const SOLID: [number, number, number][] = [[7.5, 0.9, 1.75], [-9.5, 6.5, 2.9], [8.3, 4.0, 1.3], [-5.6, 3.6, 1.1], [6.4, 3.3, 0.6]];
+export const SOLID: [number, number, number][] = [[7.5, 0.9, 1.75], [HUT.x, HUT.z, 2.35], [8.3, 4.0, 1.3], [-3.4, 7.8, 1.1], [6.4, 3.3, 0.6], [-14.9, 3.6, 1.5], [LAMP.x, LAMP.z, 0.32]];
 export function height(x: number, z: number) {
   const r = Math.hypot(x - CENTER.x, z - CENTER.z);
   return ss(27, 62, r) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(74, 135, r) * 34 + ss(24, 32, r) * 0.25 * noise(x * 0.3, z * 0.3);
@@ -17,14 +20,15 @@ export function height(x: number, z: number) {
 const rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
 export class World {
-  scene = new THREE.Scene(); sun: THREE.DirectionalLight; private fence: THREE.InstancedMesh; private target = { hw: 0, d: 0 };
+  scene = new THREE.Scene(); private light = new Light(); private sky: Sky; private lamps: THREE.PointLight[] = []; private lampMat!: THREE.MeshLambertMaterial; private fence: THREE.InstancedMesh; private target = { hw: 0, d: 0 };
   private a: Assets;
   constructor(a: Assets) {
     this.a = a;
-    const s = this.scene; s.background = a.tex.sky; s.backgroundRotation.y = -0.5; s.fog = new THREE.Fog('#a9dcf5', 55, 230);
-    s.add(new THREE.HemisphereLight('#cfeaff', '#8fae4e', 1.75));
-    this.sun = new THREE.DirectionalLight('#fff0cf', 3.1); this.sun.castShadow = true; const c = this.sun.shadow; c.mapSize.set(2048, 2048); c.camera.left = c.camera.bottom = -24; c.camera.right = c.camera.top = 24; c.camera.near = 1; c.camera.far = 120; c.bias = -0.0006; c.normalBias = 0.05; c.intensity = 0.82;
-    s.add(this.sun, this.sun.target);
+    const s = this.scene; s.fog = new THREE.Fog('#a9dcf5', 55, 230); this.sky = new Sky(a.tex.sky, a.tex.stars); s.add(this.sky.mesh);
+    const sun = this.light.sun; sun.castShadow = true; const c = sun.shadow; c.mapSize.set(2048, 2048); c.camera.left = c.camera.bottom = -24; c.camera.right = c.camera.top = 24; c.camera.near = 1; c.camera.far = 120; c.bias = -0.0006; c.normalBias = 0.05; c.intensity = 0.82;
+    s.add(sun, sun.target, this.light.hemi);
+    // 日が暮れるとともる明かり(小屋の前と売り場)
+    for (const [x, y, z] of [[LAMP.x - 0.6, 1.9, LAMP.z - 0.6], [STALL.x + 0.2, 2.5, STALL.z]]) { const p = new THREE.PointLight('#ffb765', 0, 15, 1.5); p.position.set(x, y, z); this.lamps.push(p); s.add(p); }
     this.ground(); this.trees(); this.grass(); this.props();
     this.fence = new THREE.InstancedMesh(a.geo('fence'), a.part('fence')[0].material, 400); this.fence.castShadow = this.fence.receiveShadow = true; this.fence.frustumCulled = false; s.add(this.fence);
   }
@@ -32,9 +36,9 @@ export class World {
     const g = new THREE.PlaneGeometry(320, 320, 200, 200).rotateX(-Math.PI / 2); g.translate(CENTER.x, 0, CENTER.z); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ color: '#fff' });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uStall: { value: STALL } });
+      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uStall: { value: STALL }, uDoor: { value: DOOR } });
       sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position;');
-      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uStall;
+      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uStall, uDoor;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
@@ -45,7 +49,7 @@ export class World {
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
         vec2 q = abs(vec2(w.x, w.y + 2.0 + uField.y * 0.5)) - vec2(uField.x, uField.y * 0.5); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + e;
-        float ps = min(length((w - uStall.xz) * vec2(0.8, 1.0)) - 2.6, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)) + e * 1.3;
+        float ps = min(length((w - uStall.xz) * vec2(0.8, 1.0)) - 2.6, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3;
         diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d));`);
     };
     const o = new THREE.Mesh(g, m); o.receiveShadow = true; this.scene.add(o);
@@ -64,7 +68,7 @@ export class World {
     const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
     const tryAdd = (x: number, z: number, s: number, gap: number) => { if (spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
-    tryAdd(-10.5, 1.5, 1.15, 3); tryAdd(13.5, 2.5, 1.3, 3); tryAdd(-7, 9.5, 1.1, 3);
+    tryAdd(-16.5, 7.5, 1.15, 3); tryAdd(13.5, 2.5, 1.3, 3); tryAdd(-9, 13.5, 1.1, 3);
     for (let i = 0; i < 900 && spots.length < 74; i++) { const an = rnd() * 6.283, r = 33 + Math.sqrt(rnd()) * 43; tryAdd(CENTER.x + Math.cos(an) * r, CENTER.z + Math.sin(an) * r, 0.95 + rnd() * 0.85, 5.6); }
     // 影は畑の近くの木だけが落とす(遠くの木まで描くと重い)
     [0, 1, 2, 3].forEach((k) => {
@@ -86,7 +90,7 @@ export class World {
       [mk([{ rect: [0.255, 0.365, 0.005, 0.295], h: 0.24, w: 0.56 }, { rect: [0.67, 0.76, 0.005, 0.295], h: 0.22, w: 0.56 }], [0.62, 0.86, 0.35], [1.1, 1.28, 0.75]), 13000, 0.85, 0],
       [mk([{ rect: [0.465, 0.63, 0.005, 0.33], h: 0.8, w: 0.6 }, { rect: [0.67, 0.86, 0.67, 0.985], h: 0.62, w: 0.55 }], [0.75, 0.95, 0.45], [1.25, 1.2, 0.85]), 520, 1, 0.68],
     ];
-    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot((x - STALL.x) * 0.8, z - STALL.z) < 2.9 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4);
+    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot((x - STALL.x) * 0.8, z - STALL.z) < 2.9 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
     for (const [g, n, sc, patch] of sets) {
       const im = new THREE.InstancedMesh(g, m, n); let k = 0;
       for (let t = 0; k < n && t < n * 12; t++) {
@@ -109,7 +113,8 @@ export class World {
     this.put('stall', 7.5, 0.9, -Math.PI / 2, 1.15); this.put('crates', 8.3, 4.0, 2.0, 0.75); this.put('barrel', 6.4, 3.3, 0.4, 0.75);
     const sg = this.put('sign', 5.3, 3.2, -1.25, 0.95), cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d')!; c.font = '150px Mochiy, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2008'; c.fillText('売り場', 256, 134);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const d = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.51), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); d.position.set(0, 1.14, 0.105); sg.add(d);
-    this.put('shed', -9.5, 6.5, 2.3, 1.05); this.put('handcart', -5.6, 3.6, 0.7, 0.95); this.put('haycube', -7.6, 3.4, 0.3); this.put('haycube', -8.9, 2.9, 1.0); this.put('haycube', -8.2, 3.1, 0.5, 0.95, 0.88);
+    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 7.8, 0.7, 0.95); this.put('haycube', -14.2, 3.8, 0.3); this.put('haycube', -15.6, 3.3, 1.0); this.put('haycube', -14.9, 3.5, 0.5, 0.95, 0.88);
+    const lamp = this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05); lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat = (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
     for (let i = 0; i < 26; i++) { const an = rnd() * 6.283, r = 30 + rnd() * 30, x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r; this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
     for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r, o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
@@ -122,9 +127,11 @@ export class World {
     const zf = FRONT + 0.4 + m - 0.55, zb = -2 - d - m; run(-hw - m, zf, -hw - m, zb); run(-hw - m, zb, hw + m, zb); run(hw + m, zb, hw + m, zf);
     this.fence.count = k; this.fence.instanceMatrix.needsUpdate = true;
   }
-  update(dt: number, p: THREE.Vector3) {
+  /** s: 空の段階(sky.ts の stage) */
+  update(dt: number, p: THREE.Vector3, s: number) {
+    this.sky.set(s); this.light.set(s, this.scene.fog as THREE.Fog); const on = Math.max(0, Math.min(1, (s - 1.1) / 0.6)); this.lamps[0].intensity = on * 20; this.lamps[1].intensity = on * 26; this.lampMat.emissiveIntensity = 0.15 + on * 2.2;
     const f = U.field.value; if (Math.abs(f.x - this.target.hw) + Math.abs(f.y - this.target.d) > 0.002) { const k = 1 - Math.exp(-dt * 5); f.x += (this.target.hw - f.x) * k; f.y += (this.target.d - f.y) * k; this.layFence(); }
     // 影は歩く場所の近くだけ、にじまないよう刻みで動かす
-    const sx = Math.round(p.x / 2) * 2, sz = Math.round((p.z - 6) / 2) * 2; this.sun.target.position.set(sx, 0, sz); this.sun.position.set(sx - 29, 46, sz + 25); U.you.value.copy(p);
+    const sx = Math.round(p.x / 2) * 2, sz = Math.round((p.z - 6) / 2) * 2; const { sun, at } = this.light; sun.target.position.set(sx, 0, sz); sun.position.set(sx + at.x, at.y, sz + at.z); U.you.value.copy(p);
   }
 }

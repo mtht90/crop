@@ -28,9 +28,10 @@ export class Items {
   burst(kind: 0 | 1, x: number, y: number, z: number, n: number, pow = 1) {
     for (let i = 0; i < n && this.bits.length < BITS; i++) { const a = Math.random() * 6.3, s = Math.random() * 1.7 * pow; this.bits.push({ k: kind, p: new THREE.Vector3(x + Math.cos(a) * 0.08, y, z + Math.sin(a) * 0.08), v: new THREE.Vector3(Math.cos(a) * s, (1.6 + Math.random() * 2.6) * Math.sqrt(pow), Math.sin(a) * s), r: a, s: kind ? 1 : 0.025 + Math.random() * 0.055, t: 0, life: kind ? 0.8 : 0.7 + Math.random() * 0.7 }); }
   }
+  private you = new THREE.Vector3();
   /** take: かごに入れられた数を返す。sold: 売り場に着いた */
-  update(dt: number, you: THREE.Vector3, reach: number, take: (c: number, n: number) => number, sold: (c: number, n: number) => void) {
-    const L = this.list, tmp = new THREE.Vector3();
+  update(dt: number, you: THREE.Vector3, reach: number, take: (c: number, n: number) => number, sold: (c: number, n: number) => void, suck?: (x: number, z: number) => boolean) {
+    const L = this.list, tmp = new THREE.Vector3(); this.you.copy(you);
     for (let i = L.length - 1; i >= 0; i--) {
       const q = L[i]; q.t += dt; if (q.t < 0) continue;
       if (q.mode === 2) {
@@ -47,10 +48,10 @@ export class Items {
         const g = height(q.p.x, q.p.z) + LIE[q.c];
         if (q.p.y < g && q.v.y < 0) { q.p.y = g; if (q.v.y > -1.6) { q.rest = true; q.r.x = q.c === 6 ? 0 : 1.45 + (Math.random() - 0.5) * 0.3; q.r.z = (Math.random() - 0.5) * 0.3; q.r.y = Math.random() * 6.3; } else { q.v.y *= -0.32; q.v.x *= 0.5; q.v.z *= 0.5; q.w.multiplyScalar(0.5); } }
       }
-      if (q.t > 0.55 && Math.hypot(q.p.x - you.x, q.p.z - you.z) < reach && take(q.c, 0) >= 0) { q.mode = 1; q.t = 0; q.v.set(0, 2.4, 0); }
+      if (q.t > 0.55 && (Math.hypot(q.p.x - you.x, q.p.z - you.z) < reach || suck?.(q.p.x, q.p.z)) && take(q.c, 0) >= 0) { q.mode = 1; q.t = 0; q.v.set(0, 2.4, 0); }
     }
     for (const m of this.im) m.count = 0;
-    for (const q of L) { if (q.t < 0) continue; const m = this.im[q.c]; this.o.position.copy(q.p); this.o.rotation.copy(q.r); this.o.scale.setScalar(q.mode === 2 ? 0.8 : 1); this.o.updateMatrix(); m.setMatrixAt(m.count++, this.o.matrix); }
+    for (const q of L) { if (q.t < 0) continue; const m = this.im[q.c]; this.o.position.copy(q.p); this.o.rotation.copy(q.r); this.o.scale.setScalar(q.mode === 2 ? 0.8 : q.mode === 1 ? Math.max(0.2, Math.min(1, (Math.hypot(q.p.x - this.you.x, q.p.y - this.you.y, q.p.z - this.you.z) - 0.35) / 1.3)) : 1); this.o.updateMatrix(); m.setMatrixAt(m.count++, this.o.matrix); }
     for (const m of this.im) if (m.count) m.instanceMatrix.needsUpdate = true;
     for (const m of this.bm) m.count = 0;
     for (let i = this.bits.length - 1; i >= 0; i--) {
