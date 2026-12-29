@@ -31,7 +31,7 @@ export class UI {
     <section id="report" hidden><div class="paper"><h2></h2><div class="rows"></div><div class="sum"></div><div class="notes"></div><button class="next">スキルツリー</button></div></section>
     <div id="fade"></div>
     <section id="menu"><div class="card"><h1>かりとり日和</h1><button class="go">はじめる</button>
-      <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ</li><li>${mouse('r')}まく</li><li>${mouse('m')}種</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>道具</li></ul>
+      <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ</li><li>${mouse('r')}まく</li><li>${mouse('m')}種</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>道具</li></ul>
       <div class="opts"><label>感度<input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label><label>効果音<input id="o-se" type="range" min="0" max="1" step="0.05"></label><label>音楽<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label><label>画質<select id="o-quality"><option value="1.5">きれい</option><option value="1">ふつう</option><option value="0.7">軽い</option></select></label></div>
       <div class="draft"><div><span>お金の札</span>${PURSES.map((h, i) => `<button data-purse="${i}">${h.name}</button>`).join('')}</div><div class="demo"><div class="money"></div></div></div>
       <div class="foot"><button class="cr">素材</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;
@@ -63,7 +63,7 @@ export class UI {
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
     const g = this.g;
-    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(i as string)}</div>` : '')).join('');
+    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac], ['belt', g.stock + g.tiles.size]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(i as string)}${k === 3 ? `<em>${g.stock}</em>` : ''}</div>` : '')).join('');
     $('#seeds').innerHTML = !g.has(1) ? '' : CROPS.map((c, i) => (g.has(i) ? `<div class="slot${g.seed === i ? ' on' : ''}"><img src="${this.icons[i]}" alt="${c.name}"></div>` : '')).join('');
   }
   /** 穴に入っていない数(main が入れる) */
@@ -86,6 +86,6 @@ export class UI {
     this.toastT -= dt; if (this.toastT < 0) $('#toast').classList.remove('on');
     const k = g.combo, pb = $('#pitbox'); pb.hidden = k < 0.01; $('b', pb).textContent = '+' + Math.round(k * 100) + '%';
     // 一日の進み
-    const c = $('#clock'), dusk = g.phase === 'dusk', o = g.st.day + g.st.over - g.clock, soon = !dusk && g.left <= 20; $('b', c).textContent = dusk ? clock(o) : clock(g.left); $('em', c).textContent = g.day + '日目'; $('s', c).style.width = Math.min(1, g.clock / g.st.day) * 100 + '%'; c.classList.toggle('soon', soon); c.classList.toggle('dusk', dusk);
+    const c = $('#clock'), dusk = g.phase === 'dusk', o = g.st.day + g.st.over - g.clock, soon = !dusk && g.left <= 20; $('b', c).textContent = dusk ? clock(o) : clock(g.left); $('em', c).textContent = g.day + '日目'; $('s', c).style.width = Math.min(1, g.clock / g.st.day) * 100 + '%'; c.classList.toggle('soon', soon); c.classList.toggle('dusk', dusk); c.classList.toggle('stop', g.tool === 3);
   }
 }

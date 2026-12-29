@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { CROPS, PIT, type Stats } from './data';
 import type { Assets } from './assets';
-import { TOP, type Belts } from './belts';
+import { TOP, type Belts, type Line } from './belts';
 import type { CropView } from './crops';
 import { height } from './world';
 
-/** 0 落ちている・飛んでいる / 1 吸引機へ飛んでくる / 3 レールの上 / 5 つかんでいる / 6 木箱へ飛びこむ */
+/** 0 落ちている・飛んでいる / 1 吸引機へ飛んでくる / 3 コンベアの上 / 5 つかんでいる / 6 木箱へ飛びこむ */
 type Mode = 0 | 1 | 3 | 5 | 6;
 type Item = { c: number; n: number; mode: Mode; t: number; p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; w: THREE.Vector3; rest: boolean; aimed: boolean; line: number; rail: boolean; box: Crate | null };
 type Crate = { o: THREE.Group; load: THREE.Mesh[]; p: THREE.Vector3; v: THREE.Vector3; bag: number[]; coming: number; state: 'rest' | 'held' | 'fly' | 'belt' | 'wait' | 'back'; t: number; line: number; rail: boolean; yaw: number; from: THREE.Vector3; seen: string };
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; r: number; s: number; t: number; life: number; k: number };
 export type Hooks = {
   /** 吸引機に入った数を返す。n が 0 なら、空きがあるかだけ(なければ -1) */ take(c: number, n: number): number;
-  /** 穴に入った。rail: レールで届いた */ pit(c: number, n: number, rail: boolean): void; crate(bag: number[], full: boolean, rail: boolean): void; /** 木箱に1つ入った */ boxed(): void; land(crate: boolean): void;
+  /** 穴に入った。rail: コンベアで届いた */ pit(c: number, n: number, rail: boolean): void; crate(bag: number[], full: boolean, rail: boolean): void; /** 木箱に1つ入った */ boxed(): void; land(crate: boolean): void;
 };
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 /** 木箱を朝に置いておく場所 */
@@ -33,7 +33,9 @@ export function fill(l: THREE.Mesh[], v: CropView, bag: number[], cap: number) {
   l.forEach((m, i) => { m.visible = i < n; if (i >= n) return; const c = pick[(i * 4 + (i % 3)) % pick.length]; m.geometry = v.items[c]; m.scale.setScalar(c === 6 ? 0.55 : 0.8); });
 }
 
-/** 抜けて落ちた作物、木箱、レールの上の荷物と、土・葉・コインのかけら */
+/** 線のまんなかへ寄せる。lim: まんなかからの、ゆるす幅 */
+function center(p: THREE.Vector3, l: Line, lim: number, s: number) { const side = l.dx ? p.z - l.z : p.x - l.x, over = Math.abs(side) - lim; if (over > 0) { const m = Math.sign(side) * Math.min(over, s); if (l.dx) p.z -= m; else p.x -= m; } }
+/** 抜けて落ちた作物、木箱、コンベアの上の荷物と、土・葉・コインのかけら */
 export class Items {
   list: Item[] = []; crates: Crate[] = []; /** ねらっている物(少し大きく見せる) */ hot: Item | Crate | null = null;
   private im: THREE.InstancedMesh[]; private bits: Bit[] = []; private bm: THREE.InstancedMesh[]; private o = new THREE.Object3D(); readonly group = new THREE.Group(); private a: Assets; private view: CropView; private you = new THREE.Vector3(); private onBelt = 0; private lastOn = new Map<number, Item>(); private held: Item[] = []; private carry: Crate | null = null; private at = new THREE.Vector3(); private cap = 10;
@@ -44,7 +46,7 @@ export class Items {
     this.bm = [new THREE.InstancedMesh(a.geo('rock5'), clod, BITS), new THREE.InstancedMesh(coin.geometry, coin.material, BITS)];
     for (const m of this.bm) { m.count = 0; m.castShadow = true; m.frustumCulled = false; this.group.add(m); }
   }
-  /** aimed: 穴やレールへ向かっている。着くまで集めない */
+  /** aimed: 穴やコンベアへ向かっている。着くまで集めない */
   spawn(c: number, x: number, y: number, z: number, v: THREE.Vector3, mode: Mode = 0, n = 1, aimed = false) {
     if (this.list.length >= CAP) { const q = this.list.find((k) => (k.mode === 0 || k.mode === 3) && k.c === c); if (q) { q.n += n; return q; } }
     const R = () => (Math.random() - 0.5) * 2;
@@ -65,7 +67,7 @@ export class Items {
   /** 近くの物も、持てる数までいっしょにつかむ */
   gather(x: number, z: number, max: number, r: number) { let k = 0; while (this.held.length < max) { const q = this.pickAt(x, z, r); if (!q) break; q.mode = 5; q.t = 0; this.held.push(q); k++; } return k; }
   grabBox(k: Crate) { this.carry = k; k.state = 'held'; k.t = 0; k.rail = false; k.from.copy(k.p); k.from.y = 0; }
-  /** 離す。to: 放りこむ先(穴かレール)。なければ、その場に落ちる */
+  /** 離す。to: 放りこむ先(穴かコンベア)。なければ、その場に落ちる */
   release(to: { x: number; y: number; z: number } | null, push: THREE.Vector3) {
     const j = () => (Math.random() - 0.5) * 0.35;
     for (const q of this.held) { q.mode = 0; q.t = 0; q.rest = false; if (to) { const T = 0.3 + Math.hypot(to.x - q.p.x, to.z - q.p.z) * 0.06; q.v.copy(toss(q.p, to.x + j(), to.y, to.z + j(), T)); q.aimed = true; } else q.v.copy(push); }
@@ -84,6 +86,8 @@ export class Items {
   /** 種類ごとの、まだ売れていない数。木箱の中は boxes() */
   loose() { const l = CROPS.map(() => 0); for (const q of this.list) l[q.c] += q.n; return l; }
   boxes() { return this.crates.map((k) => [...k.bag]); }
+  /** コンベアを置きなおしたあと、のっていた物をのせなおす */
+  relay(B: Belts) { for (const q of this.list) if (q.mode === 3) { q.line = B.at(q.p.x, q.p.z, 0.05); if (q.line < 0) { q.mode = 0; q.t = 0; q.rest = false; q.v.set(0, 0.6, 0); } } for (const k of this.crates) if (k.state === 'belt') { k.line = B.at(k.p.x, k.p.z, 0.05); if (k.line < 0) { k.state = 'fly'; k.t = 0; k.v.set(0, 0.4, 0); } } this.lastOn.clear(); }
   /** 夜のうちに、のこらず売れた */
   sweep() { this.list = []; this.held = []; this.carry = null; for (const k of this.crates) { k.bag = CROPS.map(() => 0); k.coming = 0; } }
 
@@ -100,8 +104,8 @@ export class Items {
         const k = q.box!; tmp.copy(k.p); tmp.y += 0.4; const e = Math.min(1, dt * (7 + q.t * 26)); q.p.lerp(tmp, e); q.p.y += Math.max(0, 0.35 - q.t) * dt * 9; q.r.x += q.w.x * dt; if (q.p.distanceToSquared(tmp) < 0.05 || q.t > 0.8) { k.coming -= q.n; k.bag[q.c] += q.n; h.boxed(); drop(i); } continue;
       }
       if (q.mode === 3) {
-        const l = B.lines[q.line]; if (!l) { q.mode = 0; q.rest = false; continue; } const s = st.beltV * dt; q.p.x += l.dx * s; q.p.z += l.dz * s; q.p.y += (TOP + LIE[q.c] - q.p.y) * Math.min(1, dt * 14);
-        if ((q.p.x - l.x) * l.dx + (q.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) { q.line = l.next; q.p.x += l.dx * 0.12; } else { q.mode = 0; q.rest = false; q.aimed = true; q.rail = true; q.t = 0; q.v.set(0, 1.5, st.beltV * 0.5 + 0.9); } } continue;
+        const l = B.lines[q.line]; if (!l) { q.mode = 0; q.rest = false; continue; } const s = st.beltV * dt; q.p.x += l.dx * s; q.p.z += l.dz * s; q.p.y += (TOP + LIE[q.c] - q.p.y) * Math.min(1, dt * 14); center(q.p, l, 0.22, s * 1.4);
+        if ((q.p.x - l.x) * l.dx + (q.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) q.line = l.next; else { q.mode = 0; q.rest = false; q.aimed = q.rail = l.pit; q.t = 0; if (l.pit) q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5) * 0.6, 0, PIT.z + (Math.random() - 0.5) * 0.6, 0.42)); else { const f = Math.min(3, st.beltV * 0.45) + 0.5 + Math.random() * 0.4; q.v.set(l.dx * f + (Math.random() - 0.5) * 0.5, 1.1, l.dz * f + (Math.random() - 0.5) * 0.5); } } } continue;
       }
       if (q.mode === 1) {
         tmp.set(you.x, you.y - 0.55, you.z).sub(q.p); const d = tmp.length(); q.v.multiplyScalar(Math.exp(-dt * 7)).addScaledVector(tmp, (dt * (55 + q.t * 40)) / Math.max(d, 0.2)); q.p.addScaledVector(q.v, dt); q.r.x += q.w.x * dt;
@@ -118,7 +122,7 @@ export class Items {
         if (inside) continue;
         const on = q.p.y < 0.75 && q.v.y < 0 ? B.at(q.p.x, q.p.z) : -1;
         if (on >= 0 && q.p.y < TOP + LIE[q.c] + 0.03) {
-          // レールに乗る。混みすぎたら、すぐ前の同じ作物とまとめる
+          // コンベアに乗る。混みすぎたら、すぐ前の同じ作物とまとめる
           const key = on * 10 + q.c, e = this.lastOn.get(key); if (this.onBelt > 500 && e && e.mode === 3 && e.line === on && e.p.distanceToSquared(q.p) < 2) { e.n += q.n; drop(i); continue; }
           q.mode = 3; q.line = on; q.aimed = false; q.r.x = q.c === 6 ? 0 : 1.45; q.r.z = 0; this.onBelt++; this.lastOn.set(key, q); continue;
         }
@@ -143,8 +147,8 @@ export class Items {
         if (inside && k.p.y < 0.35) { const e = Math.min(1, dt * 9); k.p.x += (PIT.x - k.p.x) * e; k.p.z += (PIT.z - k.p.z) * e; k.v.x *= 1 - e; k.v.z *= 1 - e; if (k.p.y < Math.min(-0.25, B.floor)) { const n = sum(k.bag); h.crate(k.bag, n >= st.bag, k.rail); k.bag = CROPS.map(() => 0); k.state = 'wait'; k.t = 0; } }
         else if (k.v.y < 0) { const on = B.at(k.p.x, k.p.z, 0.1); if (on >= 0 && k.p.y < TOP) { k.state = 'belt'; k.line = on; k.p.y = TOP; h.land(true); } else { const g = height(k.p.x, k.p.z); if (k.p.y < g) { k.p.y = g; k.state = 'rest'; k.t = 0; h.land(true); } } }
       } else if (k.state === 'belt') {
-        const l = B.lines[k.line]; if (!l) { k.state = 'fly'; continue; } const s = st.beltV * dt; k.p.x += l.dx * s; k.p.z += l.dz * s; if (l.dx) k.p.z += (l.z - k.p.z) * Math.min(1, dt * 4); else k.p.x += (l.x - k.p.x) * Math.min(1, dt * 4);
-        if ((k.p.x - l.x) * l.dx + (k.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) k.line = l.next; else { k.state = 'fly'; k.t = 0; k.rail = true; k.v.set(0, 1.6, 2.2); } }
+        const l = B.lines[k.line]; if (!l) { k.state = 'fly'; continue; } const s = st.beltV * dt; k.p.x += l.dx * s; k.p.z += l.dz * s; center(k.p, l, 0, s * 1.2);
+        if ((k.p.x - l.x) * l.dx + (k.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) k.line = l.next; else { k.state = 'fly'; k.t = 0; k.rail = l.pit; if (l.pit) k.v.copy(toss(k.p, PIT.x, 0, PIT.z, 0.5)); else k.v.set(l.dx * 1.8, 1.4, l.dz * 1.8); } }
       } else if (k.state === 'wait') { if (k.t > 0.45) { k.state = 'back'; k.t = 0; k.p.set(PIT.x, 0, PIT.z); if (!st.home || Math.hypot(k.from.x - PIT.x, k.from.z - PIT.z) < 2.6) k.from.set(PIT.x - 2.5, 0, PIT.z - 1.5); k.rail = false; } }
       else if (k.state === 'back') { const T = 0.55 + k.from.distanceTo(k.p) * 0.03, e = Math.min(1, k.t / T); k.o.position.lerpVectors(k.p, k.from, e); k.o.position.y = Math.sin(e * Math.PI) * (1.6 + T) - (1 - e) * 0.3; k.o.rotation.set(0, k.yaw + e * 6.28, 0); k.o.visible = true; if (e >= 1) { k.p.copy(k.from); k.state = 'rest'; k.t = 0; h.land(true); } continue; }
       const key = k.bag.join() + this.cap; if (key !== k.seen) { k.seen = key; fill(k.load, this.view, k.bag, this.cap); }

@@ -22,6 +22,8 @@ const models: Credit[] = [
   ["Stylized conveyor belt machine", "shivamyadavrk", 'https://sketchfab.com/3d-models/08938bb836f5461c87d2733a3937279b', 'CC BY 4.0'], // packer.glb
   ["Fists (2025) | First Person Animations", "1Matzh", 'https://sketchfab.com/3d-models/c7e8f959c4094be991b02213d4e66c20', 'CC BY 4.0'], // hands1.glb
   ["Magic Portal", "nickbroad", 'https://sketchfab.com/3d-models/dc447f04768a4bfe8932d976bd2b1677', 'CC BY 4.0'], // portal.glb
+  ['Low Poly Stylized Cardboard Box', 'Anggo Ari Wibowo', 'https://sketchfab.com/3d-models/low-poly-stylized-cardboard-box-a1fdc8699c27419a8606fa5507f91b26', 'CC BY 4.0'], // carton.glb
+  ['Open box', 'Nata Gabbiano', 'https://sketchfab.com/3d-models/open-box-2e85b6d923fc425889c91ec67c1dc243', 'CC BY 4.0'], // cartonopen.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [

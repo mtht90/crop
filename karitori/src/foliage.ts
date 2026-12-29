@@ -1,7 +1,8 @@
 // 葉・草・木に共通の、風で揺れて光を通すマテリアルと、葉の帯の形
 import * as THREE from 'three';
+import { BH, BW, CELL, bz } from './data';
 
-export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 畑の手前にベルトがあるか(草を引っこめる) */ front: { value: 0 } };
+export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };
@@ -41,7 +42,7 @@ export class Geo {
 }
 
 type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number };
-const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform float uFront; attribute float aW;
+const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform sampler2D uBelt; attribute float aW;
 ${o.crop ? 'attribute vec2 aGrow; attribute vec3 aPull; varying float vHot;' : ''}`;
 const VERT = (o: Opt) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -52,14 +53,14 @@ const VERT = (o: Opt) => `#include <begin_vertex>
 ${o.crop ? `{ float g = clamp((uTime - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.14, 1.0, g * (2.0 - g) * 0.55 + g * g * 0.45);
   float pop = clamp((uTime - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
   transformed *= s; transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5; float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z; }` : ''}
-${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; if (uFront > 0.5 && abs(iw.x) < uField.x + 0.2 && iw.z < -0.95 && iw.z > -2.1) transformed *= 0.0;' : ''}
+${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(32.5, 46.5); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
 { float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
   transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
   ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18;' : ''} }`;
 
 export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
   const inject = (sh: THREE.WebGLProgramParametersWithUniforms) => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you; sh.uniforms.uLit = U.lit; sh.uniforms.uFront = U.front;
+    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you; sh.uniforms.uLit = U.lit; sh.uniforms.uBelt = U.belt;
     sh.vertexShader = VERT_HEAD(o) + '\n' + sh.vertexShader.replace('#include <begin_vertex>', VERT(o));
   };
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: o.cut ?? 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>かりとり日和 流れの設計</title>
-<meta name="claude:search" content="3Dインクリメンタルゲーム「かりとり日和」の流れの設計書。日をめくると、その日の畑、びんづめ機、コンベア、ルンバの配置が上から見た図で変わる。20日間の出来事と売り上げ、買う物と値段、ルンバの育ち方、農場を売ってやり直す仕組み、決めたいことをまとめている。緑の畑と紺のコンベアの色づかい。">
+<meta name="claude:search" content="3Dインクリメンタルゲーム「かりとり日和」の流れの設計書。日をめくると、その日の畑、コンベア、アーム、ルンバの配置が上から見た図で変わる。20日間の出来事と売り上げ、買う物と値段、ルンバの育ち方、農場を売ってやり直す仕組み、決めたいことをまとめている。緑の畑と紺のコンベアの色づかい。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10190d);--ink:light-dark(#1d2a14,#eef5e2);--soft:light-dark(#51604a,#b3c2a6);--pale:light-dark(#eaf5d6,#1b2915);--line:light-dark(#c9ddb0,#36492a);--field:#3f8a22;--navy:#12305e;--or:light-dark(#c85400,#ff9a3a);--orange:#ff8a1c}
@@ -32,68 +32,68 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 <svg id="map" viewBox="0 0 1180 450" role="img" aria-label="その日の農場の配置図"></svg>
 <div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="20" value="12" aria-label="日"><button id="next" aria-label="次の日">次</button></div><div id="now"></div></div></header>
 <nav aria-label="目次"><div><a href="#flow">流れ</a><a href="#robo">ルンバ</a><a href="#days">20日</a><a href="#sell">農場を売る</a><a href="#rules">決まり</a><a href="#ask">決めたいこと</a></div></nav>
-<section class="band" id="flow"><div class="in"><h2>畑と石門の間に、機械が1つ入る</h2><p>Can 'Em Allが忙しくて楽しいのは、間に機械があるからです。「抜く」「詰める」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。</p>
+<section class="band" id="flow"><div class="in"><h2>抜いた作物を、そのまま石門へ流す</h2><p>「抜く」「拾う」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。工夫するのは、コンベアをどこに通すかです。</p>
 <table><thead><tr><th>Can 'Em All</th><th>かりとり日和</th></tr></thead><tbody id="cmp"></tbody></table>
 <p>Can 'Em Allの内容は、公式の画面写真と、有志の攻略(<a href="https://canemall.org/walkthrough/">流れと一日の長さ</a>、<a href="https://canemall.org/upgrades/">強化</a>)から拾いました。絵や名前は使いません。</p></div></section>
 <section class="band pale" id="robo"><div class="in"><h2>ルンバは4台まで。台数より、1台を育てる</h2><ol class="steps" id="steps"></ol></div></section>
-<section class="band" id="days"><div class="in"><h2>20日ぜんぶ</h2><p>売り上げは計算した見込みです。橙の帯は、機械だけで売れた割合。</p><div id="list"></div></div></section>
-<section class="band pale" id="sell"><div class="in"><h2>農場を売ると、「金のたね」が残る</h2><p>お金、道具、機械は消えます。金のたねで買った強化だけが残り、次の農場は最初から速く進みます。3周目に$333,333,333で「丘の向こうの土地」を買うと、終わりの場面です。</p><div class="laps" id="laps"></div><p id="tot"></p>
-<div class="cols"><div><h3>金のたねで買う物</h3><ul><li>すべての売り値が上がる</li><li>フォークを持って始まる</li><li>広い畑で始まる(最大は一辺36m)</li><li>コンベア18枚が最初から玄関にある</li><li>吸引機を持って始まる</li></ul></div><div><h3>周ごとに変わること</h3><ul><li>2周目: 畑が一辺21mまで広がる</li><li>3周目: 一辺36m、はじめの25倍まで広がる</li><li>機械とルンバの置き方は、毎回自由に組みなおせる</li></ul></div></div></div></section>
+<section class="band" id="days"><div class="in"><h2>20日ぜんぶ</h2><p>売り上げは計算した見込みです。橙の帯は、ルンバとコンベアだけで売れた割合。</p><div id="list"></div></div></section>
+<section class="band pale" id="sell"><div class="in"><h2>農場を売ると、「金のたね」が残る</h2><p>お金、道具、コンベア、ルンバは消えます。金のたねで買った強化だけが残り、次の農場は最初から速く進みます。3周目に$111,111,111で「丘の向こうの土地」を買うと、終わりの場面です。</p><div class="laps" id="laps"></div><p id="tot"></p>
+<div class="cols"><div><h3>金のたねで買う物</h3><ul><li>すべての売り値が上がる</li><li>フォークを持って始まる</li><li>広い畑で始まる(最大は一辺36m)</li><li>コンベア18枚が最初から玄関にある</li><li>吸引機を持って始まる</li></ul></div><div><h3>周ごとに変わること</h3><ul><li>2周目: 畑が一辺21mまで広がる</li><li>3周目: 一辺36m、はじめの25倍まで広がる</li><li>コンベアの通し方は、毎回自由に組みなおせる</li></ul></div></div></div></section>
 <section class="band" id="rules"><div class="in"><h2>細かい決まり</h2><div class="cols">
-<div><h3>一日</h3><ul><li>60秒から始まり、強化で105秒まで。</li><li>日が暮れたら抜けない。びんを入れるのは続けられる。</li><li>機械は日暮れ後も6秒動く。強化で20秒。</li><li>小屋へ帰るとスキルツリー。Spaceで次の日。</li></ul></div>
-<div><h3>ダンボール</h3><ul><li>買った物は、次の朝に玄関へ届く。</li><li>長押しで開けると、手に持てる。</li><li>置く間、時計は止まる。置きなおしは無料。</li></ul></div>
-<div><h3>びんづめ機</h3><ul><li>入れ口に作物、出口からびん。どの作物でも入る。</li><li>最初は1秒に約1個。混むと入れ口に山ができる。</li><li>出口の向きがそのままコンベアの始まりになる。</li></ul></div>
-<div><h3>コンベア</h3><ul><li>押したまま引くと、線で敷ける。曲がり角と合流は自動。</li><li>2本を1本にまとめると、道は詰まりやすくなる。</li><li>途中で切れていれば、びんはそこで落ちて山になる。手でも運べる。</li></ul></div>
-<div><h3>画面の文字</h3><ul><li>出すのは、お金、時計、道具の番号、持っている数だけ。</li><li>困っている所は、文ではなく場所で見せる。詰まった機械は煙、満杯のコンベアは赤いランプ。</li></ul></div>
-<div><h3>機械を通さない作物</h3><ul><li>生のまま石門に入れても売れる。値段は3分の1以下。</li><li>手前で日が暮れたときの、最後のひと押しになる。</li></ul></div></div></div></section>
+<div><h3>一日</h3><ul><li>60秒から始まり、強化で105秒まで。</li><li>日が暮れたら抜けない。落ちている分を売るのは続けられる。</li><li>小屋へ帰るとスキルツリー。Spaceで次の日。</li></ul></div>
+<div><h3>段ボール</h3><ul><li>買った物は、次の朝に玄関へ届く。</li><li>長押しで開けると、そのまま置ける。</li><li>置く間、時計は止まる。置きなおしは無料。</li></ul></div>
+<div><h3>アーム</h3><ul><li>コンベアの横に置く。向きは自動で合う。</li><li>ルンバのかごを持ち上げて、のせる。待つルンバは列になる。</li></ul></div>
+<div><h3>コンベア</h3><ul><li>押したまま引くと、線で敷ける。曲がり角と合流は自動。</li><li>畑から石門まで18枚。畑の中にも通せて、その下の株は消える。</li><li>途中で切れていれば、作物はそこで落ちて山になる。手でも運べる。</li></ul></div>
+<div><h3>画面の文字</h3><ul><li>出すのは、お金、時計、道具の番号、持っている数だけ。</li><li>困っている所は、文ではなく場所で見せる。満杯のコンベアは赤いランプ、困ったルンバは頭の上に印。</li></ul></div>
+<div><h3>もう遊べる所</h3><ul><li>段ボール、置けるコンベア、曲がり角、合流。</li><li>次に作るのは、ルンバとアーム。</li></ul></div></div></div></section>
 <section class="band" id="ask" style="padding-top:0"><div class="in"><h2>決めたいこと</h2><ol class="ask">
-<li><h3>びんづめ機を入れる?</h3><p><b>おすすめ: 入れる。</b>Can 'Em Allらしさの中心です。入れないと「抜く、流す」の2つだけになり、置く楽しさが減ります。</p></li>
 <li><h3>ルンバが種もまく?</h3><p><b>おすすめ: まく。</b>植えるロボを別に作らず、4台の中で全部できます。別にするなら「抜く2台、植える2台」です。</p></li>
 <li><h3>農場を売ってやり直す?</h3><p><b>おすすめ: 入れる。</b>まず1周目を作り、面白くなってから足します。</p></li>
-<li><h3>熊手フォークの次の道具は?</h3><p><b>おすすめ: 吸引機のあとに爆弾にんじん。</b>Can 'Em Allは武器が9つあり、道具が増えるのが大きな楽しみです。今は3つなので、あとで足します。</p></li></ol></div></section>
+<li><h3>熊手フォークの次の道具は?</h3><p><b>おすすめ: 吸引機のあとに爆弾にんじん。</b>Can 'Em Allは武器が9つあり、道具が増えるのが大きな楽しみです。今は3つなので、あとで足します。</p></li>
+<li><h3>一日は60秒から?</h3><p><b>おすすめ: 60秒。</b>今のゲームは90秒で始まります。短いほうが「あと1日だけ」になりやすいです。</p></li></ol></div></section>
 <script>
 const D=[
-{"d":1,"t":["素手で6本","抜いて、17m歩いて、石門へ。1本$1。"],"T":60,"n":16,"crop":"にんじん","p":6,"sold":6,"auto":0,"inc":6,"lim":"","buys":[["手","腕まくり",1],["手","両手で持つ",5]],"m":0,"tiles":0,"L":0,"robo":0,"arm":0},
-{"d":2,"t":["2本ずつ","両手で2本。遠さが面倒になる。"],"T":60,"n":16,"crop":"にんじん","p":11,"sold":11,"auto":0,"inc":11,"lim":"","buys":[["機","びんづめ機 1号",11]],"m":0,"tiles":0,"L":0,"robo":0,"arm":0},
-{"d":3,"t":["びんづめ機が届く","玄関にダンボール。好きな所に機械を置く。にんじんを入れると、びんになって$3。"],"T":60,"n":16,"crop":"にんじん","p":12,"sold":12,"auto":0,"inc":37,"lim":"","buys":[["機","コンベア 6枚",21],["手","軍手",14]],"m":1,"tiles":0,"L":0,"robo":0,"arm":0},
-{"d":4,"t":["コンベアを敷く","びんを運ぶ道に6枚。残りは手で運ぶ。"],"T":60,"n":16,"crop":"にんじん","p":15,"sold":15,"auto":0,"inc":44,"lim":"","buys":[["機","コンベア 6枚",22],["手","木箱",22]],"m":1,"tiles":6,"L":0,"robo":0,"arm":0},
-{"d":5,"t":["箱で運ぶ","木箱で10本まとめて機械へ。コンベアは12枚。"],"T":60,"n":16,"crop":"にんじん","p":31,"sold":31,"auto":0,"inc":94,"lim":"","buys":[["機","コンベア 6枚",39],["機","1本から2びん",52]],"m":1,"tiles":12,"L":0,"robo":0,"arm":0},
-{"d":6,"t":["つながった","18枚で機械から石門まで一本に。1本からびんが2つ出て、勝手に売れていく。"],"T":60,"n":16,"crop":"にんじん","p":40,"sold":80,"auto":0,"inc":240,"lim":"","buys":[["手","熊手フォーク",150],["時","早起き",78]],"m":1,"tiles":18,"L":1,"robo":0,"arm":0},
-{"d":7,"t":["フォークで一気に","ひと振りで5株。今度は機械が追いつかない。"],"T":70,"n":16,"crop":"にんじん","p":61,"sold":122,"auto":0,"inc":365,"lim":"機械","buys":[["ル","ルンバ 1号",220],["機","てきぱき詰める",130]],"m":1,"tiles":18,"L":1,"robo":0,"arm":0},
-{"d":8,"t":["ルンバ 1号","畑を走って、抜くだけ。後ろに落ちた分を自分が拾う。"],"T":70,"n":16,"crop":"にんじん","p":110,"sold":220,"auto":0,"inc":660,"lim":"","buys":[["手","吸引機",470],["時","夜もちょっと働く",180]],"m":1,"tiles":18,"L":1,"robo":1,"arm":0},
-{"d":9,"t":["吸引機","ルンバが落とした分を吸って、機械へ吹き出す。"],"T":70,"n":16,"crop":"にんじん","p":144,"sold":288,"auto":0,"inc":864,"lim":"機械","buys":[["畑","こむぎの種",280],["機","びんづめ機 2号",380],["機","コンベア 20枚",190]],"m":1,"tiles":18,"L":1,"robo":1,"arm":0},
-{"d":10,"t":["2本目の列","こむぎと、びんづめ機2号。どこに置いて、どう合流させるかを考える。"],"T":70,"n":16,"crop":"こむぎ","p":207,"sold":414,"auto":0,"inc":2482,"lim":"","buys":[["ル","ルンバ 2号",1000],["畑","畑を広げる 24×24",810],["手","大きなタンク",540]],"m":2,"tiles":38,"L":2,"robo":1,"arm":0},
-{"d":11,"t":["ルンバ 2号","畑が広がり、2台が走りまわる。"],"T":70,"n":24,"crop":"こむぎ","p":261,"sold":522,"auto":0,"inc":3135,"lim":"","buys":[["ル","かごとアーム",1900],["機","いいびん",1100]],"m":2,"tiles":38,"L":2,"robo":2,"arm":0},
-{"d":12,"t":["初めての自動","ルンバの背中にかご。機械へ帰ると、アームが中身を入れる。何もしなくてもお金が入る。"],"T":70,"n":24,"crop":"こむぎ","p":281,"sold":562,"auto":30,"inc":5055,"lim":"","buys":[["畑","たまねぎの種",2200],["ル","ルンバのモーター",1700],["時","もうすこしだけ",1100]],"m":2,"tiles":38,"L":2,"robo":2,"arm":1},
-{"d":13,"t":["たまねぎ","ルンバが2倍の速さに。売り上げは約3.6倍。機械がまた詰まる。"],"T":85,"n":24,"crop":"たまねぎ","p":336,"sold":672,"auto":60,"inc":18144,"lim":"機械","buys":[["機","1本から3びん",10000],["機","もっとてきぱき",7600]],"m":2,"tiles":38,"L":2,"robo":2,"arm":1},
-{"d":14,"t":["1本から3びん","びんが増えすぎて、今度はコンベアが詰まる。"],"T":85,"n":24,"crop":"たまねぎ","p":456,"sold":998,"auto":44,"inc":26953,"lim":"コンベア","buys":[["機","びんづめ機 3号",11000],["機","コンベア 30枚",5900],["ル","種まき機能",8900]],"m":2,"tiles":38,"L":2,"robo":2,"arm":1},
-{"d":15,"t":["ルンバが種をまく","抜いた跡に、そのまままく。種まきの手間が消える。びんづめ機3号。"],"T":85,"n":24,"crop":"たまねぎ","p":510,"sold":1341,"auto":40,"inc":36200,"lim":"コンベア","buys":[["畑","トマトの種",26000],["機","速いコンベア",10000]],"m":3,"tiles":68,"L":3,"robo":2,"arm":1},
-{"d":16,"t":["トマト","速いコンベアで詰まりが消えて、売り上げは5倍以上。"],"T":85,"n":24,"crop":"トマト","p":510,"sold":1529,"auto":40,"inc":206426,"lim":"","buys":[["ル","ルンバ 3号",72000],["畑","畑を広げる 34×34",72000],["ル","ルンバのモーター 2",54000]],"m":3,"tiles":68,"L":3,"robo":2,"arm":1},
-{"d":17,"t":["ルンバ 3号","畑が一辺15mに。3台が2倍の速さで走る。"],"T":85,"n":34,"crop":"トマト","p":961,"sold":2884,"auto":63,"inc":389398,"lim":"","buys":[["畑","とうもろこしの種",190000],["機","びんづめ機 4号",110000],["機","コンベア 40枚",76000]],"m":3,"tiles":68,"L":3,"robo":3,"arm":1},
-{"d":18,"t":["とうもろこし","背が高くて先が見えない。びんづめ機4号。"],"T":85,"n":34,"crop":"とうもろこし","p":805,"sold":2414,"auto":60,"inc":1031998,"lim":"","buys":[["ル","ルンバ 4号",450000],["機","王さまのラベル",330000],["時","長い午後",220000]],"m":4,"tiles":108,"L":4,"robo":3,"arm":1},
-{"d":19,"t":["ルンバ 4号","全員そろう。王さまのラベルで、びんの値段が2倍。"],"T":105,"n":34,"crop":"とうもろこし","p":1219,"sold":3658,"auto":66,"inc":3127959,"lim":"","buys":[["畑","かぼちゃの種",1300000],["機","びんづめ機 5号",830000],["ル","ルンバのモーター 3",830000]],"m":4,"tiles":108,"L":4,"robo":4,"arm":1},
-{"d":20,"t":["かぼちゃ","機械5台、ルンバ4台が全開。夜、「農場を買いたい」と手紙が届く。"],"T":105,"n":34,"crop":"かぼちゃ","p":1131,"sold":3392,"auto":72,"inc":12820181,"lim":"","buys":[],"m":5,"tiles":108,"L":5,"robo":4,"arm":1}
-],LAP=[[20,42],[13,27],[10,23]],SLOW=113;
+{"d":1,"t":["素手で6本","抜いて、17m歩いて、石門へ。1本$1。"],"T":60,"n":16,"crop":"にんじん","p":6,"sold":6,"auto":0,"inc":6,"lim":"","buys":[["手","腕まくり",1],["手","両手で持つ",5]],"tiles":0,"L":0,"robo":0,"arm":0},
+{"d":2,"t":["2本ずつ","両手で2本。遠さが面倒になる。"],"T":60,"n":16,"crop":"にんじん","p":11,"sold":11,"auto":0,"inc":11,"lim":"","buys":[["コ","コンベア 6枚",11]],"tiles":0,"L":0,"robo":0,"arm":0},
+{"d":3,"t":["段ボールが届く","玄関で開けると、コンベア6枚。畑から石門までのどこに敷くかは自由。残りの道は手で運ぶ。"],"T":60,"n":16,"crop":"にんじん","p":14,"sold":14,"auto":0,"inc":14,"lim":"","buys":[["コ","コンベア 6枚",8],["手","軍手",5]],"tiles":6,"L":0,"robo":0,"arm":0},
+{"d":4,"t":["12枚","歩く道が残り3分の1に。"],"T":60,"n":16,"crop":"にんじん","p":20,"sold":20,"auto":0,"inc":20,"lim":"","buys":[["コ","コンベア 6枚",12],["手","腕いっぱい",8]],"tiles":12,"L":0,"robo":0,"arm":0},
+{"d":5,"t":["つながった","18枚で畑から石門まで一本に。のせれば勝手に売れていく。"],"T":60,"n":16,"crop":"にんじん","p":32,"sold":32,"auto":0,"inc":32,"lim":"","buys":[["畑","1株から2本",18],["手","木箱",14]],"tiles":18,"L":1,"robo":0,"arm":0},
+{"d":6,"t":["1株から2本","木箱で10本まとめて運び、コンベアへ流す。売れる数が2倍。"],"T":60,"n":16,"crop":"にんじん","p":31,"sold":62,"auto":0,"inc":62,"lim":"","buys":[["手","熊手フォーク",40],["時","早起き",20]],"tiles":18,"L":1,"robo":0,"arm":0},
+{"d":7,"t":["熊手フォーク","ひと振りで5株。抜くより、拾ってのせるほうが大変になる。"],"T":70,"n":16,"crop":"にんじん","p":59,"sold":117,"auto":0,"inc":117,"lim":"","buys":[["ル","ルンバ 1号",72],["畑","こむぎの種",43]],"tiles":18,"L":1,"robo":0,"arm":0},
+{"d":8,"t":["ルンバ 1号","畑を走って、抜くだけ。後ろに落ちた分を自分が拾う。"],"T":70,"n":16,"crop":"こむぎ","p":70,"sold":141,"auto":0,"inc":282,"lim":"","buys":[["手","吸引機",170],["コ","速いコンベア",100]],"tiles":18,"L":1,"robo":1,"arm":0},
+{"d":9,"t":["吸引機","ルンバが落とした分を吸って、コンベアへ吹き出す。"],"T":70,"n":16,"crop":"こむぎ","p":164,"sold":327,"auto":0,"inc":655,"lim":"","buys":[["コ","コンベア 12枚",180],["商","水洗い",270],["時","もうすこしだけ",180]],"tiles":18,"L":1,"robo":1,"arm":0},
+{"d":10,"t":["2本目の列","コンベア30枚。畑の横にも通すと、運ぶ道がまた短くなる。"],"T":80,"n":16,"crop":"こむぎ","p":189,"sold":378,"auto":0,"inc":983,"lim":"","buys":[["ル","ルンバ 2号",430],["手","大きなタンク",210],["畑","畑を広げる 24×24",320]],"tiles":30,"L":2,"robo":1,"arm":0},
+{"d":11,"t":["ルンバ 2号","畑が一辺11mに広がり、2台が走りまわる。"],"T":80,"n":24,"crop":"こむぎ","p":247,"sold":494,"auto":0,"inc":1284,"lim":"","buys":[["ル","かごとアーム",800],["商","手書きの値札",480]],"tiles":30,"L":2,"robo":2,"arm":0},
+{"d":12,"t":["初めての自動","ルンバの背中にかご。コンベアの横へ帰ると、アームが中身をのせる。何もしなくてもお金が入る。"],"T":80,"n":24,"crop":"こむぎ","p":282,"sold":564,"auto":34,"inc":2199,"lim":"","buys":[["畑","たまねぎの種",1200],["ル","ルンバのモーター",930]],"tiles":30,"L":2,"robo":2,"arm":1},
+{"d":13,"t":["たまねぎ","ルンバが2倍の速さに。売り上げは約4倍。"],"T":80,"n":24,"crop":"たまねぎ","p":388,"sold":776,"auto":49,"inc":9075,"lim":"","buys":[["畑","1株から3本",5000],["コ","コンベア 20枚",3700]],"tiles":30,"L":2,"robo":2,"arm":1},
+{"d":14,"t":["1株から3本","コンベア50枚。どの列にアームを置くかで、ルンバの帰り道が変わる。"],"T":80,"n":24,"crop":"たまねぎ","p":358,"sold":1074,"auto":53,"inc":12565,"lim":"","buys":[["ル","種まき機能",4700],["畑","いい肥料",4700],["時","長い午後",3100]],"tiles":50,"L":3,"robo":2,"arm":1},
+{"d":15,"t":["ルンバが種をまく","抜いた跡に、そのまままく。種まきの手間が消える。"],"T":90,"n":24,"crop":"たまねぎ","p":427,"sold":1281,"auto":50,"inc":14991,"lim":"","buys":[["畑","トマトの種",10000],["コ","もっと速いコンベア",4200]],"tiles":50,"L":3,"robo":2,"arm":1},
+{"d":16,"t":["トマト","コンベアがもっと速くなり、売り上げは5倍。"],"T":90,"n":24,"crop":"トマト","p":427,"sold":1281,"auto":50,"inc":74954,"lim":"","buys":[["ル","ルンバ 3号",26000],["畑","畑を広げる 34×34",26000],["ル","ルンバのモーター 2",19000]],"tiles":50,"L":3,"robo":2,"arm":1},
+{"d":17,"t":["ルンバ 3号","畑が一辺15mに。3台が2倍の速さで走る。"],"T":90,"n":34,"crop":"トマト","p":888,"sold":2664,"auto":72,"inc":155820,"lim":"","buys":[["畑","とうもろこしの種",96000],["コ","コンベア 30枚",58000]],"tiles":50,"L":3,"robo":3,"arm":1},
+{"d":18,"t":["とうもろこし","背が高くて先が見えない。コンベアは80枚。"],"T":90,"n":34,"crop":"とうもろこし","p":742,"sold":2227,"auto":69,"inc":412472,"lim":"","buys":[["ル","ルンバ 4号",170000],["商","王さまの注文",130000],["時","のんびりした太陽",89000]],"tiles":80,"L":4,"robo":3,"arm":1},
+{"d":19,"t":["ルンバ 4号","全員そろう。王さまの注文で、売り値が2倍。"],"T":105,"n":34,"crop":"とうもろこし","p":1083,"sold":3249,"auto":74,"inc":1203812,"lim":"","buys":[["畑","かぼちゃの種",530000],["コ","コンベア 40枚",320000],["ル","ルンバのモーター 3",320000]],"tiles":80,"L":4,"robo":4,"arm":1},
+{"d":20,"t":["かぼちゃ","ルンバ4台、コンベア120枚が全開。夜、「農場を買いたい」と手紙が届く。"],"T":105,"n":34,"crop":"かぼちゃ","p":1055,"sold":3165,"auto":77,"inc":5184158,"lim":"","buys":[],"tiles":120,"L":4,"robo":4,"arm":1}
+],LAP=[[20,43],[12,25],[8,19]],SLOW=117;
 {
 const $=q=>document.querySelector(q),usd=v=>'$'+v.toLocaleString('en-US');
-$('#cmp').innerHTML=[['生き物を倒す','作物を抜く'],['機械に入れる','びんづめ機に入れる(3日目から)'],['缶が出る。1匹から2缶、3缶','びんが出る。1本から2びん、3びん'],['缶をコンベアで管まで流す','びんをコンベアで石門まで流す'],['機械は1台から5台','びんづめ機は1台から5台。置き場所は自由'],['自動で撃つ砲台','ルンバ'],['新しい生き物ほど高い缶','新しい作物ほど高いびん'],['工場を売って、永久強化','農場を売って、金のたね']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
-$('#steps').innerHTML=[['8日目','抜くだけ','1台。幅1列で、ゆっくり走る。抜いた作物は後ろに落ちたまま。'],['11日目','2台','拾うのが追いつかなくなる。'],['12日目','かごとアーム','背中のかごにためて、機械の横へ帰る。アームがかごを持ち上げて、中身を入れる。'],['15日目','種まき','抜いた跡に、選んでいる種をまく。'],['19日目','4台','速さは最初の4倍、次の日には7倍。重いかぼちゃも引っこ抜く。']].map(([a,b,c])=>`<li><small>${a}</small><b>${b}</b><p>${c}</p></li>`).join('');
-$('#list').innerHTML=D.map(r=>`<article class="day"><b>${r.d}日<small>${r.T}秒</small></b><div><h3>${r.t[0]}</h3><p>${r.t[1]}</p>${r.buys.length?`<div class="buy">${r.buys.map(b=>`<span>${b[1]}<em>${usd(b[2])}</em></span>`).join('')}</div>`:''}</div><div class="side"><strong>${usd(r.inc)}</strong><br>${r.crop} ${r.p.toLocaleString()}本${r.m?`、${r.sold.toLocaleString()}びん`:''}${r.auto?`<div class="bar"><i style="width:${r.auto}%"></i></div>機械だけで${r.auto}%`:''}${r.lim?`<br>${r.lim}が詰まる`:''}</div></article>`).join('');
+$('#cmp').innerHTML=[['生き物を倒す','作物を抜く'],['1匹から2缶、3缶','1株から2本、3本'],['コンベアを1区切りずつ買い足す','6枚ずつ買い足す。置き場所は自由'],['管まで届くと自動で売れる','石門まで届くと自動で売れる'],['自動で撃つ砲台','ルンバ'],['新しい生き物ほど高い缶','新しい作物ほど高い'],['工場を売って、永久強化','農場を売って、金のたね']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('#steps').innerHTML=[['8日目','抜くだけ','1台。幅1列で、ゆっくり走る。抜いた作物は後ろに落ちたまま。'],['11日目','2台','拾うのが追いつかなくなる。'],['12日目','かごとアーム','背中のかごにためて、コンベアの横へ帰る。アームがかごを持ち上げて、中身をのせる。'],['15日目','種まき','抜いた跡に、選んでいる種をまく。'],['19日目','4台','速さは最初の4倍、次の日には7倍。重いかぼちゃも引っこ抜く。']].map(([a,b,c])=>`<li><small>${a}</small><b>${b}</b><p>${c}</p></li>`).join('');
+$('#list').innerHTML=D.map(r=>`<article class="day"><b>${r.d}日<small>${r.T}秒</small></b><div><h3>${r.t[0]}</h3><p>${r.t[1]}</p>${r.buys.length?`<div class="buy">${r.buys.map(b=>`<span>${b[1]}<em>${usd(b[2])}</em></span>`).join('')}</div>`:''}</div><div class="side"><strong>${usd(r.inc)}</strong><br>${r.crop} ${r.sold.toLocaleString()}本${r.auto?`<div class="bar"><i style="width:${r.auto}%"></i></div>自動で${r.auto}%`:''}${r.lim?`<br>${r.lim}が詰まる`:''}</div></article>`).join('');
 const mx=Math.max(...LAP.map(l=>l[1]));$('#laps').innerHTML=LAP.map(([d,m],i)=>`<div><b>${i+1}周目</b><i style="width:${Math.max(34,m/mx*100)}%">${d}日 約${m}分</i></div>`).join('');
 $('#tot').textContent=`合わせて約${Math.round(LAP.reduce((a,l)=>a+l[1],0)/10)*10}分。ゆっくりの人で約${Math.round(SLOW/10)*10}分。実際に遊んで直します。`;
 const map=d=>{const r=D[d-1],W=r.n*.45,k=Math.min(1180/(W+22),450/(W+3)),ox=(1180-(W+20)*k)/2,cy=225,X=x=>ox+x*k,Y=y=>cy+y*k,c=.9*k,f=v=>v.toFixed(1),e=.45*k*(k<18?2:1);
 let s=`<defs><pattern id="pl" width="${e}" height="${e}" patternUnits="userSpaceOnUse" patternTransform="translate(${X(0)} ${Y(-W/2)})"><circle cx="${e/2}" cy="${e/2}" r="${e*.36}" fill="#3d9a2a"/><circle cx="${e*.4}" cy="${e*.4}" r="${e*.17}" fill="#7cc94a"/></pattern></defs><path d="M${X(W)} ${cy}H${X(W+17)}" stroke="#b98a54" stroke-width="${2.6*k}" stroke-linecap="round"/><rect x="${X(0)}" y="${Y(-W/2)}" width="${W*k}" height="${W*k}" rx="4" fill="#87481f"/><rect x="${X(0)}" y="${Y(-W/2)}" width="${W*k}" height="${W*k}" rx="4" fill="url(#pl)"/>`;
 const belt=(x,y,x2,y2)=>{const L=Math.hypot(x2-x,y2-y);return L<1?'':`<g transform="translate(${f(x)} ${f(y)}) rotate(${Math.atan2(y2-y,x2-x)*180/Math.PI})"><rect y="${-c*.5}" width="${L}" height="${c}" fill="#b5ada1"/><rect y="${-c*.4}" width="${L}" height="${c*.8}" fill="#12305e"/><path d="M0 0H${L}" stroke="#ff981f" stroke-width="${c*.34}" stroke-dasharray="${c*.25} ${c*.55}"/></g>`};
-const gx=X(W+17.4),mx=W+1.1,ys=[[],[0],[-.25,.25],[-.32,0,.32],[-.38,-.13,.13,.38],[-.42,-.21,0,.21,.42]][r.m].map(v=>v*W);
-const tr=Math.min(18,r.tiles);if(tr)s+=belt(gx-tr*c,cy,gx,cy);
-if(r.m>1)ys.slice(0,Math.max(r.L,2)).forEach((y,i)=>{if(Math.abs(y)>.1&&i<r.L+0){s+=belt(X(mx+.9),Y(y),X(mx+2),Y(y))+belt(X(mx+2),Y(y),X(mx+2),cy)}});
+const gx=X(W+16.8),tr=Math.min(18,r.tiles),ex=r.tiles-18,arms=[];if(tr)s+=belt(gx-tr*c,cy,gx,cy);
+// 19枚目からは、畑の手前の横の列と、畑の中へのびる列
+if(ex>0){const side=Math.min(ex/2,W/2/.9),px=X(W+.45);s+=belt(px,cy-side*c,px,cy)+belt(px,cy+side*c,px,cy);arms.push([W+1.2,-Math.min(side*.9,W*.3)],[W+1.2,Math.min(side*.9,W*.3)]);let rest=ex-side*2;for(const y of({2:[0,-.45,.45],3:[-.167,.167,.46],4:[-.25,.25,0]})[r.robo]||[0]){if(rest<3)break;const n=Math.min(rest,W*.8/.9);rest-=n;s+=belt(X(W)-n*c,Y(y*W),X(W),Y(y*W))}}else if(tr)arms.push([W+1.6,-1.1]);
 // ルンバの走った跡と本体
 const w=r.d>=17?1.4:r.d>=13?.95:.5;for(let i=0;i<r.robo;i++){const y0=((i+.5)/r.robo-.5)*W,h=W/r.robo*.32,x1=W*(.18+.13*i),x2=W*.86,p=`M${f(X(x1))} ${f(Y(y0+h))}H${f(X(x2))}V${f(Y(y0-h*.2))}H${f(X(x1+W*.1))}`;s+=`<path d="${p}" fill="none" stroke="#87481f" stroke-width="${f(w*k)}" stroke-linejoin="round" stroke-linecap="round"/>`;const q=Math.max(13,w*.62*k),a=X(x1+W*.1),b=Y(y0-h*.2);if(!r.arm)for(let j=0;j<7;j++)s+=`<path d="M${f(X(x1+(x2-x1)*(j+.4)/7))} ${f(Y(y0+h))}l${f(.34*k)} ${f(.1*k)}" stroke="#ff8a1c" stroke-width="${f(.16*k)}" stroke-linecap="round"/>`;s+=`<circle cx="${f(a)}" cy="${f(b+2)}" r="${f(q)}" fill="#0004"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(q)}" fill="#fff" stroke="#12203a" stroke-width="2.5"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(q*.6)}" fill="${r.arm?'#c98d4c':'#e3e8ee'}" stroke="#12203a" stroke-width="1.6"/><path d="M${f(a-q*.93)} ${f(b-q*.35)}A${f(q)} ${f(q)} 0 0 0 ${f(a-q*.93)} ${f(b+q*.35)}" fill="none" stroke="#ff7a10" stroke-width="${f(q*.3)}"/>`}
-// びんづめ機とアーム
-for(const y of ys){const z=Math.max(11,.85*k),a=X(mx),b=Y(y);s+=`<rect x="${f(a-z)}" y="${f(b-z)}" width="${f(z*2)}" height="${f(z*2)}" rx="${f(z*.25)}" fill="#e0541c" stroke="#5d2309" stroke-width="2"/><rect x="${f(a-z*.75)}" y="${f(b-z*.62)}" width="${f(z*.7)}" height="${f(z*1.24)}" rx="${f(z*.15)}" fill="#2b1a10"/><circle cx="${f(a+z*.42)}" cy="${f(b)}" r="${f(z*.36)}" fill="#ffe2a8" stroke="#5d2309" stroke-width="1.5"/>`;if(r.arm)s+=`<path d="M${f(a-z*.2)} ${f(b-z*.9)}L${f(a-z*1.2)} ${f(b-z*1.5)}L${f(a-z*2)} ${f(b-z*.7)}" fill="none" stroke="#5d2309" stroke-width="${f(z*.42)}" stroke-linejoin="round"/><path d="M${f(a-z*.2)} ${f(b-z*.9)}L${f(a-z*1.2)} ${f(b-z*1.5)}L${f(a-z*2)} ${f(b-z*.7)}" fill="none" stroke="#ffb03a" stroke-width="${f(z*.24)}" stroke-linejoin="round"/>`}
+// アーム
+if(r.arm)for(const[x,y]of arms){const z=Math.max(9,.6*k),a=X(x),b=Y(y);s+=`<circle cx="${f(a)}" cy="${f(b)}" r="${f(z*.8)}" fill="#e0541c" stroke="#5d2309" stroke-width="2"/>`;for(const[w,col]of[[.5,'#5d2309'],[.28,'#ffb03a']])s+=`<path d="M${f(a)} ${f(b)}L${f(a+z*.3)} ${f(b-z*1.7)}L${f(a-z*1.5)} ${f(b-z*1.1)}" fill="none" stroke="${col}" stroke-width="${f(z*w)}" stroke-linejoin="round"/>`}
 const g=Math.max(17,1.7*k);s+=`<circle cx="${gx+g*.7}" cy="${cy}" r="${g}" fill="#6f6a58"/><circle cx="${gx+g*.7}" cy="${cy}" r="${g*.74}" fill="#1c55a8"/>`+[.52,.3].map(v=>`<circle cx="${gx+g*.7}" cy="${cy}" r="${g*v}" fill="none" stroke="#9fdcff" stroke-width="${g*.1}"/>`).join('');
 const z=Math.max(19,Math.min(38,19*760/($('#map').clientWidth||760))),lab=(x,y,t)=>`<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="${z}" font-weight="800" fill="#fff" stroke="#24491a" stroke-width="5" paint-order="stroke" font-family="LINE Seed JP,sans-serif">${t}</text>`;
-s+=lab(gx+g*.5,cy+g+z+6,'石門');const m=X(W+9);s+=lab(m,z+16,`畑 一辺${Math.round(W)}m`)+(r.m?lab(m,z*2+26,`びんづめ機${r.m}${r.robo?` ルンバ${r.robo}`:''}`):'');s+=`<path d="M${m-2.5*k} 424H${m+2.5*k}M${m-2.5*k} 416V432M${m+2.5*k} 416V432" stroke="#fff" stroke-width="3"/>`+lab(m,408,'5m');
+s+=lab(gx+g*.5,cy+g+z+6,'石門');const m=X(W+9);s+=lab(m,z+16,`畑 一辺${Math.round(W)}m`)+(r.tiles?lab(m,z*2+26,`コンベア${r.tiles}${r.robo?` ルンバ${r.robo}`:''}`):'');s+=`<path d="M${m-2.5*k} 424H${m+2.5*k}M${m-2.5*k} 416V432M${m+2.5*k} 416V432" stroke="#fff" stroke-width="3"/>`+lab(m,408,'5m');
 $('#map').innerHTML=s;$('#now').innerHTML=`<div><b>${d}日目 ${r.t[0]}</b><p>${r.t[1]}</p></div><dl><div><dt>売り上げ</dt><dd>${usd(r.inc)}</dd></div><div><dt>自動</dt><dd>${r.auto}%</dd></div><div><dt>一日</dt><dd>${r.T}秒</dd></div></dl>`};
 const I=$('#day'),go=v=>{I.value=v;map(+I.value)};I.oninput=()=>map(+I.value);$('#prev').onclick=()=>go(+I.value-1);$('#next').onclick=()=>go(+I.value+1);map(12);
 }

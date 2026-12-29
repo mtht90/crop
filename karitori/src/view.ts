@@ -26,7 +26,7 @@ export class Held {
     this.mix.update(dt); const ease = (v: number, to: number, k = 12) => v + (to - v) * Math.min(1, dt * k);
     this.sway.x = ease(this.sway.x, Math.max(-0.05, Math.min(0.05, -dx * 0.0016)), 9); this.sway.y = ease(this.sway.y, Math.max(-0.05, Math.min(0.05, dy * 0.0016)), 9);
     this.bump = Math.max(0, this.bump - dt * 5); const b = Math.sin(this.bump * Math.PI) * 0.03, bx = Math.sin(walk) * 0.012, by = Math.abs(Math.cos(walk)) * 0.014, sx = this.sway.x, sy = this.sway.y;
-    this.showH = ease(this.showH, g.tool === 0 || grab ? 1 : 0); this.hands.visible = this.showH > 0.02; this.hands.position.set(sx + bx, -0.075 + sy - by - b * 0.6 - (1 - this.showH) * 0.5, 0.02);
+    this.showH = ease(this.showH, g.tool === 0 || g.tool === 3 || grab ? 1 : 0); this.hands.visible = this.showH > 0.02; this.hands.position.set(sx + bx, -0.075 + sy - by - b * 0.6 - (1 - this.showH) * 0.5, 0.02);
     this.showV = ease(this.showV, g.tool === 2 && !grab ? 1 : 0); this.vac.visible = this.showV > 0.02; this.buzz = ease(this.buzz, suck ? 1 : 0, 14); const z = this.buzz * 0.004;
     this.vac.position.set(0.33 + sx - bx + (Math.random() - 0.5) * z, -0.36 + sy - by - (1 - this.showV) * 0.8 + (Math.random() - 0.5) * z, -0.98 + this.buzz * 0.05); this.vac.rotation.set(0.05 - this.buzz * 0.05, 0.16, 0);
     this.show = ease(this.show, g.tool === 1 && !grab ? 1 : 0); this.fork.visible = this.show > 0.02;

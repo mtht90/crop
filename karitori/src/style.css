@@ -64,3 +64,7 @@ svg { fill: currentColor; display: block; }
 @media (min-width: 1700px) and (min-height: 900px) { #bagbox, #pitbox, #tools, #seeds, #toast, #cross p, .paper, #menu .card { zoom: 1.28; } #money, #clock { zoom: 1; } #way { font-size: 20px; } }
 .ms { display: inline-block; width: 21px; height: 28px; vertical-align: middle; margin-right: 7px; } #cross p .ms { width: 25px; height: 33px; } #cross p { font: 21px seed, sans-serif; } #way svg { width: 26px; height: 26px; display: block; } #way { display: flex; align-items: center; padding: 5px 13px 6px; } #way svg path, #pitbox svg path { fill: currentColor; } .rows .gold svg { width: 38px; color: #e0a200; fill: currentColor; } #toast { font-size: 30px; }
 .money > b { transform-origin: 0 50%; } .p-board > b { transform-origin: 50% 50%; } .roll b { transform-origin: 100% 50%; } .keys .ms { display: inline-block; }
+#tools .slot em { font: 800 17px/1 seed, sans-serif; font-style: normal; color: var(--or); min-width: 1.2em; text-align: right; }
+#tools .slot.on em { color: inherit; }
+/* コンベアを置くあいだは時計が止まる */
+#clock.stop b { opacity: .35; } #clock.stop .gear svg { visibility: hidden; } #clock.stop::after { content: ''; position: absolute; left: 318px; top: 44px; width: 12px; height: 42px; box-sizing: content-box; border: solid var(--or); border-width: 0 12px; }

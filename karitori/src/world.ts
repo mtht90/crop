@@ -14,7 +14,7 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [-14.9, 3.6, 1.5], [LAMP.x, LAMP.z, 0.32], [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
 export function height(x: number, z: number) {
   const r = Math.hypot(x - CENTER.x, z - CENTER.z);
-  return ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(27, 62, r) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(74, 135, r) * 34 + ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(24, 32, r) * 0.25 * noise(x * 0.3, z * 0.3);
+  return ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(33, 64, r) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(74, 135, r) * 34 + ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(31, 38, r) * 0.25 * noise(x * 0.3, z * 0.3);
 }
 const rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
