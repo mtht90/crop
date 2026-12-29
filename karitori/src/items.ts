@@ -55,6 +55,7 @@ export class Items {
   }
   /** 木箱を持っている数だけ用意する。朝は畑の前にそろえる */
   setCrates(n: number, bags: number[][] = [], tidy = false) {
+    while (this.crates.length > n) this.group.remove(this.crates.pop()!.o); // 農場を売ったとき
     while (this.crates.length < n) { const i = this.crates.length, o = this.a.make('box'), load = pile(this.view), [x, z] = HOME[i % 2]; o.add(...load); for (const m of load) m.castShadow = false; o.scale.setScalar(0.72); this.group.add(o); this.crates.push({ o, load, p: new THREE.Vector3(x, 0, z), v: new THREE.Vector3(), bag: bags[i] ?? CROPS.map(() => 0), coming: 0, state: 'rest', t: 0, line: -1, rail: false, yaw: 0.25 - i * 0.6, from: new THREE.Vector3(x, 0, z), seen: '' }); }
     if (tidy) this.crates.forEach((k, i) => { const [x, z] = HOME[i % 2]; if (k.state !== 'rest' || Math.hypot(k.p.x, k.p.z) > 0) { k.p.set(x, 0, z); k.from.copy(k.p); k.state = 'rest'; k.rail = false; } });
   }

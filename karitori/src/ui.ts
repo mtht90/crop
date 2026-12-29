@@ -1,4 +1,4 @@
-import { CROPS, fmt, usd } from './data';
+import { CROPS, NODES, POINTS, fmt, usd } from './data';
 import ICONS from './icons.json';
 import { credits } from './credits';
 import { PURSES, clockPlate, smallPlate } from './plate';
@@ -10,11 +10,11 @@ export const ico = (k: string) => `<svg viewBox="0 0 512 512" aria-hidden="true"
 /** 押すボタンを塗ったマウスの絵 */
 export const mouse = (b: 'l' | 'r' | 'm') => `<svg class="ms" viewBox="0 0 24 32" aria-label="${{ l: '左クリック', r: '右クリック', m: 'ホイール' }[b]}"><rect x="2" y="2" width="20" height="28" rx="10" fill="#fff" stroke="#0f192c" stroke-width="2.4"/><path d="${{ l: 'M12 3.2V14H3.2V12A8.8 8.8 0 0 1 12 3.2Z', r: 'M12 3.2V14H20.8V12A8.8 8.8 0 0 0 12 3.2Z', m: 'M9.6 6h4.8v8H9.6z' }[b]}" fill="#ff9a1f"/><path d="M3 14.5H21" stroke="#0f192c" stroke-width="1.8"/></svg>`;
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void } & Pick<TreeHooks, 'buy' | 'hover'>;
+export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export class UI {
-  shop = false; paused = true; /** 小屋の画面 */ inHut = false; readonly tree: Tree; private g: Game; private icons: string[]; private shown = 0; private gain = 0; private gainT = 0; private toastT = 0;
+  shop = false; paused = true; /** 小屋の画面 */ inHut = false; /** 売る前の確認か、返したあとの画面 */ deal = false; readonly tree: Tree; private farm: Tree; private g: Game; private icons: string[]; private shown = 0; private gain = 0; private gainT = 0; private toastT = 0;
   constructor(g: Game, h: Hooks, icons: string[]) {
     this.g = g; this.icons = icons; this.shown = g.coins;
     $('#ui').innerHTML = `
@@ -29,6 +29,7 @@ export class UI {
     </div>
     <section id="shop" hidden></section>
     <section id="report" hidden><div class="paper"><h2></h2><div class="rows"></div><div class="sum"></div><div class="notes"></div><button class="next">スキルツリー</button></div></section>
+    <section id="deal" hidden></section><section id="end" hidden></section>
     <div id="fade"></div>
     <section id="menu"><div class="card"><h1>かりとり日和</h1><button class="go">はじめる</button>
       <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ</li><li>${mouse('r')}まく</li><li>${mouse('m')}種</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>道具</li></ul>
@@ -36,28 +37,41 @@ export class UI {
       <div class="draft"><div><span>お金の札</span>${PURSES.map((h, i) => `<button data-purse="${i}">${h.name}</button>`).join('')}</div><div class="demo"><div class="money"></div></div></div>
       <div class="foot"><button class="cr">素材</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
-    this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), ico, path }); $('#shop').append(this.tree.el);
+    this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), sell: () => this.ask(), pay: h.pay, all: h.all, ico, path }, NODES); $('#shop').append(this.tree.el);
+    this.farm = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log() {}, sell() {}, pay() {}, all() {}, ico, path }, POINTS); $('#shop').append(this.farm.el); this.h = h;
     $('.cr').onclick = () => { const c = $('.credits'); c.hidden = !c.hidden; };
     $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
     const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す?'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };
     for (const k of ['sens', 'se', 'bgm', 'quality'] as const) { const e = $<HTMLInputElement>('#o-' + k); e.value = String(g.opt[k]); e.oninput = () => { g.opt[k] = +e.value; h.opt(); }; }
-    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.onclick = () => { g.opt.purse = +e.dataset.purse!; h.opt(); this.skin(); };
+    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.onclick = () => { g.opt.plate = +e.dataset.purse!; h.opt(); this.skin(); };
     this.skin(); this.bars();
   }
   /** えらんだデザイン案を反映する */
   skin() {
-    const o = this.g.opt, P = PURSES[o.purse] ?? PURSES[0]; for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-' + P.id; e.innerHTML = P.html(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-' + P.id; this.slip = []; this.tree.money(this.g.coins); purse($('.demo b'), 46936);
-    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.classList.toggle('on', +e.dataset.purse! === o.purse);
+    const o = this.g.opt, P = PURSES[o.plate] ?? PURSES[0]; for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-' + P.id; e.innerHTML = P.html(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-' + P.id; this.slip = []; this.tree.money(this.g.coins); this.farm.money(0); purse($('.demo b'), 46936);
+    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.classList.toggle('on', +e.dataset.purse! === o.plate);
   }
   private slip: number[] = [];
-  menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; for (const k of ['#shop', '#report']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
-  openTree(on: boolean) { this.shop = on; $('#shop').hidden = !on; if (on) { this.tree.open(); this.tree.money(this.g.coins); } }
+  menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
+  openTree(on: boolean) { this.shop = on; $('#shop').hidden = !on; if (!on) { this.ask(false); return; } const m = this.g.moving, t = m ? this.farm : this.tree; this.tree.el.hidden = m; this.farm.el.hidden = !m; t.open(); t.money(this.g.coins); }
+  private h!: Hooks;
+  /** 農場を売る前の確認 */
+  ask(on = true) {
+    const e = $('#deal'); this.deal = on; e.hidden = !on; if (!on) return;
+    e.innerHTML = `<div class="paper"><h2>農場を売る</h2><p class="get">+${fmt(this.g.offer)} pt</p><p>お金、アップグレード、コンベア、ルンバは全部なくなります。ポイントで買った強化だけが残ります。</p><div class="two"><button class="next">売る</button><button class="no">やめる</button></div></div>`;
+    $('.next', e).onclick = () => { this.ask(false); this.h.sell(); }; $('.no', e).onclick = () => this.ask(false);
+  }
+  /** 借金を返したあとの画面 */
+  ending(on: boolean) {
+    const g = this.g, e = $('#end'); this.deal = on; e.hidden = !on; $('#shop').style.visibility = on ? 'hidden' : ''; if (!on) return;
+    e.innerHTML = `<div><h1>完済</h1><dl><div><dt>日数</dt><dd>${fmt(g.past + g.day)}日</dd></div><div><dt>農場</dt><dd>${g.farm}つ</dd></div><div><dt>抜いた作物</dt><dd>${fmt(g.picked)}本</dd></div></dl><button class="go">つづける</button></div>`; $('.go', e).onclick = () => this.h.stay();
+  }
   hut(on: boolean) { this.inHut = on; document.body.classList.toggle('play', !on && !this.paused); if (!on) { this.openTree(false); $('#report').hidden = true; } }
   /** 一日の終わりの記録 */
   report(top = false) {
     const g = this.g, r = g.rec; this.openTree(false); $('#report').hidden = false; $('#report h2').textContent = `${g.day}日目`;
     $('#report .rows').innerHTML = CROPS.map((c, i) => (r.sold[i] ? `<div><img src="${this.icons[i]}" alt="${c.name}"><b>×${fmt(r.sold[i])}</b></div>` : '')).join('') + (r.gold ? `<div class="gold">${ico('sparkles')}<b>×${r.gold}</b></div>` : '');
-    $('#report .sum').innerHTML = `${top ? '<em>新記録</em>' : ''}<b>${usd(r.coins)}</b>`;
+    $('#report .sum').innerHTML = `${top ? '<em>新記録</em>' : ''}<b style="font-size:${Math.min(38, 560 / usd(r.coins).length)}px">${usd(r.coins)}</b>`;
     $('#report .notes').innerHTML = g.later >= 1 ? `<p>翌朝 +${usd(g.later)}</p>` : '';
   }
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
@@ -75,13 +89,13 @@ export class UI {
   }
   earn(v: number) { this.gain += v; }
   /** お金の札の下に、入った額を少しずつ出す */
-  private chip() { if (PURSES[this.g.opt.purse]?.id === 'slip') { this.slip.unshift(this.gain); this.slip.length = Math.min(4, this.slip.length); this.gain = 0; const u = document.querySelector('#money .roll u'); if (u) { u.innerHTML = this.slip.map((v) => `<span><em>+${usd(v)}</em></span>`).join(''); const r = $('#money .roll'); r.classList.remove('feed'); void r.offsetWidth; r.classList.add('feed'); } return; } const c = $('#money .chips'), d = document.createElement('div'); d.textContent = '+' + usd(this.gain); this.gain = 0; c.prepend(d); while (c.children.length > 4) c.lastChild!.remove(); setTimeout(() => d.remove(), 1500); }
+  private chip() { if (PURSES[this.g.opt.plate]?.id === 'slip') { this.slip.unshift(this.gain); this.slip.length = Math.min(4, this.slip.length); this.gain = 0; const u = document.querySelector('#money .roll u'); if (u) { u.innerHTML = this.slip.map((v) => `<span><em>+${usd(v)}</em></span>`).join(''); const r = $('#money .roll'); r.classList.remove('feed'); void r.offsetWidth; r.classList.add('feed'); } return; } const c = $('#money .chips'), d = document.createElement('div'); d.textContent = '+' + usd(this.gain); this.gain = 0; c.prepend(d); while (c.children.length > 4) c.lastChild!.remove(); setTimeout(() => d.remove(), 1500); }
   toast(s: string) { const t = $('#toast'); if (this.toastT > 1.2 && t.textContent === s) return; t.textContent = s; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); this.toastT = 2.2; }
   /** 行き先の方向。画面の外なら端に出す */
   way(icon: string, x = 0, y = 0, m = 0) { const w = $('#way'); w.classList.toggle('on', !!icon); if (icon) { w.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`; if (w.dataset.i !== icon) { w.dataset.i = icon; $('b', w).innerHTML = ico(icon); } $('i', w).textContent = Math.round(m) + 'm'; } }
   aim(progress: number, text: string) { const c = $('#cross'); c.style.setProperty('--p', String(Math.round(progress * 100))); c.classList.toggle('busy', progress > 0); const p = $('#cross p'); if (p.innerHTML !== text) p.innerHTML = text; }
   update(dt: number) {
-    const g = this.g; this.shown += (g.coins - this.shown) * Math.min(1, dt * 12); if (Math.abs(g.coins - this.shown) < 0.6) this.shown = g.coins; if (this.shop) this.tree.money(this.shown); else purse($('#money b'), this.shown);
+    const g = this.g; this.shown += (g.coins - this.shown) * Math.min(1, dt * 12); if (Math.abs(g.coins - this.shown) < 0.6) this.shown = g.coins; if (this.shop) (g.moving ? this.farm : this.tree).money(this.shown); else purse($('#money b'), this.shown);
     this.gainT -= dt; if (this.gain >= 1 && this.gainT <= 0) { this.gainT = 0.28; this.chip(); }
     this.toastT -= dt; if (this.toastT < 0) $('#toast').classList.remove('on');
     const k = g.combo, pb = $('#pitbox'); pb.hidden = k < 0.01; $('b', pb).textContent = '+' + Math.round(k * 100) + '%';

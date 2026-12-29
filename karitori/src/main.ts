@@ -4,7 +4,7 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { CELL, CROPS, DIR, FIELD, FRONT, LONG, MAXN, NODE, PIT, bi, bj, bkey, bx, bz, usd, type Node } from './data';
+import { CELL, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, PIT, bi, bj, bkey, bx, bz, usd, type Node } from './data';
 import { U } from './foliage';
 import { Hut } from './hut';
 import { Items, toss, type Hooks } from './items';
@@ -38,21 +38,24 @@ let yaw = 0.02, pitch = -0.2, air = 0, walk = 0, bob = 0, mx = 0, my = 0, lmb = 
 let target = -1, tugT = 0, tugAnim = 0, swing = 0, dug = 0, fading = false, mouseX = 0, mouseY = 0, sowT = 0, autoT = 0, throwT = 0, pulling = false, blowing = false, landT = 0, blowN = 0, saveT = 0, punch = 0, sown = 0;
 
 const ui = new UI(g, {
-  start: () => { void snd.unlock(); playing = true; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); ui.report(); snd.play('night'); } else { snd.play('day1'); lock(); } }, sleep,
+  start: () => { void snd.unlock(); playing = true; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); if (g.moving) ui.openTree(true); else ui.report(); snd.play('night'); } else { snd.play('day1'); lock(); } }, sleep,
   buy: (n) => { const ok = g.buy(n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) bought(n); return ok; }, opt: options, hover: () => snd.sfx('hover', 0.35),
+  all: () => { let n = 0; for (;;) { const l = NODES.filter((q) => g.canBuy(q) && q.id !== LAST).sort((x, y) => x.cost - y.cost)[0]; if (!l || !g.buy(l)) break; bought(l, true); n++; } snd.sfx(n ? 'buy' : 'error', 0.8); if (n) { ui.bars(); save(); } },
+  sell: () => void sellFarm(), pay: () => void payDebt(), stay: () => void stay(),
   wipe: () => { wiped = true; Game.wipe(); location.reload(); },
 }, crops.icons(r));
 ui.left = () => items.left + g.bagCount + robots.left; let wiped = false, low = 0;
 ui.menu(true, first); load.remove();
 
 function options() { r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, g.opt.quality) * (g.opt.quality > 1 ? 1 : 0.9) * [1, 0.8, 0.8, 0.6][low]); crops.shadows(low < 2 && g.opt.quality >= 1); snd.setVol(g.opt.se, g.opt.bgm); resize(); }
-function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); hut.cam.aspect = cam.aspect; hut.cam.updateProjectionMatrix(); }
+function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); for (const c of [hut.cam, endCam]) { c.aspect = cam.aspect; c.updateProjectionMatrix(); } }
 function lock() { free = false; try { const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { free = true; }); } catch { free = true; } }
 function setTool(t: 0 | 1 | 2 | 3) { if ((t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !(g.stock + g.belts.length + g.stockA + g.arms.length))) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool as 0 | 1 | 2; } else { belts.aim(null); robots.aim(-1, true); } turn = 0; g.tool = t; swing = 0; snd.sfx('click', 0.5); ui.bars(); } }
-function bought(n: Node) {
+function bought(n: Node, many = false) {
+  if (n.pt) return save();
   if (n.fx.fork) g.tool = 1; if (n.fx.vac) g.tool = 2; if (/^c\d$/.test(n.id)) g.seed = +n.id[1];
-  if (n.fx.fork || n.fx.vac || n.fx.field || /^c\d$/.test(n.id)) snd.sfx('fanfare', 0.5);
-  ui.bars(); save();
+  if (n.fx.fork || n.fx.vac || n.fx.field || /^c\d$/.test(n.id)) { if (!many) snd.sfx('fanfare', 0.5); }
+  if (!many) { ui.bars(); save(); }
 }
 /** コンベアを置く。turn: 回した向き / back: 置き終わったら戻る道具 / ghost: これから置く1本 / seen: 見ている、置いてある1本 */
 let wantA = false, turn = 0, back: 0 | 1 | 2 = 0, ghost: (Belt & { ok: boolean }) | null = null, seen: Belt | null = null, peel = 0;
@@ -112,14 +115,31 @@ async function goHome() {
   if (fading || g.phase !== 'dusk') return; letGo(false); fading = true; snd.sfx('door', 0.8); ui.fade(true); lmb = rmb = false; key.clear(); await wait(0.38);
   const top = g.enter(); ui.hut(true); document.exitPointerLock?.(); swing = 0; ui.report(top); save(); snd.play('night'); ui.fade(false); fading = false; if (top) snd.sfx('fanfare', 0.45);
 }
+/** 農場を売って、ポイントを使う画面へ */
+async function sellFarm() {
+  if (fading || !g.canSell) return; fading = true; snd.sfx('fanfare', 0.6, 0.85); ui.fade(true); await wait(0.6); g.sell();
+  items.sweep(); items.setCrates(0, [], true); robots.clear(); parcels.set([]); layBelts(); for (let i = 0; i < MAXN * MAXN; i++) crops.remove(i); ui.bars(); save(); ui.openTree(true); ui.fade(false); fading = false;
+}
+/** 新しい農場の1日目 */
+async function moveIn() {
+  fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.6); g.settleIn(); back = 0; items.setCrates(crateN(), [], true); parcels.set(g.parcels); world.setField(g.grown, true); layBelts(); for (const i of g.cells()) if (g.crop[i] >= 0) crops.add(i, g); wake(); await wait(0.25); ui.fade(false); fading = false; ui.toast(`${g.farm}つめの農場`);
+}
+/** 借金を返す。夕方の農場をながめて終わる */
+let ending = 0; const endCam = new THREE.PerspectiveCamera(48, 1, 0.1, 420);
+async function payDebt() {
+  if (fading || !g.pay()) return; fading = true; snd.sfx('buy', 0.8); ui.fade(true); await wait(0.8); save(); ending = 0.001; held.root.visible = false; ui.ending(true); snd.play('day2'); ui.fade(false); fading = false; await wait(0.5); snd.sfx('fanfare', 0.7);
+}
+async function stay() { if (fading) return; fading = true; ui.fade(true); await wait(0.5); ending = 0; held.root.visible = true; ui.ending(false); ui.openTree(true); snd.play('night'); ui.fade(false); fading = false; }
+/** 玄関の前に立って、朝を始める */
+function wake() { pos.set(DOOR.x + 0.9, 0, DOOR.z + 0.2); vel.set(0, 0, 0); yaw = -0.98; pitch = -0.08; autoT = 0; robots.line(bz(1)); ui.hut(false); ui.bars(); save(); snd.play(g.day % 2 ? 'day1' : 'day2'); snd.sfx('rooster', 0.35); }
 /** 寝て、次の日の朝にする */
 async function sleep() {
-  if (fading || g.phase !== 'hut') return; fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.45);
+  if (fading || g.phase !== 'hut' || ui.deal) return; if (g.moving) return moveIn(); fading = true; fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.45);
   // 広げた畑は、選んでいる種が植わった状態で始まる
   g.lay(); const n = g.st.n, k = n ** 2 - g.grown ** 2; if (k > 0) for (const i of g.cells()) if (!g.active(i, g.grown)) g.crop[i] = g.seed;
   let left = CROPS.map(() => 0); if (g.st.line) { left = items.loose(); for (const b of items.boxes()) b.forEach((v, c) => { left[c] += v; }); items.sweep(); }
   const { late, night } = g.sleep(left); g.grown = n; items.setCrates(crateN(), [], true); parcels.set(g.parcels); if (g.tool === 3) setTool(back); world.setField(n, true); layBelts(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] >= 0 && g.active(i)) crops.add(i, g); else crops.remove(i);
-  pos.set(DOOR.x + 0.9, 0, DOOR.z + 0.2); vel.set(0, 0, 0); yaw = -0.98; pitch = -0.08; autoT = 0; robots.line(bz(1)); ui.hut(false); ui.bars(); save(); await wait(0.25); ui.fade(false); fading = false; snd.play(g.day % 2 ? 'day1' : 'day2'); snd.sfx('rooster', 0.35);
+  wake(); await wait(0.25); ui.fade(false); fading = false;
   ui.toast(`${g.day}日目` + (night + late >= 1 ? ` +${usd(night + late)}` : ''));
 }
 
@@ -127,6 +147,7 @@ addEventListener('resize', resize);
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab' && !ui.paused && !ui.inHut) return e.preventDefault();
   if (e.code === 'Space' && ui.shop && !ui.paused && !fading) { e.preventDefault(); if (!e.repeat) void sleep(); return; }
+  if (e.code === 'Escape' && ui.deal && !ending) return ui.ask(false);
   if (e.code === 'Escape' && ui.inHut && !fading) return ui.paused ? undefined : pause();
   if (ui.paused || ui.shop || ui.inHut || fading) return;
   if (e.code === 'KeyE' && atDoor() && g.phase === 'dusk') { if (!e.repeat) void goHome(); return; }
@@ -207,6 +228,8 @@ function move(dt: number) {
   const v = Math.hypot(vel.x, vel.z); if (pos.y <= gy + 0.01) walk += v * dt * 2.1; bob += -bob * Math.min(1, dt * 9);
 }
 function step(dt: number) {
+  if (ending) { ending += dt; const t = 3.65 - Math.cos(ending * 0.07) * 0.6; g.now += dt; // 木や岩にさえぎられない向きだけを、ゆっくり行き来する
+    U.time.value = g.now; endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); world.update(dt, endCam.position, 0.78); }
   if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.update(dt); return; }
   const idle = ui.paused || fading, stop = g.tool === 3; // コンベアを置くあいだは、時間が止まる
   if (!stop) g.now += dt; U.time.value = g.now; const st = g.st, fast = pep(); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
@@ -313,7 +336,7 @@ function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxe
   if (want) { q.set(home ? DOOR.x - 0.5 : to.x, home ? 3.4 : 1.1, home ? DOOR.z - 0.9 : to.z).project(cam); const back = q.z > 1, sx = back ? (q.x > 0 ? -1 : 1) : Math.max(-1, Math.min(1, q.x)); ui.way(home ? 'door' : mail ? 'box' : 'hole', Math.max(80, Math.min(innerWidth - 80, (sx * 0.5 + 0.5) * innerWidth)), back ? innerHeight * 0.42 : Math.max(innerHeight * 0.24, Math.min(innerHeight * 0.75, (-q.y * 0.5 + 0.5) * innerHeight)), m); } else ui.way('');
 }
 options();
-const draw = () => (g.phase === 'hut' ? r.render(hut.scene, hut.cam) : r.render(world.scene, cam));
+const draw = () => (ending ? r.render(world.scene, endCam) : g.phase === 'hut' ? r.render(hut.scene, hut.cam) : r.render(world.scene, cam));
 let last = performance.now();
 // 重いときは自動で軽くする(解像度 → 作物の影 → さらに解像度)
 let slow = 0;

@@ -60,7 +60,7 @@ export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
 /** 枝。R 右下: 手と道具 / G 右上: 畑と作物 / Y 左上: 商売と時間 / B 左下: 泉とコンベア */
 export type Branch = 'R' | 'G' | 'Y' | 'B';
 /** x, y: ます目の位置(中心が0,0、右と下が正) / big: 新しい物が使えるようになる節目 / fx: '+足す' か 'x掛ける' */
-export type Node = { id: string; b: Branch; x: number; y: number; name: string; desc: string; icon: string; need: string[]; fx: Partial<Record<StatId, string>>; cost: number; big: boolean };
+export type Node = { id: string; b: Branch; x: number; y: number; name: string; desc: string; icon: string; need: string[]; fx: Partial<Record<StatId, string>>; cost: number; big: boolean; /** 農場を売ったポイントで買う強化 */ pt?: boolean; /** 新しい農場に、はじめから付いてくるアップグレード */ start?: string };
 type Row = [id: string, x: number, y: number, name: string, desc: string, icon: string, need: string, fx: Node['fx'], cost: number, big?: 1];
 const T: Record<Branch, Row[]> = {
   R: [
@@ -217,7 +217,37 @@ const T: Record<Branch, Row[]> = {
   ],
 };
 export const NODES: Node[] = (Object.keys(T) as Branch[]).flatMap((b) => T[b].map(([id, x, y, name, desc, icon, need, fx, cost, big]) => ({ id, b, x, y, name, desc, icon, need: need ? need.split(' ') : [], fx, cost, big: !!big })));
-export const NODE = new Map(NODES.map((n) => [n.id, n]));
+/** 最後のアップグレード。買うと農場を売れる */
+export const LAST = 's14';
+/** 借金。所持金がこの額に届いたら返せる */
+export const DEBT = 1e15;
+/** 1つの農場でかせいだ額から、売ったときのポイント */
+export const pointsFor = (earned: number, bonus = false) => Math.floor(10 * (earned / 1e9) ** 0.3 * (bonus ? 1.5 : 1));
+type PRow = [id: string, x: number, y: number, b: Branch, name: string, desc: string, icon: string, need: string, fx: Node['fx'], cost: number, start?: string];
+/** ポイントで買う、農場を売っても消えない強化 */
+const PT: PRow[] = [
+  ['@p1', 0, 0, 'Y', '評判の味', '', 'talk', '', { price: 'x4' }, 3],
+  ['@p2', 0, -1, 'Y', 'ひいきの店', '', 'shop', '@p1', { price: 'x6' }, 10],
+  ['@p3', 1, -2, 'Y', '名産地', '', 'laurels', '@p2', { price: 'x8' }, 18],
+  ['@p4', 2, -2, 'Y', '海を渡る味', '', 'world', '@p3', { price: 'x10' }, 40],
+  ['@p5', 3, -2, 'Y', '王さまの食卓', '', 'chalice', '@p4', { price: 'x12' }, 90],
+  ['@p6', 4, -2, 'Y', '伝説の農場', '', 'crown', '@p5', { price: 'x15' }, 180],
+  ['@m1', -1, -2, 'Y', '目利き', '農場を売ってもらえるポイントが1.5倍。', 'star', '@p2', {}, 12],
+  ['@s1', 1, 0, 'R', '木箱つき', '木箱を持って始まる。', 'crate', '@p1', {}, 2, 'b3'],
+  ['@s2', 2, 0, 'R', 'フォークつき', '熊手フォークを持って始まる。', 'fork', '@s1', {}, 3, 't1'],
+  ['@s3', 3, 0, 'R', 'ルンバつき', 'ルンバが1台、最初からいる。', 'robot', '@s2', {}, 8, 'rb1'],
+  ['@s4', 4, 0, 'R', '吸引機つき', '吸引機を持って始まる。', 'vacuum', '@s3', {}, 15, 'v1'],
+  ['@s5', 5, 0, 'R', 'アームつき', 'ルンバ2台と、かごとアームで始まる。', 'arm', '@s4', {}, 30, 'ra1'],
+  ['@b1', 1, 1, 'B', 'コンベアつき', 'コンベア3本を持って始まる。', 'belt', '@s1', {}, 4, 'e1'],
+  ['@g1', -1, 0, 'G', '広い農場', '畑を2回広げた広さで始まる。', 'expand', '@p1', {}, 4, 'f4'],
+  ['@g2', -2, 0, 'G', '日の長い土地', '', 'sun', '@g1', { day: '+15' }, 8],
+  ['@g3', -3, 0, 'G', '双子の種', '', 'sprout', '@g2', { dbl: '+0.25' }, 15],
+  ['@g4', -4, 0, 'G', '黄金の土', '', 'sparkles', '@g3', { gold: '+0.01' }, 30],
+];
+export const POINTS: Node[] = PT.map(([id, x, y, b, name, desc, icon, need, fx, cost, start]) => ({ id, b, x, y, name, desc, icon, need: need ? need.split(' ') : [], fx, cost, big: id === '@p1' || id === '@p6', pt: true, start }));
+export const NODE = new Map([...NODES, ...POINTS].map((n) => [n.id, n]));
+/** そのアップグレードと、そこまでに要る物ぜんぶ */
+export function chain(id: string, s = new Set<string>()) { if (!s.has(id)) { s.add(id); for (const q of NODE.get(id)!.need) chain(q, s); } return s; }
 
 export function stats(own: Iterable<string>, extra?: string) {
   const add = { ...BASE } as Raw, mul: Partial<Raw> = {}, ids = new Set(own); if (extra) ids.add(extra);
@@ -226,11 +256,6 @@ export function stats(own: Iterable<string>, extra?: string) {
   add.bag = Math.round(add.bag); return { ...add, n: FIELD[add.field] };
 }
 export type Stats = ReturnType<typeof stats>;
-/** 大きな数を短くする。full 桁までは、そのまま区切って出す */
-export function fmt(v: number, full = 1e6): string {
-  v = Math.floor(v + 1e-6); if (v < full) return v.toLocaleString('en-US');
-  for (const [d, n] of [[1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M']] as const) if (v >= d) { const x = v / d, k = x < 10 ? 100 : x < 100 ? 10 : 1; return (Math.floor(x * k + 1e-6) / k) + n; }
-  return v.toLocaleString('en-US');
-}
-/** お金。左上の札だけは、桁を略さずに見せる(full) */
-export const usd = (v: number, full?: number) => '$' + fmt(v, full);
+/** 数は略さず、3けたごとに区切る */
+export const fmt = (v: number) => Math.floor(v + 1e-6).toLocaleString('en-US');
+export const usd = (v: number) => '$' + fmt(v);
