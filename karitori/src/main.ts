@@ -4,7 +4,6 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { FONTS } from './fonts';
 import { CROPS, FIELD, FRONT, MAXN, NODE, PIT, usd, type Node } from './data';
 import { U } from './foliage';
 import { Hut } from './hut';
@@ -25,7 +24,7 @@ const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); cam.rotation.order = 
 const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 100 + '%'; });
 const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a), hut = new Hut(a);
 const first = !g.load(); if (first) g.fresh();
-await Promise.all(Object.values(FONTS[g.opt.font] ?? FONTS[0]).slice(1).map((f) => document.fonts.load('40px ' + f, '畑$1').catch(() => 0)));
+await document.fonts.load('40px seed', '畑$1').catch(() => 0);
 world.scene.add(crops.group, items.group, belts.group, cam); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes);
 function layBelts() { belts.lay(g.st); world.setPit(belts.cut); }
 function crateN() { return g.st.crate ? g.st.crates : 0; }

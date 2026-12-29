@@ -24,7 +24,7 @@ export class Game {
   streak = 0; streakT = 0;
   /** もう作物を植えてある畑の広さ。小屋で広げた分は、次の朝に植わる */
   grown = FIELD[0];
-  opt = { sens: 1, se: 0.7, bgm: 0.4, quality: 1, purse: 0, font: 0 };
+  opt = { sens: 1, se: 0.7, bgm: 0.4, quality: 1, purse: 0 };
   crop = new Int8Array(C).fill(-1); t0 = new Float32Array(C); dur = new Float32Array(C).fill(1); tug = new Float32Array(C);
   empty: number[] = [];
   st = stats(this.own);

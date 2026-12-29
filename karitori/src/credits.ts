@@ -46,16 +46,6 @@ const music: Credit[] = [
 ];
 const others: Credit[] = [
   ['アイコン', 'Lorc, Delapouite (game-icons.net)', 'https://game-icons.net/', 'CC BY 3.0'],
-  ['Dela Gothic One', 'artakana', 'https://fonts.google.com/specimen/Dela+Gothic+One', 'SIL OFL 1.1'],
-  ['Tektur', 'Adam Jagosz', 'https://fonts.google.com/specimen/Tektur', 'SIL OFL 1.1'],
-  ['M PLUS Rounded 1c', 'M+ FONTS Project', 'https://fonts.google.com/specimen/M+PLUS+Rounded+1c', 'SIL OFL 1.1'],
-  ['Noto Sans JP', 'Google', 'https://fonts.google.com/specimen/Noto+Sans+JP', 'SIL OFL 1.1'],
-  ['Goldman', 'Jaikishan Patel', 'https://fonts.google.com/specimen/Goldman', 'SIL OFL 1.1'],
-  ['Mochiy Pop One', 'FONTDASU', 'https://fonts.google.com/specimen/Mochiy+Pop+One', 'SIL OFL 1.1'],
-  ['Lilita One', 'Juan Montoreano', 'https://fonts.google.com/specimen/Lilita+One', 'SIL OFL 1.1'],
   ['LINE Seed JP', 'LY Corporation, RixFont, Fontworks', 'https://fonts.google.com/specimen/LINE+Seed+JP', 'SIL OFL 1.1'],
-  ['Reggae One', 'Fontworks', 'https://fonts.google.com/specimen/Reggae+One', 'SIL OFL 1.1'],
-  ['Bungee', 'David Jonathan Ross', 'https://fonts.google.com/specimen/Bungee', 'SIL OFL 1.1'],
-  ['Potta One', 'Font Zone 108', 'https://fonts.google.com/specimen/Potta+One', 'SIL OFL 1.1'],
 ];
 export const credits: [string, Credit[]][] = [['3Dモデルと絵', models], ['音楽', music], ['効果音', sounds], ['アイコンと文字', others]];
