@@ -1,0 +1,24 @@
+{
+  "name": "okuhori",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "assets": "node scripts/build-assets.mjs",
+    "balance": "node --experimental-strip-types scripts/balance.ts"
+  },
+  "dependencies": { "three": "0.186.1" },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@types/node": "^22.0.0",
+    "@types/three": "0.186.0",
+    "pngjs": "^7.0.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>億掘り</title>
+<meta name="claude:search" content="億掘り is a first-person 3D incremental mining game in Japanese. You smash a mountain packed with coins, banknotes, silver, gold and gems with a pickaxe, carry the money to a buying machine, and spend it on a skill tree with shockwaves, dynamite, a drill and mining robots, until a 100 million yen debt is repaid. Low-poly look, plays with mouse and keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="money"><b id="cash">0円</b><span id="gain"></span></div>
+  <div id="debt"><span>借金 残り <b id="debtLeft"></b></span><i><em id="debtBar"></em></i></div>
+  <div id="cross"></div><div id="hp"><em></em></div>
+  <div id="msg" role="status"></div>
+  <div id="bagBox"><span>袋 <b id="bagN"></b></span><i><em id="bagBar"></em></i><span id="bagV"></span></div>
+  <div id="depth"></div>
+  <div id="keys"></div>
+  <button id="bTree">強化<kbd>E</kbd><i id="can"></i></button>
+  <button id="bBoom" hidden>爆破<kbd>Q</kbd><em></em></button>
+  <button id="bUse" hidden></button>
+  <button id="bMute">音 あり</button>
+  <div id="stick" hidden><i></i></div><button id="bDig" hidden>掘る</button>
+</div>
+<div id="float"></div><div id="flash"></div>
+<section id="tree" class="over" hidden>
+  <header><h2>強化</h2><b id="cash2"></b><button id="bClose">掘りに戻る<kbd>E</kbd></button></header>
+  <div id="scroll"><div id="nodes"></div></div>
+  <footer><div><h3 id="nName"></h3><p id="nDesc"></p></div><button id="bBuy"></button></footer>
+</section>
+<section id="title" class="over">
+  <div><h1>億掘り</h1><p>借金1億円。裏山を掘ったら、お金が出てきた。</p><button id="bStart">掘りはじめる</button><p id="how"></p><button id="bReset" hidden>最初からやり直す</button><small>Icons by Lorc, Delapouite (game-icons.net, CC BY 3.0) / 3D: KayKit, Kenney / Sound: Kenney, SFX Kit</small></div>
+</section>
+<section id="end" class="over" hidden><div><h1>完済!</h1><p id="endText"></p><button id="bGo">まだ掘る</button></div></section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+@font-face{font-family:Dela;src:url(./assets/dela.woff2)}
+@font-face{font-family:Maru;src:url(./assets/maru.woff2)}
+:root{--paper:#f3ecd6;--ink:#143f33;--deep:#0c2a22;--red:#d8412f;--gold:#f0c04f;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#17110d;color:var(--paper);font:16px/1.5 Maru,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+b,h1,h2{font-family:Dela,Maru,sans-serif;font-weight:400;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--paper);background:var(--ink);border:2px solid var(--paper);border-radius:10px;min-height:44px;padding:6px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+kbd{font:13px Maru,sans-serif;margin-left:8px;padding:1px 7px;border-radius:5px;background:var(--paper);color:var(--ink)}
+.touch kbd{display:none}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 3px #0009}#hud button{pointer-events:auto;position:absolute;text-shadow:none}
+#money{position:absolute;left:18px;top:12px}#cash{font-size:clamp(28px,5vw,46px);line-height:1.1;display:block;transform-origin:0 50%}#gain{color:var(--gold);font-size:18px}
+#debt{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:min(320px,34vw);text-align:center;font-size:15px}
+#debt i,#bagBox i{display:block;height:12px;margin-top:4px;border:2px solid var(--paper);border-radius:7px;background:#0007;overflow:hidden}
+#hud i em{display:block;height:100%;width:0;background:var(--gold)}#debt i em{background:var(--red)}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px #0006}
+#hp{position:absolute;left:50%;top:calc(50% + 24px);width:84px;height:8px;margin-left:-42px;border-radius:5px;background:#0009;opacity:0;overflow:hidden}#hp em{display:block;height:100%;background:var(--paper)}
+#msg{position:absolute;left:50%;top:28%;transform:translateX(-50%);font:clamp(18px,3.4vw,30px)/1.3 Dela,sans-serif;text-align:center;width:90vw;opacity:0;transition:opacity .25s}
+#bagBox{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(340px,46vw);text-align:center}#bagBox.full{color:#ffb3a6}#bagBox.full i em{background:var(--red)}#bagV{color:var(--gold)}
+#depth{position:absolute;right:18px;top:16px;text-align:right;font-size:15px}#keys{position:absolute;left:18px;bottom:16px;font-size:13px;opacity:.8;white-space:pre-line}
+#bTree{right:18px;bottom:18px;font-size:18px}#can{position:absolute;top:-10px;right:-8px;min-width:26px;padding:0 6px;border-radius:13px;background:var(--red);font-style:normal;font-size:14px;line-height:26px}#can:empty{display:none}
+#bBoom{right:18px;bottom:76px;overflow:hidden}#bBoom em{position:absolute;inset:0;background:#000a;transform-origin:0 0;transform:scaleX(0)}
+#bUse{left:50%;top:60%;transform:translateX(-50%);background:var(--red);font-size:18px}#bMute{right:18px;top:70px;font-size:13px;border-width:1px}
+#stick{position:absolute;left:22px;bottom:84px;width:120px;height:120px;border-radius:50%;border:2px solid #f3ecd688;background:#0004}#stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#f3ecd6cc}
+#bDig{right:24px;bottom:134px;width:104px;height:104px;border-radius:50%;font:22px Dela,sans-serif;background:var(--red);touch-action:none}.touch #keys{display:none}
+.touch #bBoom{right:138px;bottom:150px;height:64px}
+#float{position:fixed;inset:0;pointer-events:none;overflow:hidden}#float span{position:absolute;left:0;top:0;font:20px Dela,sans-serif;text-shadow:0 2px 0 #0009;white-space:nowrap;will-change:transform}
+#flash{position:fixed;inset:0;background:#fff3cf;opacity:0;pointer-events:none}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:20px}
+#title{place-items:end start;padding:clamp(20px,6vw,80px);background:linear-gradient(75deg,#0c2a22f0 0,#0c2a2299 38%,#0c2a2200 66%)}
+#title>div,#end>div{display:grid;gap:14px;justify-items:start;max-width:460px}h1{font-size:clamp(72px,13vw,150px);line-height:1;white-space:nowrap}
+#bStart,#bGo{font:22px Dela,sans-serif;background:var(--red);padding:12px 30px}#how{font-size:14px;white-space:pre-line}#bReset{font-size:13px;border-width:1px;background:none}
+#end{background:#0c2a22d9}#end>div{justify-items:center;text-align:center}
+#tree{display:flex;flex-direction:column;align-items:stretch;padding:0;background:var(--deep)}
+#tree header,#tree footer{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 18px}#tree header{background:var(--ink)}h2{font-size:26px}#cash2{font-size:26px;color:var(--gold);margin-right:auto}
+#scroll{flex:1;overflow:auto;touch-action:pan-x pan-y;display:grid}#nodes{position:relative;margin:auto}#nodes svg.l{position:absolute;inset:0;width:100%;height:100%}
+.n{position:absolute;width:76px;height:76px;padding:0;border-radius:12px;border:3px solid #6f9484;background:#1b5142}.n svg{width:42px;height:42px;fill:var(--paper);display:block;margin:4px auto 0}.n u{position:absolute;left:0;right:0;bottom:1px;text-decoration:none;font-size:13px;line-height:1.3}
+.n.lock{opacity:.32;border-style:dashed}.n.buy{border-color:var(--gold);background:#26705a}.n.max{background:var(--paper);border-color:var(--paper);color:var(--ink)}.n.max svg{fill:var(--ink)}.n.sel{outline:3px solid #fff;outline-offset:3px}.n#n-repay{background:var(--red)}
+.n s{position:absolute;left:-14px;right:-14px;top:78px;text-decoration:none;font-size:13px;line-height:1.2;color:var(--paper)}
+#tree footer{background:var(--paper);color:var(--ink);min-height:92px}#nName{font:20px Dela,sans-serif}#bBuy{flex:none;font:18px Dela,sans-serif;background:var(--red);border-color:var(--ink)}
+@media(max-width:640px){#debt{top:76px;left:18px;transform:none;width:44vw;text-align:left}#bagBox{width:44vw;left:18px;bottom:16px;transform:none;text-align:left}#title{background:linear-gradient(0deg,#0c2a22f5 20%,#0c2a2200 90%)}#tree header{gap:10px;padding:10px 12px}h2{display:none}#cash2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){#flash{display:none}}
