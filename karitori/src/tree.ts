@@ -1,10 +1,12 @@
-import { NODE, NODES, SHOW, fmt, stats, type Node, type StatId } from './data';
+import { NODE, NODES, SHOW, stats, usd, type Node, type StatId } from './data';
 import { frame, headPlate, smallPlate } from './plate';
 import type { Game, View } from './state';
 
 const U = 113, $ = <T extends Element>(s: string, r: ParentNode) => r.querySelector(s) as T;
 export type TreeHooks = { buy(n: Node): boolean; hover(): void; next(): void; log(): void; ico(k: string): string; path(k: string): string };
 
+/** 左上の札に金額を書く。桁が増えたら字を小さくして、札からはみ出さないようにする */
+export function purse(e: HTMLElement, v: number) { const s = usd(v, 1e12); if (e.textContent === s) return; e.textContent = s; e.style.scale = String(Math.min(1, 9.5 / s.length)); }
 /** 小屋で開くスキルツリー。ます目に並び、買うと隣が見える。ドラッグで動かし、ホイールで拡大縮小する */
 export class Tree {
   readonly el = document.createElement('div'); private box: HTMLElement; private pan: HTMLElement; private tip: HTMLElement; private g: Game; private h: TreeHooks; private x = 0; private y = 0; private k = 1; private u = 1; private moved = 0; private hot = ''; private seen = new Set<string>(); private btn = new Map<string, HTMLButtonElement>(); private raf = 0; private bg = 0;
@@ -12,8 +14,8 @@ export class Tree {
     this.g = g; this.h = h; this.el.className = 'tree'; const R = 9 * U;
     const line = (a: Node, b: Node) => `<path data-l="${a.id}>${b.id}" class="b-${b.b}" pathLength="1" d="M${a.x * U} ${a.y * U}L${b.x * U} ${b.y * U}"/>`;
     this.el.innerHTML = `<div class="frame"></div><div class="field"><div class="pan"><svg class="lines" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" style="left:${-R}px;top:${-R}px;width:${2 * R}px;height:${2 * R}px">${NODES.flatMap((n) => n.need.map((q) => line(NODE.get(q)!, n))).join('')}</svg>${NODES.map((n) => `<button class="nd b-${n.b}${n.big ? ' big' : ''}" data-id="${n.id}" style="left:${n.x * U}px;top:${n.y * U}px"><i></i>${h.ico(n.icon)}</button>`).join('')}</div></div>
-      <div class="head">${headPlate('スキルツリー', '今日の汗が、明日の畑になる。')}</div><div class="money"></div>
-      <button class="nextday">${smallPlate(330)}<span>次の日へ<kbd>Space</kbd></span></button><button class="logs">${smallPlate(210)}<span>今日の記録</span></button><div class="tip" hidden></div>`;
+      <div class="head">${headPlate('スキルツリー')}</div><div class="money"></div>
+      <button class="nextday">${smallPlate(330)}<span>次の日<kbd>Space</kbd></span></button><button class="logs">${smallPlate(210)}<span>記録</span></button><div class="tip" hidden></div>`;
     this.box = $('.field', this.el); this.pan = $('.pan', this.el); this.tip = $('.tip', this.el); for (const b of this.el.querySelectorAll<HTMLButtonElement>('.nd')) this.btn.set(b.dataset.id!, b);
     $<HTMLElement>('.nextday', this.el).onclick = () => h.next(); $<HTMLElement>('.logs', this.el).onclick = () => h.log();
     let drag: { x: number; y: number } | null = null;
@@ -37,7 +39,7 @@ export class Tree {
     const f = frame(W, H, art); this.u = f.u; $('.frame', this.el).innerHTML = f.svg; this.el.style.setProperty('--u', String(f.u)); this.bg = W;
   }
   open() { this.hot = ''; this.seen = new Set(NODES.filter((n) => this.g.view(n) !== 'none').map((n) => n.id)); if (this.bg !== innerWidth || !this.bg) this.dress(); else this.dress(); this.draw(); this.showTip(); this.focus(); }
-  money(v: number) { const b = this.el.querySelector('.money b'); if (b) b.textContent = fmt(v); }
+  money(v: number) { const b = this.el.querySelector<HTMLElement>('.money b'); if (b) purse(b, v); }
   private place() { this.pan.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.k})`; this.putTip(); }
   private glide(x: number, y: number, k: number) {
     cancelAnimationFrame(this.raf); const a = [this.x, this.y, this.k], t0 = performance.now(), T = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420;
@@ -53,7 +55,7 @@ export class Tree {
     const g = this.g, view = new Map<string, View>(NODES.map((n) => [n.id, g.view(n)]));
     for (const n of NODES) {
       const v = view.get(n.id)!, b = this.btn.get(n.id)!, can = v === 'open' && g.coins >= n.cost; if (v !== 'none' && !this.seen.has(n.id)) { this.seen.add(n.id); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 700); }
-      b.className = b.className.replace(/ ?v-\w+| ?can/g, '') + ` v-${v}${can ? ' can' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? '取得ずみ' : fmt(n.cost) + 'コイン'}`);
+      b.className = b.className.replace(/ ?v-\w+| ?can/g, '') + ` v-${v}${can ? ' can' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? '取得ずみ' : usd(n.cost)}`);
     }
     for (const l of this.el.querySelectorAll<SVGPathElement>('[data-l]')) { const [a, b] = l.dataset.l!.split('>').map((k) => view.get(k)!); l.setAttribute('class', l.getAttribute('class')!.replace(/ s-\w+/g, '') + ' s-' + (a === 'none' || b === 'none' ? 'none' : a === 'own' && b === 'own' ? 'on' : 'dim')); }
   }
@@ -62,7 +64,7 @@ export class Tree {
     const own = v === 'own', a = stats([...g.own].filter((k) => k !== n.id)), z = stats([...g.own, n.id]);
     const rows = (Object.keys(n.fx) as StatId[]).filter((k) => SHOW[k]).map((k) => { const [t, f] = SHOW[k]!; return `<li>${t}<span>${f(a[k])}<i></i><b>${f(z[k])}</b></span></li>`; }).join('');
     const lack = v === 'half', short = !own && g.coins < n.cost;
-    this.tip.innerHTML = `<u></u><u></u><u></u><u></u><h4>${n.name}</h4><div class="in"><p>${n.desc}</p>${rows ? `<ul>${rows}</ul>` : ''}</div>${lack ? '<p class="lock">つながっている強化を、ぜんぶ買うと開く</p>' : ''}<div class="ft"><i></i><b class="${own ? 'ok' : short || lack ? 'no' : ''}">${own ? '取得ずみ' : this.h.ico('coin') + fmt(n.cost)}</b></div>`; this.putTip();
+    this.tip.innerHTML = `<u></u><u></u><u></u><u></u><h4>${n.name}</h4><div class="in">${rows ? `<ul>${rows}</ul>` : `<p>${n.desc}</p>`}</div><div class="ft"><i></i><b class="${own ? 'ok' : short || lack ? 'no' : ''}">${own ? '<svg viewBox="0 0 24 24"><path d="M3 13l6 6L21 5" fill="none" stroke="currentColor" stroke-width="4"/></svg>' : (lack ? this.h.ico('lock') : '') + usd(n.cost)}</b></div>`; this.putTip();
   }
   private putTip() {
     const n = NODE.get(this.hot); if (!n || this.tip.hidden) return; const r0 = this.box.getBoundingClientRect(), w = this.tip.offsetWidth * this.u, h = this.tip.offsetHeight * this.u, x = r0.left + r0.width / 2 + this.x + n.x * U * this.k, y = r0.top + r0.height / 2 + this.y + n.y * U * this.k, r = 56 * this.k + 10;
