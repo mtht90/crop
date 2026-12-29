@@ -3,18 +3,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export type Assets = { part: (n: string) => THREE.Mesh[]; geo: (n: string) => THREE.BufferGeometry; make: (n: string) => THREE.Group; tex: Record<'grass' | 'soil' | 'tufts' | 'plants' | 'sky' | 'stars', THREE.Texture>; hands: { scene: THREE.Group; animations: THREE.AnimationClip[] } };
 export async function loadAssets(onStep: (k: number) => void): Promise<Assets> {
-  let done = 0; const tick = <T>(v: T) => { onStep(++done / 8); return v; };
+  let done = 0; const tick = <T>(v: T) => { onStep(++done / 9); return v; };
   const tl = new THREE.TextureLoader(), names = ['grass', 'soil', 'tufts', 'plants', 'sky', 'stars'] as const;
   // 中の絵は <img> で読む(fetch(blob:) を禁じている置き場所でも動くように)
   const gl = new GLTFLoader().register((p) => { (p as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; });
-  const [g, hd, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);
+  const [g, hd, ho, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), gl.loadAsync('./models/holes.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);
   const tex = Object.fromEntries(names.map((n, i) => [n, ts[i]])) as Assets['tex'];
   for (const n of names) { const t = tex[n]; t.anisotropy = 8; if (n === 'grass' || n === 'soil') t.wrapS = t.wrapT = THREE.RepeatWrapping; else t.colorSpace = THREE.SRGBColorSpace; if (n === 'tufts' || n === 'plants') t.flipY = false; }
   tex.sky.wrapS = tex.stars.wrapS = THREE.RepeatWrapping;
   const map = new Map<string, THREE.Mesh[]>();
   const lam = new Map<THREE.Material, THREE.Material>();
-  g.scene.updateMatrixWorld(true);
-  for (const top of g.scene.children) {
+  g.scene.updateMatrixWorld(true); ho.scene.updateMatrixWorld(true);
+  for (const top of [...g.scene.children, ...ho.scene.children]) {
     const l: THREE.Mesh[] = [];
     top.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;

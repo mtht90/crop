@@ -19,10 +19,12 @@ const models: Credit[] = [
   ["Milky Way Skybox HDRI panorama", "alexandr.melas", 'https://sketchfab.com/3d-models/b57711d6a450410ca612c4a36f08ce21', 'CC BY 4.0'], // milky.glb
   ["Pitchfork", "drobluda", 'https://sketchfab.com/3d-models/fdb78f4805df4414a4da339015d00c6f', 'CC BY 4.0'], // fork.glb
   ["Stylized Wooden Crate (Box).", "rab8bit", 'https://sketchfab.com/3d-models/1745fd7ace2846bba2b34e31a448049a', 'CC BY 4.0'], // crate.glb
-  ["Stylized Wooden Sign", "FrieDev", 'https://sketchfab.com/3d-models/7556d3e7237749eda5ee876736e5c601', 'CC BY 4.0'], // sign.glb
-  ["Hand-Painted Fish Market Stall", "duckcracker02", 'https://sketchfab.com/3d-models/cf2ed4d11385403d980fea31a0102093', 'CC BY 4.0'], // stall.glb
   ["Stylized conveyor belt machine", "shivamyadavrk", 'https://sketchfab.com/3d-models/08938bb836f5461c87d2733a3937279b', 'CC BY 4.0'], // packer.glb
   ["Fists (2025) | First Person Animations", "1Matzh", 'https://sketchfab.com/3d-models/c7e8f959c4094be991b02213d4e66c20', 'CC BY 4.0'], // hands1.glb
+  ["Stone Well Stylized", "edmund3d", 'https://sketchfab.com/3d-models/afcddfb8ad324492a634be9d2769062f', 'CC BY 4.0'], // well.glb
+  ["Stylized Monster Mouth - Dark Horror Circus", "Nemykin_Andrey", 'https://sketchfab.com/3d-models/1eab5025ef09452492d288b118af26ca', 'CC BY 4.0'], // mouth.glb
+  ["Cauldron", "jordanacam", 'https://sketchfab.com/3d-models/af4c28d367da4866b5d3c4ede7a7c777', 'CC BY 4.0'], // pot.glb
+  ["Magic Portal", "nickbroad", 'https://sketchfab.com/3d-models/dc447f04768a4bfe8932d976bd2b1677', 'CC BY 4.0'], // portal.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [

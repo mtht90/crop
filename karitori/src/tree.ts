@@ -1,5 +1,5 @@
 import { NODE, NODES, SHOW, fmt, stats, type Node, type StatId } from './data';
-import { frame, headPlate, moneyPlate, smallPlate } from './plate';
+import { frame, headPlate, smallPlate } from './plate';
 import type { Game, View } from './state';
 
 const U = 113, $ = <T extends Element>(s: string, r: ParentNode) => r.querySelector(s) as T;
@@ -12,7 +12,7 @@ export class Tree {
     this.g = g; this.h = h; this.el.className = 'tree'; const R = 9 * U;
     const line = (a: Node, b: Node) => `<path data-l="${a.id}>${b.id}" class="b-${b.b}" pathLength="1" d="M${a.x * U} ${a.y * U}L${b.x * U} ${b.y * U}"/>`;
     this.el.innerHTML = `<div class="frame"></div><div class="field"><div class="pan"><svg class="lines" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" style="left:${-R}px;top:${-R}px;width:${2 * R}px;height:${2 * R}px">${NODES.flatMap((n) => n.need.map((q) => line(NODE.get(q)!, n))).join('')}</svg>${NODES.map((n) => `<button class="nd b-${n.b}${n.big ? ' big' : ''}" data-id="${n.id}" style="left:${n.x * U}px;top:${n.y * U}px"><i></i>${h.ico(n.icon)}</button>`).join('')}</div></div>
-      <div class="head">${headPlate('スキルツリー', '今日の汗が、明日の畑になる。')}</div><div class="money">${moneyPlate(h.ico('carrot'), 'とれたて、うりたて。')}</div>
+      <div class="head">${headPlate('スキルツリー', '今日の汗が、明日の畑になる。')}</div><div class="money"></div>
       <button class="nextday">${smallPlate(330)}<span>次の日へ<kbd>Space</kbd></span></button><button class="logs">${smallPlate(210)}<span>今日の記録</span></button><div class="tip" hidden></div>`;
     this.box = $('.field', this.el); this.pan = $('.pan', this.el); this.tip = $('.tip', this.el); for (const b of this.el.querySelectorAll<HTMLButtonElement>('.nd')) this.btn.set(b.dataset.id!, b);
     $<HTMLElement>('.nextday', this.el).onclick = () => h.next(); $<HTMLElement>('.logs', this.el).onclick = () => h.log();
@@ -37,7 +37,7 @@ export class Tree {
     const f = frame(W, H, art); this.u = f.u; $('.frame', this.el).innerHTML = f.svg; this.el.style.setProperty('--u', String(f.u)); this.bg = W;
   }
   open() { this.hot = ''; this.seen = new Set(NODES.filter((n) => this.g.view(n) !== 'none').map((n) => n.id)); if (this.bg !== innerWidth || !this.bg) this.dress(); else this.dress(); this.draw(); this.showTip(); this.focus(); }
-  money(v: number) { $('.money b', this.el).textContent = fmt(v); }
+  money(v: number) { const b = this.el.querySelector('.money b'); if (b) b.textContent = fmt(v); }
   private place() { this.pan.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.k})`; this.putTip(); }
   private glide(x: number, y: number, k: number) {
     cancelAnimationFrame(this.raf); const a = [this.x, this.y, this.k], t0 = performance.now(), T = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420;

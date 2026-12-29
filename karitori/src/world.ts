@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { FRONT, MACHINE, PIT, SPACING } from './data';
+import { FRONT, PIT, SPACING } from './data';
 import { Geo, U, leafMaterial } from './foliage';
 import { Light, Sky } from './sky';
 
@@ -8,27 +8,26 @@ const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.
 const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const CENTER = { x: 0, z: -18 }, ROAM = 40;
-export const STALL = new THREE.Vector3(6.6, 0, 0.9);
 /** 小屋の場所と向き、戸口の前 */
 export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0, 0, 5.4), LAMP = new THREE.Vector3(-7.1, 0, 7.4);
 /** ぶつかる物 [x, z, 半径] */
-export const SOLID: [number, number, number][] = [[7.5, 0.9, 1.75], [MACHINE.x, MACHINE.z, 1.05], [MACHINE.x + 1.3, MACHINE.z, 0.85], [MACHINE.x + 2.2, MACHINE.z, 0.95], [HUT.x, HUT.z, 2.35], [8.3, 4.0, 1.3], [-3.4, 7.8, 1.1], [6.4, 3.3, 0.6], [-14.9, 3.6, 1.5], [LAMP.x, LAMP.z, 0.32]];
+export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [-14.9, 3.6, 1.5], [LAMP.x, LAMP.z, 0.32], [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
 export function height(x: number, z: number) {
   const r = Math.hypot(x - CENTER.x, z - CENTER.z);
-  return ss(27, 62, r) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(74, 135, r) * 34 + ss(24, 32, r) * 0.25 * noise(x * 0.3, z * 0.3);
+  return ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(27, 62, r) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(74, 135, r) * 34 + ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z)) * ss(24, 32, r) * 0.25 * noise(x * 0.3, z * 0.3);
 }
 const rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
 export class World {
   scene = new THREE.Scene(); private light = new Light(); private sky: Sky; private lamps: THREE.PointLight[] = []; private lampMat!: THREE.MeshLambertMaterial; private fence: THREE.InstancedMesh; private target = { hw: 0, d: 0 };
-  private a: Assets; private hole = { value: new THREE.Vector4(PIT.x, PIT.z, PIT.hx, PIT.hz) };
+  private a: Assets; private hole = { value: new THREE.Vector3(PIT.x, PIT.z, PIT.r) };
   constructor(a: Assets) {
     this.a = a;
     const s = this.scene; s.fog = new THREE.Fog('#a9dcf5', 55, 230); this.sky = new Sky(a.tex.sky, a.tex.stars); s.add(this.sky.mesh);
     const sun = this.light.sun; sun.castShadow = true; const c = sun.shadow; c.mapSize.set(2048, 2048); c.camera.left = c.camera.bottom = -24; c.camera.right = c.camera.top = 24; c.camera.near = 1; c.camera.far = 120; c.bias = -0.0006; c.normalBias = 0.05; c.intensity = 0.82;
     s.add(sun, sun.target, this.light.hemi);
-    // 日が暮れるとともる明かり(小屋の前と売り場)
-    for (const [x, y, z] of [[LAMP.x - 0.6, 1.9, LAMP.z - 0.6], [STALL.x + 0.2, 2.5, STALL.z]]) { const p = new THREE.PointLight('#ffb765', 0, 15, 1.5); p.position.set(x, y, z); this.lamps.push(p); s.add(p); }
+    // 日が暮れるとともる明かり(小屋の前と穴のそば)
+    for (const [x, y, z] of [[LAMP.x - 0.6, 1.9, LAMP.z - 0.6], [PIT.x + 2.4, 2.1, PIT.z + 0.4]]) { const p = new THREE.PointLight('#ffb765', 0, 15, 1.5); p.position.set(x, y, z); this.lamps.push(p); s.add(p); }
     this.ground(); this.trees(); this.grass(); this.props();
     this.fence = new THREE.InstancedMesh(a.geo('fence'), a.part('fence')[0].material, 400); this.fence.castShadow = this.fence.receiveShadow = true; this.fence.frustumCulled = false; s.add(this.fence);
   }
@@ -36,9 +35,9 @@ export class World {
     const g = new THREE.PlaneGeometry(320, 320, 200, 200).rotateX(-Math.PI / 2); g.translate(CENTER.x, 0, CENTER.z); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ color: '#fff' });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uStall: { value: STALL }, uDoor: { value: DOOR }, uPit: this.hole });
+      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uPit: this.hole });
       sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position;');
-      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uStall, uDoor; uniform vec4 uPit;
+      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uDoor, uPit;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
@@ -49,10 +48,10 @@ export class World {
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
         vec2 q = abs(vec2(w.x, w.y + 2.0 + uField.y * 0.5)) - vec2(uField.x, uField.y * 0.5); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + e;
-        float ps = min(length((w - uStall.xz) * vec2(0.8, 1.0)) - 2.6, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3;
-        vec2 qb = abs(w - vec2(3.4, 0.5)) - vec2(3.3, 1.7); ps = min(ps, length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0) + e * 0.9);
-        vec2 qp = abs(w - uPit.xy) - uPit.zw; float pd = max(qp.x, qp.y); if (pd < 0.0) discard;
-        diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d)); float hz = step(0.5, fract((w.x + w.y) * 2.6)); vec3 tape = mix(vec3(0.012, 0.02, 0.045), vec3(0.95, 0.36, 0.015), hz) * (0.8 + 0.3 * sl); diffuseColor.rgb = mix(diffuseColor.rgb * (0.6 + 0.4 * smoothstep(0.2, 0.36, pd)), tape, 1.0 - smoothstep(0.17, 0.185, pd));`);
+        float ps = min(length(w - uPit.xy) - 3.1, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3;
+        vec2 qb = abs(w - vec2(uPit.x - 0.4, uPit.y * 0.5)) - vec2(1.5, uPit.y * 0.5); ps = min(ps, length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0) + e * 0.9);
+        float pd = length(w - uPit.xy) - uPit.z; if (pd < 0.0) discard;
+        diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d)); diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.35, 1.1, pd);`);
     };
     const o = new THREE.Mesh(g, m); o.receiveShadow = true; this.scene.add(o);
   }
@@ -92,7 +91,7 @@ export class World {
       [mk([{ rect: [0.255, 0.365, 0.005, 0.295], h: 0.24, w: 0.56 }, { rect: [0.67, 0.76, 0.005, 0.295], h: 0.22, w: 0.56 }], [0.62, 0.86, 0.35], [1.1, 1.28, 0.75]), 13000, 0.85, 0],
       [mk([{ rect: [0.465, 0.63, 0.005, 0.33], h: 0.8, w: 0.6 }, { rect: [0.67, 0.86, 0.67, 0.985], h: 0.62, w: 0.55 }], [0.75, 0.95, 0.45], [1.25, 1.2, 0.85]), 520, 1, 0.68],
     ];
-    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot((x - STALL.x) * 0.8, z - STALL.z) < 2.9 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - 3.4) < 3.6 && Math.abs(z - 0.5) < 2.0) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
+    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
     for (const [g, n, sc, patch] of sets) {
       const im = new THREE.InstancedMesh(g, m, n); let k = 0;
       for (let t = 0; k < n && t < n * 12; t++) {
@@ -112,17 +111,15 @@ export class World {
   private white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
   private put(n: string, x: number, z: number, ry = 0, s = 1, dy = 0) { const o = this.a.make(n); o.position.set(x, height(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   private props() {
-    this.put('stall', 7.5, 0.9, -Math.PI / 2, 1.15); this.put('crates', 8.3, 4.0, 2.0, 0.75); this.put('barrel', 6.4, 3.3, 0.4, 0.75);
-    const sg = this.put('sign', 5.3, 3.2, -1.25, 0.95), cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d')!; c.font = '150px Dela, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2008'; c.fillText('売り場', 256, 134);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const d = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.51), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); d.position.set(0, 1.14, 0.105); sg.add(d);
-    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 7.8, 0.7, 0.95); this.put('haycube', -14.2, 3.8, 0.3); this.put('haycube', -15.6, 3.3, 1.0); this.put('haycube', -14.9, 3.5, 0.5, 0.95, 0.88);
-    const lamp = this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05); lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat = (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
+    this.put('crates', PIT.x + 4.2, PIT.z + 1.6, -0.6, 0.75); this.put('barrel', PIT.x + 3.1, PIT.z + 3.1, 0.4, 0.75);
+    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', -14.2, 3.8, 0.3); this.put('haycube', -15.6, 3.3, 1.0); this.put('haycube', -14.9, 3.5, 0.5, 0.95, 0.88);
+    for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', PIT.x + 3.0, PIT.z + 0.4, -1.57, 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
     for (let i = 0; i < 26; i++) { const an = rnd() * 6.283, r = 30 + rnd() * 30, x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r; this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
     for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r, o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
   }
-  /** 穴の大きさ。地面をその形に抜く */
-  setPit(k: number) { this.hole.value.set(PIT.x, PIT.z, PIT.hx * k - 0.03, PIT.hz * k - 0.03); }
+  /** 地面を、この半径で丸く抜く */
+  setPit(k: number) { this.hole.value.set(PIT.x, PIT.z, k); }
   /** 畑の大きさ。柵も動かす */
   setField(n: number, now = false) { const hw = (n * SPACING) / 2 + 0.25, d = n * SPACING + 0.55; this.target = { hw, d }; if (now) U.field.value.set(hw, d); this.layFence(); }
   private layFence() {
