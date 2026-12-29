@@ -68,7 +68,7 @@ export class World {
     });
     const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
-    const tryAdd = (x: number, z: number, s: number, gap: number) => { if (spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
+    const tryAdd = (x: number, z: number, s: number, gap: number) => { if (Math.hypot(x - PIT.x, z - PIT.z) > 6.5 && spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
     tryAdd(-16.5, 7.5, 1.15, 3); tryAdd(13.5, 2.5, 1.3, 3); tryAdd(-9, 13.5, 1.1, 3);
     for (let i = 0; i < 900 && spots.length < 74; i++) { const an = rnd() * 6.283, r = 33 + Math.sqrt(rnd()) * 43; tryAdd(CENTER.x + Math.cos(an) * r, CENTER.z + Math.sin(an) * r, 0.95 + rnd() * 0.85, 5.6); }
     // 影は畑の近くの木だけが落とす(遠くの木まで描くと重い)
@@ -80,7 +80,7 @@ export class World {
     });
     // 茂み
     const B = new THREE.InstancedMesh(new Geo().mesh(bush, new THREE.Matrix4(), [1.05, 1.02, 0.8], 0.5).build(), leaf.m, 70); B.customDepthMaterial = leaf.depth;
-    for (let i = 0; i < 70; i++) { const an = rnd() * 6.283, r = i < 14 ? 29 + rnd() * 3 : 31 + rnd() * 34, x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r, s = 0.55 + rnd() * 0.8; o.position.set(x, height(x, z) - 0.12, z); o.rotation.set(0, rnd() * 6, 0); o.scale.set(s, s * 0.95, s); o.updateMatrix(); B.setMatrixAt(i, o.matrix); }
+    for (let i = 0; i < 70; i++) { const an = rnd() * 6.283, r = i < 14 ? 29 + rnd() * 3 : 31 + rnd() * 34, x = CENTER.x + Math.cos(an) * r, z = CENTER.z + Math.sin(an) * r, near = Math.hypot(x - PIT.x, z - PIT.z) < 4.6 || (Math.abs(x - PIT.x) < 2.8 && z > 0 && z < PIT.z), s = (0.55 + rnd() * 0.8) * (near ? 0 : 1); o.position.set(x, height(x, z) - 0.12, z); o.rotation.set(0, rnd() * 6, 0); o.scale.set(s, s * 0.95, s); o.updateMatrix(); B.setMatrixAt(i, o.matrix); }
     B.receiveShadow = true; B.frustumCulled = false; this.scene.add(B);
   }
   private grass() {

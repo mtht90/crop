@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { AISLE, FRONT, HOLES, MAXN, PIT, RAIL, SPACING, lanes, type HoleId, type Stats } from './data';
+import { AISLE, FRONT, MAXN, PIT, RAIL, SPACING, lanes, type Stats } from './data';
 import { U } from './foliage';
 
 /** 1本のベルト。(x, z) から (dx, dz) の向きへ len メートル。next: 終わりでつながる先(-1 なら穴) */
@@ -8,32 +8,22 @@ export type Line = { x: number; z: number; dx: number; dz: number; len: number; 
 export const TOP = 0.27, HALF = 0.42;
 const AX = (AISLE + 0.5 - (MAXN - 1) / 2) * SPACING, TILE = 2.5, MAX = 90;
 
-/** 案ごとの違い。floor: 作物が消える深さ / dark: 底の暗い板の高さ / liquid: 中身の面 */
-const STYLE: Record<HoleId, { floor: number; dark: number; ink: string; cut: number }> = { well: { floor: -1.3, dark: -1.3, ink: '#03070a', cut: 1.2 }, mouth: { floor: -0.7, dark: -1.5, ink: '#1a0212', cut: 1.2 }, pot: { floor: -0.02, dark: -2, ink: '#0b2a08', cut: 1.2 }, portal: { floor: -0.12, dark: -0.4, ink: '#061a33', cut: 1.3 } };
-/** 地面より下は、奥ほど暗く */
-const deep = (ink: THREE.Color, low: number) => (s: THREE.WebGLProgramParametersWithUniforms) => {
-  s.uniforms.uInk = { value: ink }; s.vertexShader = 'varying float vD;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vD = position.y;');
-  s.fragmentShader = 'varying float vD; uniform vec3 uInk;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb = mix(uInk, diffuseColor.rgb, smoothstep(${low.toFixed(2)}, 0.12, vD) * 0.92 + 0.08);`);
-};
+/** 作物が消える深さ */
+const FLOOR = -0.12;
 /** 穴と、そこへ向かうベルト */
 export class Belts {
-  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; style: HoleId = 'well'; floor = -1.3;
-  private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private legs: THREE.InstancedMesh; private pit = new THREE.Group(); private skins = {} as Record<HoleId, THREE.Group>; private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private foam: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
+  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; readonly floor = FLOOR;
+  private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private legs: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
   constructor(a: Assets) {
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n = MAX) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.receiveShadow = true; this.group.add(i); return i; };
     this.tiles = inst(a.geo('belt'), a.part('belt')[0].material as THREE.Material); this.tiles.castShadow = true; this.tops = inst(this.top(), this.rubber(this.flow)); this.legs = inst(a.geo('leg'), a.part('leg')[0].material as THREE.Material, 40); this.legs.castShadow = true;
-    for (const { id } of HOLES) {
-      const o = a.make(id), st = STYLE[id], ink = new THREE.Color(st.ink); o.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(id === 'mouth' ? 1.25 : 1.35); k.onBeforeCompile = deep(ink, st.floor); if (k.name === 'PortalSurface') { k.color.setRGB(0.5, 0.9, 1.3); k.emissiveIntensity = 0.9; this.swirl = m; } if (k.name === 'Bubbles') { this.foam = m; m.castShadow = false; k.transparent = true; k.opacity = 0.9; } m.material = k; this.glow.push(k); } });
-      // 底は暗く
-      const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: st.ink })); d.position.y = st.dark; o.add(d);
-      const wall = new THREE.Mesh(new THREE.CylinderGeometry(st.cut + 0.06, st.cut, 1.7, 40, 1, true).translate(0, -0.85, 0), new THREE.MeshLambertMaterial({ color: '#3d2413', side: THREE.BackSide })); (wall.material as THREE.MeshLambertMaterial).onBeforeCompile = (h) => { h.vertexShader = 'varying float vD;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vD = position.y;'); h.fragmentShader = 'varying float vD;\n' + h.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= smoothstep(-1.3, 0.1, vD);'); }; o.add(wall); this.skins[id] = o; this.pit.add(o);
-    }
-    this.pit.position.set(PIT.x, 0, PIT.z); this.group.add(this.pit); this.look('well');
+    const gate = a.make('portal'); gate.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.35); if (k.name === 'PortalSurface') { k.color.setRGB(0.5, 0.9, 1.3); k.emissiveIntensity = 0.9; this.swirl = m; } m.material = k; this.glow.push(k); } });
+    // 底は暗く
+    const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#061a33' })); d.position.y = -0.4; this.pit.add(gate, d);
+    this.pit.position.set(PIT.x, 0, PIT.z); this.group.add(this.pit);
   }
-  /** 穴のデザインを替える */
-  look(id: HoleId) { this.style = id; this.floor = STYLE[id].floor; for (const h of HOLES) this.skins[h.id].visible = h.id === id; }
   /** 地面を抜く半径 */
-  get cut() { return STYLE[this.style].cut * this.mouth; }
+  get cut() { return 1.3 * this.mouth; }
   /** 作物が入って、ごくりと動く */
   eat() { this.gulp = 1; }
   /** ベルトの面(1枚で TILE m。x の向きへ流れる) */
@@ -74,7 +64,7 @@ export class Belts {
   /** hot: 穴をねらっている */
   update(dt: number, speed: number, hot: boolean, t: number) {
     this.flow.value = (this.flow.value + dt * speed) % 0.625; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); this.gulp = Math.max(0, this.gulp - dt * 4.5);
-    for (const m of this.glow) if (m.name !== 'PortalSurface' && !m.emissiveMap) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); if (this.foam) this.foam.position.y = -0.55 + Math.sin(t * 1.7) * 0.12; if (this.swirl) this.swirl.rotation.y = -t * 1.3;
-    const g = Math.sin(this.gulp * Math.PI), idle = this.style === 'mouth' ? Math.sin(t * 2.1) * 0.012 : 0, w = this.mouth * (1 + (this.style === 'mouth' ? g * -0.09 : g * 0.025) + idle); this.pit.scale.set(w, 1 + (this.style === 'mouth' ? g * 0.18 : g * 0.05) - idle, w);
+    for (const m of this.glow) if (m.name !== 'PortalSurface' && !m.emissiveMap) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); if (this.swirl) this.swirl.rotation.y = -t * 1.3;
+    const g = Math.sin(this.gulp * Math.PI), w = this.mouth * (1 + g * 0.025); this.pit.scale.set(w, 1 + g * 0.05, w);
   }
 }

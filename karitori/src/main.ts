@@ -4,7 +4,7 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { CROPS, FIELD, FRONT, GIFT_DAYS, HOLES, MAXN, NODE, PIT, fmt, type Node } from './data';
+import { CROPS, FIELD, FRONT, GIFT_DAYS, MAXN, NODE, PIT, fmt, type Node } from './data';
 import { U } from './foliage';
 import { Hut } from './hut';
 import { Items, toss, type Hooks } from './items';
@@ -26,7 +26,7 @@ const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 1
 const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a), hut = new Hut(a);
 const first = !g.load(); if (first) g.fresh();
 world.scene.add(crops.group, items.group, belts.group, cam); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes);
-function layBelts() { belts.lay(g.st); belts.look(HOLES[g.opt.hole]?.id ?? 'well'); world.setPit(belts.cut); }
+function layBelts() { belts.lay(g.st); world.setPit(belts.cut); }
 function crateN() { return g.st.crate ? g.st.crates : 0; }
 for (const i of g.cells()) crops.add(i, g);
 
@@ -35,9 +35,8 @@ let yaw = 0.02, pitch = -0.2, air = 0, walk = 0, bob = 0, mx = 0, my = 0, lmb = 
 let target = -1, tugT = 0, tugAnim = 0, swing = 0, dug = 0, fading = false, mouseX = 0, mouseY = 0, sowT = 0, autoT = 0, throwT = 0, pulling = false, blowing = false, landT = 0, blowN = 0, saveT = 0, punch = 0, bagWarn = 0, sown = 0;
 
 const ui = new UI(g, {
-  start: () => { void snd.unlock(); playing = true; preview = false; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); ui.report(); snd.play('night'); } else { snd.play('day1'); lock(); } }, sleep,
+  start: () => { void snd.unlock(); playing = true; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); ui.report(); snd.play('night'); } else { snd.play('day1'); lock(); } }, sleep,
   buy: (n) => { const ok = g.buy(n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) bought(n); return ok; }, opt: options, hover: () => snd.sfx('hover', 0.35),
-  hole: () => { layBelts(); save(); preview = g.phase !== 'hut'; },
   wipe: () => { wiped = true; Game.wipe(); location.reload(); },
 }, crops.icons(r));
 ui.left = () => items.left + g.bagCount; let wiped = false, low = 0;
@@ -90,7 +89,7 @@ addEventListener('mouseup', (e) => { if (e.button === 0) lmb = false; if (e.butt
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => { mouseX = (e.clientX / innerWidth) * 2 - 1; mouseY = (e.clientY / innerHeight) * 2 - 1; if (ui.paused || ui.shop || ui.inHut || fading || !(document.pointerLockElement || free)) return; look(e.movementX, e.movementY); });
 addEventListener('wheel', (e) => { if (!ui.paused && !ui.shop && !ui.inHut) cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-let press = false, look0 = 99, preview = false;
+let press = false, look0 = 99;
 function look(dx: number, dy: number) { const s = 0.0021 * g.opt.sens; dx = Math.max(-250, Math.min(250, dx)); yaw -= dx * s; pitch = Math.max(-1.45, Math.min(1.35, pitch - dy * s)); mx += dx; my += dy; }
 function cycle(d: number) { const own = CROPS.map((_, i) => i).filter((i) => g.has(i)); if (own.length < 2) return; g.seed = own[(own.indexOf(g.seed) + d + own.length) % own.length]; snd.sfx('hover', 0.5); ui.bars(); }
 function pause() { letGo(false); ui.menu(true); lmb = rmb = false; key.clear(); save(); }
@@ -203,8 +202,6 @@ function step(dt: number) {
   if (g.tool === 2 && g.bagCount >= st.bag && bagWarn <= 0 && !idle && !toPit) { bagWarn = 9; ui.toast('吸引機がいっぱい。穴へ向けて吹き出そう'); }
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
   world.update(dt, pos, stage(g.clock / st.day, Math.max(0, g.clock - st.day))); held.update(dt, g, walk * v + 0.0001, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, suck || blow, grab); mx = my = 0;
-  // 休んでいるあいだに穴の案をえらんだら、穴を映す(左はメニューなので、右に寄せる)
-  held.root.visible = !(preview && ui.paused); if (preview && ui.paused) { cam.position.set(PIT.x - 2.6, 2.5, PIT.z - 3.6); cam.lookAt(PIT.x + 1.5, 0.35, PIT.z + 0.2); }
   hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far); ui.update(dt); snd.update(dt);
   if ((saveT += dt) > 6) { saveT = 0; save(); }
 }

@@ -1,4 +1,4 @@
-import { CROPS, HOLES, fmt } from './data';
+import { CROPS, fmt } from './data';
 import ICONS from './icons.json';
 import { credits } from './credits';
 import { PURSES, clockPlate, smallPlate } from './plate';
@@ -8,7 +8,7 @@ import { Tree, type TreeHooks } from './tree';
 const path = (k: string) => (ICONS as Record<string, string>)[k];
 export const ico = (k: string) => `<svg viewBox="0 0 512 512" aria-hidden="true"><path d="${path(k)}"/></svg>`;
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type Hooks = { start(): void; sleep(): void; opt(): void; hole(): void; wipe(): void } & Pick<TreeHooks, 'buy' | 'hover'>;
+export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void } & Pick<TreeHooks, 'buy' | 'hover'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export class UI {
@@ -32,7 +32,7 @@ export class UI {
     <section id="menu"><div class="card"><h1>かりとり日和</h1><p class="lead">引っこ抜いて、穴へ運んで、小屋で強くなろう。</p><button class="go">はじめる</button>
       <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li><kbd>左クリック</kbd>抜く / 押したまま運ぶ</li><li><kbd>Space</kbd>とぶ</li><li><kbd>右クリック</kbd>種をまく</li><li><kbd>ホイール</kbd>種をえらぶ</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>道具</li><li><kbd>Esc</kbd>休む</li></ul>
       <div class="opts"><label>見回す速さ<input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label><label>効果音<input id="o-se" type="range" min="0" max="1" step="0.05"></label><label>音楽<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label><label>画質<select id="o-quality"><option value="1.5">きれい</option><option value="1">ふつう</option><option value="0.7">軽い</option></select></label></div>
-      <div class="draft"><h2>デザイン案</h2><div><span>穴</span>${HOLES.map((h, i) => `<button data-hole="${i}">${h.name}</button>`).join('')}</div><div><span>お金の札</span>${PURSES.map((h, i) => `<button data-purse="${i}">${h.name}</button>`).join('')}</div><div class="demo"><div class="money"></div></div></div>
+      <div class="draft"><h2>デザイン案</h2><div><span>お金の札</span>${PURSES.map((h, i) => `<button data-purse="${i}">${h.name}</button>`).join('')}</div><div class="demo"><div class="money"></div></div></div>
       <div class="foot"><button class="cr">素材とライセンス</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
     this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), ico, path }); $('#shop').append(this.tree.el);
@@ -40,13 +40,13 @@ export class UI {
     $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
     const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す(もう一度押す)'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };
     for (const k of ['sens', 'se', 'bgm', 'quality'] as const) { const e = $<HTMLInputElement>('#o-' + k); e.value = String(g.opt[k]); e.oninput = () => { g.opt[k] = +e.value; h.opt(); }; }
-    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.onclick = () => { if (e.dataset.hole) { g.opt.hole = +e.dataset.hole; h.hole(); } else g.opt.purse = +e.dataset.purse!; h.opt(); this.skin(); };
+    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.onclick = () => { g.opt.purse = +e.dataset.purse!; h.opt(); this.skin(); };
     this.skin(); this.bars();
   }
   /** えらんだデザイン案を反映する */
   skin() {
     const o = this.g.opt, P = PURSES[o.purse] ?? PURSES[0]; for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-' + P.id; e.innerHTML = P.html(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-' + P.id; this.slip = []; this.tree.money(this.g.coins); $('.demo b').textContent = '1,234';
-    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.classList.toggle('on', e.dataset.hole ? +e.dataset.hole === o.hole : +e.dataset.purse! === o.purse);
+    for (const e of document.querySelectorAll<HTMLElement>('.draft button')) e.classList.toggle('on', +e.dataset.purse! === o.purse);
   }
   private slip: number[] = [];
   menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; for (const k of ['#shop', '#report']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
