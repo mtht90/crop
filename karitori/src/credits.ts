@@ -24,6 +24,9 @@ const models: Credit[] = [
   ["Magic Portal", "nickbroad", 'https://sketchfab.com/3d-models/dc447f04768a4bfe8932d976bd2b1677', 'CC BY 4.0'], // portal.glb
   ['Low Poly Stylized Cardboard Box', 'Anggo Ari Wibowo', 'https://sketchfab.com/3d-models/low-poly-stylized-cardboard-box-a1fdc8699c27419a8606fa5507f91b26', 'CC BY 4.0'], // carton.glb
   ['Open box', 'Nata Gabbiano', 'https://sketchfab.com/3d-models/open-box-2e85b6d923fc425889c91ec67c1dc243', 'CC BY 4.0'], // cartonopen.glb
+  ['retro cyberpunk robot vacume', 'franklin clodfelter', 'https://sketchfab.com/3d-models/31b5c28177f746c7ba212c61c043bbab', 'CC BY 4.0'], // botB.glb
+  ['Robotic Arm', 'SLASH / RENDAR', 'https://sketchfab.com/3d-models/bf82d2c6b8ff4ac183098d51b7cc4896', 'CC BY 4.0'], // armA.glb
+  ['Rustic Woven Basket with Handle 3D Model', 'mata', 'https://sketchfab.com/3d-models/d058dd9632b943a68308abf54bcda473', 'CC BY 4.0'], // basket.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [

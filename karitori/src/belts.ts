@@ -47,8 +47,8 @@ export class Belts {
   /** 終わりの所から、そのまま穴へ落ちるか */
   drops(i: number, j: number, d: number) { const [dx, dz] = DIR[d], ex = bx(i) + dx * 0.75, ez = bz(j) + dz * 0.75; return Math.hypot(ex - PIT.x, ez - PIT.z) < PIT.r * this.mouth + 0.75 && dx * (PIT.x - bx(i)) + dz * (PIT.z - bz(j)) > 0; }
   /** 置いてある物に合わせて、つなぎなおす */
-  lay(tiles: Map<number, number>, st: Stats) {
-    this.mouth = st.mouth; const L: Line[] = [], ends: number[] = []; this.line.clear(); const mask = U.belt.value.image.data as Uint8Array; mask.fill(0);
+  lay(tiles: Map<number, number>, st: Stats, arms: number[] = []) {
+    this.mouth = st.mouth; const L: Line[] = [], ends: number[] = []; this.line.clear(); const mask = U.belt.value.image.data as Uint8Array; mask.fill(0); for (const k of arms) mask[k] = 255;
     const step = (k: number, d: number) => bkey(bi(k) + DIR[d][0], bj(k) + DIR[d][1]);
     for (const [k, d] of tiles) {
       mask[k] = 255; if (tiles.get(step(k, (d + 2) % 4)) === d) continue;

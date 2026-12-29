@@ -7,7 +7,7 @@ export const cz = (i: number) => FRONT - Math.floor(i / MAXN) * SPACING;
 /** day: 日中 / dusk: 日が暮れて、売って帰るまで / hut: 小屋の中 */
 export type Phase = 'day' | 'dusk' | 'hut';
 /** 玄関に届く荷物。k: 中身 / n: 数 */
-export type Parcel = { k: 'belt'; n: number };
+export type Parcel = { k: 'belt' | 'bot' | 'arm'; n: number };
 /** 置いたコンベア1本。k: 始まりのます目 / d: 向き / n: ますの数 */
 export type Belt = { k: number; d: number; n: number };
 export const along = (b: Belt) => Array.from({ length: b.n }, (_, m) => bkey(bi(b.k) + DIR[b.d][0] * m, bj(b.k) + DIR[b.d][1] * m));
@@ -23,6 +23,8 @@ export class Game {
   own = new Set<string>();
   /** 置いたコンベアと、手元の本数 */
   belts: Belt[] = []; stock = 0;
+  /** 置いたアームのます目と、手元の数 / 走っているルンバの数と、かごの中身 */
+  arms: number[] = []; stockA = 0; bots = 0; cages: number[][] = [];
   /** ます目 → 流れる向きと、どの1本か */
   tiles = new Map<number, number>(); owner = new Map<number, Belt>();
   /** 注文した物(次の朝に届く)と、玄関に届いている荷物 */
@@ -76,20 +78,26 @@ export class Game {
     return k === n.need.length ? 'open' : k ? 'half' : 'none';
   }
   canBuy(n: Node) { return this.view(n) === 'open' && this.coins >= n.cost; }
-  buy(n: Node) { if (!this.canBuy(n)) return false; this.coins -= n.cost; this.own.add(n.id); this.st = stats(this.own); if (n.fx.belts) this.order.push({ k: 'belt', n: +n.fx.belts }); return true; }
+  buy(n: Node) { if (!this.canBuy(n)) return false; this.coins -= n.cost; this.own.add(n.id); this.st = stats(this.own); for (const [k, f] of [['belt', 'belts'], ['bot', 'bots'], ['arm', 'arms']] as const) if (n.fx[f]) this.order.push({ k, n: +n.fx[f]! }); return true; }
 
   refresh() { this.st = stats(this.own); this.lay(); }
   /** コンベアの下には植えられない */
   under(k: number) { const i = bi(k), j = bj(k), l: number[] = []; for (const z of [-2 * j, -2 * j + 1]) for (const x of [2 * i + 39, 2 * i + 40]) if (z >= 0 && z < MAXN && x >= 0 && x < MAXN) l.push(z * MAXN + x); return l; }
   lay() {
     this.tiles.clear(); this.owner.clear(); this.lane.fill(0); for (const b of this.belts) for (const k of along(b)) { this.tiles.set(k, b.d); this.owner.set(k, b); }
-    for (const k of this.tiles.keys()) for (const i of this.under(k)) { this.lane[i] = 1; this.crop[i] = -1; }
+    for (const k of [...this.tiles.keys(), ...this.arms]) for (const i of this.under(k)) { this.lane[i] = 1; this.crop[i] = -1; }
   }
   /** 1本置く / しまう */
   put(b: Belt) { if (this.stock < 1) return false; this.stock--; this.belts.push(b); this.lay(); return true; }
   take(b: Belt) { const i = this.belts.indexOf(b); if (i < 0) return; this.belts.splice(i, 1); this.stock++; this.lay(); for (const k of along(b)) for (const c of this.under(k)) this.empty.push(c); }
+  putArm(k: number) { if (this.stockA < 1) return false; this.stockA--; this.arms.push(k); this.lay(); return true; }
+  takeArm(k: number) { if (!this.arms.includes(k)) return; this.arms = this.arms.filter((q) => q !== k); this.stockA++; this.lay(); for (const c of this.under(k)) this.empty.push(c); }
   /** 買った本数と、手元・畑・箱の中の本数をそろえる(前の版の記録も、ここで箱になって届く) */
-  private settle() { const sum = (l: Parcel[]) => l.reduce((a, p) => a + p.n, 0), d = this.st.belts - this.stock - this.belts.length - sum(this.order) - sum(this.parcels); if (d > 0) this.parcels.push({ k: 'belt', n: d }); else if (d < 0) this.stock = Math.max(0, this.stock + d); }
+  private settle() {
+    const gap = (k: Parcel['k'], own: number, here: number) => own - here - [...this.order, ...this.parcels].reduce((a, p) => a + (p.k === k ? p.n : 0), 0), st = this.st;
+    const d = gap('belt', st.belts, this.stock + this.belts.length); if (d > 0) this.parcels.push({ k: 'belt', n: d }); else if (d < 0) this.stock = Math.max(0, this.stock + d);
+    const b = gap('bot', st.bots, this.bots), a = gap('arm', st.arms, this.stockA + this.arms.length); if (b > 0) this.parcels.push({ k: 'bot', n: b }); else if (b < 0) this.bots = Math.max(0, this.bots + b); if (a > 0) this.parcels.push({ k: 'arm', n: a }); else if (a < 0) this.stockA = Math.max(0, this.stockA + a);
+  }
   get morning() { return this.phase === 'day' && this.clock < 30; }
   /** 穴に入って、その場で売れる。rail: コンベアで届いた / 入った額を返す */
   drop(c: number, n: number, rail = false) {
@@ -115,10 +123,10 @@ export class Game {
   }
   fresh() { for (const i of this.cells()) this.plant(i, 0, 1.3); }
   /** loose: 地面や空中にある分。読みなおしても失わないよう、売れたことにする / boxes: 木箱の中身 */
-  save(loose: number[], boxes: number[][]) {
+  save(loose: number[], boxes: number[][], cages: number[][]) {
     let f = ''; for (const i of this.grid()) f += this.crop[i] < 0 ? '.' : this.ripe(i) ? String(this.crop[i]) : 'abcdefg'[this.crop[i]];
     const { coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, opt, grown, stock, order, parcels } = this;
-    try { localStorage.setItem(KEY, JSON.stringify({ coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, own: [...this.own], f })); } catch { /* 保存できない環境では何もしない */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, bots: this.bots, cages, own: [...this.own], f })); } catch { /* 保存できない環境では何もしない */ }
   }
   load() {
     try {
@@ -127,8 +135,8 @@ export class Game {
       const num = (v: unknown) => (Number.isFinite(+(v as number)) ? Math.max(0, +(v as number)) : 0), list = (v: unknown) => CROPS.map((_, i) => num((v as number[] | undefined)?.[i]));
       Object.assign(this, { coins: num(d.coins), earned: num(d.earned), picked: num(d.picked), sold: num(d.sold), dropped: num(d.dropped), best: num(d.best), later: num(d.later), day: Math.max(1, num(d.day)), clock: num(d.clock), phase: ['day', 'dusk', 'hut'].includes(d.phase) ? d.phase : 'day' });
       this.own = new Set(NODES.map((n) => n.id).filter((k) => d.own?.includes(k)));
-      const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: 'belt' as const, n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); if (Array.isArray(d.belts)) for (const b of d.belts) { const p = { k: Math.floor(num(b?.k)), d: Math.floor(num(b?.d)) % 4, n: Math.floor(num(b?.n)) }; if (p.k < BW * BH && p.n >= 1 && p.n <= 8) this.belts.push(p); }
-      this.stock = Array.isArray(d.belts) ? Math.floor(num(d.stock)) : 0; if (Array.isArray(d.belts)) { this.order = box(d.order); this.parcels = box(d.parcels); } this.refresh(); this.settle(); this.bag = list(d.bag); this.boxes = (Array.isArray(d.boxes) ? d.boxes : []).slice(0, 4).map(list); this.grown = FIELD.includes(d.grown) ? d.grown : this.st.n; Object.assign(this.opt, d.opt);
+      const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: (['bot', 'arm'].includes(p?.k) ? p.k : 'belt') as Parcel['k'], n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); if (Array.isArray(d.belts)) for (const b of d.belts) { const p = { k: Math.floor(num(b?.k)), d: Math.floor(num(b?.d)) % 4, n: Math.floor(num(b?.n)) }; if (p.k < BW * BH && p.n >= 1 && p.n <= 8) this.belts.push(p); }
+      this.stock = Array.isArray(d.belts) ? Math.floor(num(d.stock)) : 0; if (Array.isArray(d.belts)) { this.order = box(d.order); this.parcels = box(d.parcels); } this.bots = Math.min(4, Math.floor(num(d.bots))); this.cages = (Array.isArray(d.cages) ? d.cages : []).slice(0, 4).map(list); this.stockA = Math.floor(num(d.stockA)); this.arms = (Array.isArray(d.arms) ? d.arms : []).map((k: unknown) => Math.floor(num(k))).filter((k: number) => k < BW * BH).slice(0, 8); this.refresh(); this.settle(); this.bag = list(d.bag); this.boxes = (Array.isArray(d.boxes) ? d.boxes : []).slice(0, 4).map(list); this.grown = FIELD.includes(d.grown) ? d.grown : this.st.n; Object.assign(this.opt, d.opt);
       this.rec = { got: list(d.rec?.got), sold: list(d.rec?.sold), coins: num(d.rec?.coins), gold: num(d.rec?.gold) };
       this.seed = this.has(d.seed | 0) ? d.seed | 0 : 0; this.tool = d.tool === 1 && this.st.fork ? 1 : d.tool === 2 && this.st.vac ? 2 : 0;
       list(d.loose).forEach((n, c) => this.gain(n * this.value(c)));

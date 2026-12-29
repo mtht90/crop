@@ -1,30 +1,31 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export type Assets = { part: (n: string) => THREE.Mesh[]; geo: (n: string) => THREE.BufferGeometry; make: (n: string) => THREE.Group; tex: Record<'grass' | 'soil' | 'tufts' | 'plants' | 'sky' | 'stars', THREE.Texture>; hands: { scene: THREE.Group; animations: THREE.AnimationClip[] } };
+export type Assets = { part: (n: string) => THREE.Mesh[]; geo: (n: string) => THREE.BufferGeometry; make: (n: string) => THREE.Group; /** 動く部品のつながりを残したまま、1つ作る */ rig: (n: string) => THREE.Object3D; tex: Record<'grass' | 'soil' | 'tufts' | 'plants' | 'sky' | 'stars', THREE.Texture>; hands: { scene: THREE.Group; animations: THREE.AnimationClip[] } };
 export async function loadAssets(onStep: (k: number) => void): Promise<Assets> {
-  let done = 0; const tick = <T>(v: T) => { onStep(++done / 9); return v; };
+  let done = 0; const tick = <T>(v: T) => { onStep(++done / 10); return v; };
   const tl = new THREE.TextureLoader(), names = ['grass', 'soil', 'tufts', 'plants', 'sky', 'stars'] as const;
   // 中の絵は <img> で読む(fetch(blob:) を禁じている置き場所でも動くように)
   const gl = new GLTFLoader().register((p) => { (p as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; });
-  const [g, hd, ho, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), gl.loadAsync('./models/holes.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);
+  const [g, hd, ho, ro, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), gl.loadAsync('./models/holes.glb').then(tick), gl.loadAsync('./models/robo.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);
   const tex = Object.fromEntries(names.map((n, i) => [n, ts[i]])) as Assets['tex'];
   for (const n of names) { const t = tex[n]; t.anisotropy = 8; if (n === 'grass' || n === 'soil') t.wrapS = t.wrapT = THREE.RepeatWrapping; else t.colorSpace = THREE.SRGBColorSpace; if (n === 'tufts' || n === 'plants') t.flipY = false; }
   tex.sky.wrapS = tex.stars.wrapS = THREE.RepeatWrapping;
   const map = new Map<string, THREE.Mesh[]>();
   const lam = new Map<THREE.Material, THREE.Material>();
+  const flat = (s: THREE.MeshStandardMaterial) => { if (!lam.has(s)) { const m = new THREE.MeshLambertMaterial({ map: s.map, color: s.color, side: s.side, alphaTest: s.alphaTest, name: s.name, emissiveMap: s.emissiveMap, emissive: s.emissiveMap ? 0xffffff : 0 }); if (s.map) s.map.anisotropy = 8; lam.set(s, m); } return lam.get(s)!; };
+  ro.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = flat(o.material as THREE.MeshStandardMaterial); o.castShadow = o.receiveShadow = true; } });
   g.scene.updateMatrixWorld(true); ho.scene.updateMatrixWorld(true);
   for (const top of [...g.scene.children, ...ho.scene.children]) {
     const l: THREE.Mesh[] = [];
     top.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const s = o.material as THREE.MeshStandardMaterial;
-      if (!lam.has(s)) { const m = new THREE.MeshLambertMaterial({ map: s.map, color: s.color, side: s.side, alphaTest: s.alphaTest, name: s.name, emissiveMap: s.emissiveMap, emissive: s.emissiveMap ? 0xffffff : 0 }); if (s.map) s.map.anisotropy = 8; lam.set(s, m); }
-      o.geometry.applyMatrix4(o.matrixWorld); l.push(new THREE.Mesh(o.geometry, lam.get(s)!));
+      flat(s); o.geometry.applyMatrix4(o.matrixWorld); l.push(new THREE.Mesh(o.geometry, lam.get(s)!));
     });
     map.set(top.name, l);
   }
   hd.scene.traverse((o) => { if (o instanceof THREE.Mesh) { const m = o.material as THREE.MeshStandardMaterial; o.material = new THREE.MeshLambertMaterial({ map: m.map }); } });
   const part = (n: string) => { const p = map.get(n); if (!p) throw new Error('部品がない: ' + n); return p; };
-  return { part, tex, hands: { scene: hd.scene, animations: hd.animations }, geo: (n) => part(n)[0].geometry, make: (n) => { const o = new THREE.Group(); for (const m of part(n)) { const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = c.receiveShadow = true; o.add(c); } return o; } };
+  return { part, tex, rig: (n) => { const o = ro.scene.getObjectByName(n); if (!o) throw new Error('部品がない: ' + n); return o.clone(true); }, hands: { scene: hd.scene, animations: hd.animations }, geo: (n) => part(n)[0].geometry, make: (n) => { const o = new THREE.Group(); for (const m of part(n)) { const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = c.receiveShadow = true; o.add(c); } return o; } };
 }
