@@ -11,7 +11,7 @@ const KEYS: Key[] = [
 ];
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** 一日の進み(0〜1)と、日が暮れてからの秒数を、空の段階にする */
-export const stage = (t: number, after: number) => (t < 0.12 ? 0.42 * (1 - ss(0, 0.12, t)) : 0) + ss(0.58, 0.88, t) + ss(0.88, 1, t) * 0.8 + ss(0, 45, after) * 0.75;
+export const stage = (t: number, after: number) => (t < 0.12 ? 0.42 * (1 - ss(0, 0.12, t)) : 0) + ss(0.58, 0.88, t) + ss(0.88, 1, t) * 0.8 + ss(0, 40, after) * 1.2;
 
 export class Sky {
   readonly mesh: THREE.Mesh; private s = { value: 0 };
@@ -27,8 +27,8 @@ export class Sky {
         vec3 warm = mix(mix(vec3(1.0, 0.62, 0.36), vec3(0.95, 0.47, 0.42), y) * (0.35 + lum * 0.85), g1 * (0.75 + lum * 0.45), sky);
         vec3 g2 = mix(vec3(0.75, 0.30, 0.24), mix(vec3(0.33, 0.17, 0.36), vec3(0.06, 0.07, 0.22), smoothstep(0.2, 0.8, y)), smoothstep(0.0, 0.35, y));
         vec3 dusk = mix(mix(vec3(0.62, 0.26, 0.32), vec3(0.26, 0.17, 0.36), y) * (0.25 + lum * 0.8), g2, sky);
-        vec3 st = textureGrad(tS, vec2(fract(u * 2.0), clamp(y * 0.9 + 0.05, 0.0, 1.0)), vec2(0.001, 0.0), vec2(0.0, 0.001)).rgb;
-        vec3 night = mix(vec3(0.05, 0.075, 0.18) * (0.3 + lum * 1.1), mix(vec3(0.045, 0.085, 0.24), vec3(0.010, 0.020, 0.075), y) + pow(st, vec3(1.35)) * 1.5 * smoothstep(0.03, 0.3, y), sky);
+        vec2 dome = d.xz / (1.0 + max(d.y, 0.0)); vec3 st = textureGrad(tS, dome * vec2(0.42, 0.98) + vec2(0.31, 0.47), vec2(0.0007, 0.0), vec2(0.0, 0.0012)).rgb; float puff = pow(clamp(lum, 0.0, 1.0), 3.5);
+        vec3 deep = mix(vec3(0.040, 0.085, 0.22), vec3(0.008, 0.018, 0.070), y) + pow(st, vec3(2.1)) * 2.4 * smoothstep(0.02, 0.35, y); vec3 night = mix(mix(deep, vec3(0.055, 0.085, 0.20) * (0.35 + puff * 0.9), 0.82), deep, sky);
         c = mix(c, warm, clamp(uS, 0.0, 1.0)); c = mix(c, dusk, clamp(uS - 1.0, 0.0, 1.0)); c = mix(c, night, clamp(uS - 2.0, 0.0, 1.0));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>

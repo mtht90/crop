@@ -203,7 +203,7 @@ function pluck(i: number, to: 0 | 1, vx: number, vy: number, vz: number, byTool 
 const q2 = new THREE.Vector3(), hand = new THREE.Vector3(), hold = new THREE.Vector3(), was = new THREE.Vector3(), drift = new THREE.Vector3(), jit = (k: number) => (Math.random() - 0.5) * k;
 /** つかんでいる物を離す。toss が真なら、ねらった穴やコンベアへ放りこむ */
 function letGo(aimed: boolean) {
-  if (!items.grabbing) return; const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1.5, Math.min(4.2, v.y)); const k = Math.min(1, ((big ? 4 : 5.5) + g.st.thr * 0.5) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
+  if (!items.grabbing) return; const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1.5, Math.min(4.2, v.y)); const k = Math.min(1, ((big ? 2.6 : 5.5) + g.st.thr * (big ? 0.3 : 0.5)) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
   items.release(to && { ...to, y: to.pit ? 0 : to.y }, v); throwT = 0.15; snd.sfx('wind', to ? 0.5 : 0.2, big ? 0.8 : 1.4); held.play(to ? 'punch' : 'put', 2.4, 0.12);
 }
 /** 吸引機の中身を、穴やベルトへ吹き出す */
@@ -267,6 +267,13 @@ function block(p: THREE.Vector3, ox: number, oz: number, m: number) {
   const out = (x: number, z: number, r: number) => { const d = Math.hypot(p.x - x, p.z - z) || 1; if (d < r) { p.x = x + ((p.x - x) / d) * r; p.z = z + ((p.z - z) / d) * r; } };
   for (const [x, z, r] of world.solid) out(x, z, r + w); out(PIT.x, PIT.z, PIT.r * g.st.mouth * 1.42 + 0.16 + w); if (g.giant) out(giant.x, giant.z, 0.95 + w);
 }
+/** 跳んで着地した足もとの作物は、つぶれてだめになる。踏まれた形を少しだけ見せる */
+const flat: { i: number; t: number }[] = [];
+function stomp() {
+  let n = 0; g.near(pos.x, pos.z, 0.34, (i) => { if (g.crop[i] < 0) return; n++; g.clear(i); crops.pull(i, -0.16, 0, 0); flat.push({ i, t: 0.55 }); items.burst(0, cx(i), 0.08, cz(i), 7, 1.4); });
+  if (n) { snd.sfx('cut', 0.8, 0.5); snd.sfx('poof', 0.35, 1.5); target = -1; }
+}
+function wilt(dt: number) { for (let k = flat.length; k--; ) { const f = flat[k]; if ((f.t -= dt) > 0 && g.crop[f.i] < 0) continue; if (g.crop[f.i] < 0) crops.remove(f.i); flat.splice(k, 1); } }
 function move(dt: number) {
   const f = (key.has('KeyW') || key.has('ArrowUp') ? 1 : 0) - (key.has('KeyS') || key.has('ArrowDown') ? 1 : 0), s = (key.has('KeyD') || key.has('ArrowRight') ? 1 : 0) - (key.has('KeyA') || key.has('ArrowLeft') ? 1 : 0), run = key.has('ShiftLeft') || key.has('ShiftRight') ? 1.55 : 1;
   const l = Math.hypot(f, s) || 1, sp = g.st.speed * run * pep(), tx = ((-Math.sin(yaw) * f + Math.cos(yaw) * s) / l) * sp, tz = ((-Math.cos(yaw) * f - Math.sin(yaw) * s) / l) * sp, k = 1 - Math.exp(-dt * 11);
@@ -275,11 +282,12 @@ function move(dt: number) {
   block(pos, ox, oz, 0.28); if (g.tool !== 3) robots.push(pos); mower.push(pos);
   bound(pos, 0.3);
   // ベルトには乗れて、運ばれる。ルンバの背中にも乗れる
-  const back = g.tool === 3 ? -1 : robots.carry(pos), on = belts.at(pos.x, pos.z), gy = Math.max(back, on >= 0 ? TOP : height(pos.x, pos.z)); if (on >= 0 && g.tool !== 3 && pos.y <= TOP + 0.05) { const l = belts.lines[on]; pos.x += l.dx * g.st.beltV * dt; pos.z += l.dz * g.st.beltV * dt; }
-  if (key.has('Space') && pos.y <= gy + 0.02) air = 5.4; air -= 15 * dt; pos.y += air * dt; if (pos.y <= gy) { if (air < -4) bob = -0.09; pos.y = gy - pos.y > 0.02 && on >= 0 ? Math.min(gy, pos.y + dt * 3) : gy; air = 0; }
+  const back = g.tool === 3 ? -1 : robots.carry(pos), on = belts.at(pos.x, pos.z), gy = Math.max(back, on >= 0 ? TOP : height(pos.x, pos.z)); if (on >= 0 && belts.open && g.tool !== 3 && pos.y <= TOP + 0.05) { const l = belts.lines[on]; pos.x += l.dx * g.st.beltV * dt; pos.z += l.dz * g.st.beltV * dt; }
+  if (key.has('Space') && pos.y <= gy + 0.02) air = 5.4; air -= 15 * dt; pos.y += air * dt; if (pos.y <= gy) { if (air < -4) { bob = -0.09; if (on < 0 && back < gy && g.tool !== 3) stomp(); } pos.y = gy - pos.y > 0.02 && on >= 0 ? Math.min(gy, pos.y + dt * 3) : gy; air = 0; }
   const v = Math.hypot(vel.x, vel.z); if (pos.y <= gy + 0.01) walk += v * dt * 2.1; bob += -bob * Math.min(1, dt * 9);
 }
 function step(dt: number) {
+  wilt(dt);
   if (ending) { ending += dt; const t = 3.65 - Math.cos(ending * 0.07) * 0.6; g.now += dt; // 木や岩にさえぎられない向きだけを、ゆっくり行き来する
     U.time.value = g.now; endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); crops.update(endCam.position); world.lod(endCam.position); world.update(dt, endCam.position, 0.78); }
   if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.update(dt); return; }
@@ -287,6 +295,8 @@ function step(dt: number) {
   if (!stop) g.now += dt; U.time.value = g.now; const st = g.st, fast = pep(); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
   // 時計。いちばん最初の1本を抜くまでは進まない
   if (!idle && !stop && (g.day > 1 || g.picked > 0)) { g.clock += dt; if (g.phase === 'day' && g.clock >= st.day) { g.phase = 'dusk'; snd.sfx('fanfare', 0.35, 0.7); } }
+  // 日が暮れて残業も終わると、泉とコンベアが止まる
+  if (belts.open !== g.open) { belts.open = g.open; if (!g.open && !idle) { ui.toast('泉が止まった'); snd.sfx('poof', 0.6, 0.45); snd.sfx('wind', 0.5, 0.5); } }
   const work = g.working && !idle && !stop;
   if (idle) vel.multiplyScalar(0.8); else if (!mower.on) move(dt);
   // 草刈り機。乗っているあいだは、左クリックで荷台をあける
@@ -358,7 +368,7 @@ function step(dt: number) {
 /** 離したら入る所をねらっているか。穴は、だいたい向いていれば中へ入る */
 function aimSpot(eye: THREE.Vector3, look0: number) {
   const thr = g.st.thr, dx = PIT.x - eye.x, dz = PIT.z - eye.z, d = Math.hypot(dx, dz), along = dx * q.x + dz * q.z, side = Math.abs(dx * q.z - dz * q.x), w = PIT.r * belts.mouth;
-  if (along > 0 && d < thr + w && side < w + 0.35 && look0 > Math.min(along - w - 0.7, (along - w - 0.7) * 0.72 + 1.2)) return { x: PIT.x, y: 0, z: PIT.z, pit: true };
+  if (belts.open && along > 0 && d < thr + w && side < w + 0.35 && look0 > Math.min(along - w - 0.7, (along - w - 0.7) * 0.72 + 1.2)) return { x: PIT.x, y: 0, z: PIT.z, pit: true };
   if (look0 < thr) { const x = eye.x + q.x * look0, z = eye.z + q.z * look0; if (belts.at(x, z, 0.12) >= 0) { const c = belts.near(x, z, 1) ?? { x, z }; return { x: c.x, y: TOP + 0.1, z: c.z, pit: false }; } } return null;
 }
 function dig(ahead: number) {
@@ -394,11 +404,11 @@ function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxe
     else if (loose === 2) t = g.dropped < 80 ? L + '運ぶ' : '';
     else if (loose && g.dropped < 8) t = L + 'つかむ';
     else if (target >= 0 && g.picked < 5) t = L + '抜く';
-    else if (!far && target < 0 && g.day > 1 && g.working && !loose) { let e = false; g.near(aim.x, aim.z, 0.3, (i) => { if (g.crop[i] < 0) e = true; }); if (e && !lmb && sown < 20 && st.auto < 3) t = mouse('r') + 'まく'; }
+    else if (!far && target < 0 && g.day > 1 && !loose) { let e = false; g.near(aim.x, aim.z, 0.3, (i) => { if (g.crop[i] < 0) e = true; }); if (e && !lmb && sown < 20 && st.auto < 3) t = mouse('r') + 'まく'; }
   }
   ui.aim(peel || charge || busy, t); ui.carry(items.holding, st.hands, mower.on ? (st.cart ? mower.load.bag : undefined) : items.box?.big !== undefined ? undefined : items.box?.bag ?? (g.tool === 2 ? g.bag : items.crates[0]?.bag), mower.on && st.cart ? st.cart : st.bag);
   // 行き先の目印(穴か小屋)
-  const home = g.phase === 'dusk' && !g.working && !grab, mail = !home && !grab && g.tool !== 3 && g.phase === 'day' && g.clock < 45 ? parcels.next : null, to = home ? DOOR : mail ?? PIT, m = Math.hypot(pos.x - to.x, pos.z - to.z), want = on && (home ? !door : mail ? !boxed && m > 1.5 : g.tool === 3 ? m > 5 : !pit && (grab || (tank && g.bagCount >= st.bag)) && (m > 5 || g.dropped < 6));
+  const home = !g.open && !grab, mail = !home && !grab && g.tool !== 3 && g.phase === 'day' && g.clock < 45 ? parcels.next : null, to = home ? DOOR : mail ?? PIT, m = Math.hypot(pos.x - to.x, pos.z - to.z), want = on && (home ? !door : mail ? !boxed && m > 1.5 : g.tool === 3 ? m > 5 : !pit && (grab || (tank && g.bagCount >= st.bag)) && (m > 5 || g.dropped < 6));
   if (want) { q.set(home ? DOOR.x - 0.5 : to.x, home ? 3.4 : 1.1, home ? DOOR.z - 0.9 : to.z).project(cam); const back = q.z > 1, sx = back ? (q.x > 0 ? -1 : 1) : Math.max(-1, Math.min(1, q.x)); ui.way(home ? 'door' : mail ? 'box' : 'hole', Math.max(80, Math.min(innerWidth - 80, (sx * 0.5 + 0.5) * innerWidth)), back ? innerHeight * 0.42 : Math.max(innerHeight * 0.24, Math.min(innerHeight * 0.75, (-q.y * 0.5 + 0.5) * innerHeight)), m); } else ui.way('');
 }
 options();

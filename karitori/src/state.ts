@@ -53,7 +53,7 @@ export class Game {
   streak = 0; streakT = 0;
   /** もう作物を植えてある畑の広さ。小屋で広げた分は、次の朝に植わる */
   grown = FIELD[0];
-  opt = { sens: 1, se: 0.7, bgm: 0.4, quality: 1, plate: 2 };
+  opt = { sens: 1, se: 0.7, bgm: 0.4, quality: 1 };
   crop = new Int8Array(C).fill(-1); t0 = new Float32Array(C); dur = new Float32Array(C).fill(1); tug = new Float32Array(C);
   empty: number[] = [];
   st = stats(this.own);
@@ -66,7 +66,10 @@ export class Game {
   /** 種を持っているか */
   has(c: number) { return c === 0 || this.st[('c' + c) as StatId] > 0; }
   /** いま収穫や種まきができるか */
-  get working() { return this.phase === 'day' || (this.phase === 'dusk' && this.clock < this.st.day + this.st.over); }
+  /** 畑の仕事ができるか。夜もできる */
+  get working() { return this.phase !== 'hut'; }
+  /** 泉が動いているか。日が暮れると止まる。残業を買うと、しばらく動きつづける */
+  get open() { return this.phase === 'day' || (this.phase === 'dusk' && this.clock < this.st.day + this.st.over); }
   get left() { return this.st.day - this.clock; }
   active(i: number, n = this.st.n) { if (this.lane[i]) return false; const a = (MAXN - n) / 2, x = i % MAXN; return x >= a && x < a + n && Math.floor(i / MAXN) < n; }
   *grid(n = this.st.n) { const a = (MAXN - n) / 2; for (let z = 0; z < n; z++) for (let x = a; x < a + n; x++) yield z * MAXN + x; }

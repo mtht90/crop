@@ -13,7 +13,7 @@ const TILE = 2.5, MAX = 460;
 const FLOOR = -0.12;
 /** 穴と、好きな所に置けるコンベア */
 export class Belts {
-  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; readonly floor = FLOOR;
+  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; /** 泉とコンベアが動いているか */ open = true; private awake = 1; private spin = 0; readonly floor = FLOOR;
   private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
   /** ます目 → その上を通る線 */
   private line = new Map<number, number>(); private ghost = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
@@ -71,15 +71,15 @@ export class Belts {
     for (const l of this.lines) { const a = Math.max(0.3, Math.min(l.len - 0.3, (x - l.x) * l.dx + (z - l.z) * l.dz)), px = l.x + l.dx * a, pz = l.z + l.dz * a, d = Math.hypot(px - x, pz - z); if (d < best) { best = d; r = { x: px, z: pz, d }; } } return r;
   }
   /** 穴の口の中か */
-  inPit(x: number, z: number, pad = 0) { return Math.hypot(x - PIT.x, z - PIT.z) < PIT.r * this.mouth + pad; }
+  inPit(x: number, z: number, pad = 0) { return this.open && Math.hypot(x - PIT.x, z - PIT.z) < PIT.r * this.mouth + pad; }
   /** 置く場所の見本。ok: 置ける / null で消す */
   aim(p: (Belt & { ok: boolean }) | null) { this.ghost.visible = !!p; if (!p) return; const [dx, dz] = DIR[p.d], m = (p.n - 1) / 2; this.ghost.position.set(bx(bi(p.k) + dx * m), 0.02, bz(bj(p.k) + dz * m)); this.ghost.rotation.y = Math.atan2(-dz, dx); this.ghost.scale.x = (p.n * CELL) / TILE; this.tint.color.set(p.ok ? '#8dffb0' : '#ff6a5a'); this.tint.emissive.set(p.ok ? '#1f7a3c' : '#8a1a10'); }
   /** 置いたときの、ぽんとふくらむ動き */
   thump(b: Belt) { const [dx, dz] = DIR[b.d], n = Math.max(1, Math.round((b.n * CELL) / TILE)); for (let i = 0; i < n && this.pops.length < 24; i++) { const m = ((i + 0.5) / n) * b.n - 0.5; this.pops.push({ x: bx(bi(b.k) + dx * m), z: bz(bj(b.k) + dz * m), a: Math.atan2(-dz, dx), t: -i * 0.25, s: (b.n * CELL) / n / TILE }); } }
   /** hot: 穴をねらっている */
   update(dt: number, speed: number, hot: boolean, t: number) {
-    this.flow.value = (this.flow.value + dt * speed) % 0.625; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); this.gulp = Math.max(0, this.gulp - dt * 4.5);
-    for (const m of this.glow) if (m.name !== 'PortalSurface' && !m.emissiveMap) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); if (this.swirl) this.swirl.rotation.y = -t * 1.3;
+    if (!this.open) hot = false; this.awake += ((this.open ? 1 : 0) - this.awake) * Math.min(1, dt * 1.6); this.spin -= dt * 1.3 * this.awake; this.flow.value = (this.flow.value + dt * speed * (this.open ? 1 : 0)) % 0.625; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); this.gulp = Math.max(0, this.gulp - dt * 4.5);
+    for (const m of this.glow) if (m.name !== 'PortalSurface' && !m.emissiveMap) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); if (this.swirl) { this.swirl.rotation.y = this.spin; const w = this.awake, m = (this.swirl as THREE.Mesh).material as THREE.MeshLambertMaterial; m.color.setRGB(0.1 + 0.4 * w, 0.16 + 0.74 * w, 0.24 + 1.06 * w); m.emissiveIntensity = 0.06 + 0.84 * w; }
     const g = Math.sin(this.gulp * Math.PI), w = this.mouth * (1 + g * 0.025); this.pit.scale.set(w, 1 + g * 0.05, w);
     this.pops = this.pops.filter((p) => (p.t += dt * 5) < 1); this.pops.forEach((p, i) => { const s = 1 + Math.sin(Math.max(0, p.t) * Math.PI) * 0.2; this.o.position.set(p.x, 0.005, p.z); this.o.rotation.set(0, p.a, 0); this.o.scale.set(p.s, s, s); this.o.updateMatrix(); this.pop.setMatrixAt(i, this.o.matrix); }); this.pop.count = this.pops.length; if (this.pops.length) this.pop.instanceMatrix.needsUpdate = true;
   }

@@ -6,12 +6,12 @@ import { height } from './world';
 
 type R = typeof RAPIER;
 /** 物体として動く物。p, v, q は、動かすたびに物体の値で上書きされる */
-export type Phys = { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; body?: RAPIER.RigidBody; pin?: RAPIER.RigidBody; /** 離れた所へ向かって飛んでいる。地面のほかには当たらない */ aimed: boolean; /** 止まってからの時間。負なら眠っている */ calm?: number };
+export type Phys = { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; body?: RAPIER.RigidBody; pin?: RAPIER.RigidBody; /** 離れた所へ向かって飛んでいる。地面のほかには当たらない */ aimed: boolean; /** 人が歩いて当たっても動かない */ firm?: boolean; /** 止まってからの時間。負なら眠っている */ calm?: number };
 export type Shape = { kind: 'ball'; r: number } | { kind: 'hull'; pts: [number, number, number][] } | { kind: 'box'; h: [number, number, number]; y: number };
 export const G = 13;
 // 当たる相手の組み合わせ
 const GROUND = 1, WALL = 2, THING = 4, YOU = 8, FLY = 16, grp = (me: number, to: number) => ((me << 16) | to) >>> 0;
-const FREE = grp(THING, GROUND | WALL | THING | YOU), HELD = grp(THING, GROUND | WALL | THING), AIR = grp(FLY, GROUND);
+const FREE = grp(THING, GROUND | WALL | THING | YOU), FIRM = grp(THING, GROUND | WALL | THING), HELD = grp(THING, GROUND | WALL | THING), AIR = grp(FLY, GROUND);
 /** 物理演算(Rapier)。地面・コンベア・小屋・木は動かない物、作物と木箱は重さのある物 */
 export class Physics {
   private w: RAPIER.World; private you: RAPIER.RigidBody; private walls: RAPIER.RigidBody | null = null; private by = new Map<number, Phys>(); private r: R; private goal = new Map<Phys, { x: number; y: number; z: number }>(); /** 1こまの間に動いた数 */ active = 0;
@@ -38,26 +38,27 @@ export class Physics {
     for (const q of this.by.values()) q.body!.wakeUp();
   }
   has(q: Phys) { return !!q.body; }
-  add(q: Phys, s: Shape, mass: number, spin = 1.4) {
+  add(q: Phys, s: Shape, mass: number, spin = 1.4, firm = false) {
+    q.firm = firm;
     const { r, w } = this, b = w.createRigidBody(r.RigidBodyDesc.dynamic().setTranslation(q.p.x, q.p.y, q.p.z).setRotation(q.q).setLinvel(q.v.x, q.v.y, q.v.z).setAngvel(q.w).setAngularDamping(spin).setLinearDamping(0));
     let d = s.kind === 'ball' ? r.ColliderDesc.ball(s.r) : s.kind === 'box' ? r.ColliderDesc.cuboid(...s.h).setTranslation(0, s.y, 0) : r.ColliderDesc.convexHull(new Float32Array(s.pts.flat())); d ??= r.ColliderDesc.ball(0.1);
-    w.createCollider(d.setMass(mass).setFriction(0.75).setRestitution(0.16).setCollisionGroups(q.aimed ? AIR : FREE), b); q.body = b; this.by.set(b.handle, q);
+    w.createCollider(d.setMass(mass).setFriction(0.75).setRestitution(firm ? 0.03 : 0.16).setCollisionGroups(q.aimed ? AIR : firm ? FIRM : FREE), b); q.body = b; this.by.set(b.handle, q);
   }
   drop(q: Phys) { if (!q.body) return; this.unpin(q); this.by.delete(q.body.handle); this.w.removeRigidBody(q.body); q.body = undefined; }
   /** q.v と q.aimed を、物体へうつす */
   push(q: Phys) { const b = q.body; if (!b) return; b.setLinvel(q.v, true); b.setAngvel(q.w, true); this.sort(q); }
-  sort(q: Phys) { q.body?.collider(0).setCollisionGroups(q.pin ? HELD : q.aimed ? AIR : FREE); }
+  sort(q: Phys) { q.body?.collider(0).setCollisionGroups(q.pin ? HELD : q.aimed ? AIR : q.firm ? FIRM : FREE); }
   /** (0, y, 0) の所をつまむ。あとは carry で、つまんだ所を動かす */
-  pin(q: Phys, y: number) {
+  pin(q: Phys, y: number, calm = 7) {
     if (!q.body) return; const { r, w } = this; if (q.pin) w.removeRigidBody(q.pin); const at = q.p.clone().set(0, y, 0).applyQuaternion(q.q).add(q.p), n = (q.pin = w.createRigidBody(r.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z)));
-    w.createImpulseJoint(r.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: 0, y, z: 0 }), n, q.body, true); q.body.setAngularDamping(7); this.sort(q);
+    w.createImpulseJoint(r.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: 0, y, z: 0 }), n, q.body, true); q.body.setAngularDamping(calm); this.sort(q);
   }
   unpin(q: Phys, spin = 1.4) { if (!q.pin) return; this.w.removeRigidBody(q.pin); q.pin = undefined; this.goal.delete(q); q.body?.setAngularDamping(spin); this.sort(q); }
   /** つまんだ所を (x, y, z) へ。k: 近づく割合 */
   carry(q: Phys, x: number, y: number, z: number, k: number) { if (!q.pin) return; const t = q.pin.translation(); this.goal.set(q, { x: t.x + (x - t.x) * k, y: t.y + (y - t.y) * k, z: t.z + (z - t.z) * k }); q.body!.wakeUp(); }
-  /** 重い箱を、まっすぐに戻そうとする力。yaw があれば、その向きへも回す */
+  /** 重い箱を、まっすぐに戻す。pow: 戻る速さ。yaw があれば、その向きへも回す */
   level(q: Phys, dt: number, pow: number, yaw?: number) {
-    const b = q.body; if (!b || b.isSleeping()) return; const { x, y, z, w } = q.q, ux = 2 * (x * y - w * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z + w * x), a = b.angvel(), e = uy < -0.9 ? 1 : 0; a.x += (-uz + e) * pow * dt; a.z += ux * pow * dt;
+    const b = q.body; if (!b || b.isSleeping()) return; const { x, y, z, w } = q.q, ux = 2 * (x * y - w * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z + w * x), a = b.angvel(), e = uy < -0.9 ? 1 : 0, k = 1 - Math.exp(-dt * 24); a.x += ((-uz + e) * pow - a.x) * k; a.z += (ux * pow - a.z) * k;
     if (yaw !== undefined) { let d = (yaw - Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y))) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; a.y += (d * 9 - a.y) * Math.min(1, dt * 12); } b.setAngvel(a, false);
   }
   /** 進める。hit: 落ちてきて、何かに当たった */

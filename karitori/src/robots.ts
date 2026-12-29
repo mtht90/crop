@@ -16,13 +16,13 @@ export type RobotHooks = { /** 1株抜く。cage があれば、その中へ */ 
 
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0), N = BW * BH, SEAT = 0.475, HANG = 0.486;
 // アームの寸法(build-robots.mjs が出す数字)と、ルンバがとまる距離
-const HIP = 0.272, L1 = 0.631, L2 = 0.749, L3 = 0.568, DOCK = 1.18, D = Math.PI / 180, PAD = 0.21, CHARGE = 11;
+const HIP = 0.272, L1 = 0.631, L2 = 0.749, L3 = 0.568, DOCK = 1.18, D = Math.PI / 180, PAD = 0.21, CHARGE = 11, /** 仕事をせずに走るだけのときの、電池のへり方 */ IDLE = 0.45;
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (t: number) => t * t * (3 - 2 * t), cell = (x: number, z: number) => bkey(Math.round(x / CELL), Math.round((z - bz(0)) / CELL));
 const BUSY: Pose = { y: 0, r: 0.85, h: 1.0, p: -40 * D, w: 0 };
 
 /** 畑を走るルンバと、かごをコンベアへあけるアーム */
 export class Robots {
-  readonly group = new THREE.Group(); bots: Bot[] = []; arms: Arm[] = []; pads: Pad[] = []; private ghostD: THREE.Object3D; private cell: { low: THREE.SpriteMaterial; fill: THREE.SpriteMaterial }; private a: Assets; private open = new Uint8Array(N); private prev = new Int32Array(N); private queue = new Int32Array(N); private ghost: THREE.Object3D; private tint: THREE.MeshLambertMaterial; private badge: THREE.SpriteMaterial;
+  readonly group = new THREE.Group(); private run = true; bots: Bot[] = []; arms: Arm[] = []; pads: Pad[] = []; private ghostD: THREE.Object3D; private cell: { low: THREE.SpriteMaterial; fill: THREE.SpriteMaterial }; private a: Assets; private open = new Uint8Array(N); private prev = new Int32Array(N); private queue = new Int32Array(N); private ghost: THREE.Object3D; private tint: THREE.MeshLambertMaterial; private badge: THREE.SpriteMaterial;
   constructor(a: Assets) {
     this.a = a; this.tint = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.6, depthWrite: false });
     this.ghost = a.rig('arm'); this.ghost.traverse((m) => { if (m instanceof THREE.Mesh) { m.material = this.tint; m.castShadow = false; } }); this.bend(this.joints(this.ghost), BUSY); this.ghost.visible = false; this.group.add(this.ghost);
@@ -114,7 +114,7 @@ export class Robots {
     if (b.arm) { const a = b.arm, p = this.find(b, (k) => k === a.dock, you); if (p) { b.path = p; b.to = 'dock'; b.lost = 0; } else b.lost += b.think; return; }
     // 電池がへったら、充電台へ。遠いほど早めに帰る
     if (b.pad) { const q = b.pad, m = Math.hypot(b.x - q.x, b.z - q.z), p = q.line[0] === b ? this.find(b, (k) => k === q.q.k, you) : m > 3 || m < 1.4 ? this.find(b, (k) => { const e = Math.hypot(bx(bi(k)) - q.x, bz(bj(k)) - q.z); return e > 1.6 && e < 2.9; }, you) : null; if (p) { b.path = p; b.to = q.line[0] === b ? 'charge' : 'park'; b.lost = 0; } return; }
-    if (this.pads.length) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z), n = this.pads.reduce((p, q) => (f(q) + q.line.length * 7 < f(p) + p.line.length * 7 ? q : p)), go = (f(n) * 1.5) / (st.botV * 2.3) / st.botT; if (b.pow < go + 0.08 || (!work && b.pow < 0.6)) { b.pad = n; n.line.push(b); b.think = 0; return; } }
+    if (this.pads.length) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z), n = this.pads.reduce((p, q) => (f(q) + q.line.length * 7 < f(p) + p.line.length * 7 ? q : p)), go = Math.min(0.6, ((f(n) * 1.5) / (st.botV * 2.3) / st.botT) * IDLE); if (b.pow < go + 0.08 || (!work && b.pow < 0.6)) { b.pad = n; n.line.push(b); b.think = 0; return; } }
     const full = load + b.cage.coming >= b.cage.cap; if (use.length && load && full) return this.join(b, use);
     if (work) {
       const ripe = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.ripe(i)), bare = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.crop[i] < 0), p = this.find(b, ripe, you) ?? (st.botSow ? this.find(b, bare, you) : null); if (p) { b.path = p; b.to = 'work'; b.lost = 0; return; }
@@ -125,7 +125,7 @@ export class Robots {
   private join(b: Bot, use: Arm[]) { const f = (a: Arm) => Math.hypot(a.x - b.x, a.z - b.z) + a.line.length * 7; b.arm = use.reduce((p, a) => (f(a) < f(p) ? a : p)); b.arm.line.push(b); b.think = 0; }
 
   update(dt: number, g: Game, work: boolean, you: THREE.Vector3, belts: Belts, items: Items, h: RobotHooks) {
-    const up = this.on(you); this.pops(dt); for (const b of this.bots) { const x = b.x, z = b.z, y = b.yaw; this.drive(b, dt, g, work, you, h, b === up); b.mx = b.x - x; b.mz = b.z - z; b.my = b.yaw - y; b.pow = Math.max(0, b.pow - ((Math.hypot(b.mx, b.mz) > dt * 0.05 || b.tug.size ? 1 : 0) * dt) / g.st.botT); const p = this.pads.find((q) => Math.hypot(q.x - b.x, q.z - b.z) < 0.72); b.lift += ((p ? PAD : 0) - b.lift) * Math.min(1, dt * 8); } for (const a of this.arms) this.serve(a, dt, g.st, belts, items, h);
+    this.run = belts.open; const up = this.on(you); this.pops(dt); for (const b of this.bots) { const x = b.x, z = b.z, y = b.yaw; this.drive(b, dt, g, work, you, h, b === up); b.mx = b.x - x; b.mz = b.z - z; b.my = b.yaw - y; b.pow = Math.max(0, b.pow - ((b.to === 'work' ? 1 : Math.hypot(b.mx, b.mz) > dt * 0.05 ? IDLE : 0) * dt) / g.st.botT); const p = this.pads.find((q) => Math.hypot(q.x - b.x, q.z - b.z) < 0.72); b.lift += ((p ? PAD : 0) - b.lift) * Math.min(1, dt * 8); } for (const a of this.arms) this.serve(a, dt, g.st, belts, items, h);
     for (const b of this.bots) {
       const st = g.st, s = 1 + Math.sin(Math.max(0, b.up) * Math.PI) * 0.25; b.up = Math.max(0, b.up - dt * 3); b.o.position.set(b.x, Math.abs(Math.sin(b.bob)) * 0.016 + (b.tug.size ? Math.sin(g.now * 55) * 0.008 : 0) + b.lift, b.z); b.o.rotation.set(b.tug.size ? -0.05 : 0, b.yaw, Math.sin(b.bob * 0.7) * 0.012); b.o.scale.set(1 / s, s, 1 / s);
       b.basket.visible = st.cage > 0; b.cage.cap = st.cage; if (!b.held) { b.basket.position.set(b.x, SEAT + HANG + b.o.position.y, b.z); b.basket.rotation.set(0, b.yaw + Math.PI / 2, 0); } b.basket.updateMatrix(); b.cage.p.set(b.x, SEAT - 0.25, b.z);
@@ -155,7 +155,7 @@ export class Robots {
     }
     const a = b.arm; if (!go && a && b.to === 'dock') {
       // アームの前に、正面を向けてぴったりとまる
-      const px = a.x + a.dx * DOCK, pz = a.z + a.dz * DOCK, e = 1 - Math.exp(-dt * 6), dy = turn(Math.atan2(-a.dx, -a.dz) - b.yaw); b.x += (px - b.x) * e; b.z += (pz - b.z) * e; b.yaw += Math.max(-dt * 5, Math.min(dt * 5, dy)); b.v = 0; if (Math.hypot(px - b.x, pz - b.z) < 0.03 && Math.abs(dy) < 0.03 && a.step < 0 && a.pk < 0 && a.line[0] === b && !b.cage.coming) { a.step = 0; a.t = 0; a.from = { ...a.pose }; } return;
+      const px = a.x + a.dx * DOCK, pz = a.z + a.dz * DOCK, e = 1 - Math.exp(-dt * 6), dy = turn(Math.atan2(-a.dx, -a.dz) - b.yaw); b.x += (px - b.x) * e; b.z += (pz - b.z) * e; b.yaw += Math.max(-dt * 5, Math.min(dt * 5, dy)); b.v = 0; if (Math.hypot(px - b.x, pz - b.z) < 0.03 && Math.abs(dy) < 0.03 && a.step < 0 && a.pk < 0 && a.line[0] === b && !b.cage.coming && this.run) { a.step = 0; a.t = 0; a.from = { ...a.pose }; } return;
     }
     let want = 0; if (go) {
       const dy = turn(Math.atan2(tx - b.x, tz - b.z) - b.yaw), r = dt * 4.5 * Math.max(1, st.botV); b.yaw += Math.max(-r, Math.min(r, dy)); want = Math.abs(dy) < 0.5 ? st.botV * (b.to === 'work' && b.path.length < 3 ? 1 : b.pow <= 0 ? 0.6 : 2.3) : 0; if (now.size) want = 0;
@@ -167,7 +167,7 @@ export class Robots {
   }
   /** 手のあいたアームが、近くに落ちている作物を拾って、コンベアへのせる */
   private pick(a: Arm, dt: number, st: Stats, items: Items, over: number, h: RobotHooks) {
-    if (!st.pick || a.belt < 0) { if (a.pk >= 0) this.letgo(a); return false; }
+    if (!this.run && a.pk < 0) return false; if (!st.pick || a.belt < 0) { if (a.pk >= 0) this.letgo(a); return false; }
     if (a.pk < 0) {
       a.rest -= dt; if (a.rest > 0 || (a.line.length && Math.hypot(a.line[0].x - a.x, a.line[0].z - a.z) < 2.2)) return false; a.rest = 0.3; let n: Item | null = null, m = 1.62; for (const q of items.list) if (q.mode === 0 && q.rest && !q.aimed) { const e = Math.hypot(q.p.x - a.x, q.p.z - a.z); if (e < m && e > 0.55) { m = e; n = q; } } if (!n) return false;
       a.tx = n.p.x; a.tz = n.p.z; a.pk = 0; a.t = 0; a.from = { ...a.pose };

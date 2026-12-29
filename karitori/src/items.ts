@@ -90,13 +90,13 @@ export class Items {
   grab(q: Item, max: number) { this.held = [q]; q.mode = 5; q.t = 0; q.aimed = false; this.pinch(q); if (max > 1) this.gather(q.p.x, q.p.z, max, 1.0); }
   /** 近くの物も、持てる数までいっしょにつかむ */
   gather(x: number, z: number, max: number, r: number) { let k = 0; while (this.held.length < max) { const q = this.pickAt(x, z, r); if (!q) break; q.mode = 5; q.t = 0; this.pinch(q); this.held.push(q); k++; } return k; }
-  grabBox(k: Crate) { this.carry = k; k.state = 'held'; k.t = 0; k.rail = false; k.from.copy(k.p); k.from.y = 0; k.aimed = false; if (this.phys) { if (!k.body) this.embody(k); this.phys.pin(k, k.big === undefined ? 0.36 : 0.08 * BIG[k.big]); } }
+  grabBox(k: Crate) { this.carry = k; k.state = 'held'; k.t = 0; k.rail = false; k.from.copy(k.p); k.from.y = 0; k.aimed = false; if (this.phys) { if (!k.body) this.embody(k); this.phys.pin(k, k.big === undefined ? 0.1 : 0.08 * BIG[k.big], k.big === undefined ? 14 : 7); } }
   /** 離す。to: 放りこむ先(穴かコンベア)。なければ、その場に落ちる */
   release(to: { x: number; y: number; z: number } | null, push: THREE.Vector3) {
     const j = () => (Math.random() - 0.5) * 0.35;
     for (const q of this.held) { q.mode = 0; q.t = 0; q.rest = false; if (to) { const T = 0.3 + Math.hypot(to.x - q.p.x, to.z - q.p.z) * 0.06; q.v.copy(toss(q.p, to.x + j(), to.y, to.z + j(), T)); q.aimed = true; } else { q.v.copy(push); if (this.phys) q.v.multiplyScalar(0.92 + Math.random() * 0.16); } if (q.body) { const a = q.body.angvel(); q.w.set(a.x + j() * 8, a.y, a.z + j() * 8); this.phys!.unpin(q, SPIN[q.c]); this.phys!.push(q); } }
     this.held = [];
-    const k = this.carry; if (k) { k.state = 'fly'; k.t = 0; if (to) k.v.copy(toss(k.p, to.x, to.y, to.z, 0.36 + Math.hypot(to.x - k.p.x, to.z - k.p.z) * 0.06)); else k.v.copy(push); k.aimed = !!to; if (k.body) { const a = k.body.angvel(); k.w.set(a.x, a.y, a.z); this.phys!.unpin(k, k.big === undefined ? 2.5 : 1.8); this.phys!.push(k); } this.carry = null; }
+    const k = this.carry; if (k) { k.state = 'fly'; k.t = 0; if (to) k.v.copy(toss(k.p, to.x, to.y, to.z, 0.36 + Math.hypot(to.x - k.p.x, to.z - k.p.z) * 0.06)); else k.v.copy(push); k.aimed = !!to; if (k.body) { const a = k.body.angvel(); k.w.set(a.x, a.y, a.z); if (k.big === undefined) k.w.multiplyScalar(0.25); this.phys!.unpin(k, k.big === undefined ? 9 : 1.8); this.phys!.push(k); } this.carry = null; }
   }
   burst(kind: 0 | 1, x: number, y: number, z: number, n: number, pow = 1) {
     for (let i = 0; i < n && this.bits.length < BITS; i++) { const a = Math.random() * 6.3, s = Math.random() * 1.7 * pow; this.bits.push({ k: kind, p: new THREE.Vector3(x + Math.cos(a) * 0.08, y, z + Math.sin(a) * 0.08), v: new THREE.Vector3(Math.cos(a) * s, (1.6 + Math.random() * 2.6) * Math.sqrt(pow), Math.sin(a) * s), r: a, s: kind ? 1 : 0.025 + Math.random() * 0.055, t: 0, life: kind ? 0.8 : 0.7 + Math.random() * 0.7 }); }
@@ -117,7 +117,7 @@ export class Items {
 
   private pinch(q: Item) { const P = this.phys; if (!P) return; q.rest = false; if (!q.body) P.add(q, SHAPE[q.c], 1, SPIN[q.c]); P.pin(q, GRIP[q.c]); }
   /** 木箱と巨大作物に、重さと形をつける */
-  private embody(k: Crate) { this.phys!.add(k, k.big === undefined ? { kind: 'box', h: [0.35, 0.17, 0.29], y: 0.17 } : scaled(SHAPE[k.big], BIG[k.big]), k.big === undefined ? 14 : 30, k.big === undefined ? 2.5 : 1.8); }
+  private embody(k: Crate) { k.p.y = Math.max(k.p.y, height(k.p.x, k.p.z) + this.up(k) + 0.01); this.phys!.add(k, k.big === undefined ? { kind: 'box', h: [0.35, 0.17, 0.29], y: 0.17 } : scaled(SHAPE[k.big], BIG[k.big]), k.big === undefined ? 26 : 30, k.big === undefined ? 9 : 1.8, k.big === undefined); }
   /** 物体を進めて、場所を受けとる */
   private simulate(dt: number, you: THREE.Vector3, hold: THREE.Vector3, side: number[], pull: number, face: number, h: Hooks) {
     const P = this.phys!, n = this.held.length; let room = AWAKE - P.active;
@@ -126,7 +126,7 @@ export class Items {
     this.held.forEach((q, i) => { if (!q.body) this.pinch(q); const a = i * 2.4, r = n > 1 ? 0.075 * Math.sqrt(i + 0.5) : 0; P.carry(q, hold.x + side[0] * Math.cos(a) * r, hold.y + 0.2 + Math.sin(a) * r * 0.4, hold.z + side[1] * Math.cos(a) * r, pull); });
     for (const k of [...this.crates, ...this.bigs]) {
       const on = k.state === 'rest' || k.state === 'fly' || k.state === 'held', big = k.big !== undefined; if (on && !k.body && !(k.state === 'fly' && this.sinks(k))) this.embody(k); else if (!on && k.body) P.drop(k);
-      if (k.state === 'held') { const y = big ? Math.max(0.5, hold.y - 0.1) : Math.max(0.5, hold.y - 0.04); P.carry(k, hold.x, y, hold.z, pull * 0.9); } if (!big) P.level(k, dt, k.state === 'held' ? 45 : 26, k.state === 'held' ? face : undefined); if (k.body && k.state !== 'held') this.fence(k);
+      if (k.state === 'held') { const y = big ? Math.max(0.5, hold.y - 0.1) : Math.max(0.5, hold.y - 0.04); P.carry(k, hold.x, y, hold.z, pull * 0.9); } if (!big) P.level(k, dt, k.state === 'held' ? 16 : 9, k.state === 'held' ? face : undefined); if (k.body && k.state !== 'held') this.fence(k);
     }
     P.step(dt, you.x, you.y - 1.62, you.z, (q, v) => { if (q.aimed) { q.aimed = false; P.sort(q); } if (v > 2.6) h.land('o' in q); });
     for (const q of this.list) if (q.body && !q.pin && !(q.rest && (q.calm ?? 0) < 0)) { const s = q.v.lengthSq(); if (s > 0.03) q.calm = 0; else if ((q.calm = (q.calm ?? 0) + dt) > (P.active > 200 ? 0.12 : 0.3)) { P.rest(q); q.rest = true; q.calm = -1; } else q.rest = q.t > 0.35 && s < 0.06; if (q.rest && q.aimed) { q.aimed = false; P.sort(q); } this.fence(q); if (q.p.y < height(q.p.x, q.p.z) - 0.5) { P.drop(q); q.p.y = height(q.p.x, q.p.z) + 0.4; q.v.set(0, 0, 0); } }
@@ -134,7 +134,7 @@ export class Items {
   private mouth = 1;
   /** 歩いて行けない所まで、ころがり出ないようにはね返す */
   private fence(q: Phys) { const e = edge(q.p.x, q.p.z) - 3.4; if (e < 0) return; const h = 0.05, gx = edge(q.p.x + h, q.p.z) - edge(q.p.x - h, q.p.z), gz = edge(q.p.x, q.p.z + h) - edge(q.p.x, q.p.z - h), l = Math.hypot(gx, gz) || 1, nx = gx / l, nz = gz / l, out = q.v.x * nx + q.v.z * nz; if (out > -0.6) { const d = out * 1.3 + 0.9; q.v.x -= nx * d; q.v.z -= nz * d; this.phys!.push(q); } }
-  private sinks(k: Crate) { return k.p.y < (k.big === undefined ? 0.35 : 1.3) && Math.hypot(k.p.x - PIT.x, k.p.z - PIT.z) < PIT.r * this.mouth + 0.2; }
+  private sinks(k: Crate) { return this.mouth > 0 && k.p.y < (k.big === undefined ? 0.35 : 1.3) && Math.hypot(k.p.x - PIT.x, k.p.z - PIT.z) < PIT.r * this.mouth + 0.2; }
   /** 地面にあるときの、まんなかの高さ */
   private up(k: Crate) { return k.big === undefined ? 0 : LIE[k.big] * BIG[k.big]; }
 
@@ -144,7 +144,7 @@ export class Items {
     for (const q of L) if (q.mode === 3) this.onBelt++;
     // ついてくる。重さが出るよう、少し遅れる
     const pull = 1 - Math.exp(-dt * 15), side = [Math.cos(face), -Math.sin(face)];
-    this.mouth = B.mouth; const phys = this.phys;
+    this.mouth = B.open ? B.mouth : 0; const phys = this.phys;
     if (phys) { if (dt > 0) this.simulate(dt, you, hold, side, pull, face, h); }
     else this.held.forEach((q, i) => { const n = this.held.length, a = n > 1 ? (i - (n - 1) / 2) * 0.2 : 0; q.p.x += (hold.x + side[0] * a - q.p.x) * pull; q.p.y += (hold.y + (i % 2) * 0.06 - q.p.y) * pull; q.p.z += (hold.z + side[1] * a - q.p.z) * pull; });
     for (let i = L.length - 1; i >= 0; i--) {
@@ -153,7 +153,7 @@ export class Items {
         const k = q.box!; tmp.copy(k.p); tmp.y += 0.4; const e = Math.min(1, dt * (7 + q.t * 26)); q.p.lerp(tmp, e); q.p.y += Math.max(0, 0.35 - q.t) * dt * 9; turn(q, dt); if (q.p.distanceToSquared(tmp) < 0.05 || q.t > 0.8) { k.coming -= q.n; k.bag[q.c] += q.n; if ('state' in k) h.boxed(); drop(i); } continue;
       }
       if (q.mode === 3) {
-        const l = B.lines[q.line]; if (!l) { q.mode = 0; q.rest = false; continue; } const s = st.beltV * dt; q.p.x += l.dx * s; q.p.z += l.dz * s; q.p.y += (TOP + LIE[q.c] - q.p.y) * Math.min(1, dt * 14); center(q.p, l, 0.22, s * 1.4); settle(q, dt * 9);
+        const l = B.lines[q.line]; if (!l) { q.mode = 0; q.rest = false; continue; } const s = B.open ? st.beltV * dt : 0; q.p.x += l.dx * s; q.p.z += l.dz * s; q.p.y += (TOP + LIE[q.c] - q.p.y) * Math.min(1, dt * 14); center(q.p, l, 0.22, s * 1.4); settle(q, dt * 9);
         if ((q.p.x - l.x) * l.dx + (q.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) q.line = l.next; else { q.mode = 0; q.rest = false; q.aimed = q.rail = l.pit; q.t = 0; if (l.pit) q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5) * 0.6, 0, PIT.z + (Math.random() - 0.5) * 0.6, 0.42)); else { const f = Math.min(3, st.beltV * 0.45) + 0.5 + Math.random() * 0.4; q.v.set(l.dx * f + (Math.random() - 0.5) * 0.5, 1.1, l.dz * f + (Math.random() - 0.5) * 0.5); } } } continue;
       }
       if (q.mode === 1) {
@@ -180,7 +180,7 @@ export class Items {
         if (q.p.y < g && q.v.y < 0) { q.p.y = g; q.aimed = false; if (q.v.y < -3) h.land(false); if (q.v.y > -1.6) { q.rest = true; settle(q, 1); } else { q.v.y *= -0.32; q.v.x *= 0.5; q.v.z *= 0.5; q.w.multiplyScalar(0.5); } } }
       }
       // 吸いこむ穴
-      if (st.suck && q.rest && q.t > 0.5 && Math.hypot(q.p.x - PIT.x, q.p.z - PIT.z) < st.suck + PIT.r * B.mouth) { q.rest = false; q.aimed = true; q.t = 0; q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5), 0, PIT.z + (Math.random() - 0.5), 0.65)); phys?.push(q); continue; }
+      if (st.suck && B.open && q.rest && q.t > 0.5 && Math.hypot(q.p.x - PIT.x, q.p.z - PIT.z) < st.suck + PIT.r * B.mouth) { q.rest = false; q.aimed = true; q.t = 0; q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5), 0, PIT.z + (Math.random() - 0.5), 0.65)); phys?.push(q); continue; }
       if (q.aimed || q.t < 0.45) continue;
       if (suck?.(q.p.x, q.p.z)) { if (h.take(q.c, 0) >= 0) this.call(q); continue; }
       for (const k of this.crates) if ((k.state === 'rest' || k.state === 'held') && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < st.reach && sum(k.bag) + k.coming + q.n <= st.bag) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
@@ -202,9 +202,9 @@ export class Items {
         if (this.sinks(k)) { const e = Math.min(1, dt * 9); k.p.x += (PIT.x - k.p.x) * e; k.p.z += (PIT.z - k.p.z) * e; k.v.x *= 1 - e; k.v.z *= 1 - e; if (k.p.y - up < Math.min(-0.25, B.floor)) { if (big) { h.giant(k.big!, k.rail); this.group.remove(k.o); this.bigs = this.bigs.filter((q) => q !== k); continue; } const n = sum(k.bag); h.crate(k.bag, n >= st.bag, k.rail); k.bag = CROPS.map(() => 0); k.state = 'wait'; k.t = 0; } }
         else if (k.v.y < 0) { const on = B.at(k.p.x, k.p.z, 0.1); if (on >= 0 && k.p.y < TOP + up) { k.state = 'belt'; k.line = on; h.land(true); } else { const g = height(k.p.x, k.p.z) + up; if (k.p.y < g) { k.p.y = g; k.state = 'rest'; k.t = 0; h.land(true); } } }
       } else if (k.state === 'belt') {
-        const l = B.lines[k.line]; if (!l) { k.state = 'fly'; continue; } const s = st.beltV * dt; k.p.x += l.dx * s; k.p.z += l.dz * s; k.p.y += (TOP + up - k.p.y) * Math.min(1, dt * 14); center(k.p, l, 0, s * 1.2);
+        const l = B.lines[k.line]; if (!l) { k.state = 'fly'; continue; } const s = B.open ? st.beltV * dt : 0; k.p.x += l.dx * s; k.p.z += l.dz * s; k.p.y += (TOP + up - k.p.y) * Math.min(1, dt * 14); center(k.p, l, 0, s * 1.2);
         if (big) settle(Object.assign(sq, { q: k.q, c: k.big! }), dt * 7); else k.q.slerp(tq.setFromAxisAngle(UP, k.yaw), Math.min(1, dt * 9));
-        if ((k.p.x - l.x) * l.dx + (k.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) k.line = l.next; else { k.state = 'fly'; k.t = 0; k.rail = k.aimed = l.pit; k.w.set(l.dz * 1.5, 0, -l.dx * 1.5); if (l.pit) k.v.copy(toss(k.p, PIT.x, 0, PIT.z, 0.5)); else k.v.set(l.dx * 1.8, 1.4, l.dz * 1.8); } }
+        if ((k.p.x - l.x) * l.dx + (k.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) k.line = l.next; else { k.state = 'fly'; k.t = 0; k.rail = k.aimed = l.pit; if (big) k.w.set(l.dz * 1.5, 0, -l.dx * 1.5); else k.w.set(0, 0, 0); if (l.pit) k.v.copy(toss(k.p, PIT.x, 0, PIT.z, 0.5)); else k.v.set(l.dx * 1.8, 1.4, l.dz * 1.8); } }
       } else if (k.state === 'wait') { if (k.t > 0.45) { k.state = 'back'; k.t = 0; k.p.set(PIT.x, 0, PIT.z); if (!st.home || Math.hypot(k.from.x - PIT.x, k.from.z - PIT.z) < 2.6) k.from.set(PIT.x - 2.5, 0, PIT.z - 1.5); for (let i = 0; i < 4; i++) { const on = B.at(k.from.x, k.from.z, 0.42); if (on < 0) break; const l = B.lines[on], a = l.dx ? k.from.z - l.z : k.from.x - l.x, to = (a < 0 ? -0.95 : 0.95) - a; if (l.dx) k.from.z += to; else k.from.x += to; } k.rail = k.aimed = false; } }
       else if (k.state === 'back') { const T = 0.55 + k.from.distanceTo(k.p) * 0.03, e = Math.min(1, k.t / T); k.o.position.lerpVectors(k.p, k.from, e); k.o.position.y = Math.sin(e * Math.PI) * (1.6 + T) - (1 - e) * 0.3; k.o.rotation.set(0, k.yaw + e * 6.28, 0); k.o.visible = true; if (e >= 1) { k.p.copy(k.from); k.v.set(0, 0, 0); k.w.set(0, 0, 0); k.q.setFromAxisAngle(UP, k.yaw); k.state = 'rest'; k.t = 0; h.land(true); } continue; }
       const key = k.bag.join() + this.cap; if (!big && key !== k.seen) { k.seen = key; fill(k.load, this.view, k.bag, this.cap); }

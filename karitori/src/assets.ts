@@ -10,7 +10,7 @@ export async function loadAssets(onStep: (k: number) => void): Promise<Assets> {
   const [g, hd, ho, ro, to, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), gl.loadAsync('./models/holes.glb').then(tick), gl.loadAsync('./models/robo.glb').then(tick), gl.loadAsync('./models/tools.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);
   const tex = Object.fromEntries(names.map((n, i) => [n, ts[i]])) as Assets['tex'];
   for (const n of names) { const t = tex[n]; t.anisotropy = 8; if (n === 'grass' || n === 'soil') t.wrapS = t.wrapT = THREE.RepeatWrapping; else t.colorSpace = THREE.SRGBColorSpace; if (n === 'tufts' || n === 'plants') t.flipY = false; }
-  tex.sky.wrapS = tex.stars.wrapS = THREE.RepeatWrapping;
+  tex.sky.wrapS = THREE.RepeatWrapping; tex.stars.wrapS = tex.stars.wrapT = THREE.MirroredRepeatWrapping;
   const map = new Map<string, THREE.Mesh[]>();
   const lam = new Map<THREE.Material, THREE.Material>();
   const flat = (s: THREE.MeshStandardMaterial) => { if (!lam.has(s)) { const m = new THREE.MeshLambertMaterial({ map: s.map, color: s.color, side: s.side, alphaTest: s.alphaTest, name: s.name, emissiveMap: s.emissiveMap, emissive: s.emissiveMap ? 0xffffff : 0 }); if (s.map) s.map.anisotropy = 8; lam.set(s, m); } return lam.get(s)!; };
