@@ -38,6 +38,7 @@ export class Robots {
   get left() { return this.bots.reduce((a, b) => a + sum(b.cage.bag), 0); }
   /** 全部いなくなる(農場を売ったとき) */
   clear() { for (const p of this.pads) this.group.remove(p.o); this.pads = []; for (const b of this.bots) { this.drop(b); this.group.remove(b.o, b.basket, b.mark); } this.bots.length = 0; }
+  empty() { for (const b of this.bots) { b.cage.bag = CROPS.map(() => 0); b.cage.coming = 0; } for (const a of this.arms) { a.grip = []; a.pk = -1; } }
   bags() { return this.bots.map((b) => [...b.cage.bag]); }
   /** 1台ふやす */
   add(x: number, z: number, yaw: number, bag?: number[]) {

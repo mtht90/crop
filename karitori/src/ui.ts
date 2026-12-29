@@ -65,7 +65,7 @@ export class UI {
     const g = this.g, r = g.rec; this.openTree(false); $('#report').hidden = false; $('#report h2').textContent = `${g.day}日目`;
     $('#report .rows').innerHTML = CROPS.map((c, i) => (r.sold[i] ? `<div><img src="${this.icons[i]}" alt="${c.name}"><b>×${fmt(r.sold[i])}</b></div>` : '')).join('') + (r.gold ? `<div class="gold">${ico('sparkles')}<b>×${r.gold}</b></div>` : '');
     $('#report .sum').innerHTML = `${top ? '<em>新記録</em>' : ''}<b style="font-size:${Math.min(38, 560 / usd(r.coins).length)}px">${usd(r.coins)}</b>`;
-    $('#report .notes').innerHTML = g.later >= 1 ? `<p>翌朝 +${usd(g.later)}</p>` : '';
+    $('#report .notes').innerHTML = (r.lost ? `<p>だめになった ×${fmt(r.lost)}</p>` : '') + (g.later >= 1 ? `<p>翌朝 +${usd(g.later)}</p>` : '');
   }
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {

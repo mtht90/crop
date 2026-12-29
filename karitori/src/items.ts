@@ -104,7 +104,8 @@ export class Items {
   /** ねらった所の近くに落ちている作物 */
   pickAt(x: number, z: number, r: number) { let b: Item | null = null; for (const q of this.list) if (q.mode === 0 && q.t > 0.2 && !q.aimed && q.p.y < 0.8) { const d = Math.hypot(q.p.x - x, q.p.z - z); if (d < r) { r = d; b = q; } } return b; }
   /** ねらった所の木箱 */
-  crateAt(x: number, z: number, r: number) { let b: Crate | null = null; for (const k of [...this.crates, ...this.bigs]) if (k.state === 'rest' || k.state === 'belt') { const d = Math.hypot(k.p.x - x, k.p.z - z) - (k.big === undefined ? 0 : 0.35); if (d < r) { r = d; b = k; } } return b; }
+  /** big: 巨大作物も選ぶ */
+  crateAt(x: number, z: number, r: number, big = true) { let b: Crate | null = null; for (const k of big ? [...this.crates, ...this.bigs] : this.crates) if (k.state === 'rest' || k.state === 'belt') { const d = Math.hypot(k.p.x - x, k.p.z - z) - (k.big === undefined ? 0 : 0.35); if (d < r) { r = d; b = k; } } return b; }
   /** 吸引機へ引きよせる */
   call(q: Item) { q.mode = 1; q.t = 0; q.v.set(0, 2, 0); }
   /** 種類ごとの、まだ売れていない数。木箱の中は boxes() */
