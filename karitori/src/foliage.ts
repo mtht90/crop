@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BH, BW, CELL, OI, OJ, SOIL, bz } from './data';
 
-export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
+export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 土の質。0 やせた土 〜 1 極上の土 */ soil: { value: 0 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };

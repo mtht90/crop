@@ -10,6 +10,8 @@ const KEYS: Key[] = [
   { sun: '#8fb0ff', sunI: 0.95, sky: '#6f8fe0', ground: '#2c4048', hemiI: 1.05, fog: '#26376e', lit: 0.3, at: [-30, 40, 24] },
 ];
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 残業の時間の空。k: どこまで進んだか(0〜1) / sec: 夕方になってからの秒 */
+export const evening = (k: number, sec: number) => ss(0, 5, sec) * (0.85 + 0.85 * Math.min(1, k));
 /** 時間になってからの秒数から、夜の濃さ(0〜1)を出す。昼のまま進んで、一瞬で暗くなる */
 export const night = (after: number) => ss(0, 0.14, after);
 /** 明かりがつく強さ。暗くなって少したってから、ちらついてつく */

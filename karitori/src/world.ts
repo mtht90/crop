@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { FRONT, LAND, PIT, SPACING, edge } from './data';
+import { CROPS, FRONT, LAND, PIT, SPACING, edge } from './data';
 import { Geo, U, leafMaterial, thin } from './foliage';
 import { Smoke } from './extras';
 import { Light, Sky, lamp, night } from './sky';
@@ -12,8 +12,10 @@ const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min
 export const CENTER = { x: 0, z: LAND.z }, ROAM = 4;
 /** 小屋の場所と向き、戸口の前 */
 export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0, 0, 5.4), LAMP = new THREE.Vector3(-7.1, 0, 7.4);
+/** 店の場所と向き、台の前に立つ所 */
+export const SHOP = { x: -4.1, z: 7.6, ry: 2.85 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
-export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
+export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
 export function height(x: number, z: number) {
   const e = edge(x, z), p = ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z));
   return p * ss(1, 32, e) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(42, 104, e) * 34 + p * ss(0, 7, e) * 0.25 * noise(x * 0.3, z * 0.3);
@@ -46,9 +48,9 @@ export class World {
     const g = new THREE.PlaneGeometry(320, 320, 200, 200).rotateX(-Math.PI / 2); g.translate(CENTER.x, 0, CENTER.z); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ color: '#fff' });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uPit: this.hole });
+      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uShop: { value: STAND }, uSoil: U.soil, uPit: this.hole });
       sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position;');
-      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uDoor, uPit;
+      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uDoor, uPit, uShop; uniform float uSoil;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
@@ -56,10 +58,13 @@ export class World {
         vec3 grass = mix(vec3(0.13, 0.36, 0.035), vec3(0.42, 0.66, 0.075), clamp(gl * 0.75 + big * 0.55 - 0.15, 0.0, 1.0));
         float sl = texture2D(tS, w * 0.21).r * 0.65 + texture2D(tS, w * 0.67).r * 0.35;
         vec3 soil = mix(vec3(0.17, 0.068, 0.026), vec3(0.42, 0.205, 0.088), clamp(sl * 1.25 + big * 0.35 - 0.2, 0.0, 1.0));
+        // やせた土は、白っぽくひび割れている。よくなるほど黒くしめる
+        float dry = 1.0 - smoothstep(0.0, 0.62, uSoil); vec2 ci = w * 2.5 + (vec2(ns(w * 1.3), ns(w * 1.3 + 31.0)) - 0.5) * 1.5 + (vec2(ns(w * 7.0), ns(w * 7.0 + 57.0)) - 0.5) * 0.34, cf = floor(ci); float d1 = 9.0, d2 = 9.0; for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 o = cf + vec2(float(a), float(b)); o += vec2(h2(o), h2(o + 17.3)) * 0.86; float m = distance(ci, o); if (m < d1) { d2 = d1; d1 = m; } else d2 = min(d2, m); }
+        vec3 poor = mix(vec3(0.40, 0.27, 0.155), vec3(0.66, 0.50, 0.32), clamp(sl * 1.1 + big * 0.4 - 0.1, 0.0, 1.0)) * mix(1.0, mix(0.5, 1.0, smoothstep(0.0, 0.03 + 0.09 * ns(w * 0.9 + 9.0), d2 - d1)), smoothstep(0.25, 0.6, ns(w * 0.55 + 3.0))); soil = mix(soil, poor, dry); soil *= 1.0 - 0.42 * smoothstep(0.55, 1.0, uSoil);
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
         vec2 q = abs(vec2(w.x, w.y + 2.0 + uField.y * 0.5)) - vec2(uField.x, uField.y * 0.5); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + e;
-        float ps = min(length(w - uPit.xy) - 3.1, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3;
+        float ps = min(length(w - uPit.xy) - 3.1, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3; { vec2 sa = w - vec2(-3.5, 0.6), sb = uShop.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(sa - sb * clamp(dot(sa, sb) / dot(sb, sb), 0.0, 1.0)) - 0.8, length(w - uShop.xz) - 1.75) + e * 1.3); }
         vec2 qb = abs(w - vec2(uPit.x - 0.4, uPit.y * 0.5)) - vec2(1.5, uPit.y * 0.5); ps = min(ps, length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0) + e * 0.9);
         float pd = length(w - uPit.xy) - uPit.z; if (pd < 0.0) discard;
         diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d)); diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.35, 1.1, pd);`);
@@ -108,7 +113,7 @@ export class World {
       [mk([{ rect: [0.255, 0.365, 0.005, 0.295], h: 0.24, w: 0.56 }, { rect: [0.67, 0.76, 0.005, 0.295], h: 0.22, w: 0.56 }], [0.62, 0.86, 0.35], [1.1, 1.28, 0.75]), 16000, 0.85, 0],
       [mk([{ rect: [0.465, 0.63, 0.005, 0.33], h: 0.8, w: 0.6 }, { rect: [0.67, 0.86, 0.67, 0.985], h: 0.62, w: 0.55 }], [0.75, 0.95, 0.45], [1.25, 1.2, 0.85]), 700, 1, 0.68],
     ];
-    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
+    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || Math.hypot(x - SHOP.x, z - SHOP.z) < 2.3 || (Math.abs(x - (-3.5 + ((z - 0.6) / (STAND.z - 0.6)) * (STAND.x + 3.5))) < 1.0 && z > 0.6 && z < STAND.z) || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
     for (const [g, n, sc, patch] of sets) {
       const im = new THREE.InstancedMesh(g, m, n); let k = 0;
       for (let t = 0; k < n && t < n * 12; t++) {
@@ -129,11 +134,21 @@ export class World {
   private put(n: string, x: number, z: number, ry = 0, s = 1, dy = 0) { const o = this.a.make(n); o.position.set(x, height(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   private props() {
     this.put('crates', PIT.x + 4.2, PIT.z + 1.6, -0.6, 0.75); this.put('barrel', PIT.x + 3.1, PIT.z + 3.1, 0.4, 0.75);
-    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', 11.2, 6.8, 0.3); this.put('haycube', 9.8, 6.3, 1.0); this.put('haycube', 10.5, 6.5, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group);
+    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', 11.2, 6.8, 0.3); this.put('haycube', 9.8, 6.3, 1.0); this.put('haycube', 10.5, 6.5, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group); this.stall();
     for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', PIT.x + 3.0, PIT.z + 0.4, -1.57, 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
     for (let i = 0; i < 26; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
     for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * (r + 12), z = CENTER.z + Math.sin(an) * (r + 22), o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
+  }
+  /** 店。棚には、このゲームの作物を並べる */
+  private stall() {
+    const g = this.put('stall', SHOP.x, SHOP.z, SHOP.ry), cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const c = cv.getContext('2d')!; c.fillStyle = '#23352c'; c.fillRect(0, 0, 256, 512); c.translate(0, 512); c.scale(1, -1);
+    c.fillStyle = '#f6efdc'; c.textAlign = 'center'; c.font = '800 92px seed, sans-serif'; c.fillText('たね', 128, 122); c.strokeStyle = '#ffb36b'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(70, 232); c.quadraticCurveTo(128, 196, 186, 232); c.quadraticCurveTo(176, 330, 128, 440); c.quadraticCurveTo(80, 330, 70, 232); c.moveTo(88, 290); c.lineTo(126, 296); c.moveTo(168, 336); c.lineTo(134, 342); c.stroke(); c.strokeStyle = '#a9dc7a'; c.beginPath(); for (const x of [88, 128, 168]) { c.moveTo(128, 214); c.lineTo(x, 160); } c.stroke();
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; g.traverse((o) => { if (o instanceof THREE.Mesh && (o.material as THREE.Material).name === 'Material__34') o.material = new THREE.MeshLambertMaterial({ map: t }); });
+    // [作物, 数, 真ん中の x・y・z, 広さ x・z, 奥へ上がる高さ, 大きさ]
+    const o = new THREE.Object3D(), q = new THREE.Vector3(); for (const [id, n, x, y, z, w, d, up, s] of [['tomato', 20, 0.36, 1.23, 0.02, 0.4, 0.56, 0.2, 0.55], ['carrot', 11, 0.87, 1.24, 0.02, 0.34, 0.46, 0.2, 0.62], ['potato', 9, -0.2, 1.05, 0.05, 0.3, 0.5, 0, 0.9], ['onion', 12, 1.86, 0.36, 0.7, 0.62, 0.5, 0, 0.8], ['corn', 6, -1.84, 0.95, 0.44, 0.44, 0.5, 0, 0.72]] as [string, number, number, number, number, number, number, number, number][]) {
+      if (!CROPS.some((k) => k.id === id)) continue; for (const p of this.a.part(id)) { const m = new THREE.InstancedMesh(p.geometry, p.material, n); for (let i = 0; i < n; i++) { const u = hash(i * 3.1, x), v = (i + 0.5) / n, f = 0.5 - v; o.position.set(x + (u - 0.5) * w, y + f * -up + hash(i, 9) * 0.05, z + f * d); q.set(hash(i, 2) * 6, hash(i, 5) * 6, hash(i, 7) * 6); if (id === 'carrot' || id === 'corn') q.set(1.35 + hash(i, 2) * 0.3, hash(i, 5) * 0.9 - 0.4, 0); o.rotation.set(q.x, q.y, q.z); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.castShadow = m.receiveShadow = true; g.add(m); }
+    }
   }
   /** 見る場所が動いたら、木の細かさを選びなおす */
   private lods: ((e: THREE.Vector3) => void)[] = []; private lodAt = new THREE.Vector3(1e9, 0, 0);

@@ -33,6 +33,7 @@ const models: Credit[] = [
   ['Low Poly Charging Station', 'vadzaecc', 'https://sketchfab.com/3d-models/60c2ed77623149d7b45e1d58b7360cb1', 'CC BY 4.0'], // charger.glb
   ['Wooden Mallet', 'Benaldju', 'https://sketchfab.com/3d-models/f688177a956f4389ad7754e3846c3557', 'CC BY 4.0'], // mallet.glb
   ['Comical Bomb', 'XEN0KID', 'https://sketchfab.com/3d-models/f979c611634b4cf3bd61a76bf97c1bb7', 'CC BY 4.0'], // bomb.glb
+  ['market stall', 'Kisielev Mikhail', 'https://sketchfab.com/3d-models/6bb15dc7056241bfac6ee747fc866e45', 'CC BY 4.0'], // stall.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [
