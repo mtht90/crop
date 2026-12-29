@@ -72,6 +72,8 @@ export class Game {
   get working() { return this.phase !== 'hut'; }
   /** 泉が動いているか。日が暮れると止まる。残業を買うと、しばらく動きつづける */
   get open() { return this.phase === 'day' || (this.phase === 'dusk' && this.clock < this.st.day + this.st.over); }
+  /** 機械が動く時間か。夜は全部止まる */
+  get power() { return this.phase === 'day'; }
   get left() { return this.st.day - this.clock; }
   active(i: number, n = this.st.n) { if (this.lane[i]) return false; const a = (MAXN - n) / 2, x = i % MAXN; return x >= a && x < a + n && Math.floor(i / MAXN) < n; }
   *grid(n = this.st.n) { const a = (MAXN - n) / 2; for (let z = 0; z < n; z++) for (let x = a; x < a + n; x++) yield z * MAXN + x; }

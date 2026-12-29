@@ -25,6 +25,7 @@ export class UI {
       <div id="tools"></div><div id="seeds"></div>
       <div id="pitbox" hidden>${ico('hole')}<b></b></div>
       <div id="bagbox">${smallPlate(330)}<img alt=""><b></b><u><s></s></u></div>
+      <div id="stam">${smallPlate(280)}${ico('lungs')}<u><s></s></u></div>
       <div id="toast"></div><div id="way"><b></b><i></i></div>
     </div>
     <section id="shop" hidden></section>
@@ -80,6 +81,8 @@ export class UI {
     const b = $('#bagbox'), has = box && !n, v = has ? box.reduce((a, c) => a + c, 0) : n, cap = has ? room : max; $('b', b).textContent = `${fmt(v)}/${fmt(cap)}`; $('s', b).style.width = Math.min(100, (v / cap) * 100) + '%'; b.classList.toggle('full', !!has && v >= cap);
     const top = has && v ? box.indexOf(Math.max(...box)) : this.g.seed, im = $<HTMLImageElement>('img', b), src = this.icons[top]; if (im.src !== src) im.src = src;
   }
+  /** 左下のスタミナ */
+  stamina(k: number, out: boolean) { const e = $('#stam'); $('s', e).style.transform = `scaleX(${Math.max(0, k).toFixed(3)})`; e.classList.toggle('low', k < 0.3); e.classList.toggle('out', out); }
   earn(v: number) { this.gain += v; }
   /** お金の札の下に、入った額を少しずつ出す */
   private chip() { const c = $('#money .chips'), d = document.createElement('div'); d.textContent = '+' + usd(this.gain); this.gain = 0; c.prepend(d); while (c.children.length > 4) c.lastChild!.remove(); setTimeout(() => d.remove(), 1500); }

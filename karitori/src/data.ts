@@ -56,12 +56,14 @@ export const BASE = {
   price: 1, bulk: 0, variety: 0, early: 0, later: 0, fame: 0,
   /** 鮮度のもち: 抜いたあと、植わっているあいだ、入れ物の中、コンベアの上 / とれたての上乗せ */ keep: 1, keepG: 1, keepB: 1, keepL: 2, fresh: 0,
   day: 60, over: 0, market: 0, pep: 0, dew: 0,
+  /** スタミナ: 大きさ、1秒の回復、減り方 */ sta: 100, staR: 18, staU: 1,
 };
 export type StatId = keyof typeof BASE;
 export type Raw = Record<StatId, number>;
 const pct = (v: number) => `${Math.round(v * 100)}%`, x1 = (v: number) => (Math.round(v * 100) / 100).toString();
 /** 説明の札に出す「いま → 買ったあと」。ここにない能力は、文だけで説明する */
 export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
+  sta: ['スタミナ', (v) => pct(v / BASE.sta)], staR: ['スタミナの回復', (v) => pct(v / BASE.staR)], staU: ['スタミナの減り', pct],
   pull: ['引く力', x1], tugT: ['引く間かく', (v) => x1(v) + '秒'], speed: ['歩く速さ', (v) => pct(v / BASE.speed)], reach: ['箱に集まる広さ', (v) => v.toFixed(1) + 'm'],
   hands: ['一度に運べる数', (v) => v + '個'], bag: ['木箱に入る数', (v) => fmt(v) + '個'], crates: ['木箱', (v) => v + 'つ'], thr: ['放りこめる距離', (v) => x1(v) + 'm'],
   mouth: ['泉の大きさ', pct], suck: ['吸いこむ広さ', (v) => x1(v) + 'm'], combo: ['つづけて入れたときの売り値', (v) => '+' + pct(v)], beltP: ['コンベアで届いた作物', (v) => '+' + pct(v)], belts: ['コンベア', (v) => v + '本'], beltV: ['コンベアの速さ', (v) => pct(v / BASE.beltV)], hop: ['コンベアへ飛ぶ距離', (v) => x1(v) + 'm'],
@@ -96,6 +98,12 @@ const T: Record<Branch, Row[]> = {
     ['h6', 5, 1, '両手で抜く', 'となりの1株もいっしょに引ける。', 'swap', 'h5', { handN: '+1' }, 39000],
     ['x6', 6, 1, 'いもづる式', '手で抜くと、まわりの株がつられて抜けることがある。', 'vine', 'h6', { chain: '+0.25' }, 950000],
     ['h7', 7, 1, '怪力', 'さらに2株、いっしょに引ける。', 'crown', 'x6', { pull: 'x3', handN: '+2' }, 1600000, 1],
+    ['sa1', 0, -1, 'おにぎり', 'スタミナがふえる。', 'onigiri', 'o', { sta: 'x1.25' }, 6],
+    ['sa2', -5, 0, '水筒', 'スタミナが早くもどる。', 'bottle', 'r3', { staR: 'x1.4' }, 1500],
+    ['sa3', 4, 3, '深呼吸', 'スタミナが早くもどる。', 'lungs', 't6', { staR: 'x1.3' }, 160],
+    ['sa4', 0, -4, '力の抜きどころ', 'スタミナが減りにくくなる。', 'calm', 's16', { staU: 'x0.75' }, 13000],
+    ['sa5', 0, -5, '体づくり', 'スタミナがもっとふえる。', 'lift', 'sa4', { sta: 'x1.6' }, 150000],
+    ['sa6', 0, -6, '鉄の心臓', 'スタミナがほとんど減らない。', 'heart', 'sa5', { staU: 'x0.35' }, 2500000, 1],
     ['w1', 0, 1, '長ぐつ', 'ぬかるみでも平気。', 'boots', 'h1', { speed: 'x1.15' }, 4],
     ['w2', 0, 2, '拾いじょうず', '近くに落ちた作物が、木箱に集まってくる。', 'magnet', 'w1', { reach: '+1.2' }, 140, 1],
     ['w3', 0, 3, '走りこみ', '毎朝の日課。', 'run', 'w2', { speed: 'x1.2' }, 3100],

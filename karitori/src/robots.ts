@@ -137,8 +137,10 @@ export class Robots {
   }
   private join(b: Bot, use: Arm[]) { const f = (a: Arm) => Math.hypot(a.x - b.x, a.z - b.z) + a.line.length * 7; b.arm = use.reduce((p, a) => (f(a) < f(p) ? a : p)); b.arm.line.push(b); b.think = 0; }
 
+  /** 夜: その場で止まる */
+  halt(dt: number) { this.pops(dt); for (const b of this.bots) b.mx = b.mz = b.my = 0; }
   update(dt: number, g: Game, work: boolean, you: THREE.Vector3, belts: Belts, items: Items, h: RobotHooks) {
-    this.run = belts.open; const up = this.on(you); this.pops(dt); for (const b of this.bots) { const x = b.x, z = b.z, y = b.yaw; this.drive(b, dt, g, work, you, h, b === up); b.mx = b.x - x; b.mz = b.z - z; b.my = b.yaw - y; b.pow = Math.max(0, b.pow - ((b.to === 'work' ? 1 : Math.hypot(b.mx, b.mz) > dt * 0.05 ? IDLE : 0) * dt) / g.st.botT); const p = this.pads.find((q) => Math.hypot(q.x - b.x, q.z - b.z) < 0.72); b.lift += ((p ? PAD : 0) - b.lift) * Math.min(1, dt * 8); } for (const a of this.arms) this.serve(a, dt, g.st, belts, items, h);
+    this.run = belts.run; const up = this.on(you); this.pops(dt); for (const b of this.bots) { const x = b.x, z = b.z, y = b.yaw; this.drive(b, dt, g, work, you, h, b === up); b.mx = b.x - x; b.mz = b.z - z; b.my = b.yaw - y; b.pow = Math.max(0, b.pow - ((b.to === 'work' ? 1 : Math.hypot(b.mx, b.mz) > dt * 0.05 ? IDLE : 0) * dt) / g.st.botT); const p = this.pads.find((q) => Math.hypot(q.x - b.x, q.z - b.z) < 0.72); b.lift += ((p ? PAD : 0) - b.lift) * Math.min(1, dt * 8); } for (const a of this.arms) this.serve(a, dt, g.st, belts, items, h);
     for (const b of this.bots) {
       const st = g.st, s = 1 + Math.sin(Math.max(0, b.up) * Math.PI) * 0.25; b.up = Math.max(0, b.up - dt * 3); b.o.position.set(b.x, Math.abs(Math.sin(b.bob)) * 0.016 + (b.tug.size ? Math.sin(g.now * 55) * 0.008 : 0) + b.lift, b.z); b.o.rotation.set(b.tug.size ? -0.05 : 0, b.yaw, Math.sin(b.bob * 0.7) * 0.012); b.o.scale.set(1 / s, s, 1 / s);
       b.basket.visible = st.cage > 0; b.cage.cap = st.cage; if (!b.held) { b.basket.position.set(b.x, SEAT + HANG + b.o.position.y, b.z); b.basket.rotation.set(0, b.yaw + Math.PI / 2, 0); } b.basket.updateMatrix(); b.cage.p.set(b.x, SEAT - 0.25, b.z);
