@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>かりとり日和 決めるページ</title>
-<meta name="claude:search" content="農場インクリメンタルゲーム「かりとり日和」の数字と仕様を、比べながら決めるページ。1周の日数、最後のアップグレードの値段、ルンバが来る日などを選ぶと、144個のアップグレードの値段と稼ぎの伸びがその場で計算される。A・B・Cの3案をグラフと表で見比べ、値段を1つずつ書きかえ、作物、道具、見た目などの質問に答えて保存する。畑の緑と紺色のグラフ。バランス調整ツール、仕様の投票。">
+<title>Crop 'Til You Drop 決めるページ</title>
+<meta name="claude:search" content="農場インクリメンタルゲーム「Crop 'Til You Drop」の数字と仕様を、比べながら決めるページ。1周の日数、最後のアップグレードの値段、ルンバが来る日などを選ぶと、144個のアップグレードの値段と稼ぎの伸びがその場で計算される。A・B・Cの3案をグラフと表で見比べ、値段を1つずつ書きかえ、作物、道具、見た目などの質問に答えて保存する。畑の緑と紺色のグラフ。バランス調整ツール、仕様の投票。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10190d);--ink:light-dark(#1d2a14,#eef5e2);--soft:light-dark(#51604a,#b3c2a6);--pale:light-dark(#eaf5d6,#1b2915);--line:light-dark(#c3d8a8,#3a4e2d);--field:#347a1b;--navy:#12305e;--or:light-dark(#b94c00,#ffa24a);--a:light-dark(#d95f00,#ff9a3a);--b:light-dark(#0b6fb8,#7cc8ff);--c:light-dark(#6b4aa8,#c9b0ff);--me:var(--a)}
@@ -34,7 +34,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px;table-layout:fixed}th,
 .note{font-size:14px;color:var(--soft)}
 @media(max-width:700px){#tabs button{padding:8px 9px 10px}#tabs span{font-size:13px}.chips button{flex-basis:74px;padding-inline:7px}#list th:nth-child(1){width:44%}#list .ic{display:none}.night{grid-template-columns:52px minmax(0,1fr)}.night>div{grid-column:1/-1}#cmp td,#list td{padding-inline-end:6px}#cmp thead b{font-size:16px}}
 </style></head><body>
-<header id="top" class="band"><div class="in"><h1>かりとり日和の値段と中身を決める</h1><p>下のボタンを選ぶと、144個の値段と1周の流れがその場で変わります。A・B・Cを別々にいじって、見比べられます。 おすすめのA案は、もうゲームに入っています。</p>
+<header id="top" class="band"><div class="in"><h1>Crop 'Til You Drop の値段と中身を決める</h1><p>下のボタンを選ぶと、144個の値段と1周の流れがその場で変わります。A・B・Cを別々にいじって、見比べられます。 おすすめのA案は、もうゲームに入っています。</p>
 <div id="tabs" role="group" aria-label="案をえらぶ"></div><div id="chart"><svg role="img" aria-label="3つの案の、1日の稼ぎの伸びと、大きな物が来る日"></svg></div></div></header>
 <nav aria-label="目次"><div><a href="#num">数字</a><a href="#compare">見比べる</a><a href="#night">毎晩の買い物</a><a href="#price">144個の値段</a><a href="#more">中身</a><a href="#done">まとめ</a><output id="save">読みこみ中</output></div></nav>
 <main>

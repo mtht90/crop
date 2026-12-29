@@ -31,7 +31,7 @@ export class UI {
     <section id="report" hidden><div class="paper"><h2></h2><div class="rows"></div><div class="sum"></div><div class="notes"></div><button class="next">スキルツリー</button></div></section>
     <section id="deal" hidden></section><section id="end" hidden></section>
     <div id="fade"></div>
-    <section id="menu"><div class="card"><h1>かりとり日和</h1><button class="go">はじめる</button>
+    <section id="menu"><div class="card"><h1><img src="./logo.svg" alt="Crop 'Til You Drop"></h1><button class="go">はじめる</button>
       <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ</li><li>${mouse('r')}まく</li><li>${mouse('m')}種</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>道具</li></ul>
       <div class="opts"><label>感度<input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label><label>効果音<input id="o-se" type="range" min="0" max="1" step="0.05"></label><label>音楽<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label><label>画質<select id="o-quality"><option value="1.5">きれい</option><option value="1">ふつう</option><option value="0.7">軽い</option></select></label></div>
       <div class="foot"><button class="cr">素材</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;

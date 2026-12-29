@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>かりとり日和 流れの設計</title>
-<meta name="claude:search" content="3Dインクリメンタルゲーム「かりとり日和」の流れの設計書。日をめくると、その日の畑、コンベア、アーム、ルンバの配置が上から見た図で変わる。20日間の出来事と売り上げ、買う物と値段、ルンバの育ち方、農場を売ってポイントを得る仕組み、借金返済のゴール、これから作る物をまとめている。緑の畑と紺のコンベアの色づかい。">
+<title>Crop 'Til You Drop 流れの設計</title>
+<meta name="claude:search" content="3Dインクリメンタルゲーム「Crop 'Til You Drop」の流れの設計書。日をめくると、その日の畑、コンベア、アーム、ルンバの配置が上から見た図で変わる。20日間の出来事と売り上げ、買う物と値段、ルンバの育ち方、農場を売ってポイントを得る仕組み、借金返済のゴール、これから作る物をまとめている。緑の畑と紺のコンベアの色づかい。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10190d);--ink:light-dark(#1d2a14,#eef5e2);--soft:light-dark(#51604a,#b3c2a6);--pale:light-dark(#eaf5d6,#1b2915);--line:light-dark(#c9ddb0,#36492a);--field:#3f8a22;--navy:#12305e;--or:light-dark(#c85400,#ff9a3a);--orange:#ff8a1c}
@@ -33,7 +33,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 <div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="20" value="13" aria-label="日"><button id="next" aria-label="次の日">次</button></div><div id="now"></div></div></header>
 <nav aria-label="目次"><div><a href="#flow">流れ</a><a href="#robo">ルンバ</a><a href="#days">20日</a><a href="#sell">農場を売る</a><a href="#rules">決まり</a><a href="#ask">新しい物</a></div></nav>
 <section class="band" id="flow"><div class="in"><h2>抜いた作物を、そのまま泉へ流す</h2><p>「抜く」「拾う」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。工夫するのは、コンベアをどこに通すかです。</p>
-<table><thead><tr><th>Can 'Em All</th><th>かりとり日和</th></tr></thead><tbody id="cmp"></tbody></table>
+<table><thead><tr><th>Can 'Em All</th><th>Crop 'Til You Drop</th></tr></thead><tbody id="cmp"></tbody></table>
 <p>Can 'Em Allの内容は、公式の画面写真と、有志の攻略(<a href="https://canemall.org/walkthrough/">流れと一日の長さ</a>、<a href="https://canemall.org/upgrades/">強化</a>)から拾いました。絵や名前は使いません。</p></div></section>
 <section class="band pale" id="robo"><div class="in"><h2>ルンバは4台まで。台数より、1台を育てる</h2><ol class="steps" id="steps"></ol></div></section>
 <section class="band" id="days"><div class="in"><h2>20日ぜんぶ</h2><p>売り上げは計算した見込みです。橙の帯は、ルンバとコンベアだけで売れた割合。</p><div id="list"></div></div></section>
