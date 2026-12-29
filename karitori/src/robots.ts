@@ -9,7 +9,7 @@ import type { Dock, Game } from './state';
 /** ルンバの背中のかご。p は中身が飛びこむ所 / m は絵の場所 */
 export type Cage = { p: THREE.Vector3; bag: number[]; age: number[]; coming: number; cap: number; /** 集めているか */ on: boolean; m: THREE.Matrix4 };
 type Pose = { y: number; r: number; h: number; p: number; w: number };
-type Bot = { n: number; o: THREE.Object3D; wheels: THREE.Object3D[]; basket: THREE.Object3D; mark: THREE.Sprite; cage: Cage; x: number; z: number; yaw: number; v: number; path: number[]; to: 'work' | 'dock' | 'park' | 'charge' | ''; arm: Arm | null; /** 電池(0〜1)と、向かっている充電台。lift: 台の上にのった高さ / mx, mz, my: この一コマで動いた分 */ pow: number; pad: Pad | null; lift: number; mx: number; mz: number; my: number; held: boolean; think: number; block: number; tries: number; ghost: number; lost: number; bob: number; tug: Set<number>; up: number };
+type Bot = { n: number; o: THREE.Object3D; wheels: THREE.Object3D[]; basket: THREE.Object3D; mark: THREE.Sprite; cage: Cage; x: number; z: number; yaw: number; v: number; path: number[]; to: 'work' | 'dock' | 'park' | 'charge' | ''; arm: Arm | null; /** 電池(0〜1)と、向かっている充電台。lift: 台の上にのった高さ / mx, mz, my: この一コマで動いた分 */ pow: number; pad: Pad | null; lift: number; mx: number; mz: number; my: number; held: boolean; think: number; block: number; tries: number; ghost: number; lost: number; bob: number; tug: Set<number>; up: number; /** 帰り道の電池を、次に見なおすまでの秒 */ chk: number };
 type Arm = { k: number; x: number; z: number; belt: number; dock: number; dx: number; dz: number; o: THREE.Object3D; parts: THREE.Object3D[]; pose: Pose; from: Pose; step: number; t: number; line: Bot[]; pop: number; spill: number; /** 落ちている作物を拾う動き。-1 は休み */ pk: number; grip: Item[]; tx: number; tz: number; rest: number };
 type Pad = { q: Dock; x: number; z: number; o: THREE.Object3D; line: Bot[]; pop: number };
 export type RobotHooks = { /** 1株抜く。cage があれば、その中へ */ pluck(i: number, vx: number, vz: number, cage: Cage | null): void; pull(i: number, lift: number, shake: number): void; plant(i: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number, x: number, z: number): void };
@@ -43,7 +43,7 @@ export class Robots {
   /** 1台ふやす */
   add(x: number, z: number, yaw: number, bag?: number[]) {
     const n = this.bots.length, o = this.a.rig('bot' + (n % 4)), basket = this.a.rig('basket'), mark = new THREE.Sprite(this.badge), wheels = o.children.filter((c) => /^(rear|front)/.test(c.name)); mark.scale.setScalar(0.34); mark.visible = false; for (const m of [o, basket]) m.traverse((q) => { if (q instanceof THREE.Mesh) { const k = (q.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.25); q.material = k; } }); this.group.add(o, basket, mark);
-    this.bots.push({ n, o, wheels, basket, mark, cage: { p: new THREE.Vector3(x, 0, z), bag: bag ?? CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, m: basket.matrix }, x, z, yaw, v: 0, path: [], to: '', arm: null, held: false, think: 0.5, block: 0, tries: 0, ghost: 0, lost: 0, bob: n, tug: new Set(), up: 0, pow: 1, pad: null, lift: 0, mx: 0, mz: 0, my: 0 });
+    this.bots.push({ n, o, wheels, basket, mark, cage: { p: new THREE.Vector3(x, 0, z), bag: bag ?? CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, m: basket.matrix }, x, z, yaw, v: 0, path: [], to: '', arm: null, held: false, think: 0.5, block: 0, tries: 0, ghost: 0, lost: 0, bob: n, tug: new Set(), up: 0, pow: 1, pad: null, lift: 0, mx: 0, mz: 0, my: 0, chk: 0 });
   }
   /** 朝、畑の前にならべる。夜のうちに電池は満タン */
   line(z: number) { let n = 0; for (const b of this.bots) { this.drop(b); b.pow = 1; b.lift = 0; for (; n < 14; n++) { const i = (n % 2 ? 1 : -1) * Math.ceil(n / 2) - 1; if (!this.open[bkey(i, 1)]) continue; b.x = bx(i); b.z = z; b.yaw = Math.PI; n++; break; } b.path = []; b.to = ''; b.think = 0.2 + b.n * 0.3; b.cage.coming = 0; } }
@@ -105,6 +105,16 @@ export class Robots {
     }
     return null;
   }
+  /** いちばん行きやすい充電台 */
+  private nearest(b: Bot) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z) + q.line.length * 7; return this.pads.reduce((p, q) => (f(q) < f(p) ? q : p)); }
+  /** len メートル走るのにかかる秒。曲がる分も見こむ */
+  private ride(len: number, st: Stats) { return (len / (st.botV * 2.3)) * 1.15; }
+  /** いまの場所から充電台まで帰るのに要る電池(0〜1)。本当の道のりで計算する */
+  private back(b: Bot, st: Stats, you: THREE.Vector3) {
+    const n = this.nearest(b), d = Math.hypot(n.x - b.x, n.z - b.z), need = (len: number) => ((this.ride(len, st) + 2.5) * IDLE) / st.botT; if (b.pow > need(d * 3 + 6)) return need(d);
+    const p = this.find(b, (k) => k === n.q.k, you); return need(p ? p.length * CELL : d * 1.6);
+  }
+  private retire(b: Bot) { b.pad = this.nearest(b); b.pad.line.push(b); b.path = []; b.to = ''; b.think = 0; }
   /** 次にすることを決める */
   private plan(b: Bot, g: Game, work: boolean, you: THREE.Vector3) {
     const st = g.st, load = sum(b.cage.bag), use = st.cage ? this.arms.filter((a) => a.dock >= 0) : [], taken = new Set(this.bots.filter((o) => o !== b && o.to === 'work').map((o) => o.path[o.path.length - 1])); b.think = 0.35 + Math.random() * 0.2;
@@ -113,14 +123,16 @@ export class Robots {
       const a = b.arm, X = bx(bi(a.dock)), Z = bz(bj(a.dock)), m = Math.hypot(b.x - X, b.z - Z); if (m > 3 || m < 1.4) { const p = this.find(b, (k) => { const d = Math.hypot(bx(bi(k)) - X, bz(bj(k)) - Z); return d > 1.6 && d < 2.9 && Math.hypot(bx(bi(k)) - a.x, bz(bj(k)) - a.z) > 1.9; }, you); if (p) { b.path = p; b.to = 'park'; } } return;
     }
     if (b.arm) { const a = b.arm, p = this.find(b, (k) => k === a.dock, you); if (p) { b.path = p; b.to = 'dock'; b.lost = 0; } else b.lost += b.think; return; }
-    // 電池がへったら、充電台へ。遠いほど早めに帰る
+    // 帰り道の分だけ電池を残して、充電台へ
     if (b.pad) { const q = b.pad, m = Math.hypot(b.x - q.x, b.z - q.z), p = q.line[0] === b ? this.find(b, (k) => k === q.q.k, you) : m > 3 || m < 1.4 ? this.find(b, (k) => { const e = Math.hypot(bx(bi(k)) - q.x, bz(bj(k)) - q.z); return e > 1.6 && e < 2.9; }, you) : null; if (p) { b.path = p; b.to = q.line[0] === b ? 'charge' : 'park'; b.lost = 0; } return; }
-    if (this.pads.length) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z), n = this.pads.reduce((p, q) => (f(q) + q.line.length * 7 < f(p) + p.line.length * 7 ? q : p)), go = Math.min(0.7, (((f(n) * 1.6) / (st.botV * 2.3)) * IDLE + 4) / st.botT); if (b.pow < go || (!work && b.pow < 0.6)) { b.pad = n; n.line.push(b); b.think = 0; return; } }
-    const full = load + b.cage.coming >= b.cage.cap; if (use.length && load && full) return this.join(b, use);
+    const home = this.pads.length ? this.back(b, st, you) : 0, /** len メートル先へ行って、帰れるか */ far = (len: number, cost: number) => this.pads.length > 0 && b.pow <= home + (this.ride(len, st) * (cost + IDLE) + 1.5) / st.botT;
+    if (this.pads.length && (b.pow <= home || (!work && b.pow < 0.6))) return this.retire(b);
+    const dump = () => { const m = Math.min(...use.map((a) => Math.hypot(a.x - b.x, a.z - b.z))); if (b.pow < 0.9 && far(m * 1.4, IDLE)) this.retire(b); else this.join(b, use); };
+    const full = load + b.cage.coming >= b.cage.cap; if (use.length && load && full) return dump();
     if (work) {
-      const ripe = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.ripe(i)), bare = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.crop[i] < 0), p = this.find(b, ripe, you) ?? (st.botSow ? this.find(b, bare, you) : null); if (p) { b.path = p; b.to = 'work'; b.lost = 0; return; }
+      const ripe = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.ripe(i)), bare = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.crop[i] < 0), p = this.find(b, ripe, you) ?? (st.botSow ? this.find(b, bare, you) : null); if (p) { if (far(p.length * CELL, 1)) { if (b.pow < 0.9) return this.retire(b); b.lost += b.think; return; } b.path = p; b.to = 'work'; b.lost = 0; return; }
     }
-    if (use.length && load) return this.join(b, use);
+    if (use.length && load) return dump();
     if (this.arms.some((a) => a.dock >= 0 && Math.hypot(bx(bi(a.dock)) - b.x, bz(bj(a.dock)) - b.z) < 1.3)) { const p = this.find(b, (k) => this.arms.every((a) => Math.hypot(bx(bi(k)) - a.x, bz(bj(k)) - a.z) > 2.6), you); if (p) { b.path = p; b.to = 'park'; } } else if (work) { let any = false; for (const i of g.cells()) if (g.ripe(i)) { any = true; break; } b.lost = any && !this.open[cell(b.x, b.z)] ? b.lost + b.think : 0; }
   }
   private join(b: Bot, use: Arm[]) { const f = (a: Arm) => Math.hypot(a.x - b.x, a.z - b.z) + a.line.length * 7; b.arm = use.reduce((p, a) => (f(a) < f(p) ? a : p)); b.arm.line.push(b); b.think = 0; }
@@ -136,6 +148,8 @@ export class Robots {
   }
   private drive(b: Bot, dt: number, g: Game, work: boolean, you: THREE.Vector3, h: RobotHooks, ridden: boolean) {
     const st = g.st; b.think -= dt; b.ghost = Math.max(0, b.ghost - dt); if (b.held) { b.v = 0; return; } if (b.pow <= 0 && !b.pad) { b.v = 0; b.cage.on = false; for (const i of b.tug) h.pull(i, 0, 0); b.tug = new Set(); return; }
+    // 働けるのは、帰る分の電池が残っているあいだだけ
+    if (b.to === 'work' && !b.pad && this.pads.length && (b.chk -= dt) <= 0) { b.chk = 0.3; if (b.pow <= this.back(b, st, you)) { for (const i of b.tug) h.pull(i, 0, 0); b.tug = new Set(); this.retire(b); } }
     const usable = st.cage > 0 && this.arms.some((a) => a.dock >= 0); b.cage.on = usable && !b.arm && !b.pad && sum(b.cage.bag) + b.cage.coming < st.cage;
     if (!b.path.length && b.think <= 0 && !(b.arm && b.to === 'dock') && b.to !== 'charge') this.plan(b, g, work, you);
     // 前の刃に当たった株を、2つずつ引く

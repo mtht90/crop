@@ -21,6 +21,8 @@ const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 const HOME = [[-0.6, -0.9], [-2.2, -0.9]];
 /** 抜いた巨大作物の大きさ(ふつうの何倍か) */
 const BIG = [3.8, 3.8, 3.2, 3.8, 3.8, 3.8, 2.3];
+/** 持っている木箱が、すくいとる広さ(箱の大きさくらい) */
+const SCOOP = 0.55;
 const CAP = 2600, BITS = 700, /** 同時に物理演算で動かす数と、きょり。こえた分は、かんたんな動きで落とす */ AWAKE = 420, /** 泉の口で、ここより下は落ちるだけ */ SINK = 0.75, NEAR = 26;
 // 地面に落ち着いたときの高さ
 const LIE = [0.1, 0.07, 0.11, 0.1, 0.1, 0.08, 0.19];
@@ -186,7 +188,8 @@ export class Items {
       if (st.suck && B.open && q.rest && q.t > 0.5 && Math.hypot(q.p.x - PIT.x, q.p.z - PIT.z) < st.suck + PIT.r * B.mouth) { q.rest = false; q.aimed = true; q.t = 0; q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5), 0, PIT.z + (Math.random() - 0.5), 0.65)); phys?.push(q); continue; }
       if (q.aimed || q.t < 0.45) continue;
       if (suck?.(q.p.x, q.p.z)) { if (h.take(q.c, 0) >= 0) this.call(q); continue; }
-      for (const k of this.crates) if ((k.state === 'rest' || k.state === 'held') && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < st.reach && sum(k.bag) + k.coming + q.n <= st.bag) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
+      // 木箱: 持って上を通った分だけ入る。拾いじょうずを買うと、近くからも集まる
+      for (const k of this.crates) if ((k.state === 'rest' || k.state === 'held') && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < Math.max(st.reach, k.state === 'held' ? SCOOP : 0) && sum(k.bag) + k.coming + q.n <= st.bag) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
       if (q.mode === 0 && q.rest) for (const k of this.cages) if (k.on && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < 0.75 && sum(k.bag) + k.coming + q.n <= k.cap) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
     }
     if (!this.still) for (const k of [...this.crates, ...this.cages]) spoil(k, dt, st); this.moveCrates(dt, face, st, B, h); this.draw();
