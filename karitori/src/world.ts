@@ -3,7 +3,7 @@ import type { Assets } from './assets';
 import { FRONT, LAND, PIT, SPACING, edge } from './data';
 import { Geo, U, leafMaterial, thin } from './foliage';
 import { Smoke } from './extras';
-import { Light, Sky } from './sky';
+import { Light, Sky, lamp, night } from './sky';
 
 const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
@@ -167,8 +167,9 @@ export class World {
     this.fence.count = k; this.fence.instanceMatrix.needsUpdate = true;
   }
   /** s: 空の段階(sky.ts の stage) */
-  update(dt: number, p: THREE.Vector3, s: number) {
-    this.smoke.update(dt, U.lit.value); this.sky.set(s); this.light.set(s, this.scene.fog as THREE.Fog); const on = Math.max(0, Math.min(1, (s - 1.1) / 0.6)); this.lamps[0].intensity = on * 20; this.lamps[1].intensity = on * 26; this.lampMat.emissiveIntensity = 0.15 + on * 2.2;
+  /** after: 時間になってからの秒数(昼は0) */
+  update(dt: number, p: THREE.Vector3, s: number, after = 0) {
+    this.smoke.update(dt, U.lit.value); const n = night(after); this.sky.set(s, n); this.light.set(s, this.scene.fog as THREE.Fog, n, n * 0.6 * Math.max(0, 1 - Math.max(0, after - 0.6) / 1.6)); const on = lamp(after); this.lamps[0].intensity = on * 20; this.lamps[1].intensity = on * 26; this.lampMat.emissiveIntensity = 0.15 + on * 2.2;
     const f = U.field.value; if (Math.abs(f.x - this.target.hw) + Math.abs(f.y - this.target.d) > 0.002) { const k = 1 - Math.exp(-dt * 5); f.x += (this.target.hw - f.x) * k; f.y += (this.target.d - f.y) * k; this.layFence(); }
     // 影は歩く場所の近くだけ、にじまないよう刻みで動かす
     const sx = Math.round(p.x / 2) * 2, sz = Math.round((p.z - 6) / 2) * 2; const { sun, at } = this.light; sun.target.position.set(sx, 0, sz); sun.position.set(sx + at.x, at.y, sz + at.z); U.you.value.copy(p);

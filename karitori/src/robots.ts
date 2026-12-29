@@ -115,7 +115,7 @@ export class Robots {
     if (b.arm) { const a = b.arm, p = this.find(b, (k) => k === a.dock, you); if (p) { b.path = p; b.to = 'dock'; b.lost = 0; } else b.lost += b.think; return; }
     // 電池がへったら、充電台へ。遠いほど早めに帰る
     if (b.pad) { const q = b.pad, m = Math.hypot(b.x - q.x, b.z - q.z), p = q.line[0] === b ? this.find(b, (k) => k === q.q.k, you) : m > 3 || m < 1.4 ? this.find(b, (k) => { const e = Math.hypot(bx(bi(k)) - q.x, bz(bj(k)) - q.z); return e > 1.6 && e < 2.9; }, you) : null; if (p) { b.path = p; b.to = q.line[0] === b ? 'charge' : 'park'; b.lost = 0; } return; }
-    if (this.pads.length) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z), n = this.pads.reduce((p, q) => (f(q) + q.line.length * 7 < f(p) + p.line.length * 7 ? q : p)), go = Math.min(0.6, ((f(n) * 1.5) / (st.botV * 2.3) / st.botT) * IDLE); if (b.pow < go + 0.08 || (!work && b.pow < 0.6)) { b.pad = n; n.line.push(b); b.think = 0; return; } }
+    if (this.pads.length) { const f = (q: Pad) => Math.hypot(q.x - b.x, q.z - b.z), n = this.pads.reduce((p, q) => (f(q) + q.line.length * 7 < f(p) + p.line.length * 7 ? q : p)), go = Math.min(0.7, (((f(n) * 1.6) / (st.botV * 2.3)) * IDLE + 4) / st.botT); if (b.pow < go || (!work && b.pow < 0.6)) { b.pad = n; n.line.push(b); b.think = 0; return; } }
     const full = load + b.cage.coming >= b.cage.cap; if (use.length && load && full) return this.join(b, use);
     if (work) {
       const ripe = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.ripe(i)), bare = (k: number) => !taken.has(k) && g.under(k).some((i) => g.active(i) && g.crop[i] < 0), p = this.find(b, ripe, you) ?? (st.botSow ? this.find(b, bare, you) : null); if (p) { b.path = p; b.to = 'work'; b.lost = 0; return; }
@@ -145,9 +145,9 @@ export class Robots {
     if (full && now.size) { b.path = []; b.to = ''; b.think = Math.min(b.think, 0); b.tug = new Set(); for (const i of now) h.pull(i, 0, 0); }
     else for (const i of now) {
       const need = CROPS[g.crop[i]].tug; g.tug[i] += st.botP * dt * (0.8 + Math.random() * 0.4); if (Math.random() < dt * 5) h.sfx('cut', 0.3, 1.1, b.x, b.z);
-      if (g.tug[i] >= need) { now.delete(i); b.up = Math.max(b.up, 0.5); h.pluck(i, -fx * 1.3 + (Math.random() - 0.5) * 0.8, -fz * 1.3 + (Math.random() - 0.5) * 0.8, b.cage.on ? b.cage : null); h.sfx('pop', 0.5, 0.95 + Math.random() * 0.3, b.x, b.z); if (st.botSow) h.plant(i); } else h.pull(i, Math.min(1, g.tug[i] / need) * 0.2, 0.55);
+      if (g.tug[i] >= need) { now.delete(i); b.up = Math.max(b.up, 0.5); h.pluck(i, -fx * 1.3 + (Math.random() - 0.5) * 0.8, -fz * 1.3 + (Math.random() - 0.5) * 0.8, b.cage.on ? b.cage : null); h.sfx('pop', 0.5, 0.95 + Math.random() * 0.3, b.x, b.z); if (Math.random() < st.botSow) h.plant(i); } else h.pull(i, Math.min(1, g.tug[i] / need) * 0.2, 0.55);
     }
-    if (st.botSow && bare >= 0 && work) h.plant(bare);
+    if (st.botSow >= 1 && bare >= 0 && work) h.plant(bare);
     // 道をたどる
     let tx = b.x, tz = b.z, go = false; if (b.path.length) { const k = b.path[0]; tx = bx(bi(k)); tz = bz(bj(k)); go = true; const d = Math.hypot(tx - b.x, tz - b.z); if (d < 0.14 || (d < 0.4 && b.path.length > 1 && (tx - b.x) * fx + (tz - b.z) * fz < 0)) { b.path.shift(); b.tries = 0; go = b.path.length > 0; if (go) { tx = bx(bi(b.path[0])); tz = bz(bj(b.path[0])); } else if (b.to !== 'dock' && b.to !== 'charge') { b.think = Math.min(b.think, 0.02); if (b.to === 'park') { b.to = ''; b.think = b.arm || b.pad ? 0.1 : 1; } } } }
     const pd = b.pad; if (!go && pd && b.to === 'charge') {
