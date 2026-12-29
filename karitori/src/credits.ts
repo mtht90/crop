@@ -27,6 +27,12 @@ const models: Credit[] = [
   ['retro cyberpunk robot vacume', 'franklin clodfelter', 'https://sketchfab.com/3d-models/31b5c28177f746c7ba212c61c043bbab', 'CC BY 4.0'], // botB.glb
   ['Robotic Arm', 'SLASH / RENDAR', 'https://sketchfab.com/3d-models/bf82d2c6b8ff4ac183098d51b7cc4896', 'CC BY 4.0'], // armA.glb
   ['Rustic Woven Basket with Handle 3D Model', 'mata', 'https://sketchfab.com/3d-models/d058dd9632b943a68308abf54bcda473', 'CC BY 4.0'], // basket.glb
+  ['Lawn Tractor', 'mirrol', 'https://sketchfab.com/3d-models/97ec916314324ed8a828176f3d310f82', 'CC BY 4.0'], // lawntractor.glb
+  ['Combine Harvester', 'SidewalkNZ', 'https://sketchfab.com/3d-models/5cc632a2545f4d069dd3d19db2b92129', 'CC BY 4.0'], // comb1.glb
+  ['Stylized Medieval Wagon | Free Game-Ready Asset', 'Manalishi', 'https://sketchfab.com/3d-models/3fb1ba57888c4cb3931ef4cd0853fe3a', 'CC BY 4.0'], // wagon.glb
+  ['Low Poly Charging Station', 'vadzaecc', 'https://sketchfab.com/3d-models/60c2ed77623149d7b45e1d58b7360cb1', 'CC BY 4.0'], // charger.glb
+  ['Wooden Mallet', 'Benaldju', 'https://sketchfab.com/3d-models/f688177a956f4389ad7754e3846c3557', 'CC BY 4.0'], // mallet.glb
+  ['Comical Bomb', 'XEN0KID', 'https://sketchfab.com/3d-models/f979c611634b4cf3bd61a76bf97c1bb7', 'CC BY 4.0'], // bomb.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [

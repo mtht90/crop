@@ -26,9 +26,10 @@ export class Sound {
   }
   private hum: { s: AudioBufferSourceNode; g: GainNode } | null = null;
   /** 吸引機の、押しているあいだ鳴りつづける音 */
-  vacuum(on: boolean) {
+  vacuum(on: boolean, rate = 1) {
     const c = this.ctx, b = this.buf.get('vac'); if (!c || !b) return;
     if (on && !this.hum) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = 0.7; s.playbackRate.linearRampToValueAtTime(1.1, c.currentTime + 0.35); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.35, c.currentTime + 0.15); s.connect(g).connect(this.out); s.start(); this.hum = { s, g }; }
+    else if (on && this.hum) this.hum.s.playbackRate.setTargetAtTime(rate, c.currentTime + 0.35, 0.1);
     else if (!on && this.hum) { const { s, g } = this.hum; this.hum = null; g.gain.setTargetAtTime(0, c.currentTime, 0.08); s.playbackRate.setTargetAtTime(0.5, c.currentTime, 0.15); s.stop(c.currentTime + 0.5); }
   }
   play(name: string, force = false) {

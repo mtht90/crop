@@ -31,7 +31,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 <header class="band" id="top"><div class="in"><h1>20日で育てて、農場を売って、また始める</h1><p>Can 'Em Allに寄せて作りなおした案です。日をめくると、農場が変わります。</p>
 <svg id="map" viewBox="0 0 1180 450" role="img" aria-label="その日の農場の配置図"></svg>
 <div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="20" value="13" aria-label="日"><button id="next" aria-label="次の日">次</button></div><div id="now"></div></div></header>
-<nav aria-label="目次"><div><a href="#flow">流れ</a><a href="#robo">ルンバ</a><a href="#days">20日</a><a href="#sell">農場を売る</a><a href="#rules">決まり</a><a href="#ask">これから作る物</a></div></nav>
+<nav aria-label="目次"><div><a href="#flow">流れ</a><a href="#robo">ルンバ</a><a href="#days">20日</a><a href="#sell">農場を売る</a><a href="#rules">決まり</a><a href="#ask">新しい物</a></div></nav>
 <section class="band" id="flow"><div class="in"><h2>抜いた作物を、そのまま泉へ流す</h2><p>「抜く」「拾う」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。工夫するのは、コンベアをどこに通すかです。</p>
 <table><thead><tr><th>Can 'Em All</th><th>かりとり日和</th></tr></thead><tbody id="cmp"></tbody></table>
 <p>Can 'Em Allの内容は、公式の画面写真と、有志の攻略(<a href="https://canemall.org/walkthrough/">流れと一日の長さ</a>、<a href="https://canemall.org/upgrades/">強化</a>)から拾いました。絵や名前は使いません。</p></div></section>
@@ -46,13 +46,15 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 <div><h3>コンベア</h3><ul><li>1本は約5.4m。3本で畑から泉まで届く。</li><li>置いた先を見ると、続きにぴったり合う。曲がり角と合流は自動。</li><li>畑の中にも通せて、その下の株は消える。</li><li>途中で切れていれば、作物はそこで落ちて山になる。手でも運べる。</li></ul></div>
 <div><h3>画面の文字</h3><ul><li>出すのは、お金、時計、道具の番号、持っている数だけ。</li><li>困っている所は、文ではなく場所で見せる。満杯のコンベアは赤いランプ、困ったルンバは頭の上に印。</li></ul></div>
 <div><h3>もう遊べる所</h3><ul><li>段ボール、長いコンベア、曲がり角、合流。</li><li>4色のルンバ、かご、好きな所に置けるアーム、ルンバの種まき。</li><li>農場の売却、ポイントの強化、借金の返済。</li><li>値段と一日の長さ(60秒から)。くわしい値段は「決めるページ」のA案で、この設計の値段より新しい。</li></ul></div></div></div></section>
-<section class="band" id="ask" style="padding-top:0"><div class="in"><h2>決まったこと、これから作る物</h2><div class="cols">
-<div><h3>ルンバの電池と充電台</h3><ul><li>充電台は段ボールで届き、好きな所に置く。</li><li>電池が減ると、自分で帰って充電する。畑に近いほどよく働く。</li><li>上に乗れる。</li></ul></div>
-<div><h3>乗れる草刈り機</h3><ul><li>Lv1は、抜いた作物をその場に落とす。</li><li>強化すると、後ろの荷台にたまる。</li></ul></div>
-<div><h3>アーム</h3><ul><li>強化すると、手の届く所に落ちた作物も拾ってのせる。</li></ul></div>
-<div><h3>農場の見た目</h3><ul><li>節目ごとに、小屋に部屋や煙突がふえて大きくなる。</li><li>巨大作物が、たまに出る。</li></ul></div>
-<div><h3>道具は全部で6個</h3><ul><li>素手、フォーク、吸引機、草刈り機と、あと2つ。2つはまだ決めていない。</li></ul></div>
-<div><h3>入れない物</h3><ul><li>日ごとの出来事、注文、天気。</li><li>夜に作物がなくなること。落とした物は朝もそこにある。</li></ul></div></div></div></section>
+<section class="band" id="ask" style="padding-top:0"><div class="in"><h2>新しく入った物</h2><div class="cols">
+<div><h3>広がる畑</h3><ul><li>いちばん大きくすると、65m四方。歩ける所のほとんどが畑になる。</li><li>まわりの林は、畑を広げるたびに切りひらかれる。</li></ul></div>
+<div><h3>ルンバの電池と充電台</h3><ul><li>充電台は段ボールで届き、好きな所に置く。</li><li>電池が減ると、自分で帰って充電する。</li><li>上に乗って運んでもらえる。</li></ul></div>
+<div><h3>乗れる草刈り機</h3><ul><li>はじめは、抜いた作物をその場に落とす。</li><li>強化すると荷台にたまり、泉やコンベアのそばであけられる。</li></ul></div>
+<div><h3>でかいハンマー</h3><ul><li>ためてたたくと、まわりの作物が抜けて前へ飛ぶ。落ちている物も飛ばせる。</li></ul></div>
+<div><h3>爆弾にんじん</h3><ul><li>投げると、まわりの作物が全部抜ける。使った分は時間でまたできる。</li></ul></div>
+<div><h3>巨大作物</h3><ul><li>朝、たまに見つかる。何度も引いて抜き、泉まで運ぶと高く売れる。</li></ul></div>
+<div><h3>拾うアーム</h3><ul><li>近くに落ちた作物も拾って、コンベアへのせる。</li></ul></div>
+<div><h3>大きくなる小屋</h3><ul><li>強化が18個、45個、80個、115個になった次の朝に、棟がふえる。</li></ul></div></div></div></section>
 <script>
 /*ROWS*/
 {

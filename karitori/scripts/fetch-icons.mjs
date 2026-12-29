@@ -15,6 +15,7 @@ const USE = {
   hole: 'delapouite/hole', coins: 'delapouite/coins-pile', echo: 'lorc/echo-ripples', funnel: 'delapouite/funnel', vortex: 'lorc/vortex', cog: 'lorc/cog', pokecog: 'lorc/pokecog', generator: 'delapouite/power-generator', overdrive: 'lorc/overdrive', nightshift: 'delapouite/night-sleep', wash: 'delapouite/washing-machine', boxup: 'delapouite/box-unpacking', ribbon: 'delapouite/ribbon-medal', present: 'delapouite/present',
   belt: 'delapouite/fast-forward-button', robot: 'lorc/vintage-robot', factory: 'delapouite/factory', arm: 'delapouite/factory-arm', bounce: 'lorc/bubbles', spring: 'delapouite/bouncing-spring', plasma: 'lorc/plasma-bolt', windslap: 'lorc/wind-slap', sprint: 'lorc/sprint', watergun: 'delapouite/water-gun',
   onion: 'delapouite/garlic', potato: 'delapouite/potato', tomato: 'delapouite/tomato', popcorn: 'delapouite/popcorn', ghost: 'lorc/pumpkin-lantern', clock: 'lorc/clockwork',
+  battery: 'delapouite/car-battery', battery2: 'lorc/lightning-arc', charge: 'delapouite/plug', claw: 'delapouite/robot-grab', hammer: 'delapouite/wood-club', hammer2: 'lorc/flat-hammer', quake: 'lorc/quake-stomp', cart: 'delapouite/old-wagon', engine: 'lorc/cogsplosion', giant: 'delapouite/giant', axe: 'lorc/wood-axe', horizon: 'delapouite/horizon-road', giantcrop: 'delapouite/beet', bomb: 'lorc/unlit-bomb', boom: 'lorc/bright-explosion',
   rings: 'lorc/linked-rings', spiral: 'lorc/spiral-arrow', twirl: 'lorc/twirly-flower', fire: 'lorc/campfire', grail: 'lorc/holy-grail', vine: 'lorc/vine-whip',
 };
 import { promisify } from 'node:util';

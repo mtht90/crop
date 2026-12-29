@@ -1,11 +1,20 @@
 // 葉・草・木に共通の、風で揺れて光を通すマテリアルと、葉の帯の形
 import * as THREE from 'three';
-import { BH, BW, CELL, bz } from './data';
+import { BH, BW, CELL, OI, OJ, bz } from './data';
 
 export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };
+/** 葉のかたまりから、k 枚に 1 枚だけを残して大きくする。遠くの木に使う */
+export function thin(g: THREE.BufferGeometry, k: number) {
+  const ix = g.index!.array, n = g.attributes.position.count, up = new Int32Array(n).map((_, i) => i), top = (i: number): number => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let t = 0; t < ix.length; t += 3) { const a = top(ix[t]); up[top(ix[t + 1])] = a; up[top(ix[t + 2])] = a; }
+  const no = new Map<number, number>(), mid: number[][] = [], P = (g.attributes.position as THREE.BufferAttribute).clone(); for (let i = 0; i < n; i++) { const a = top(i); let q = no.get(a); if (q === undefined) { q = mid.length; no.set(a, q); mid.push([0, 0, 0, 0]); } const m = mid[q]; m[0] += P.getX(i); m[1] += P.getY(i); m[2] += P.getZ(i); m[3]++; }
+  const s = Math.sqrt(k) * 0.95; for (let i = 0; i < n; i++) { const m = mid[no.get(top(i))!]; P.setXYZ(i, m[0] / m[3] + (P.getX(i) - m[0] / m[3]) * s, m[1] / m[3] + (P.getY(i) - m[1] / m[3]) * s, m[2] / m[3] + (P.getZ(i) - m[2] / m[3]) * s); }
+  const out: number[] = []; for (let t = 0; t < ix.length; t += 3) if ((no.get(top(ix[t]))! * 7) % k < 1) out.push(ix[t], ix[t + 1], ix[t + 2]);
+  const r = new THREE.BufferGeometry(); for (const a in g.attributes) r.setAttribute(a, g.attributes[a]); r.setAttribute('position', P); r.setIndex(out); return r;
+}
 export class Geo {
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; w: number[] = []; ix: number[] = [];
   strip(s: Strip) {
@@ -53,7 +62,7 @@ const VERT = (o: Opt) => `#include <begin_vertex>
 ${o.crop ? `{ float g = clamp((uTime - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.14, 1.0, g * (2.0 - g) * 0.55 + g * g * 0.45);
   float pop = clamp((uTime - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
   transformed *= s; transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5; float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z; }` : ''}
-${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(32.5, 46.5); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
+${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(' + (OI + 0.5).toFixed(1) + ', ' + (OJ + 0.5).toFixed(1) + '); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
 { float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
   transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
   ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18;' : ''} }`;

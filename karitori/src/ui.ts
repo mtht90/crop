@@ -77,14 +77,14 @@ export class UI {
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
     const g = this.g;
-    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac], ['belt', g.stock + g.belts.length + g.stockA + g.arms.length]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(k === 3 && g.stockA && !g.stock ? 'arm' : (i as string))}${k === 3 ? `<em>${g.stock + g.stockA}</em>` : ''}</div>` : '')).join('');
+    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac], ['belt', g.gear ? 1 : 0], ['hammer2', g.st.ham], ['bomb', g.st.bomb]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(k === 3 && g.stockD ? 'charge' : k === 3 && g.stockA && !g.stock ? 'arm' : (i as string))}${k === 3 || k === 5 ? `<em>${k === 5 ? Math.floor(g.bombs) : g.stock + g.stockA + g.stockD}</em>` : ''}</div>` : '')).join('');
     $('#seeds').innerHTML = !g.has(1) ? '' : CROPS.map((c, i) => (g.has(i) ? `<div class="slot${g.seed === i ? ' on' : ''}"><img src="${this.icons[i]}" alt="${c.name}"></div>` : '')).join('');
   }
   /** 穴に入っていない数(main が入れる) */
   left = () => 0;
   /** 右下の札。つかんでいる数か、箱(吸引機)の中身 */
-  carry(n: number, max: number, box: number[] | undefined) {
-    const b = $('#bagbox'), has = box && !n, v = has ? box.reduce((a, c) => a + c, 0) : n, cap = has ? this.g.st.bag : max; $('b', b).textContent = `${fmt(v)}/${fmt(cap)}`; $('s', b).style.width = Math.min(100, (v / cap) * 100) + '%'; b.classList.toggle('full', !!has && v >= cap);
+  carry(n: number, max: number, box: number[] | undefined, room = this.g.st.bag) {
+    const b = $('#bagbox'), has = box && !n, v = has ? box.reduce((a, c) => a + c, 0) : n, cap = has ? room : max; $('b', b).textContent = `${fmt(v)}/${fmt(cap)}`; $('s', b).style.width = Math.min(100, (v / cap) * 100) + '%'; b.classList.toggle('full', !!has && v >= cap);
     const top = has && v ? box.indexOf(Math.max(...box)) : this.g.seed, im = $<HTMLImageElement>('img', b), src = this.icons[top]; if (im.src !== src) im.src = src;
   }
   earn(v: number) { this.gain += v; }
