@@ -31,12 +31,15 @@ const ITEMS = [
   // 小屋の中と、外の街灯
   { name: 'room', from: 'interior1', skip: ['Object_18', 'Object_8'], pick: [''], scale: 1, keep: 1 }, { name: 'fire', from: 'interior1', pick: ['Object_18'], scale: 1, keep: 1 },
   { name: 'lantern', from: 'lantern', pick: [''], h: 2.7 }, { name: 'blower', from: 'blower', pick: [''], len: 0.8, center: 1 },
+  // 穴・箱詰めの機械・コンベア(1つの機械を切り分けて使う)
+  { name: 'pit', from: 'packer', pick: ['Cube007'], w: 2.5 }, { name: 'packer', from: 'packer', skip: ['Cube003', 'Cube004', 'Cube005', 'Cube013', 'Cube014', 'Cube015', 'Cylinder001_', 'Cylinder002_', 'Cylinder003_'], pick: [''], h: 2.9 },
+  { name: 'belt', from: 'packer', pick: ['Cube003', 'Cube004'], w: 2.5 }, { name: 'leg', from: 'packer', pick: ['Cube005'], h: 0.5 },
   { name: 'haycube', from: 'hay', pick: ['Cube_Straw01'], w: 1.5 },
   { name: 'coin', from: 'rewards', pick: ['SM_Rewards_CoinStar'], w: 0.3, center: 1 },
   { name: 'flowers', from: 'flowers', pick: ['Yellow_Flower_Patch'], h: 0.42 }, { name: 'dandelion', from: 'flowers', pick: ['Dandelion_Patch'], h: 0.4 },
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: 'rock' + i, from: 'rocks', nth: i, h: 1 })),
 ];
-const TEX = { plants: 1024, bush1: 1024, htree: 1024, stall: 1024, fence: 1024, fork: 1024, crate: 1024, sign: 512, rocks: 1024, interior1: 768, lantern: 512, house: 1024, blower: 512 };
+const TEX = { plants: 1024, bush1: 1024, htree: 1024, stall: 1024, fence: 1024, fork: 1024, crate: 1024, sign: 512, rocks: 1024, interior1: 768, lantern: 512, house: 1024, blower: 512, packer: 1024 };
 // 送風機の絵は、実在の会社のロゴや注意書きが読めなくなるまでならし、黄色を朱色に寄せる
 const EDIT = { blower: (s) => s.median(23).modulate({ hue: -34, saturation: 1.05 }) };
 

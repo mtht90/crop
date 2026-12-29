@@ -21,6 +21,8 @@ const models: Credit[] = [
   ["Stylized Wooden Crate (Box).", "rab8bit", 'https://sketchfab.com/3d-models/1745fd7ace2846bba2b34e31a448049a', 'CC BY 4.0'], // crate.glb
   ["Stylized Wooden Sign", "FrieDev", 'https://sketchfab.com/3d-models/7556d3e7237749eda5ee876736e5c601', 'CC BY 4.0'], // sign.glb
   ["Hand-Painted Fish Market Stall", "duckcracker02", 'https://sketchfab.com/3d-models/cf2ed4d11385403d980fea31a0102093', 'CC BY 4.0'], // stall.glb
+  ["Stylized conveyor belt machine", "shivamyadavrk", 'https://sketchfab.com/3d-models/08938bb836f5461c87d2733a3937279b', 'CC BY 4.0'], // packer.glb
+  ["Fists (2025) | First Person Animations", "1Matzh", 'https://sketchfab.com/3d-models/c7e8f959c4094be991b02213d4e66c20', 'CC BY 4.0'], // hands1.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [
@@ -45,7 +47,8 @@ const music: Credit[] = [
 ];
 const others: Credit[] = [
   ['アイコン', 'Lorc, Delapouite (game-icons.net)', 'https://game-icons.net/', 'CC BY 3.0'],
-  ['Mochiy Pop One', 'FONTDASU', 'https://fonts.google.com/specimen/Mochiy+Pop+One', 'SIL OFL 1.1'],
+  ['Dela Gothic One', 'artakana', 'https://fonts.google.com/specimen/Dela+Gothic+One', 'SIL OFL 1.1'],
+  ['Tektur', 'Adam Jagosz', 'https://fonts.google.com/specimen/Tektur', 'SIL OFL 1.1'],
   ['M PLUS Rounded 1c', 'M+ FONTS Project', 'https://fonts.google.com/specimen/M+PLUS+Rounded+1c', 'SIL OFL 1.1'],
 ];
 export const credits: [string, Credit[]][] = [['3Dモデルと絵', models], ['音楽', music], ['効果音', sounds], ['アイコンと文字', others]];
