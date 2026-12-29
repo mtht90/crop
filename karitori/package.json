@@ -7,8 +7,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit",
-    "balance": "node scripts/balance.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "three": "0.186.1"
