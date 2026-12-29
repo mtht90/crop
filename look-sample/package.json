@@ -1,0 +1,4 @@
+{ "name": "look-sample", "private": true, "version": "0.1.0", "type": "module",
+  "scripts": { "dev": "vite --host", "build": "tsc --noEmit && vite build", "creatures": "python3 scripts/creatures.py" },
+  "dependencies": { "three": "0.186.1" },
+  "devDependencies": { "@types/node": "^22.0.0", "@types/three": "0.186.0", "typescript": "5.9.3", "vite": "7.3.8" } }
