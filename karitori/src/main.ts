@@ -170,8 +170,9 @@ function letGo(aimed: boolean) {
 }
 /** 吸引機の中身を、穴やベルトへ吹き出す */
 function spit(dt: number, x: number, z: number, y: number) {
+  const wide = y > 0 ? 0.5 : 0.9; // コンベアへは、こぼれないようにせまく
   const n = g.bagCount; if (!n) return; blowN += Math.max(14, g.st.bag * 0.7) * g.st.blow * dt; throwT = 0.1;
-  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; hand.set(0.3, -0.24, -1.2).applyMatrix4(cam.matrixWorld); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(0.9), y, z + jit(0.9), 0.24 + d * 0.045), 0, m, true); }
+  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; hand.set(0.3, -0.24, -1.2).applyMatrix4(cam.matrixWorld); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(wide), y, z + jit(wide), 0.24 + d * 0.045), 0, m, true); }
   snd.sfx('pop', 0.35, 1 + Math.random() * 0.4); held.kick(0.3);
 }
 /** 穴に入ったときの、音とコイン */
@@ -272,7 +273,7 @@ function step(dt: number) {
 function aimSpot(eye: THREE.Vector3, look0: number) {
   const thr = g.st.thr, dx = PIT.x - eye.x, dz = PIT.z - eye.z, d = Math.hypot(dx, dz), along = dx * q.x + dz * q.z, side = Math.abs(dx * q.z - dz * q.x), w = PIT.r * belts.mouth;
   if (along > 0 && d < thr + w && side < w + 0.35 && look0 > Math.min(along - w - 0.7, (along - w - 0.7) * 0.72 + 1.2)) return { x: PIT.x, y: 0, z: PIT.z, pit: true };
-  if (look0 < thr) { const x = eye.x + q.x * look0, z = eye.z + q.z * look0; if (belts.at(x, z, 0.12) >= 0) return { x, y: TOP + 0.1, z, pit: false }; } return null;
+  if (look0 < thr) { const x = eye.x + q.x * look0, z = eye.z + q.z * look0; if (belts.at(x, z, 0.12) >= 0) { const c = belts.near(x, z, 1) ?? { x, z }; return { x: c.x, y: TOP + 0.1, z: c.z, pit: false }; } } return null;
 }
 function dig(ahead: number) {
   const st = g.st, reach = Math.hypot(aim.x - pos.x, aim.z - pos.z), c0 = Math.max(0.75, Math.min(2.5, reach)) + ahead, mid = new THREE.Vector3(pos.x + q.x * c0, 0, pos.z + q.z * c0), hit: number[] = [];

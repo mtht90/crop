@@ -7,6 +7,8 @@ function make(D) {
   const { NODES, CROPS, FIELD, BASE, GOLD } = D, BY = new Map(NODES.map((n) => [n.id, n]));
   /** 決める数字。days: 1周の日数 / last: 最後の値段 / save: 最後のためだけに貯める日数 / ramp: 1晩に買える数のふえ方(0 で毎晩同じ) / pin: 大きな物を使いはじめる日(1周のどこか、0〜1) / raw: いまのゲームの値段のまま */
   const DEF = { days: 20, last: 1e9, save: 2, ramp: 1, day0: 60, day1: 120, night: 1, pin: { e1: 0.3, rb1: 0.42, v1: 0.5, ra1: 0.58, rb4: 0.85 }, hand: {}, raw: 0 };
+  /** その晩の稼ぎの半分くらいを使う、大きな買い物 */
+  const HEAVY = new Set(['n1', 'n2', 'e1', 't1', 'rb1', 'rb2', 'v1', 'ra1', 'rb3', 'rb4', 'c6']);
   const NOW = { ...DEF, raw: 1, day0: 90, day1: 240 };
   function stats(own, o) {
     const s = { ...BASE }, mul = {}; for (const id of own) for (const [k, v] of Object.entries(BY.get(id).fx)) v[0] === 'x' ? (mul[k] = (mul[k] || 1) * +v.slice(1)) : (s[k] += +v.slice(1)); for (const k in mul) s[k] *= mul[k];
@@ -43,9 +45,9 @@ function make(D) {
     for (let d = 1; d <= N; d++) {
       const s = stats(own, o); cash += day(s, P, o, d, 1).inc; const buys = [], want = Math.max(1, goal(d) - own.size), can = (n) => !own.has(n.id) && n.id !== LAST && !(from[n.id] > d) && n.need.every((q) => own.has(q));
       while (true) { const l = base.filter(can), u = l.find((n) => due[n.id] <= d); const n = u || (buys.length < want && own.size < goal(d) + (d < 3 ? 1 : 0) ? l[0] : null); if (!n) break; own.add(n.id); buys.push(n); }
-      const w = buys.map((n) => (n.big ? 2.4 : 1) * (0.75 + ((n.x * 7 + n.y * 13 + 400) % 10) / 18)), W = w.reduce((a, b) => a + b, 0), pot = cash * 0.97; buys.forEach((n, i) => { const c = floor((pot * w[i]) / W); C[n.id] = c; night[n.id] = d; cash = Math.max(0, cash - c); });
+      const w = buys.map((n) => (HEAVY.has(n.id) ? Math.max(4, buys.length * 1.1) : n.big ? 2.2 : 1) * (0.75 + ((n.x * 7 + n.y * 13 + 400) % 10) / 18)), W = w.reduce((a, b) => a + b, 0), pot = cash * 0.97; buys.forEach((n, i) => { const c = floor((pot * w[i]) / W); C[n.id] = c; night[n.id] = d; cash = Math.max(0, cash - c); });
     }
-    for (const n of base) if (!C[n.id] && n.id !== LAST) C[n.id] = nice(cash + 1); const end = stats(own, o); C[LAST] = floor(cash + day(end, P, o, o.days, 1).inc * o.save * 0.97); return { C, P, night };
+    for (const n of base) if (!C[n.id] && n.id !== LAST) C[n.id] = nice(cash + 1); const end = stats(own, o); C[LAST] = floor(cash + day(end, P, o, o.days, 1).inc * o.save * 0.97); C.o = Math.min(C.o, 3); return { C, P, night }; // 最初の1個は、稼ぎが少ない日でも買える値段に
   }
   /** 1周ぶん遊ぶ。夜ごとに、案の順番(なければ安い順)で、買えるだけ買う。e は腕前 */
   function run(o, C, P, e = 1, night = {}, max = 120) {

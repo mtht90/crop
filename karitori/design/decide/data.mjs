@@ -1,3 +1,4 @@
+// 注意: data.js の値段は、A案を入れる前のもの(並べる順番の元になる)。書き出し直すと順番が変わるので、作り直すときだけ使う
 // src/data.ts から、決めるページ用の数字とアイコンを書き出す: node design/decide/data.mjs
 import { build } from 'esbuild'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url'; import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url)), src = path.join(here, '../../src');

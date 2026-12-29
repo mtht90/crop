@@ -34,14 +34,14 @@ table{border-collapse:collapse;width:100%;margin-top:18px;table-layout:fixed}th,
 .note{font-size:14px;color:var(--soft)}
 @media(max-width:700px){#tabs button{padding:8px 9px 10px}#tabs span{font-size:13px}.chips button{flex-basis:74px;padding-inline:7px}#list th:nth-child(1){width:44%}#list .ic{display:none}.night{grid-template-columns:52px minmax(0,1fr)}.night>div{grid-column:1/-1}#cmp td,#list td{padding-inline-end:6px}#cmp thead b{font-size:16px}}
 </style></head><body>
-<header id="top" class="band"><div class="in"><h1>かりとり日和の値段と中身を決める</h1><p>下のボタンを選ぶと、144個の値段と1周の流れがその場で変わります。A・B・Cを別々にいじって、見比べられます。</p>
+<header id="top" class="band"><div class="in"><h1>かりとり日和の値段と中身を決める</h1><p>下のボタンを選ぶと、144個の値段と1周の流れがその場で変わります。A・B・Cを別々にいじって、見比べられます。 おすすめのA案は、もうゲームに入っています。</p>
 <div id="tabs" role="group" aria-label="案をえらぶ"></div><div id="chart"><svg role="img" aria-label="3つの案の、1日の稼ぎの伸びと、大きな物が来る日"></svg></div></div></header>
 <nav aria-label="目次"><div><a href="#num">数字</a><a href="#compare">見比べる</a><a href="#night">毎晩の買い物</a><a href="#price">144個の値段</a><a href="#more">中身</a><a href="#done">まとめ</a><output id="save">読みこみ中</output></div></nav>
 <main>
-<section class="band" id="num"><div class="in"><h2 id="numh"></h2><p>小さい字は、それを選んだときの結果です。</p><div id="miss" role="status"></div><div class="knobs" id="knobs"></div><div class="act"><button class="btn" id="undo">1つ戻す</button><button class="btn" id="rec">おすすめの数字にする</button><button class="btn" id="now">いまのゲームの数字にする</button></div></div></section>
+<section class="band" id="num"><div class="in"><h2 id="numh"></h2><p>小さい字は、それを選んだときの結果です。</p><div id="miss" role="status"></div><div class="knobs" id="knobs"></div><div class="act"><button class="btn" id="undo">1つ戻す</button><button class="btn" id="rec">おすすめの数字にする</button><button class="btn" id="now">変更前の数字にする</button></div></div></section>
 <section class="band pale" id="compare"><div class="in"><h2>3つの案を見比べる</h2><table id="cmp"></table><p class="note">日数と時間は計算した目安です。本物のゲームを自動で遊ばせて比べると、最初の9日はだいたい合い、中盤からは1.5〜3倍ほどずれました。自動プレイは拾い残しが多く、人が遊んだ数字ではありません。夜の時間は1回45秒で数えています。</p></div></section>
 <section class="band" id="night"><div class="in"><h2>毎晩なにが買える?</h2><p>この案の順番で、買えるだけ買った場合です。名前が出ているのは大きな物です。</p><div id="nights"></div></div></section>
-<section class="band pale" id="price"><div class="in"><h2>144個の値段</h2><p>値段を書きかえると、日数にもすぐ効きます。1.5M や 20B とも書けます。空にすると計算した値段に戻ります。</p><div class="filter" id="filter"><input id="find" type="search" placeholder="名前でさがす" aria-label="名前でさがす"></div><table id="list"><thead><tr><th>アップグレード</th><th>いまのゲーム</th><th>この案の値段</th><th>買う日</th></tr></thead><tbody></tbody></table></div></section>
+<section class="band pale" id="price"><div class="in"><h2>144個の値段</h2><p>値段を書きかえると、日数にもすぐ効きます。1.5M や 20B とも書けます。空にすると計算した値段に戻ります。</p><div class="filter" id="filter"><input id="find" type="search" placeholder="名前でさがす" aria-label="名前でさがす"></div><table id="list"><thead><tr><th>アップグレード</th><th>変更前</th><th>この案の値段</th><th>買う日</th></tr></thead><tbody></tbody></table></div></section>
 <section class="band" id="more"><div class="in"><h2>中身を決める</h2><p>どの質問も、選ばずに自分の案を書いてもかまいません。もう一度押すと選択が消えます。</p><div id="qs"></div></div></section>
 <section class="band pale" id="done"><div class="in"><h2>決まったこと</h2><p>選んだ内容は自動で保存されます。終わったら、チャットで「決めた」と送ってください。保存された内容を読んで、ゲームに入れます。</p><pre id="sum"></pre><div class="act"><button class="btn main" id="copy">この内容をコピー</button></div><p class="note">アイコン: <a href="https://game-icons.net" style="color:inherit">game-icons.net</a>(CC BY 3.0)</p></div></section>
 </main>
