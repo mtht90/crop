@@ -4,13 +4,13 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { CELL, CROPS, DIR, FIELD, FRONT, MAXN, NODE, PIT, bi, bj, bkey, bx, bz, usd, type Node } from './data';
+import { CELL, CROPS, DIR, FIELD, FRONT, LONG, MAXN, NODE, PIT, bi, bj, bkey, bx, bz, usd, type Node } from './data';
 import { U } from './foliage';
 import { Hut } from './hut';
 import { Items, toss, type Hooks } from './items';
 import { Parcels } from './parcels';
 import { stage } from './sky';
-import { Game, cx, cz } from './state';
+import { Game, along, cx, cz, type Belt } from './state';
 import { UI, mouse } from './ui';
 import { Held } from './view';
 import { CENTER, DOOR, ROAM, SOLID, World, height } from './world';
@@ -46,47 +46,48 @@ ui.menu(true, first); load.remove();
 function options() { r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, g.opt.quality) * (g.opt.quality > 1 ? 1 : 0.9) * [1, 0.8, 0.8, 0.6][low]); crops.shadows(low < 2 && g.opt.quality >= 1); snd.setVol(g.opt.se, g.opt.bgm); resize(); }
 function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); hut.cam.aspect = cam.aspect; hut.cam.updateProjectionMatrix(); }
 function lock() { free = false; try { const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { free = true; }); } catch { free = true; } }
-function setTool(t: 0 | 1 | 2 | 3) { if ((t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.stock && !g.tiles.size)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool as 0 | 1 | 2; } else belts.aim(null); drag = null; turn = 0; g.tool = t; swing = 0; snd.sfx('click', 0.5); ui.bars(); } }
+function setTool(t: 0 | 1 | 2 | 3) { if ((t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.stock && !g.belts.length)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool as 0 | 1 | 2; } else belts.aim(null); turn = 0; g.tool = t; swing = 0; snd.sfx('click', 0.5); ui.bars(); } }
 function bought(n: Node) {
   if (n.fx.fork) g.tool = 1; if (n.fx.vac) g.tool = 2; if (/^c\d$/.test(n.id)) g.seed = +n.id[1];
   if (n.fx.fork || n.fx.vac || n.fx.field || /^c\d$/.test(n.id)) snd.sfx('fanfare', 0.5);
   ui.bars(); save();
 }
-/** コンベアを置く。drag: 引いている線の、いまのます目と、この線で置いた分 / turn: 回した向き / back: 置き終わったら戻る道具 */
-let drag: { k: number; made: Set<number>; stuck: boolean } | null = null, turn = 0, back: 0 | 1 | 2 = 0;
+/** コンベアを置く。turn: 回した向き / back: 置き終わったら戻る道具 / ghost: これから置く1本 / seen: 見ている、置いてある1本 */
+let turn = 0, back: 0 | 1 | 2 = 0, ghost: (Belt & { ok: boolean }) | null = null, seen: Belt | null = null, peel = 0;
 function canPut(i: number, j: number) {
   const x = bx(i), z = bz(j); if (Math.hypot(x - PIT.x, z - PIT.z) < 1.35 || Math.hypot(x - CENTER.x, z - CENTER.z) > ROAM - 2 || Math.hypot(x - DOOR.x, z - DOOR.z) < 1 || Math.abs(i) > 30 || j < -44 || j > 32) return false;
   return SOLID.every(([a, b, rr]) => Math.hypot(a - x, b - z) > rr + 0.15) && [-1, 1].every((s) => Math.abs(height(x + s * 0.4, z)) < 0.07 && Math.abs(height(x, z + s * 0.4)) < 0.07);
 }
-/** 1枚置く。下に株があれば、抜けるものは抜いてから */
-function putBelt(k: number, d: number) {
-  const fresh = !g.tiles.has(k); if (fresh && (!canPut(bi(k), bj(k)) || g.stock < 1)) return false;
-  if (fresh) for (const i of g.under(k)) if (g.crop[i] >= 0 && g.active(i)) { if (g.ripe(i) && g.working) pluck(i, 0, jit(1.5), 3.4, jit(1.5)); else { g.clear(i); crops.remove(i); } }
-  if (!g.put(k, d)) return false; belts.thump(bi(k), bj(k), d); layBelts(); if (fresh) { snd.sfx('cut', 0.6, 0.6 + Math.random() * 0.15); items.burst(0, bx(bi(k)), 0.08, bz(bj(k)), 5, 0.9); } ui.bars(); return true;
+const ahead = (k: number, d: number, n = 1) => bkey(bi(k) + DIR[d][0] * n, bj(k) + DIR[d][1] * n);
+/** k から d の向きへ1本。物にぶつかる手前で止め、あと少しで穴やほかのコンベアに届くなら、そこまでのばす */
+function plan(k: number, d: number) {
+  let free = 0; while (free < LONG + 2) { const c = ahead(k, d, free); if (g.tiles.has(c) || !canPut(bi(c), bj(c))) break; free++; } let n = Math.min(LONG, free);
+  const meets = (m: number) => { const e = ahead(k, d, m - 1), c = ahead(k, d, m), t = g.tiles.get(c); return t !== undefined ? t !== (d + 2) % 4 : belts.drops(bi(e), bj(e), d) && !canPut(bi(c), bj(c)); };
+  if (n && !meets(n)) for (let m = n + 1; m <= free; m++) if (meets(m)) { n = m; break; }
+  return { k, d, n: Math.max(1, n), ok: n > 0 && g.stock > 0 };
 }
-/** 引いている線を、となりのます目までのばす */
-function stretch(to: number) {
-  for (let n = 0; n < 24 && drag && !drag.stuck && drag.k !== to; n++) {
-    const i = bi(drag.k), j = bj(drag.k), ai = bi(to) - i, aj = bj(to) - j, d = Math.abs(ai) > Math.abs(aj) ? (ai > 0 ? 0 : 2) : aj > 0 ? 1 : 3, k = bkey(i + DIR[d][0], j + DIR[d][1]), was = g.tiles.get(drag.k), on = g.tiles.get(k);
-    // 引き返したら、1枚ずつもどす
-    if (on === (d + 2) % 4 && drag.made.has(drag.k)) { g.take(drag.k); drag.made.delete(drag.k); layBelts(); ui.bars(); snd.sfx('pop', 0.3, 0.7); drag.k = k; continue; }
-    if (was !== undefined && was !== d) { const e = bkey(i + DIR[was][0], j + DIR[was][1]); if (drag.made.has(drag.k) || (!g.tiles.has(e) && !belts.drops(i, j, was))) putBelt(drag.k, d); }
-    if (on === undefined) { if (!putBelt(k, d)) { drag.stuck = true; snd.sfx('error', 0.35); return; } drag.made.add(k); }
-    drag.k = k;
-  }
+/** 1本置く。下に株があれば、抜けるものは抜いてから */
+function putBelt(b: Belt) {
+  if (g.stock < 1) return false; const cells = along(b);
+  for (const k of cells) { for (const i of g.under(k)) if (g.crop[i] >= 0 && g.active(i)) { if (g.ripe(i) && g.working) pluck(i, 0, jit(1.5), 3.4, jit(1.5)); else { g.clear(i); crops.remove(i); } } items.burst(0, bx(bi(k)), 0.08, bz(bj(k)), 3, 0.9); }
+  g.put({ k: b.k, d: b.d, n: b.n }); belts.thump(b); layBelts(); snd.sfx('cut', 0.8, 0.55); snd.sfx('poof', 0.35, 0.7); ui.bars(); return true;
 }
+/** 流れの先が、まだどこにもつながっていない1本の、次のます目 */
+const tail = (b: Belt) => { const e = ahead(b.k, b.d, b.n - 1), c = ahead(e, b.d); return g.tiles.has(c) || !canPut(bi(c), bj(c)) || belts.drops(bi(e), bj(e), b.d) ? -1 : c; };
 function build(press: boolean) {
-  const t = fwd.y < -0.03 ? ((cam.position.y - 0.12) / -fwd.y) * Math.hypot(fwd.x, fwd.z) : 99, o = Math.min(6.5, t), x = cam.position.x + q.x * o, z = cam.position.z + q.z * o, i = Math.round(x / CELL), j = Math.round((z - bz(0)) / CELL), k = bkey(i, j), on = g.tiles.get(k), ok = canPut(i, j) && g.stock > 0;
-  const face = ((Math.abs(q.x) > Math.abs(q.z) ? (q.x > 0 ? 0 : 2) : q.z > 0 ? 1 : 3) + turn) % 4;
-  if (press) { drag = { k, made: new Set(), stuck: false }; if (on === undefined) { if (putBelt(k, face)) drag.made.add(k); else { drag.stuck = true; snd.sfx('error', 0.35); } } }
-  if (drag && lmb) stretch(k); if (!lmb && drag) { drag = null; turn = 0; if (!g.stock) { save(); return setTool(back); } }
-  if (rmb && !drag && on !== undefined) { g.take(k); layBelts(); ui.bars(); snd.sfx('pop', 0.45, 0.8); }
-  belts.aim(drag || g.tiles.has(k) || Math.abs(i) > 30 ? null : { i, j, d: face, ok });
-  buildAt = g.tiles.has(k) ? k : -1;
+  const t = fwd.y < -0.03 ? ((cam.position.y - 0.12) / -fwd.y) * Math.hypot(fwd.x, fwd.z) : 99, o = Math.min(6.5, t), i = Math.max(-30, Math.min(30, Math.round((cam.position.x + q.x * o) / CELL))), j = Math.max(-44, Math.min(32, Math.round((cam.position.z + q.z * o - bz(0)) / CELL))), k = bkey(i, j);
+  let d = ((Math.abs(q.x) > Math.abs(q.z) ? (q.x > 0 ? 0 : 2) : q.z > 0 ? 1 : 3) + turn) % 4, at = g.tiles.has(k) ? -1 : k; seen = g.owner.get(k) ?? null;
+  // 置いてあるコンベアの先の近くを見ていれば、その続きにぴったり合わせる
+  let best = 2.3; for (const b of seen ? [seen] : g.belts) { const c = tail(b); if (c < 0) continue; const m = Math.hypot(bi(c) - i, bj(c) - j); if (m < best || seen) { best = m; at = c; if (d === (b.d + 2) % 4) d = b.d; } }
+  ghost = at < 0 ? null : plan(at, d); if (rmb && seen) { g.take(seen); rmb = false; seen = ghost = null; layBelts(); ui.bars(); snd.sfx('pop', 0.5, 0.7); }
+  if (press) { if (ghost?.ok && putBelt(ghost)) { ghost = null; turn = 0; if (!g.stock) { save(); return setTool(back); } } else snd.sfx('error', 0.35); }
+  belts.aim(ghost && g.stock ? ghost : null);
 }
-let buildAt = -1, peel = 0;
-/** 見ている1枚(なければ、これから置く1枚)を回す */
-function spin(d: number) { if (buildAt >= 0) { putBelt(buildAt, (g.tiles.get(buildAt)! + d + 4) % 4); snd.sfx('click', 0.5); } else { turn = (turn + d + 4) % 4; snd.sfx('hover', 0.5); } }
+/** これから置く1本を回す。置いてある1本を見ているときは、流れを逆にする */
+function spin(d: number) {
+  if (ghost && g.stock) { turn = (turn + d + 4) % 4; snd.sfx('hover', 0.5); return; }
+  if (seen) { const b = seen; b.k = ahead(b.k, b.d, b.n - 1); b.d = (b.d + 2) % 4; g.lay(); belts.thump(b); layBelts(); snd.sfx('click', 0.5); }
+}
 /** 段ボールを開ける */
 function unpack(b: NonNullable<typeof parcels.next>) {
   parcels.open(b); g.parcels = g.parcels.filter((p) => p !== b.p); g.stock += b.p.n; snd.sfx('poof', 0.8, 0.9); snd.sfx('fanfare', 0.4, 1.15); items.burst(0, b.x, b.y + 0.4, b.z, 12, 1.5); ui.toast(`コンベア +${b.p.n}`); setTool(3); ui.bars(); save();
@@ -276,7 +277,7 @@ function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxe
   if (on) {
     // 言葉は、初めの数回だけ出す
     if (boxed) t = L + '長押し';
-    else if (g.tool === 3) t = g.tiles.size < 12 ? `${L}置く ${mouse('r')}戻す <kbd>R</kbd>回す` : '';
+    else if (g.tool === 3) t = g.belts.length < 3 ? `${L}置く ${mouse('r')}戻す <kbd>R</kbd>回す` : '';
     else if (door && g.phase === 'dusk' && !grab) t = '<kbd>E</kbd>';
     else if (grab) t = (pit || belt) && g.dropped < 12 ? '離す' : '';
     else if ((pit || belt) && tank) t = g.bagCount >= st.bag ? L + '出す' : '';
@@ -299,5 +300,5 @@ const frame = (now: number) => {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; step(dt); draw();
   if (!ui.paused && g.phase !== 'hut' && raw < 0.5) { slow = Math.max(0, slow + (raw > 1 / 38 ? raw : -raw * 2)); if (slow > 2.5 && low < 3) { slow = 0; low++; options(); } }
 };
-if (test) Object.assign(window, { K: { CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, pos, PIT, bkey, putBelt, setStock: (n: number) => { g.stock = n; ui.bars(); }, line: (i0: number, j0: number, i1: number, j1: number) => { drag = { k: bkey(i0, j0), made: new Set(), stuck: false }; putBelt(drag.k, 1); drag.made.add(drag.k); stretch(bkey(i1, j1)); drag = null; }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); ui.bars(); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
+if (test) Object.assign(window, { K: { CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, pos, PIT, bkey, putBelt, plan, setStock: (n: number) => { g.stock = n; ui.bars(); }, piece: (i: number, j: number, d: number) => { const p = plan(bkey(i, j), d); return p.ok && putBelt(p); }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); ui.bars(); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
 else r.setAnimationLoop(frame);

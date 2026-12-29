@@ -63,7 +63,7 @@ export class UI {
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
     const g = this.g;
-    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac], ['belt', g.stock + g.tiles.size]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(i as string)}${k === 3 ? `<em>${g.stock}</em>` : ''}</div>` : '')).join('');
+    $('#tools').innerHTML = [['hand', 1], ['fork', g.st.fork], ['vacuum', g.st.vac], ['belt', g.stock + g.belts.length]].map(([i, on], k) => (on ? `<div class="slot${g.tool === k ? ' on' : ''}"><kbd>${k + 1}</kbd>${ico(i as string)}${k === 3 ? `<em>${g.stock}</em>` : ''}</div>` : '')).join('');
     $('#seeds').innerHTML = !g.has(1) ? '' : CROPS.map((c, i) => (g.has(i) ? `<div class="slot${g.seed === i ? ' on' : ''}"><img src="${this.icons[i]}" alt="${c.name}"></div>` : '')).join('');
   }
   /** 穴に入っていない数(main が入れる) */

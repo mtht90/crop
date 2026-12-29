@@ -30,22 +30,22 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 </style></head><body>
 <header class="band" id="top"><div class="in"><h1>20日で育てて、農場を売って、また始める</h1><p>Can 'Em Allに寄せて作りなおした案です。日をめくると、農場が変わります。</p>
 <svg id="map" viewBox="0 0 1180 450" role="img" aria-label="その日の農場の配置図"></svg>
-<div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="20" value="12" aria-label="日"><button id="next" aria-label="次の日">次</button></div><div id="now"></div></div></header>
+<div class="ctl"><button id="prev" aria-label="前の日">前</button><input id="day" type="range" min="1" max="20" value="13" aria-label="日"><button id="next" aria-label="次の日">次</button></div><div id="now"></div></div></header>
 <nav aria-label="目次"><div><a href="#flow">流れ</a><a href="#robo">ルンバ</a><a href="#days">20日</a><a href="#sell">農場を売る</a><a href="#rules">決まり</a><a href="#ask">決めたいこと</a></div></nav>
-<section class="band" id="flow"><div class="in"><h2>抜いた作物を、そのまま石門へ流す</h2><p>「抜く」「拾う」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。工夫するのは、コンベアをどこに通すかです。</p>
+<section class="band" id="flow"><div class="in"><h2>抜いた作物を、そのまま泉へ流す</h2><p>「抜く」「拾う」「流す」のどれかがいつも足りなくなり、次に買う物が自然に決まります。工夫するのは、コンベアをどこに通すかです。</p>
 <table><thead><tr><th>Can 'Em All</th><th>かりとり日和</th></tr></thead><tbody id="cmp"></tbody></table>
 <p>Can 'Em Allの内容は、公式の画面写真と、有志の攻略(<a href="https://canemall.org/walkthrough/">流れと一日の長さ</a>、<a href="https://canemall.org/upgrades/">強化</a>)から拾いました。絵や名前は使いません。</p></div></section>
 <section class="band pale" id="robo"><div class="in"><h2>ルンバは4台まで。台数より、1台を育てる</h2><ol class="steps" id="steps"></ol></div></section>
 <section class="band" id="days"><div class="in"><h2>20日ぜんぶ</h2><p>売り上げは計算した見込みです。橙の帯は、ルンバとコンベアだけで売れた割合。</p><div id="list"></div></div></section>
 <section class="band pale" id="sell"><div class="in"><h2>農場を売ると、「金のたね」が残る</h2><p>お金、道具、コンベア、ルンバは消えます。金のたねで買った強化だけが残り、次の農場は最初から速く進みます。3周目に$111,111,111で「丘の向こうの土地」を買うと、終わりの場面です。</p><div class="laps" id="laps"></div><p id="tot"></p>
-<div class="cols"><div><h3>金のたねで買う物</h3><ul><li>すべての売り値が上がる</li><li>フォークを持って始まる</li><li>広い畑で始まる(最大は一辺36m)</li><li>コンベア18枚が最初から玄関にある</li><li>吸引機を持って始まる</li></ul></div><div><h3>周ごとに変わること</h3><ul><li>2周目: 畑が一辺21mまで広がる</li><li>3周目: 一辺36m、はじめの25倍まで広がる</li><li>コンベアの通し方は、毎回自由に組みなおせる</li></ul></div></div></div></section>
+<div class="cols"><div><h3>金のたねで買う物</h3><ul><li>すべての売り値が上がる</li><li>フォークを持って始まる</li><li>広い畑で始まる(最大は一辺36m)</li><li>コンベア3本が最初から玄関にある</li><li>吸引機を持って始まる</li></ul></div><div><h3>周ごとに変わること</h3><ul><li>2周目: 畑が一辺21mまで広がる</li><li>3周目: 一辺36m、はじめの25倍まで広がる</li><li>コンベアの通し方は、毎回自由に組みなおせる</li></ul></div></div></div></section>
 <section class="band" id="rules"><div class="in"><h2>細かい決まり</h2><div class="cols">
 <div><h3>一日</h3><ul><li>60秒から始まり、強化で105秒まで。</li><li>日が暮れたら抜けない。落ちている分を売るのは続けられる。</li><li>小屋へ帰るとスキルツリー。Spaceで次の日。</li></ul></div>
 <div><h3>段ボール</h3><ul><li>買った物は、次の朝に玄関へ届く。</li><li>長押しで開けると、そのまま置ける。</li><li>置く間、時計は止まる。置きなおしは無料。</li></ul></div>
 <div><h3>アーム</h3><ul><li>コンベアの横に置く。向きは自動で合う。</li><li>ルンバのかごを持ち上げて、のせる。待つルンバは列になる。</li></ul></div>
-<div><h3>コンベア</h3><ul><li>押したまま引くと、線で敷ける。曲がり角と合流は自動。</li><li>畑から石門まで18枚。畑の中にも通せて、その下の株は消える。</li><li>途中で切れていれば、作物はそこで落ちて山になる。手でも運べる。</li></ul></div>
+<div><h3>コンベア</h3><ul><li>1本は約5.4m。3本で畑から泉まで届く。</li><li>置いた先を見ると、続きにぴったり合う。曲がり角と合流は自動。</li><li>畑の中にも通せて、その下の株は消える。</li><li>途中で切れていれば、作物はそこで落ちて山になる。手でも運べる。</li></ul></div>
 <div><h3>画面の文字</h3><ul><li>出すのは、お金、時計、道具の番号、持っている数だけ。</li><li>困っている所は、文ではなく場所で見せる。満杯のコンベアは赤いランプ、困ったルンバは頭の上に印。</li></ul></div>
-<div><h3>もう遊べる所</h3><ul><li>段ボール、置けるコンベア、曲がり角、合流。</li><li>次に作るのは、ルンバとアーム。</li></ul></div></div></div></section>
+<div><h3>もう遊べる所</h3><ul><li>段ボール、長いコンベア、曲がり角、合流。</li><li>次に作るのは、ルンバとアーム。</li></ul></div></div></div></section>
 <section class="band" id="ask" style="padding-top:0"><div class="in"><h2>決めたいこと</h2><ol class="ask">
 <li><h3>ルンバが種もまく?</h3><p><b>おすすめ: まく。</b>植えるロボを別に作らず、4台の中で全部できます。別にするなら「抜く2台、植える2台」です。</p></li>
 <li><h3>農場を売ってやり直す?</h3><p><b>おすすめ: 入れる。</b>まず1周目を作り、面白くなってから足します。</p></li>
@@ -55,8 +55,8 @@ table{border-collapse:collapse;width:100%;margin-top:18px}th,td{text-align:start
 /*ROWS*/
 {
 const $=q=>document.querySelector(q),usd=v=>'$'+v.toLocaleString('en-US');
-$('#cmp').innerHTML=[['生き物を倒す','作物を抜く'],['1匹から2缶、3缶','1株から2本、3本'],['コンベアを1区切りずつ買い足す','6枚ずつ買い足す。置き場所は自由'],['管まで届くと自動で売れる','石門まで届くと自動で売れる'],['自動で撃つ砲台','ルンバ'],['新しい生き物ほど高い缶','新しい作物ほど高い'],['工場を売って、永久強化','農場を売って、金のたね']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
-$('#steps').innerHTML=[['8日目','抜くだけ','1台。幅1列で、ゆっくり走る。抜いた作物は後ろに落ちたまま。'],['11日目','2台','拾うのが追いつかなくなる。'],['12日目','かごとアーム','背中のかごにためて、コンベアの横へ帰る。アームがかごを持ち上げて、中身をのせる。'],['15日目','種まき','抜いた跡に、選んでいる種をまく。'],['19日目','4台','速さは最初の4倍、次の日には7倍。重いかぼちゃも引っこ抜く。']].map(([a,b,c])=>`<li><small>${a}</small><b>${b}</b><p>${c}</p></li>`).join('');
+$('#cmp').innerHTML=[['生き物を倒す','作物を抜く'],['1匹から2缶、3缶','1株から2本、3本'],['コンベアを1区切りずつ買い足す','長いコンベアを1本ずつ買い足す。置き場所は自由'],['管まで届くと自動で売れる','泉まで届くと自動で売れる'],['自動で撃つ砲台','ルンバ'],['新しい生き物ほど高い缶','新しい作物ほど高い'],['工場を売って、永久強化','農場を売って、金のたね']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('#steps').innerHTML=[['9日目','抜くだけ','1台。幅1列で、ゆっくり走る。抜いた作物は後ろに落ちたまま。'],['12日目','2台','拾うのが追いつかなくなる。'],['13日目','かごとアーム','背中のかごにためて、コンベアの横へ帰る。アームがかごを持ち上げて、中身をのせる。'],['16日目','種まき','抜いた跡に、選んでいる種をまく。'],['19日目','4台','速さは最初の4倍、次の日には7倍。重いかぼちゃも引っこ抜く。']].map(([a,b,c])=>`<li><small>${a}</small><b>${b}</b><p>${c}</p></li>`).join('');
 $('#list').innerHTML=D.map(r=>`<article class="day"><b>${r.d}日<small>${r.T}秒</small></b><div><h3>${r.t[0]}</h3><p>${r.t[1]}</p>${r.buys.length?`<div class="buy">${r.buys.map(b=>`<span>${b[1]}<em>${usd(b[2])}</em></span>`).join('')}</div>`:''}</div><div class="side"><strong>${usd(r.inc)}</strong><br>${r.crop} ${r.sold.toLocaleString()}本${r.auto?`<div class="bar"><i style="width:${r.auto}%"></i></div>自動で${r.auto}%`:''}${r.lim?`<br>${r.lim}が詰まる`:''}</div></article>`).join('');
 const mx=Math.max(...LAP.map(l=>l[1]));$('#laps').innerHTML=LAP.map(([d,m],i)=>`<div><b>${i+1}周目</b><i style="width:${Math.max(34,m/mx*100)}%">${d}日 約${m}分</i></div>`).join('');
 $('#tot').textContent=`合わせて約${Math.round(LAP.reduce((a,l)=>a+l[1],0)/10)*10}分。ゆっくりの人で約${Math.round(SLOW/10)*10}分。実際に遊んで直します。`;
@@ -64,7 +64,7 @@ const map=d=>{const r=D[d-1],W=r.n*.45,k=Math.min(1180/(W+22),450/(W+3)),ox=(118
 let s=`<defs><pattern id="pl" width="${e}" height="${e}" patternUnits="userSpaceOnUse" patternTransform="translate(${X(0)} ${Y(-W/2)})"><circle cx="${e/2}" cy="${e/2}" r="${e*.36}" fill="#3d9a2a"/><circle cx="${e*.4}" cy="${e*.4}" r="${e*.17}" fill="#7cc94a"/></pattern></defs><path d="M${X(W)} ${cy}H${X(W+17)}" stroke="#b98a54" stroke-width="${2.6*k}" stroke-linecap="round"/><rect x="${X(0)}" y="${Y(-W/2)}" width="${W*k}" height="${W*k}" rx="4" fill="#87481f"/><rect x="${X(0)}" y="${Y(-W/2)}" width="${W*k}" height="${W*k}" rx="4" fill="url(#pl)"/>`;
 const belt=(x,y,x2,y2)=>{const L=Math.hypot(x2-x,y2-y);return L<1?'':`<g transform="translate(${f(x)} ${f(y)}) rotate(${Math.atan2(y2-y,x2-x)*180/Math.PI})"><rect y="${-c*.5}" width="${L}" height="${c}" fill="#b5ada1"/><rect y="${-c*.4}" width="${L}" height="${c*.8}" fill="#12305e"/><path d="M0 0H${L}" stroke="#ff981f" stroke-width="${c*.34}" stroke-dasharray="${c*.25} ${c*.55}"/></g>`};
 const gx=X(W+16.8),tr=Math.min(18,r.tiles),ex=r.tiles-18,arms=[];if(tr)s+=belt(gx-tr*c,cy,gx,cy);
-// 19枚目からは、畑の手前の横の列と、畑の中へのびる列
+// 4本目からは、畑の手前の横の列と、畑の中へのびる列
 if(ex>0){const side=Math.min(ex/2,W/2/.9),px=X(W+.45);s+=belt(px,cy-side*c,px,cy)+belt(px,cy+side*c,px,cy);arms.push([W+1.2,-Math.min(side*.9,W*.3)],[W+1.2,Math.min(side*.9,W*.3)]);let rest=ex-side*2;for(const y of({2:[0,-.45,.45],3:[-.167,.167,.46],4:[-.25,.25,0]})[r.robo]||[0]){if(rest<3)break;const n=Math.min(rest,W*.8/.9);rest-=n;s+=belt(X(W)-n*c,Y(y*W),X(W),Y(y*W))}}else if(tr)arms.push([W+1.6,-1.1]);
 // ルンバの走った跡と本体
 const w=r.d>=17?1.4:r.d>=13?.95:.5;for(let i=0;i<r.robo;i++){const y0=((i+.5)/r.robo-.5)*W,h=W/r.robo*.32,x1=W*(.18+.13*i),x2=W*.86,p=`M${f(X(x1))} ${f(Y(y0+h))}H${f(X(x2))}V${f(Y(y0-h*.2))}H${f(X(x1+W*.1))}`;s+=`<path d="${p}" fill="none" stroke="#87481f" stroke-width="${f(w*k)}" stroke-linejoin="round" stroke-linecap="round"/>`;const q=Math.max(13,w*.62*k),a=X(x1+W*.1),b=Y(y0-h*.2);if(!r.arm)for(let j=0;j<7;j++)s+=`<path d="M${f(X(x1+(x2-x1)*(j+.4)/7))} ${f(Y(y0+h))}l${f(.34*k)} ${f(.1*k)}" stroke="#ff8a1c" stroke-width="${f(.16*k)}" stroke-linecap="round"/>`;s+=`<circle cx="${f(a)}" cy="${f(b+2)}" r="${f(q)}" fill="#0004"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(q)}" fill="#fff" stroke="#12203a" stroke-width="2.5"/><circle cx="${f(a)}" cy="${f(b)}" r="${f(q*.6)}" fill="${r.arm?'#c98d4c':'#e3e8ee'}" stroke="#12203a" stroke-width="1.6"/><path d="M${f(a-q*.93)} ${f(b-q*.35)}A${f(q)} ${f(q)} 0 0 0 ${f(a-q*.93)} ${f(b+q*.35)}" fill="none" stroke="#ff7a10" stroke-width="${f(q*.3)}"/>`}
@@ -72,8 +72,8 @@ const w=r.d>=17?1.4:r.d>=13?.95:.5;for(let i=0;i<r.robo;i++){const y0=((i+.5)/r.
 if(r.arm)for(const[x,y]of arms){const z=Math.max(9,.6*k),a=X(x),b=Y(y);s+=`<circle cx="${f(a)}" cy="${f(b)}" r="${f(z*.8)}" fill="#e0541c" stroke="#5d2309" stroke-width="2"/>`;for(const[w,col]of[[.5,'#5d2309'],[.28,'#ffb03a']])s+=`<path d="M${f(a)} ${f(b)}L${f(a+z*.3)} ${f(b-z*1.7)}L${f(a-z*1.5)} ${f(b-z*1.1)}" fill="none" stroke="${col}" stroke-width="${f(z*w)}" stroke-linejoin="round"/>`}
 const g=Math.max(17,1.7*k);s+=`<circle cx="${gx+g*.7}" cy="${cy}" r="${g}" fill="#6f6a58"/><circle cx="${gx+g*.7}" cy="${cy}" r="${g*.74}" fill="#1c55a8"/>`+[.52,.3].map(v=>`<circle cx="${gx+g*.7}" cy="${cy}" r="${g*v}" fill="none" stroke="#9fdcff" stroke-width="${g*.1}"/>`).join('');
 const z=Math.max(19,Math.min(38,19*760/($('#map').clientWidth||760))),lab=(x,y,t)=>`<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="${z}" font-weight="800" fill="#fff" stroke="#24491a" stroke-width="5" paint-order="stroke" font-family="LINE Seed JP,sans-serif">${t}</text>`;
-s+=lab(gx+g*.5,cy+g+z+6,'石門');const m=X(W+9);s+=lab(m,z+16,`畑 一辺${Math.round(W)}m`)+(r.tiles?lab(m,z*2+26,`コンベア${r.tiles}${r.robo?` ルンバ${r.robo}`:''}`):'');s+=`<path d="M${m-2.5*k} 424H${m+2.5*k}M${m-2.5*k} 416V432M${m+2.5*k} 416V432" stroke="#fff" stroke-width="3"/>`+lab(m,408,'5m');
+s+=lab(gx+g*.5,cy+g+z+6,'泉');const m=X(W+9);s+=lab(m,z+16,`畑 一辺${Math.round(W)}m`)+(r.tiles?lab(m,z*2+26,`コンベア${r.tiles/6}本${r.robo?` ルンバ${r.robo}台`:''}`):'');s+=`<path d="M${m-2.5*k} 424H${m+2.5*k}M${m-2.5*k} 416V432M${m+2.5*k} 416V432" stroke="#fff" stroke-width="3"/>`+lab(m,408,'5m');
 $('#map').innerHTML=s;$('#now').innerHTML=`<div><b>${d}日目 ${r.t[0]}</b><p>${r.t[1]}</p></div><dl><div><dt>売り上げ</dt><dd>${usd(r.inc)}</dd></div><div><dt>自動</dt><dd>${r.auto}%</dd></div><div><dt>一日</dt><dd>${r.T}秒</dd></div></dl>`};
-const I=$('#day'),go=v=>{I.value=v;map(+I.value)};I.oninput=()=>map(+I.value);$('#prev').onclick=()=>go(+I.value-1);$('#next').onclick=()=>go(+I.value+1);map(12);
+const I=$('#day'),go=v=>{I.value=v;map(+I.value)};I.oninput=()=>map(+I.value);$('#prev').onclick=()=>go(+I.value-1);$('#next').onclick=()=>go(+I.value+1);map(13);
 }
 </script></body></html>
