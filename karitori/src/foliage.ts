@@ -1,0 +1,78 @@
+// 葉・草・木に共通の、風で揺れて光を通すマテリアルと、葉の帯の形
+import * as THREE from 'three';
+
+export const U = { time: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() } };
+
+/** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
+export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };
+export class Geo {
+  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; w: number[] = []; ix: number[] = [];
+  strip(s: Strip) {
+    const seg = s.seg ?? 4, b = this.p.length / 3, out = new THREE.Vector3(Math.sin(s.az), 0, Math.cos(s.az)), side = new THREE.Vector3(Math.cos(s.az), 0, -Math.sin(s.az));
+    if (s.roll) side.applyAxisAngle(out, s.roll);
+    const q = out.clone().multiplyScalar(s.r ?? 0); q.y = s.y ?? 0;
+    for (let i = 0; i <= seg; i++) {
+      const k = i / seg, a = s.t0 + (s.t1 - s.t0) * k, along = s.rect[0] + (s.rect[1] - s.rect[0]) * k;
+      const nn = out.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 1, 0)).normalize();
+      for (const e of [-1, 1]) {
+        this.p.push(q.x + side.x * s.w * e / 2, q.y + side.y * s.w * e / 2, q.z + side.z * s.w * e / 2); this.n.push(nn.x, nn.y, nn.z);
+        const ac = e < 0 ? s.rect[2] : s.rect[3]; this.u.push(...(s.axis === 'u' ? [along, ac] : [ac, along]));
+        for (let j = 0; j < 3; j++) this.c.push(s.c0[j] + (s.c1[j] - s.c0[j]) * k);
+        this.w.push(Math.max(0, q.y) * 0.5 + k * k * 0.5);
+      }
+      q.addScaledVector(out, Math.sin(a) * s.len / seg); q.y += Math.cos(a) * s.len / seg;
+      if (i < seg) { const v = b + i * 2; this.ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+    }
+    return this;
+  }
+  mesh(g: THREE.BufferGeometry, m: THREE.Matrix4, tint = [1, 1, 1], sway = 0) {
+    const b = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
+      this.u.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0); this.c.push(...tint); this.w.push(sway);
+    }
+    const I = g.index; for (let i = 0; i < (I ? I.count : P.count); i++) this.ix.push(b + (I ? I.getX(i) : i));
+    return this;
+  }
+  build() {
+    const g = new THREE.BufferGeometry(), f = (a: number[], n: number) => new THREE.Float32BufferAttribute(a, n);
+    g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aW', f(this.w, 1)); g.setIndex(this.ix); return g;
+  }
+}
+
+type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number };
+const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; attribute float aW;
+${o.crop ? 'attribute vec2 aGrow; attribute vec3 aPull; varying float vHot;' : ''}`;
+const VERT = (o: Opt) => `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  vec3 iw = instanceMatrix[3].xyz;
+#else
+  vec3 iw = vec3(0.0);
+#endif
+${o.crop ? `{ float g = clamp((uTime - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.14, 1.0, g * (2.0 - g) * 0.55 + g * g * 0.45);
+  float pop = clamp((uTime - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
+  transformed *= s; transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5; float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z; }` : ''}
+${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0;' : ''}
+{ float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
+  transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
+  ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18;' : ''} }`;
+
+export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
+  const inject = (sh: THREE.WebGLProgramParametersWithUniforms) => {
+    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you;
+    sh.vertexShader = VERT_HEAD(o) + '\n' + sh.vertexShader.replace('#include <begin_vertex>', VERT(o));
+  };
+  const m = new THREE.MeshLambertMaterial({ map, alphaTest: o.cut ?? 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true });
+  m.onBeforeCompile = (sh) => {
+    inject(sh);
+    // 裏表で明るさが変わらないようにし、葉が光を通して見えるぶんを足す
+    sh.fragmentShader = (o.crop ? 'varying float vHot;\n' : '') + sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}`);
+  };
+  m.customProgramCacheKey = () => 'leaf' + JSON.stringify(o);
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide });
+  depth.onBeforeCompile = (sh) => { inject(sh); if (o.crop) sh.vertexShader = sh.vertexShader.replace('vHot = aPull.z;', '').replace('varying float vHot;', ''); };
+  depth.customProgramCacheKey = () => 'leafd' + JSON.stringify(o);
+  return { m, depth };
+}

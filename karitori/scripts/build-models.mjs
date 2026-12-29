@@ -12,41 +12,27 @@ import path from 'node:path';
 const dir = path.resolve(process.argv[2]);
 const out = path.resolve(process.argv[3] ?? 'public/models/farm.glb');
 
-// name: 出力する名前 / from: 元の glb / pick: 使うメッシュ(名前の先頭一致)か関数
+// name: 出力する名前 / from: 元の glb / pick: 使うメッシュ(名前の先頭一致) / skip: 除くメッシュ / nth: 何番目のメッシュか
 // h: 高さをこの値にそろえる / w: 最大の横幅をそろえる / center: 原点を中心にする(指定がなければ底の中央)
-const P = (name, pick, o = {}) => ({ name, from: 'plants', pick: [pick], ...o });
-const F = (name, mats, o) => ({ name, from: 'farm1', mats, ...o });
 const ITEMS = [
-  P('wheat', 'Wheat_single', { h: 1.25 }), P('carrot', 'Carrot_single', { h: 1.0 }), P('corn', 'Corn_single', { h: 1.7 }),
-  P('onion', 'Onion_single', { h: 0.95 }), P('tomato', 'Tomato_single', { h: 1.15 }), P('potato', 'Potato_single', { h: 0.85 }),
-  P('pumpkin', 'Pumpkin_single', { h: 0.8 }),
-  ...[['wheat', 'Wheat_spike', 0.7], ['carrot', 'Carrot_low', 0.55], ['corn', 'Corn_low', 0.55], ['onion', 'Onion_low', 0.34],
-    ['tomato', 'Tomato_low', 0.3], ['potato', 'Potato_low', 0.3], ['pumpkin', 'Pumpkin_low', 0.45]].map(([n, p, h]) => P('p_' + n, p, { h, center: 1 })),
-  ...[['wheat', 'Wheat_leaf'], ['carrot', 'Carrot_leaf'], ['corn', 'Corn_leaf_small'], ['tomato', 'Tomato_leaf'], ['pumpkin', 'Pumpkin_leaf']]
-    .map(([n, p]) => P('l_' + n, p, { h: 0.5, center: 1 })),
-  P('bed', 'Bed_low', { w: 8 }),
-  { name: 'grass', from: 'grass', pick: ['SM_Grass_07'], w: 1.15 }, { name: 'grassGold', from: 'grass', pick: ['SM_Grass_09'], w: 1.3 },
-  { name: 'tuft1', from: 'grass', pick: ['SM_Grass_08'], w: 1.4 }, { name: 'tuft2', from: 'grass', pick: ['SM_Grass_02'], w: 1.0 },
-  { name: 'sprout', from: 'tomato', pick: ['SM_Tomato_Lv1'], w: 0.5 },
-  { name: 'watermelon', from: 'fruits', pick: ['SM_Fruits_Watermelon_1'], w: 0.85 }, { name: 'pineapple', from: 'fruits', pick: ['SM_Fruits_Pineapple_1'], h: 0.95 },
-  { name: 'coin', from: 'rewards', pick: ['SM_Rewards_CoinStar'], w: 0.5, center: 1 }, { name: 'chest', from: 'rewards', pick: ['SM_Rewards_ChestGold'], w: 1.8 },
-  { name: 'haystack', from: 'hay', pick: ['HayCock'], h: 1 }, { name: 'hayroll', from: 'hay', pick: ['HayRoll_Straw01'], w: 1.4 },
-  { name: 'haycube', from: 'hay', pick: ['Cube_Straw01'], w: 1.4 },
-  { name: 'stump', from: 'logs', pick: ['SM_WoodLogs_v9'], w: 1 }, { name: 'logs', from: 'logs', pick: ['SM_WoodLogs_v10'], w: 1.6 },
-  { name: 'sickle', from: 'propfarm', pick: ['SM_StylizedFarm_Sickle'], w: 1, center: 1 }, { name: 'handcart', from: 'propfarm', pick: ['SM_StylizedFarm_HandCart'], w: 3 },
-  { name: 'barrel', from: 'propfarm', pick: ['SM_StylizedFarm_WoodenBarrel'], h: 1 }, { name: 'crate', from: 'propfarm', pick: ['SM_StylizedFarm_Bin'], w: 1.2 },
-  { name: 'can', from: 'propfarm', pick: ['SM_StylizedFarm_WateringCan'], w: 0.9 },
-  { name: 'saw', from: 'saw', pick: ['Circular_saw_blade'], w: 1, center: 1 },
-  { name: 'cat', from: 'catdog', pick: ['Object_6'], h: 1 }, { name: 'dog', from: 'catdog', pick: ['Object_8'], h: 1 },
-  F('tractor', ['Tractor', 'Tractor2', 'Tractor3', 'Tractor4'], { h: 1.9 }),
-  F('barn', ['Barn', 'Barn2', 'Barn3', 'Silo3', 'Silo5'], { h: 6 }), F('clouds', ['Clouds'], { w: 30, center: 1 }),
-  { name: 'mill', from: 'windfarm', pick: ['Circle_', 'Cube001_', 'Plane001_', 'Cube002_', 'Plane002_', 'Cylinder_', 'Cube004_', 'Cube003_', 'Cube005_', 'Circle001_', 'Cube027_', 'Cone_', 'Cube030_', 'Cube031_', 'Cube008_'], scale: 3.4, anchor: 'mill' },
-  { name: 'sails', from: 'windfarm', pick: ['Plane005_'], scale: 3.4, center: 1 },
-  { name: 'tornado', from: 'tornado', pick: [''], h: 3.2 },
-  ...[1, 2, 3, 4].map((i) => ({ name: 'tree' + i, from: 'trees', nth: [1, 4, 5, 0][i - 1], h: [5, 4.2, 4.6, 3.4][i - 1] })),
-  ...[1, 2, 3].map((i) => ({ name: 'rock' + i, from: 'rocks', nth: [0, 3, 6][i - 1], w: [2, 1.3, 1.1][i - 1] })),
+  // 実(葉は src/render/crops.ts で、同じ絵から葉を切り出して茂らせる)
+  ...[['carrot', 'Carrot_low', 0.42], ['onion', 'Onion_low', 0.24], ['potato', 'Potato_low', 0.17], ['tomato', 'Tomato_low', 0.17],
+    ['corn', 'Corn_low', 0.4], ['pumpkin', 'Pumpkin_low', 0.42]].map(([n, p, h]) => ({ name: n, from: 'plants', pick: [p], h, center: 1 })),
+  { name: 'stick', from: 'plants', pick: ['Stick_low'], h: 1 },
+  { name: 'bush', from: 'bush1', pick: [''], w: 2 },
+  { name: 'trunk1', from: 'htree', pick: ['oak_dead_1_'], h: 5.6 }, { name: 'trunk2', from: 'htree', pick: ['oak_dead_3_'], h: 5.6 },
+  { name: 'fence', from: 'fence', pick: [''], w: 2 }, { name: 'crates', from: 'crate', pick: [''], h: 1.7 },
+  { name: 'sign', from: 'sign', pick: [''], h: 1.7 }, { name: 'fork', from: 'fork', pick: [''], len: 1.5, center: 1 },
+  { name: 'stall', from: 'stall', skip: ['fish', 'hangingfish', 'woodfish', 'string', 'plane_low', 'pPlane', 'woodsupport'], pick: [''], h: 2.9 },
+  { name: 'box', from: 'propfarm', pick: ['SM_StylizedFarm_Bin'], w: 1 }, { name: 'handcart', from: 'propfarm', pick: ['SM_StylizedFarm_HandCart'], w: 3 },
+  { name: 'barrel', from: 'propfarm', pick: ['SM_StylizedFarm_WoodenBarrel'], h: 1 },
+  { name: 'shed', from: 'propfarm', pick: ['SM_StylizedFarm_Hen', 'SM_StylizedFarm_Coop', 'SM_StylizedFarm_Chicken', 'SM_StylizedFarm_House'], h: 3.4 },
+  { name: 'haycube', from: 'hay', pick: ['Cube_Straw01'], w: 1.5 },
+  { name: 'coin', from: 'rewards', pick: ['SM_Rewards_CoinStar'], w: 0.3, center: 1 },
+  { name: 'flowers', from: 'flowers', pick: ['Yellow_Flower_Patch'], h: 0.42 }, { name: 'dandelion', from: 'flowers', pick: ['Dandelion_Patch'], h: 0.4 },
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: 'rock' + i, from: 'rocks', nth: i, h: 1 })),
 ];
-const TEX = { plants: 1024, windfarm: 512, farm1: 256 };
+const TEX = { plants: 1024, bush1: 1024, htree: 1024, stall: 1024, fence: 1024, fork: 1024, crate: 1024, sign: 512, rocks: 1024 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = new Document();
@@ -67,10 +53,9 @@ async function load(k) {
 async function material(from, m) {
   const key = from + '/' + m.getName();
   if (matCache.has(key)) return matCache.get(key);
-  const n = doc.createMaterial(key).setBaseColorFactor(m.getBaseColorFactor()).setRoughnessFactor(1).setMetallicFactor(from === 'saw' ? 1 : 0)
-    .setDoubleSided(m.getDoubleSided() || ['plants', 'grass', 'trees', 'tomato'].includes(from));
-  if (from === 'saw') n.setRoughnessFactor(0.35);
-  const t = m.getBaseColorTexture();
+  const n = doc.createMaterial(key).setBaseColorFactor(m.getBaseColorFactor()).setRoughnessFactor(1).setMetallicFactor(0)
+    .setDoubleSided(m.getDoubleSided() || ['plants', 'bush1', 'htree', 'flowers'].includes(from));
+  const t = m.getBaseColorTexture() ?? m.getEmissiveTexture();
   if (m.getAlphaMode() !== 'OPAQUE') n.setAlphaMode('MASK').setAlphaCutoff(0.45);
   if (t) {
     if (!texCache.has(t)) {
@@ -88,6 +73,8 @@ for (const it of ITEMS) {
   const src = await load(it.from);
   let nodes = src.getRoot().listNodes().filter((n) => n.getMesh());
   if (it.nth !== undefined) nodes = [nodes[it.nth]];
+  const nm = (n) => [clean(n.getName()), clean(n.getMesh().getName())];
+  if (it.skip) nodes = nodes.filter((n) => !it.skip.some((p) => nm(n).some((v) => v.startsWith(p))));
   if (it.pick) nodes = nodes.filter((n) => it.pick.some((p) => clean(n.getName()).startsWith(p) || clean(n.getMesh().getName()).startsWith(p)));
   const parts = new Map();
   for (const n of nodes) {
@@ -116,9 +103,8 @@ for (const it of ITEMS) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const g of parts.values()) for (const v of g.i) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], g.p[v * 3 + k]); hi[k] = Math.max(hi[k], g.p[v * 3 + k]); }
   const s = hi.map((v, k) => v - lo[k]);
-  const sc = it.scale ?? (it.h ? it.h / s[1] : it.w / Math.max(s[0], s[2], it.center && it.name === 'saw' ? s[1] : 0));
+  const sc = it.scale ?? (it.len ? it.len / Math.max(...s) : null) ?? (it.h ? it.h / s[1] : it.w / Math.max(s[0], s[2]));
   const o = [(lo[0] + hi[0]) / 2, it.center ? (lo[1] + hi[1]) / 2 : lo[1], (lo[2] + hi[2]) / 2];
-  if (it.from === 'windfarm') console.log(it.name, 'origin(×3.4)', o.map((v) => (v * 3.4).toFixed(3)).join(' '));
   const mesh = doc.createMesh(it.name);
   let tris = 0;
   for (const [m, g] of parts) {
@@ -139,3 +125,14 @@ for (const it of ITEMS) {
 doc.createExtension(ALL_EXTENSIONS.find((e) => e.EXTENSION_NAME === 'EXT_texture_webp')).setRequired(true);
 await doc.transform(weld(), dedup(), prune());
 await io.write(out, doc);
+
+// 地面・草・空の絵。色は描画のときに明るい緑や茶へ置きかえるので、ここでは濃淡だけ残す
+const tdir = path.resolve('public/tex');
+const pull = async (from, mat) => Buffer.from((await load(from)).getRoot().listMaterials().find((m) => m.getName() === mat).getBaseColorTexture().getImage());
+await sharp(await pull('htree', 'grass')).resize(512).greyscale().normalise().webp({ quality: 80 }).toFile(tdir + '/grass.webp');
+await sharp(await pull('ground', 'Material.013')).resize(1024).greyscale().normalise().webp({ quality: 82 }).toFile(tdir + '/soil.webp');
+await sharp(await pull('grass', 'Grass_M')).webp({ quality: 88, alphaQuality: 90 }).toFile(tdir + '/tufts.webp');
+// じゃがいもの葉のすぐ横に来ている、麦の穂の先を消す
+const hole = await sharp({ create: { width: 47, height: 104, channels: 4, background: '#000' } }).png().toBuffer();
+await sharp(await sharp(await pull('plants', 'Plants')).ensureAlpha().composite([{ input: hole, left: 494, top: 520, blend: 'dest-out' }]).png().toBuffer()).webp({ quality: 90, alphaQuality: 95 }).toFile(tdir + '/plants.webp');
+await sharp(path.join(dir, 'sky6k.jpg')).resize(4096).webp({ quality: 84 }).toFile(tdir + '/sky.webp');

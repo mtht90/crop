@@ -1,7 +1,7 @@
 // 効果音は WebAudio、曲は <audio> で鳴らす
-const SFX = ['cut', 'coin', 'pop', 'poof', 'popcorn', 'thunder', 'meow', 'click', 'hover', 'buy', 'error', 'fanfare', 'victory', 'tractor', 'rooster', 'wind'] as const;
+const SFX = ['cut', 'coin', 'pop', 'poof', 'click', 'hover', 'buy', 'error', 'fanfare', 'wind'] as const;
 export type Sfx = (typeof SFX)[number];
-const GAP: Partial<Record<Sfx, number>> = { cut: 0.045, coin: 0.05, pop: 0.05, popcorn: 0.11, thunder: 0.28, poof: 0.1, hover: 0.04 };
+const GAP: Partial<Record<Sfx, number>> = { cut: 0.07, coin: 0.05, pop: 0.05, poof: 0.1, hover: 0.04 };
 
 export class Sound {
   se = 0.7; bgm = 0.5;
