@@ -10,6 +10,7 @@ import { U } from './foliage';
 import { Bombs, GiantView } from './extras';
 import { Hut } from './hut';
 import { Radial } from './radial';
+import { Vacuum } from './vac';
 import { evening } from './sky';
 import { Items, spoil as spoilIn, toss, type Hooks } from './items';
 import { Mower, type MowerHooks } from './mower';
@@ -19,7 +20,7 @@ import { Robots, type Cage, type RobotHooks } from './robots';
 import { Game, TOUGH, along, base, cx, cz, type Belt, type Dock, type Tool } from './state';
 import { UI, mouse } from './ui';
 import { Held } from './view';
-import { DOOR, ROAM, STAND, World, height } from './world';
+import { DOOR, ROAM, SHOP, STAND, World, height } from './world';
 
 const test = new URLSearchParams(location.search).has('test');
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, load = document.createElement('div');
@@ -29,11 +30,13 @@ r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping
 const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); cam.rotation.order = 'YXZ';
 
 const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 100 + '%'; });
-const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a, crops), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a, crops), giant = new GiantView(crops);
+const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a, crops), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a, crops), sucker = new Vacuum(a), giant = new GiantView(crops);
 items.phys = await Physics.load();
 const first = !g.load(); if (first) g.fresh();
 await document.fonts.load('40px seed', '畑$1').catch(() => 0);
-world.scene.add(crops.group, items.group, belts.group, parcels.group, robots.group, mower.group, bombs.group, giant.group, cam); parcels.set(g.parcels); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes); items.setBigs(g.big); if (g.mower) { mower.park(g.mower); mower.load.bag = CROPS.map((_, i) => g.mower!.bag[i] ?? 0); } world.setHut(hutN()); dirt();
+/** 店が建つ前に置いた物が店と重なっていたら、手持ちに戻す */
+{ const hit = (k: number) => Math.hypot(bx(bi(k)) - SHOP.x, bz(bj(k)) - SHOP.z) < 2.35; for (const b of g.belts.filter((q) => along(q).some(hit))) g.take(b); const n = g.arms.length, d = g.docks.length; g.arms = g.arms.filter((k) => !hit(k)); g.stockA += n - g.arms.length; g.docks = g.docks.filter((q) => !base(q).some(hit)); g.stockD += d - g.docks.length; if (g.mower && Math.hypot(g.mower.x - SHOP.x, g.mower.z - SHOP.z) < 2.6) { g.mower.x = STAND.x + 1.6; g.mower.z = STAND.z + 1.2; } }
+world.scene.add(crops.group, items.group, belts.group, parcels.group, robots.group, mower.group, bombs.group, giant.group, sucker.group, cam); parcels.set(g.parcels); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes); items.setBigs(g.big); if (g.mower) { mower.park(g.mower); mower.load.bag = CROPS.map((_, i) => g.mower!.bag[i] ?? 0); } world.setHut(hutN()); dirt();
 /** 強化の数で、小屋が大きくなる */
 function hutN() { return [18, 45, 80, 115].filter((n) => g.own.size >= n).length; }
 function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base)]); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); solids(); }
@@ -198,6 +201,7 @@ addEventListener('mouseup', (e) => { if (e.button === 0) lmb = false; if (e.butt
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => { mouseX = (e.clientX / innerWidth) * 2 - 1; mouseY = (e.clientY / innerHeight) * 2 - 1; if (ui.paused || ui.shop || ui.store || ui.inHut || fading || !(document.pointerLockElement || free)) return; if (wheel.on) { if (wheel.move(e.movementX, e.movementY)) snd.sfx('hover', 0.4); return; } look(e.movementX, e.movementY); });
 addEventListener('wheel', (e) => { if (!ui.paused && !ui.shop && !ui.store && !ui.inHut) { if (g.tool === 3) spin(e.deltaY > 0 ? 1 : 3); else cycle(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
+const grip = new THREE.Vector3(), tip = new THREE.Vector3(), back3 = new THREE.Vector3();
 let press = false, look0 = 99;
 /** ラジアルメニュー。Q 道具 / F 種。短く押すだけなら、Q は前の道具、F は次の種 */
 const wheel = new Radial(); document.querySelector('#hud')!.append(wheel.el); let wheelKey = '', wheelT = 0, prevTool: Tool = 0;
@@ -219,7 +223,7 @@ const pep = () => (g.st.pep && g.morning ? 1.4 : 1);
 let sta = g.st.sta, calm = 0, winded = false;
 const spend = (n: number) => { if (g.tool === 3) return; sta -= n * g.st.staU; calm = 0.55; if (sta <= 0) { sta = 0; if (!winded) { winded = true; snd.sfx('wind', 0.6, 0.55); } } };
 const rest = (dt: number, still: boolean) => { if ((calm -= dt) <= 0 && sta < g.st.sta) sta += g.st.staR * (g.st.sta / 100) * (still ? 1.5 : 1) * dt; sta = Math.min(sta, g.st.sta); if (winded && sta >= g.st.sta * 0.3) winded = false; };
-/** 1株を抜く。to: 0 その場に落とす(ころころを買えば、近くのコンベアへ飛ぶ) / 1 吸引機へ */
+/** 1株を抜く。to: 0 その場に落とす(ころころを買えば、近くのコンベアへ飛ぶ) / 1 掃除機へ */
 function pluck(i: number, to: 0 | 1, vx: number, vy: number, vz: number, byTool = false, cage: Cage | null = null, direct = false) {
   const st = g.st, c = g.crop[i], x = cx(i), z = cz(i), n = Math.random() < st.dbl ? 2 : 1, a = AGE[g.stage(i)]; g.clear(i); crops.remove(i); g.picked += n; g.rec.got[c] += n;
   if (byTool && Math.random() < st.replant) { g.plant(i, g.seed); crops.add(i, g); }
@@ -234,17 +238,17 @@ function letGo(aimed: boolean) {
   if (!items.grabbing) return; if (aimed) spend(items.box?.big !== undefined ? 8 : items.box ? 4 : 1); const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1.5, Math.min(4.2, v.y)); const k = Math.min(1, ((big ? 2.6 : 5.5) + g.st.thr * (big ? 0.3 : 0.5)) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
   items.release(to && { ...to, y: to.pit ? 0 : to.y }, v); throwT = 0.15; snd.sfx('wind', to ? 0.5 : 0.2, big ? 0.8 : 1.4); held.play(to ? 'punch' : 'put', 2.4, 0.12);
 }
-/** 吸引機の中身を、穴やベルトへ吹き出す */
+/** 掃除機の中身を、穴やベルトへ吹き出す */
 function spit(dt: number, x: number, z: number, y: number) {
   const wide = y > 0 ? 0.5 : 0.9; // コンベアへは、こぼれないようにせまく
   const n = g.bagCount; if (!n) return; blowN += Math.max(14, g.st.bag * 0.7) * g.st.blow * dt; throwT = 0.1;
-  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; hand.set(0.3, -0.24, -1.2).applyMatrix4(cam.matrixWorld); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(wide), y, z + jit(wide), 0.24 + d * 0.045), 0, m, true, g.age[c]); }
+  for (let k = 0; k < 2 && blowN >= 1; k++) { const c = g.bag.findIndex((b) => b > 0); if (c < 0) break; const m = Math.min(g.bag[c], Math.ceil(blowN / 2)); blowN -= m; g.bag[c] -= m; held.tip.getWorldPosition(hand); hand.y = Math.max(0.35, hand.y); const d = Math.hypot(x - hand.x, z - hand.z); items.spawn(c, hand.x, hand.y, hand.z, toss(hand, x + jit(wide), y, z + jit(wide), 0.24 + d * 0.045), 0, m, true, g.age[c]); }
   snd.sfx('pop', 0.35, 1 + Math.random() * 0.4); held.kick(0.3);
 }
 /** 穴に入ったときの、音とコイン */
 function cheer(v: number, n: number, s = 1) { ui.earn(v); belts.eat(); snd.sfx('coin', 0.5, [1.12, 0.95, 0.82, 0.7][s] + g.combo * 0.25 + Math.random() * 0.15); items.burst(1, PIT.x + jit(0.8), 0.45, PIT.z + jit(0.8), Math.min(12, 1 + Math.ceil(Math.log2(n + 1))), 1.3); }
 const hooks: Hooks = {
-  take: (c, m, a = 0) => { const free = g.st.bag - g.bagCount; if (!m) return free > 0 ? 0 : -1; const k = Math.min(free, m); if (k > 0) { pack(g, c, k, a); held.kick(0.5); snd.sfx('pop', 0.35, 1.3 + Math.random() * 0.4); } return Math.max(0, k); },
+  take: (c, m, a = 0) => { const free = g.st.bag - g.bagCount; if (!m) return free > 0 ? 0 : -1; const k = Math.min(free, m); if (k > 0) { pack(g, c, k, a); held.kick(0.5); if (g.tool === 2) sucker.gulp(); snd.sfx('pop', 0.35, 1.3 + Math.random() * 0.4); } return Math.max(0, k); },
   pit: (c, n, rail, a) => { cheer(g.drop(c, n, rail, a), n, stageOf(a)); },
   giant: (c, rail) => { const v = g.giantValue(c); g.gain(v); cheer(v, 60); ui.toast(`巨大${CROPS[c].name} +${usd(v)}`); snd.sfx('fanfare', 0.6, rail ? 1.1 : 1); snd.sfx('coin', 0.8, 0.7); items.burst(1, PIT.x, 0.5, PIT.z, 26, 2.2); },
   crate: ({ bag, age }, full, rail) => { let v = 0, n = 0; bag.forEach((b, c) => { if (b) { v += g.drop(c, b, rail, age[c]); n += b; } }); if (!n) return; cheer(v, n); snd.sfx('poof', 0.7, 0.8); if (full && g.st.bulk) { const e = v * g.st.bulk; g.gain(e); ui.earn(e); snd.sfx('coin', 0.7, 0.8); items.burst(1, PIT.x, 0.4, PIT.z, 10, 1.6); } },
@@ -395,6 +399,7 @@ function step(dt: number) {
   gulp = suck ? Math.min(st.vacN, gulp + st.vacN * 2.2 * dt) : 0; items.still = stop; if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? gulpAt : undefined);
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
   crops.update(cam.position); world.lod(cam.position); world.update(dt, pos, g.phase === 'dusk' && st.over ? evening((g.clock - st.day) / st.over, g.clock - st.day) : 0, g.dark ? Math.max(0.001, g.clock - st.day - st.over) : 0); held.update(dt, g, walk * v + 0.0001, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, suck || blow, grab, charge, slam); mx = my = 0;
+  cam.updateMatrixWorld(); held.grip.getWorldPosition(grip); held.tip.getWorldPosition(tip); sucker.update(dt, g.tool === 2 && !mower.on && !grab, suck || blow, pos, yaw, grip, back3.copy(grip).sub(tip).setY(0).normalize().multiplyScalar(0.9).setY(-0.45), world.solid); items.nozzle = suck ? tip : null;
   hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far, !!boxed); ui.update(dt); snd.update(dt);
   if ((saveT += dt) > 6) { saveT = 0; save(); }
 }
@@ -411,7 +416,7 @@ function dig(ahead: number) {
   for (const i of hit) { const up = 4.2 + Math.random() * 2.6; pluck(i, 0, -q.x * (0.5 + Math.random() * 0.9) + (Math.random() - 0.5) * 1.7, up, -q.z * (0.5 + Math.random() * 0.9) + (Math.random() - 0.5) * 1.7, true); }
   snd.sfx('poof', 0.75, 0.9 + Math.random() * 0.2); snd.sfx('cut', 0.8, 0.75); for (let k = 0; k < Math.min(5, hit.length); k++) setTimeout(() => snd.sfx('pop', 0.55, 0.8 + k * 0.12), 40 + k * 45);
 }
-/** 吸引機の届く範囲 */
+/** 掃除機の届く範囲 */
 const inCone = (x: number, z: number, extra = g.st.vacL * 0.3) => { const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz); return d < g.st.vacL + extra && (g.st.storm > 0 || d < 0.7 || (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d > Math.cos(g.st.vacA)); };
 let shaken = new Set<number>(), /** 落ちている作物を、いま吸える数 */ gulp = 0;
 const gulpAt = (x: number, z: number) => gulp >= 1 && inCone(x, z) && (gulp--, true);
@@ -457,5 +462,5 @@ const frame = (now: number) => {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; step(dt); draw();
   if (!ui.paused && g.phase !== 'hut' && raw < 0.5) { slow = Math.max(0, slow + (raw > 1 / 38 ? raw : -raw * 2)); if (slow > 2.5 && low < 3) { slow = 0; low++; options(); } }
 };
-if (test) Object.assign(window, { K: { a, THREE, CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, robots, mower, bombs, giant, putArm, putDock, dockOk, mount, dismount, yank, smash, boom, hutN, layBelts, pos, PIT, bkey, putBelt, plan, setStock: (n: number) => { g.stock = n; ui.bars(); }, piece: (i: number, j: number, d: number) => { const p = plan(bkey(i, j), d); return p.ok && putBelt(p); }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); dirt(); ui.bars(); }, store: openStore, wheel, held, load: (u: string) => new GLTFLoader().loadAsync(u), STAND, TRACKS, bot: (n = 1) => { for (let i = 0; i < n; i++) { g.bots++; robots.add(0, 0, Math.PI); } robots.line(bz(1)); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, sta: (v?: number) => { if (v !== undefined) sta = v; return { sta, winded }; }, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
+if (test) Object.assign(window, { K: { a, THREE, CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, robots, mower, bombs, giant, putArm, putDock, dockOk, mount, dismount, yank, smash, boom, hutN, layBelts, pos, PIT, bkey, bx, bz, putBelt, plan, setStock: (n: number) => { g.stock = n; ui.bars(); }, piece: (i: number, j: number, d: number) => { const p = plan(bkey(i, j), d); return p.ok && putBelt(p); }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); dirt(); ui.bars(); }, store: openStore, wheel, held, sucker, load: (u: string) => new GLTFLoader().loadAsync(u), STAND, TRACKS, bot: (n = 1) => { for (let i = 0; i < n; i++) { g.bots++; robots.add(0, 0, Math.PI); } robots.line(bz(1)); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, sta: (v?: number) => { if (v !== undefined) sta = v; return { sta, winded }; }, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
 else r.setAnimationLoop(frame);

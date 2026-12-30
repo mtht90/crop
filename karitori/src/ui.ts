@@ -81,7 +81,7 @@ export class UI {
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {
-    const g = this.g, l: [string, string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vacuum', '吸引機', g.st.vac], [g.stockD ? 'charge' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer2', 'ハンマー', g.st.ham], ['bomb', '爆弾', g.st.bomb, String(Math.floor(g.bombs))]];
+    const g = this.g, l: [string, string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vacuum', '掃除機', g.st.vac], [g.stockD ? 'charge' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer2', 'ハンマー', g.st.ham], ['bomb', '爆弾', g.st.bomb, String(Math.floor(g.bombs))]];
     return l.map(([i, name, on, num]) => ({ name, pic: ico(on ? i : 'lock'), off: !on, num: on ? num : undefined }));
   }
   seedSlices(): Slice[] { const g = this.g; return CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: g.has(i) ? `<img src="${this.icons[i]}" alt="">` : ico('lock'), num: g.has(i) ? fmt(g.seeds[i]) : undefined })); }
@@ -89,7 +89,7 @@ export class UI {
   private counts() { for (const e of document.querySelectorAll<HTMLElement>('#seeds b')) { const n = this.g.seeds[+e.dataset.n!], t = fmt(n); if (e.textContent !== t) { e.textContent = t; e.parentElement!.classList.toggle('none', n < 1); } } }
   /** 穴に入っていない数(main が入れる) */
   left = () => 0;
-  /** 右下の札。つかんでいる数か、箱(吸引機)の中身 */
+  /** 右下の札。つかんでいる数か、箱(掃除機)の中身 */
   carry(n: number, max: number, box: number[] | undefined, room = this.g.st.bag) {
     const b = $('#bagbox'), has = box && !n, v = has ? box.reduce((a, c) => a + c, 0) : n, cap = has ? room : max; $('b', b).textContent = `${fmt(v)}/${fmt(cap)}`; $('s', b).style.width = Math.min(100, (v / cap) * 100) + '%'; b.classList.toggle('full', !!has && v >= cap);
     const top = has && v ? box.indexOf(Math.max(...box)) : this.g.seed, im = $<HTMLImageElement>('img', b), src = this.icons[top]; if (im.src !== src) im.src = src;

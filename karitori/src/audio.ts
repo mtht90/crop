@@ -25,7 +25,7 @@ export class Sound {
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(this.out); s.start();
   }
   private hum: { s: AudioBufferSourceNode; g: GainNode } | null = null;
-  /** 吸引機の、押しているあいだ鳴りつづける音 */
+  /** 掃除機の、押しているあいだ鳴りつづける音 */
   vacuum(on: boolean, rate = 1) {
     const c = this.ctx, b = this.buf.get('vac'); if (!c || !b) return;
     if (on && !this.hum) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = 0.7; s.playbackRate.linearRampToValueAtTime(1.1, c.currentTime + 0.35); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.35, c.currentTime + 0.15); s.connect(g).connect(this.out); s.start(); this.hum = { s, g }; }

@@ -15,7 +15,6 @@ const models: Credit[] = [
   ["Stylized House", "MatthewTheoblad", 'https://sketchfab.com/3d-models/a89396566b6f43f7a1796ff8cf45c1b7', 'CC BY 4.0'], // house.glb
   ["Lowpoly fantasy interior pack, part 1", "slagperch3d", 'https://sketchfab.com/3d-models/f48d7003c612463d8c314f45a40d9fef', 'CC BY 4.0'], // interior1.glb
   ["Stylized Lantern", "RigiT", 'https://sketchfab.com/3d-models/a1d81e3e271d47ee8ab7c9a5625eea47', 'CC BY 4.0'], // lantern.glb
-  ["Leaf Blower", "jterry7484", 'https://sketchfab.com/3d-models/237ccd0ea03e466bbef30424dc631d6f', 'CC BY 4.0'], // blower.glb
   ["Milky Way Skybox HDRI panorama", "alexandr.melas", 'https://sketchfab.com/3d-models/b57711d6a450410ca612c4a36f08ce21', 'CC BY 4.0'], // milky.glb
   ["Pitchfork", "drobluda", 'https://sketchfab.com/3d-models/fdb78f4805df4414a4da339015d00c6f', 'CC BY 4.0'], // fork.glb
   ["Stylized Wooden Crate (Box).", "rab8bit", 'https://sketchfab.com/3d-models/1745fd7ace2846bba2b34e31a448049a', 'CC BY 4.0'], // crate.glb
@@ -33,6 +32,7 @@ const models: Credit[] = [
   ['Low Poly Charging Station', 'vadzaecc', 'https://sketchfab.com/3d-models/60c2ed77623149d7b45e1d58b7360cb1', 'CC BY 4.0'], // charger.glb
   ['Wooden Mallet', 'Benaldju', 'https://sketchfab.com/3d-models/f688177a956f4389ad7754e3846c3557', 'CC BY 4.0'], // mallet.glb
   ['Comical Bomb', 'XEN0KID', 'https://sketchfab.com/3d-models/f979c611634b4cf3bd61a76bf97c1bb7', 'CC BY 4.0'], // bomb.glb
+  ['Vacuum Cleaner', 'Rescue3D Assets', 'https://sketchfab.com/3d-models/ff52b849a1c84e7d89a9319977a6cdbc', 'CC BY 4.0'], // vac.glb
   ['market stall', 'Kisielev Mikhail', 'https://sketchfab.com/3d-models/6bb15dc7056241bfac6ee747fc866e45', 'CC BY 4.0'], // stall.glb
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];

@@ -7,13 +7,13 @@ import type { Cage } from './robots';
 import { G, type Phys, type Physics, type Shape } from './physics';
 import { height } from './world';
 
-/** 0 落ちている・飛んでいる / 1 吸引機へ飛んでくる / 3 コンベアの上 / 5 つかんでいる / 6 木箱へ飛びこむ */
+/** 0 落ちている・飛んでいる / 1 掃除機へ飛んでくる / 3 コンベアの上 / 5 つかんでいる / 6 木箱へ飛びこむ */
 type Mode = 0 | 1 | 3 | 5 | 6;
 export type Item = Phys & { c: number; n: number; /** 抜いてからの秒(作物と強化で、進む速さが変わる) */ a: number; mode: Mode; t: number; rest: boolean; line: number; rail: boolean; box: Crate | Cage | null };
 type Crate = Phys & { o: THREE.Group; load: THREE.Mesh[]; bag: number[]; age: number[]; coming: number; state: 'rest' | 'held' | 'fly' | 'belt' | 'wait' | 'back'; t: number; line: number; rail: boolean; yaw: number; from: THREE.Vector3; seen: string; /** 抜いた巨大作物なら、その種類 */ big?: number };
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; r: number; s: number; t: number; life: number; k: number };
 export type Hooks = {
-  /** 吸引機に入った数を返す。n が 0 なら、空きがあるかだけ(なければ -1) */ take(c: number, n: number, a?: number): number;
+  /** 掃除機に入った数を返す。n が 0 なら、空きがあるかだけ(なければ -1) */ take(c: number, n: number, a?: number): number;
   /** 穴に入った。rail: コンベアで届いた */ pit(c: number, n: number, rail: boolean, a: number): void; crate(l: Load, full: boolean, rail: boolean): void; /** 木箱に1つ入った */ boxed(): void; land(crate: boolean): void; /** 巨大作物が入った */ giant(c: number, rail: boolean): void;
 };
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
@@ -110,7 +110,9 @@ export class Items {
   /** ねらった所の木箱 */
   /** big: 巨大作物も選ぶ */
   crateAt(x: number, z: number, r: number, big = true) { let b: Crate | null = null; for (const k of big ? [...this.crates, ...this.bigs] : this.crates) if (k.state === 'rest' || k.state === 'belt') { const d = Math.hypot(k.p.x - x, k.p.z - z) - (k.big === undefined ? 0 : 0.35); if (d < r) { r = d; b = k; } } return b; }
-  /** 吸引機へ引きよせる */
+  /** 掃除機へ引きよせる */
+  /** 掃除機の吸い口。あれば、呼んだ物はここへ吸いこまれる */
+  nozzle: THREE.Vector3 | null = null;
   call(q: Item) { q.mode = 1; q.t = 0; q.v.set(0, 2, 0); }
   /** 種類ごとの、まだ売れていない数。木箱の中は boxes() */
   loose() { const l = CROPS.map(() => 0); for (const q of this.list) l[q.c] += q.n; return l; }
@@ -162,8 +164,8 @@ export class Items {
         if ((q.p.x - l.x) * l.dx + (q.p.z - l.z) * l.dz >= l.len) { if (l.next >= 0) q.line = l.next; else { q.mode = 0; q.rest = false; q.aimed = q.rail = l.pit; q.t = 0; if (l.pit) q.v.copy(toss(q.p, PIT.x + (Math.random() - 0.5) * 0.6, 0, PIT.z + (Math.random() - 0.5) * 0.6, 0.42)); else { const f = Math.min(3, st.beltV * 0.45) + 0.5 + Math.random() * 0.4; q.v.set(l.dx * f + (Math.random() - 0.5) * 0.5, 1.1, l.dz * f + (Math.random() - 0.5) * 0.5); } } } continue;
       }
       if (q.mode === 1) {
-        tmp.set(you.x, you.y - 0.55, you.z).sub(q.p); const d = tmp.length(); q.v.multiplyScalar(Math.exp(-dt * 7)).addScaledVector(tmp, (dt * (55 + q.t * 40)) / Math.max(d, 0.2)); q.p.addScaledVector(q.v, dt); turn(q, dt);
-        if (d < 0.6 || q.t > 1.6) { const got = h.take(q.c, q.n, q.a); if (got >= q.n) drop(i); else { q.n -= got; q.mode = 0; q.t = 0; q.v.set((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2 - 1); q.rest = false; } }
+        if (this.nozzle) tmp.copy(this.nozzle).setY(Math.max(0.12, this.nozzle.y)).sub(q.p); else tmp.set(you.x, you.y - 0.55, you.z).sub(q.p); const d = tmp.length(); q.v.multiplyScalar(Math.exp(-dt * 7)).addScaledVector(tmp, (dt * (55 + q.t * 40)) / Math.max(d, 0.2)); q.p.addScaledVector(q.v, dt); turn(q, dt);
+        if (d < (this.nozzle ? 0.26 : 0.6) || q.t > 1.6) { const got = h.take(q.c, q.n, q.a); if (got >= q.n) drop(i); else { q.n -= got; q.mode = 0; q.t = 0; q.v.set((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2 - 1); q.rest = false; } }
         continue;
       }
       const inside = B.inPit(q.p.x, q.p.z);
@@ -222,7 +224,7 @@ export class Items {
     for (const m of this.im) m.count = 0;
     for (const q of this.list) {
       const m = this.im[q.c]; if (m.count >= CAP) continue; this.o.position.copy(q.p); this.o.quaternion.copy(q.q); let s = 1;
-      if (q.mode === 1) s = Math.max(0.2, Math.min(1, (Math.hypot(q.p.x - this.you.x, q.p.y - this.you.y, q.p.z - this.you.z) - 0.35) / 1.3)); else if (q.mode === 5) s = 0.8; else if (q.mode === 6) s = 0.85; else if (this.hot === q) s = 1.22;
+      if (q.mode === 1) { const y = this.nozzle ?? this.you; s = Math.max(0.2, Math.min(1, (Math.hypot(q.p.x - y.x, q.p.y - y.y, q.p.z - y.z) - (this.nozzle ? 0 : 0.35)) / (this.nozzle ? 0.7 : 1.3))); } else if (q.mode === 5) s = 0.8; else if (q.mode === 6) s = 0.85; else if (this.hot === q) s = 1.22;
       this.o.scale.setScalar(s); this.o.updateMatrix(); tone(m, q.a); m.setMatrixAt(m.count++, this.o.matrix);
     }
     // ルンバのかごの中身

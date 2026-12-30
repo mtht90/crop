@@ -28,7 +28,7 @@ const blank = () => ({ got: CROPS.map(() => 0), sold: CROPS.map(() => 0), coins:
 
 /** お金・スキルツリー・一日の進み・畑の中身。描画のことは知らない */
 export class Game {
-  coins = 0; earned = 0; picked = 0; dropped = 0; sold = 0; now = 0; seed = 0; /** 0 手 / 1 フォーク / 2 吸引機 / 3 コンベアを置く / 4 ハンマー / 5 爆弾にんじん */ tool: Tool = 0;
+  coins = 0; earned = 0; picked = 0; dropped = 0; sold = 0; now = 0; seed = 0; /** 0 手 / 1 フォーク / 2 掃除機 / 3 コンベアを置く / 4 ハンマー / 5 爆弾にんじん */ tool: Tool = 0;
   day = 1; clock = 0; phase: Phase = 'day'; best = 0; later = 0;
   /** その日の記録 */
   rec = blank();
@@ -49,7 +49,7 @@ export class Game {
   tiles = new Map<number, number>(); owner = new Map<number, Belt>();
   /** 注文した物(次の朝に届く)と、玄関に届いている荷物 */
   order: Parcel[] = []; parcels: Parcel[] = [];
-  /** 吸引機にたまっている数と、その鮮度 */
+  /** 掃除機にたまっている数と、その鮮度 */
   bag = CROPS.map(() => 0); age = aged();
   /** 木箱の中身(読みこんだときだけ使う) */
   boxes: number[][] = [];
