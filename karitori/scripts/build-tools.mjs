@@ -57,8 +57,6 @@ const at = (n, p) => n.setTranslation(p), add = (n, up = scene) => { up.addChild
   add(await node('dockPad', pad, [P.c[0], P.lo[1], P.c[2]], k, same, { size: 512, glow: 1 })); add(await node('dockSun', sun, [Q.c[0], Q.lo[1], Q.c[2]], 1.25 / (Q.hi[0] - Q.lo[0]), same, { size: 1024 })); console.log('台の高さ', ((P.hi[1] - P.lo[1]) * k).toFixed(3));
 }
 { const l = await open('mallet'), B = box(l), k = 1.15 / (B.hi[1] - B.lo[1]); add(await node('mallet', l, B.c, k, same, { size: 512 })); }
-// 爆弾は、導火線だけを使う(玉のかわりは、にんじん)
-{ const l = (await open('bomb')).filter((b) => b.lo[1] > 1), B = box(l); add(await node('fuse', l, [B.hi[0], B.lo[1], B.c[2]], 0.3 / (B.hi[1] - B.lo[1]), same, { size: 256 })); }
 // 小屋の大きくなった姿。farm.glb の hut(右の小さな棟)と、同じ大きさ・同じ原点にそろえる
 {
   const l = await open('house'), side = new Map(); for (const b of l) { const s = side.get(b.id) ?? { lo: 9, hi: -9 }; s.lo = Math.min(s.lo, b.lo[0]); s.hi = Math.max(s.hi, b.hi[0]); side.set(b.id, s); }

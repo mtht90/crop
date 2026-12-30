@@ -31,7 +31,7 @@ export class Studio {
     const { a, r } = this; r.setPixelRatio(1); r.setSize(Q, Q, false); const crop = (i: number) => new THREE.Mesh(this.view.items[i], this.view.itemMat), dock = new THREE.Group(), pad = a.rig('dockPad'), sun = a.rig('dockSun'); pad.rotation.y = -Math.PI / 2; dock.add(pad, sun);
     return {
       crops: CROPS.map((_, i) => this.shot(crop(i), [0.35, 0.5, 0.45])),
-      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(a.make('bomb'), [0.25, 0.5, 0]) },
+      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(a.make('bomb'), [0.25, 0.5, -0.35]) },
       farm: { land: FIELD.slice(0, TRACKS[0].nodes.length + 1).map((_, i) => this.shot(this.plot(0.42, Math.min(6, i + 2)), [0.62, 0.75, 0])), soil: TRACKS[1].names!.map((_, i) => this.shot(this.plot(i / 5, 3, 1.43, [0.75, 0.55, 0.36, 0.2, 0.1, 0][i]), [0.62, 0.75, 0])), dung: [this.shot(a.make('sack'), [0.45, 0.5, 0])], mail: [this.shot(a.make('carton'), [0.45, 0.6, 0])] },
     };
   }

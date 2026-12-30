@@ -31,7 +31,7 @@ const models: Credit[] = [
   ['Stylized Medieval Wagon | Free Game-Ready Asset', 'Manalishi', 'https://sketchfab.com/3d-models/3fb1ba57888c4cb3931ef4cd0853fe3a', 'CC BY 4.0'], // wagon.glb
   ['Low Poly Charging Station', 'vadzaecc', 'https://sketchfab.com/3d-models/60c2ed77623149d7b45e1d58b7360cb1', 'CC BY 4.0'], // charger.glb
   ['Wooden Mallet', 'Benaldju', 'https://sketchfab.com/3d-models/f688177a956f4389ad7754e3846c3557', 'CC BY 4.0'], // mallet.glb
-  ['Comical Bomb', 'XEN0KID', 'https://sketchfab.com/3d-models/f979c611634b4cf3bd61a76bf97c1bb7', 'CC BY 4.0'], // bomb.glb
+  ['Dynamite bundle', 'DJMaesen', 'https://sketchfab.com/3d-models/6d333be39e454b458d48ad86f8a78df4', 'CC BY 4.0'], // bomb.glb
   ['Earl Pat Tato', 'TooManyDemons', 'https://sketchfab.com/3d-models/21efe4bdd8c0442aa08eaee5776e7df0', 'CC BY 4.0'], // folk.glb
   ['Vacuum Cleaner', 'Rescue3D Assets', 'https://sketchfab.com/3d-models/ff52b849a1c84e7d89a9319977a6cdbc', 'CC BY 4.0'], // vac.glb
   ['Hand-Painted Fish Market Stall', 'duckcracker02', 'https://sketchfab.com/3d-models/cf2ed4d11385403d980fea31a0102093', 'CC BY 4.0'], // 店の屋台
