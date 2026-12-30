@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>自動演奏ピアノ</title>
+<meta name="claude:search" content="3Dのグランドピアノの鍵盤がひとりでに沈んで曲を演奏する自動演奏ピアノ。MIDI や MusicXML のファイルを渡すとその曲を弾く。絹のリボンになって落ちてくる音符、曲に合わせて動くカメラ、クラシックのサンプル曲つき。Player piano, MIDI visualizer, falling notes, Synthesia-like.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b211e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+</head>
+<body>
+<canvas id="stage" aria-label="ひとりでに演奏するピアノ"></canvas>
+
+<header class="ui">
+  <h1>自動演奏ピアノ</h1>
+  <p id="now"></p>
+</header>
+
+<button id="openPanel" class="ui" type="button" aria-expanded="true" aria-controls="panel">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h7M4 18h7M18 5v11.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>曲をえらぶ</span>
+</button>
+
+<aside id="panel" aria-label="曲と設定">
+  <div class="head">
+    <h2>曲をえらぶ</h2>
+    <button id="closePanel" type="button" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <button id="pick" type="button"><b>ファイルをひらく</b><small>MIDI(.mid)・楽譜(.musicxml / .mxl)<span class="drop">。ここへドロップしても演奏します</span></small></button>
+  <input id="file" type="file" hidden>
+  <p id="error" role="alert" hidden></p>
+  <ul id="songs"></ul>
+  <section id="partsBox">
+    <h3>弾くパート</h3>
+    <div id="parts"></div>
+  </section>
+  <section>
+    <h3>弾きかた</h3>
+    <label class="check"><input type="checkbox" id="dyn"><span>強弱をつける<small>強さが書かれていないファイルに、メロディが浮き立つ強弱を足します</small></span></label>
+    <label class="check"><input type="checkbox" id="ped"><span>ペダルを踏む<small>ペダルが書かれていないファイルで、音を響かせます</small></span></label>
+  </section>
+  <details>
+    <summary>音源と楽譜について</summary>
+    <p>ピアノの音: Salamander Grand Piano V3(Alexander Holm、CC BY 3.0)を短く編集したもの。<br>サンプル曲の楽譜: Mutopia Project のパブリックドメイン版。</p>
+  </details>
+</aside>
+
+<footer id="dock" class="ui">
+  <div class="line">
+    <button id="restart" type="button" aria-label="最初から"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path class="fill" d="M19 5.5v13L9 12z"/></svg></button>
+    <button id="play" type="button" aria-label="演奏する"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill go" d="M8 5l12 7-12 7z"/><path class="fill halt" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg><i></i></button>
+    <div id="roll"><canvas></canvas><input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="曲の位置"></div>
+    <output id="time">0:00 / 0:00</output>
+  </div>
+  <div class="line sub">
+    <label class="slide"><span>速さ</span><input id="speed" type="range" min="25" max="200" step="5" value="100"><output id="speedOut">100%</output></label>
+    <label class="slide"><span>音量</span><input id="volume" type="range" min="0" max="100" value="80"></label>
+    <button id="ribbon" class="toggle" type="button" aria-pressed="true">リボン</button>
+    <button id="camera" class="toggle" type="button" aria-pressed="true">カメラ自動</button>
+  </div>
+</footer>
+
+<div id="dropHint" hidden><p>はなすと演奏します</p></div>
+<p id="toast" role="status" hidden></p>
+<noscript>JavaScript を有効にしてください。</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
