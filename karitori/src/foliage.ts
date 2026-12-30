@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BH, BW, CELL, OI, OJ, SOIL, bz } from './data';
 
-export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 土の質。0 やせた土 〜 1 極上の土 */ soil: { value: 0 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
+export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 掃除機の吸い口(x, z)と、出しているか */ nozzle: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 土の質。0 やせた土 〜 1 極上の土 */ soil: { value: 0 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };
@@ -51,7 +51,7 @@ export class Geo {
 }
 
 type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number; /** 鮮度で色が変わる */ tone?: boolean };
-const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform sampler2D uBelt; attribute float aW;
+const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform vec3 uNozzle; uniform sampler2D uBelt; attribute float aW;
 ${o.crop ? 'uniform float uNow; attribute vec3 aGrow; attribute vec3 aPull; varying float vHot;' : ''}${o.tone ? 'uniform float uTone; attribute float aTone;' : ''}${o.tone || o.crop ? 'varying vec2 vTone;' : ''}`;
 const VERT = (o: Opt) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -69,7 +69,7 @@ ${o.tone ? 'vTone = vec2(uTone + aTone, fract(sin(iw.x * 3.1 + iw.z * 7.7) * 43.
 ${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(' + (OI + 0.5).toFixed(1) + ', ' + (OJ + 0.5).toFixed(1) + '); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
 { float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
   transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
-  ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18;' : ''} }`;
+  ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18; vec2 an = iw.xz - uNozzle.xy; float dn = length(an), kn = smoothstep(0.55, 0.12, dn) * uNozzle.z; transformed.xz += an / max(dn, 0.05) * kn * aW * 0.3; transformed.y -= kn * aW * 0.3;' : ''} ${o.hideInField ? 'transformed.y *= 1.0 - 0.82 * smoothstep(0.75, 0.3, dn) * uNozzle.z;' : ''} }`;
 
 /** 鮮度の色。しなびると黄ばみ、傷むと茶色くなる */
 const TONE = `#include <color_fragment>
@@ -78,7 +78,7 @@ const TONE = `#include <color_fragment>
 export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
   const tone = { value: 0 }, inject = (sh: THREE.WebGLProgramParametersWithUniforms) => {
     sh.uniforms.uNow = U.now; sh.uniforms.uTone = tone;
-    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you; sh.uniforms.uLit = U.lit; sh.uniforms.uBelt = U.belt;
+    sh.uniforms.uTime = U.time; sh.uniforms.uField = U.field; sh.uniforms.uYou = U.you; sh.uniforms.uNozzle = U.nozzle; sh.uniforms.uLit = U.lit; sh.uniforms.uBelt = U.belt;
     sh.vertexShader = VERT_HEAD(o) + '\n' + sh.vertexShader.replace('#include <begin_vertex>', VERT(o));
   };
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: o.cut ?? 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true });

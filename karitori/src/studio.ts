@@ -4,7 +4,7 @@ import { cropCrate } from './crate';
 import type { CropView } from './crops';
 import { CROPS, FIELD, TRACKS } from './data';
 import type { Folk } from './folk';
-import { FAT } from './view';
+import { FAT } from './vac';
 
 /** 画面に出す絵。どれも、ゲームの中の実物を撮ったもの */
 export type Pics = { crops: string[]; tool: Record<'hand' | 'fork' | 'vac' | 'belt' | 'arm' | 'dock' | 'hammer' | 'bomb', string>; /** 畑の強化の絵。段ごと */ farm: Record<string, string[]> };

@@ -38,7 +38,7 @@ export class UI {
     <section id="deal" hidden></section><section id="end" hidden></section>
     <div id="fade"></div>
     <section id="menu"><div class="card"><h1><img src="./logo.svg" alt="Crop 'Til You Drop"></h1><button class="go">はじめる</button>
-      <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ</li><li>${mouse('r')}まく・吸う</li><li><kbd>Q</kbd>道具</li><li><kbd>F</kbd>種</li></ul>
+      <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ・吸う</li><li>${mouse('r')}まく</li><li><kbd>Q</kbd>道具</li><li><kbd>F</kbd>種</li></ul>
       <div class="opts"><label>感度<input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label><label>効果音<input id="o-se" type="range" min="0" max="1" step="0.05"></label><label>音楽<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label><label>画質<select id="o-quality"><option value="1.5">きれい</option><option value="1">ふつう</option><option value="0.7">軽い</option></select></label></div>
       <div class="foot"><button class="cr">素材</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
