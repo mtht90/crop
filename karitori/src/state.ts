@@ -181,7 +181,7 @@ export class Game {
   get morning() { return this.phase === 'day' && this.clock < 60; }
   /** 穴に入って、その場で売れる。rail: コンベアで届いた / 入った額を返す */
   drop(c: number, n: number, rail = false, age = AGE[1]) {
-    this.streak += n; this.streakT = 2.5; const s = stageOf(age), v = this.value(c, rail) * n * (FRESH[s] + (s ? 0 : this.st.fresh)); if (!s) this.rec.fresh += n; this.rec.sold[c] += n; this.sold += n; this.dropped += n; this.gain(v); return v;
+    this.streak += n; this.streakT = 2.5; const s = stageOf(age), v = this.value(c, rail) * n * (FRESH[s] + (s ? 0 : this.st.fresh)); if (!s) this.rec.fresh += n; if (s === 3) this.rec.lost += n; this.rec.sold[c] += n; this.sold += n; this.dropped += n; this.gain(v); return v;
   }
   /** 1個の売り値。朝市・夜市・品ぞろえ・畑の広さも効く */
   value(c: number, rail = false) {
