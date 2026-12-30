@@ -72,7 +72,7 @@ export class Yard {
   private spray(p: V, x: number, y: number, z: number, wet: boolean, s: number) { if (this.drops.length < DROPS) this.drops.push({ p: p.clone(), v: new THREE.Vector3(x, y, z), t: 0, wet, s }); }
   /** ホースから水を出す */
   jet(dt: number, g: Game, tip: V, f: V, vx: number, vz: number) {
-    this.owe += dt * 210; const st = g.st, j = () => (Math.random() + Math.random() - 1) * (0.35 + st.hoseW * 1.5); while (this.owe >= 1) { this.owe--; const s = st.hoseV * (0.94 + Math.random() * 0.1); v1.copy(tip).addScaledVector(f, Math.random() * s * dt); this.spray(v1, f.x * s + j() + vx, f.y * s + j() * 0.6 + 0.6, f.z * s + j() + vz, Math.random() < 0.14, 0.012 + Math.random() * 0.011); }
+    this.owe += dt * 230; const st = g.st, j = () => (Math.random() + Math.random() - 1) * (0.06 + Math.max(0, st.hoseW - 0.42) * 1.1); while (this.owe >= 1) { this.owe--; const s = st.hoseV * (0.94 + Math.random() * 0.1); v1.copy(tip).addScaledVector(f, Math.random() * s * dt); this.spray(v1, f.x * s + j() + vx, f.y * s + j() * 0.6 + 0.6, f.z * s + j() + vz, Math.random() < 0.14, 0.0075 + Math.random() * 0.0055); }
   }
   /** run: 機械が動く時間か / hold: ホースを持っているときの、口の根もと(なければ null) */
   update(dt: number, g: Game, eye: V, run: boolean, hold: V | null, you: V, yaw: number) {
@@ -91,7 +91,7 @@ export class Yard {
     // 水のつぶ
     let k = 0; const D = this.drops; for (let i = D.length - 1; i >= 0; i--) {
       const d = D[i]; d.t += dt; d.v.y -= G * dt; d.p.addScaledVector(d.v, dt); const gy = height(d.p.x, d.p.z) + 0.02;
-      if (d.p.y < gy || d.t > 3) { if (d.wet) g.near(d.p.x, d.p.z, g.st.hoseW, (c) => { if (g.water(c)) this.onWet(c); }); if (d.s > 0.009 && Math.random() < 0.55 && d.t < 3) { d.p.y = gy + 0.01; d.v.set((Math.random() - 0.5) * 1.6, 0.8 + Math.random() * 1.1, (Math.random() - 0.5) * 1.6); d.s = 0.008; d.wet = false; d.t = 0; } else { D[i] = D[D.length - 1]; D.pop(); } continue; }
+      if (d.p.y < gy || d.t > 3) { if (d.wet) g.near(d.p.x, d.p.z, g.st.hoseW, (c) => { if (g.water(c)) this.onWet(c); }); if (d.s > 0.0065 && Math.random() < 0.4 && d.t < 3) { d.p.y = gy + 0.01; d.v.set((Math.random() - 0.5) * 1.6, 0.8 + Math.random() * 1.1, (Math.random() - 0.5) * 1.6); d.s = 0.006; d.wet = false; d.t = 0; } else { D[i] = D[D.length - 1]; D.pop(); } continue; }
       const l = d.v.length(); o.position.copy(d.p); o.quaternion.copy(q1.setFromUnitVectors(Y, v1.copy(d.v).divideScalar(l || 1))); const w = d.s * Math.min(1, 0.4 + d.t * 2.2); o.scale.set(w, w * (1 + l * 0.8), w); o.updateMatrix(); this.im.setMatrixAt(k++, o.matrix);
     } this.im.count = k; if (k) this.im.instanceMatrix.needsUpdate = true;
     this.trail(dt, hold, you, yaw); this.soak(dt, g);
