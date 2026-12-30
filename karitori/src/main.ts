@@ -16,6 +16,7 @@ import { Items, spoil as spoilIn, toss, type Hooks } from './items';
 import { Mower, type MowerHooks } from './mower';
 import { Parcels } from './parcels';
 import { Physics } from './physics';
+import { Folk, type FolkHooks } from './folk';
 import { Robots, type Cage, type RobotHooks } from './robots';
 import { Game, TOUGH, along, base, cx, cz, type Belt, type Dock, type Tool } from './state';
 import { Studio } from './studio';
@@ -31,20 +32,22 @@ r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping
 const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); cam.rotation.order = 'YXZ';
 
 const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 100 + '%'; });
-const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a, crops), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a, crops), sucker = new Vacuum(a), giant = new GiantView(crops);
+const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a), folk = new Folk(a), sucker = new Vacuum(a), giant = new GiantView(crops);
 world.stall(crops);
 items.phys = await Physics.load();
 const first = !g.load(); if (first) g.fresh();
 await document.fonts.load('40px seed', '畑$1').catch(() => 0);
 /** 店が建つ前に置いた物が店と重なっていたら、手持ちに戻す */
 { const hit = (k: number) => Math.hypot(bx(bi(k)) - SHOP.x, bz(bj(k)) - SHOP.z) < 2.35; for (const b of g.belts.filter((q) => along(q).some(hit))) g.take(b); const n = g.arms.length, d = g.docks.length; g.arms = g.arms.filter((k) => !hit(k)); g.stockA += n - g.arms.length; g.docks = g.docks.filter((q) => !base(q).some(hit)); g.stockD += d - g.docks.length; if (g.mower && Math.hypot(g.mower.x - SHOP.x, g.mower.z - SHOP.z) < 2.6) { g.mower.x = STAND.x + 1.6; g.mower.z = STAND.z + 1.2; } }
-world.scene.add(crops.group, items.group, belts.group, parcels.group, robots.group, mower.group, bombs.group, giant.group, sucker.group, cam); parcels.set(g.parcels); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes); items.setBigs(g.big); if (g.mower) { mower.park(g.mower); mower.load.bag = CROPS.map((_, i) => g.mower!.bag[i] ?? 0); } world.setHut(hutN()); dirt();
+world.scene.add(crops.group, items.group, belts.group, parcels.group, robots.group, mower.group, bombs.group, giant.group, sucker.group, folk.group, cam); parcels.set(g.parcels); cam.add(held.root); g.lay(); world.setField(g.grown, true); layBelts(); items.setCrates(crateN(), g.boxes); items.setBigs(g.big); if (g.mower) { mower.park(g.mower); mower.load.bag = CROPS.map((_, i) => g.mower!.bag[i] ?? 0); } world.setHut(hutN()); dirt();
 /** 強化の数で、小屋が大きくなる */
 function hutN() { return [18, 45, 80, 115].filter((n) => g.own.size >= n).length; }
-function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base)]); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); solids(); }
+function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base)]); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); folk.lay((i, j) => pass(i, j, true), [...g.tiles.keys()].filter(flows)); solids(); }
+/** このます目のコンベアが、泉まで流れるか */
+function flows(k: number) { for (let n = 0; n < 400; n++) { const d = g.tiles.get(k); if (d === undefined) return false; if (belts.drops(bi(k), bj(k), d)) return true; k = bkey(bi(k) + DIR[d][0], bj(k) + DIR[d][1]); } return false; }
 /** 物理演算の、動かない物を置きなおす */
 function solids() { items.phys?.lay(belts, [...world.solid, ...world.posts(), ...g.arms.map((k): [number, number, number] => [bx(bi(k)), bz(bj(k)), 0.3]), ...(g.giant ? [[bx(bi(g.giant.k)), bz(bj(g.giant.k)), 0.8] as [number, number, number]] : [])], world.target.hw + 0.85, -2.85 - world.target.d, FRONT + 0.6); }
-for (let i = 0; i < g.bots; i++) robots.add(0, 0, Math.PI, g.cages[i]); robots.line(bz(1));
+for (let i = 0; i < g.bots; i++) robots.add(0, 0, Math.PI, g.cages[i]); robots.line(bz(1)); folk.set(g.hands.length); folk.sold = (n, k) => { g.hands[n].done += k; g.rec.hauled += k; };
 function crateN() { return g.st.crate ? g.st.crates : 0; }
 for (const i of g.cells()) crops.add(i, g);
 
@@ -56,34 +59,38 @@ const studio = new Studio(a, crops, belts.ghost), pics = studio.pics();
 const ui = new UI(g, {
   start: () => { void snd.unlock(); playing = true; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); if (g.moving) ui.openTree(true); else ui.report(); snd.play('night'); } else { snd.play(g.dark ? 'night' : 'day1'); lock(); } }, sleep, leave: () => openStore(false),
   seeds: (c, n) => { const ok = g.buySeeds(c, n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.6 : 0.35, 1.1); if (ok) { ui.bars(); save(); } return ok; },
+  bomb: () => { const ok = g.buyBomb(); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) { ui.bars(); save(); } return ok; },
+  wage: (i, w) => { const v = g.extra(i, w), ok = g.setWage(i, w); snd.sfx(!ok ? 'error' : v ? 'buy' : 'click', ok ? 0.7 : 0.4); if (ok) save(); return ok; }, faces: () => studio.folk(folk),
   buy: (n) => { const ok = g.buy(n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) bought(n); return ok; }, opt: options, hover: () => snd.sfx('hover', 0.35),
   all: () => { let n = 0; for (;;) { const l = NODES.filter((q) => g.canBuy(q) && q.id !== LAST).sort((x, y) => x.cost - y.cost)[0]; if (!l || !g.buy(l)) break; bought(l, true); n++; } snd.sfx(n ? 'buy' : 'error', 0.8); if (n) { ui.bars(); save(); } },
   sell: () => void sellFarm(), pay: () => void payDebt(), stay: () => void stay(),
   wipe: () => { wiped = true; Game.wipe(); location.reload(); },
 }, pics, studio);
-ui.left = () => items.left + g.bagCount + robots.left + mower.left; let wiped = false, low = 0;
+ui.left = () => items.left + g.bagCount + robots.left + mower.left + folk.bags().flat().reduce((p, n) => p + n, 0); let wiped = false, low = 0;
 ui.menu(true, first); load.remove();
 
 function options() { r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, g.opt.quality) * (g.opt.quality > 1 ? 1 : 0.9) * [1, 0.8, 0.8, 0.6][low]); crops.shadows(low < 2 && g.opt.quality >= 1); snd.setVol(g.opt.se, g.opt.bgm); resize(); }
 function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); for (const c of [hut.cam, endCam]) { c.aspect = cam.aspect; c.updateProjectionMatrix(); } }
 function lock() { free = false; try { const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { free = true; }); } catch { free = true; } }
-function setTool(t: Tool) { if (mower.on || (t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.gear) || (t === 4 && !g.st.ham) || (t === 5 && !g.st.bomb)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool; } else { belts.aim(null); robots.aim(-1, true); robots.aimDock(null); } turn = 0; prevTool = g.tool === 3 ? prevTool : g.tool; g.tool = t; swing = charge = 0; snd.sfx('click', 0.5); ui.bars(); } }
+function setTool(t: Tool) { if (mower.on || (t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.gear) || (t === 4 && !g.st.ham) || (t === 5 && !g.bombs)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool; } else { belts.aim(null); robots.aim(-1, true); robots.aimDock(null); } turn = 0; prevTool = g.tool === 3 ? prevTool : g.tool; g.tool = t; swing = charge = 0; snd.sfx('click', 0.5); ui.bars(); } }
 function bought(n: Node, many = false) {
   if (n.pt) return save();
-  if (n.fx.fork) g.tool = 1; if (n.fx.vac) g.tool = 2; if (n.fx.ham) g.tool = 4; if (n.fx.bomb) { g.tool = 5; g.bombs = g.st.bombN; } if (/^c\d$/.test(n.id)) g.seed = +n.id[1];
-  if (n.fx.fork || n.fx.vac || n.fx.ham || n.fx.bomb || n.fx.mow || n.fx.field || /^c\d$/.test(n.id)) { if (!many) snd.sfx('fanfare', 0.5); }
+  if (n.fx.fork) g.tool = 1; if (n.fx.vac) g.tool = 2; if (n.fx.ham) g.tool = 4; if (/^c\d$/.test(n.id)) g.seed = +n.id[1];
+  if (n.fx.fork || n.fx.vac || n.fx.ham || n.fx.farm || n.fx.mow || n.fx.field || /^c\d$/.test(n.id)) { if (!many) snd.sfx('fanfare', 0.5); }
   if (n.fx.field) { const old = g.grown; g.grown = g.st.n; world.setField(g.grown); layBelts(); for (const i of g.cells()) if (g.crop[i] < 0 && !g.active(i, old)) g.empty.push(i); } dirt();
   if (!many) { ui.bars(); save(); }
 }
 /** 土の色を、いまの質に合わせる */
 function dirt() { const l = TRACKS[1].nodes; U.soil.value = l.filter((n) => g.own.has(n.id)).length / l.length; }
 /** 店の画面。開いているあいだは時間が止まる */
-function openStore(on: boolean) { if (on) { letGo(false); lmb = rmb = false; key.clear(); ui.openStore(true); document.exitPointerLock?.(); snd.sfx('door', 0.35, 1.4); } else { ui.openStore(false); snd.sfx('click', 0.5); lock(); save(); } }
+function openStore(on: boolean) { if (on) { letGo(false); lmb = rmb = false; key.clear(); ui.openStore(true); document.exitPointerLock?.(); snd.sfx('door', 0.35, 1.4); } else { talk = -1; ui.openWage(-1); ui.openStore(false); snd.sfx('click', 0.5); lock(); save(); } }
+/** 農夫に話しかけて、日当を決める */
+let talk = -1, talks = 0; function openWage(i: number) { talk = i; talks++; letGo(false); lmb = rmb = false; key.clear(); ui.openWage(i); document.exitPointerLock?.(); snd.sfx('click', 0.6, 0.9); }
 const atShop = () => Math.hypot(pos.x - STAND.x, pos.z - STAND.z) < 1.9;
 /** コンベアを置く。turn: 回した向き / back: 置き終わったら戻る道具 / ghost: これから置く1本 / seen: 見ている、置いてある1本 */
 let wantA = false, turn = 0, back: Tool = 0, ghost: (Belt & { ok: boolean }) | null = null, seen: Belt | null = null, peel = 0;
 /** ルンバが通れるます目 */
-function pass(i: number, j: number) { const k = bkey(i, j); if (g.tiles.has(k) || g.arms.includes(k) || g.docks.some((e) => base(e)[1] === k) || (g.giant && Math.max(Math.abs(bi(g.giant.k) - i), Math.abs(bj(g.giant.k) - j)) < 2)) return false; return j <= 0 ? j > -g.grown / 2 && Math.abs(i) * CELL <= (g.grown * CELL) / 4 : canPut(i, j, true); }
+function pass(i: number, j: number, over = false) { const k = bkey(i, j); if ((!over && g.tiles.has(k)) || g.arms.includes(k) || g.docks.some((e) => base(e)[1] === k) || (g.giant && Math.max(Math.abs(bi(g.giant.k) - i), Math.abs(bj(g.giant.k) - j)) < 2)) return false; return j <= 0 ? j > -g.grown / 2 && Math.abs(i) * CELL <= (g.grown * CELL) / 4 : canPut(i, j, true); }
 function canPut(i: number, j: number, walk = false) {
   const x = bx(i), z = bz(j); if (Math.hypot(x - PIT.x, z - PIT.z) < 1.35 || edge(x, z) > -1 || Math.hypot(x - DOOR.x, z - DOOR.z) < 1 || Math.abs(i) > OI - 3 || world.blocked(x, z, 0.5)) return false;
   if (world.reserved(x, z) || (!walk && g.docks.some((e) => base(e).includes(bkey(i, j))))) return false; return world.solid.every(([a, b, rr]) => Math.hypot(a - x, b - z) > rr + 0.15) && [-1, 1].every((s) => Math.abs(height(x + s * 0.4, z)) < 0.07 && Math.abs(height(x, z + s * 0.4)) < 0.07);
@@ -147,18 +154,18 @@ async function goHome() {
 }
 /** 抜いてあった作物は、一晩でだめになる(泉やコンベアの上、木箱や荷台の中も)。夜通し運転があれば、その前に売る */
 function spoil() {
-  const l = items.loose(), add = (b: number[]) => b.forEach((n, c) => { l[c] += n; }); items.boxes().forEach(add); robots.bags().forEach(add); add(g.bag); add(mower.load.bag);
+  const l = items.loose(), add = (b: number[]) => b.forEach((n, c) => { l[c] += n; }); items.boxes().forEach(add); robots.bags().forEach(add); folk.bags().forEach(add); folk.empty(); add(g.bag); add(mower.load.bag);
   const n = l.reduce((a, b) => a + b, 0) + items.bigs.length; if (g.st.line) { l.forEach((k, c) => { g.later += k * g.value(c, true); }); for (const k of items.bigs) g.later += g.giantValue(k.big!); g.sold += n; } else g.rec.lost += n;
   items.sweep(); items.setBigs([]); robots.empty(); g.bag = CROPS.map(() => 0); mower.load.bag = CROPS.map(() => 0); mower.load.coming = 0;
 }
 /** 農場を売って、ポイントを使う画面へ */
 async function sellFarm() {
   if (fading || !g.canSell) return; fading = true; snd.sfx('fanfare', 0.6, 0.85); ui.fade(true); await wait(0.6); g.sell(); dirt();
-  items.sweep(); items.setCrates(0, [], true); items.setBigs([]); robots.clear(); mower.load.bag = CROPS.map(() => 0); mower.park(); parcels.set([]); layBelts(); for (let i = 0; i < MAXN * MAXN; i++) crops.remove(i); ui.bars(); save(); ui.openTree(true); ui.fade(false); fading = false;
+  items.sweep(); items.setCrates(0, [], true); items.setBigs([]); robots.clear(); folk.set(0); mower.load.bag = CROPS.map(() => 0); mower.park(); parcels.set([]); layBelts(); for (let i = 0; i < MAXN * MAXN; i++) crops.remove(i); ui.bars(); save(); ui.openTree(true); ui.fade(false); fading = false;
 }
 /** 新しい農場の1日目 */
 async function moveIn() {
-  fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.6); g.settleIn(); dirt(); back = 0; world.setHut(hutN()); items.setCrates(crateN(), [], true); parcels.set(g.parcels); world.setField(g.grown, true); layBelts(); for (const i of g.cells()) if (g.crop[i] >= 0) crops.add(i, g); wake(); await wait(0.25); ui.fade(false); fading = false; ui.toast(`${g.farm}つめの農場`);
+  fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.6); g.settleIn(); folk.set(g.hands.length); dirt(); back = 0; world.setHut(hutN()); items.setCrates(crateN(), [], true); parcels.set(g.parcels); world.setField(g.grown, true); layBelts(); for (const i of g.cells()) if (g.crop[i] >= 0) crops.add(i, g); wake(); await wait(0.25); ui.fade(false); fading = false; ui.toast(`${g.farm}つめの農場`);
 }
 /** 借金を返す。夕方の農場をながめて終わる */
 let ending = 0; const endCam = new THREE.PerspectiveCamera(48, 1, 0.1, 420);
@@ -167,7 +174,7 @@ async function payDebt() {
 }
 async function stay() { if (fading) return; fading = true; ui.fade(true); await wait(0.5); ending = 0; held.root.visible = true; ui.ending(false); ui.openTree(true); snd.play('night'); ui.fade(false); fading = false; }
 /** 玄関の前に立って、朝を始める */
-function wake() { sta = g.st.sta; winded = false; mower.park(); pos.set(DOOR.x + 0.9, 0, DOOR.z + 0.2); vel.set(0, 0, 0); yaw = -0.98; pitch = -0.08; autoT = 0; robots.line(bz(1)); ui.hut(false); ui.bars(); save(); snd.play(g.day % 2 ? 'day1' : 'day2'); snd.sfx('rooster', 0.35); }
+function wake() { sta = g.st.sta; winded = false; mower.park(); pos.set(DOOR.x + 0.9, 0, DOOR.z + 0.2); vel.set(0, 0, 0); yaw = -0.98; pitch = -0.08; autoT = 0; robots.line(bz(1)); folk.set(g.hands.length); ui.hut(false); ui.bars(); save(); snd.play(g.day % 2 ? 'day1' : 'day2'); snd.sfx('rooster', 0.35); }
 /** 寝て、次の日の朝にする */
 async function sleep() {
   if (fading || g.phase !== 'hut' || ui.deal) return; if (g.moving) return moveIn(); fading = true; fading = true; snd.sfx('click', 0.6); lock(); ui.fade(true); await wait(0.45);
@@ -175,7 +182,7 @@ async function sleep() {
   const late = g.sleep(); g.grown = n; items.setCrates(crateN(), [], true); parcels.set(g.parcels); if (g.tool === 3) setTool(back); world.setField(n, true); layBelts(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] >= 0 && g.active(i)) crops.add(i, g); else crops.remove(i);
   const grew = hutN() > world.hutLevel; world.setHut(hutN()); wake(); await wait(0.25); ui.fade(false); fading = false;
   if (grew) { snd.sfx('fanfare', 0.5, 0.9); setTimeout(() => ui.toast('小屋が大きくなった'), test ? 0 : 2300); } else if (g.giant) setTimeout(() => ui.toast(`巨大${CROPS[g.giant?.c ?? 0].name}が見つかった`), test ? 0 : 2300);
-  ui.toast(`${g.day}日目` + (late >= 1 ? ` +${usd(late)}` : ''));
+  ui.toast(`${g.day}日目` + (late >= 1 ? ` +${usd(late)}` : '')); if (g.owed) setTimeout(() => ui.toast('日当が足りない'), test ? 0 : 2300);
 }
 
 addEventListener('resize', resize);
@@ -188,6 +195,7 @@ addEventListener('keydown', (e) => {
   if (ui.paused || ui.shop || ui.inHut || fading) return;
   if (e.code === 'KeyE' && atDoor() && g.phase === 'dusk') { if (!e.repeat) void goHome(); return; }
   if (e.code === 'KeyE' && !e.repeat && g.tool !== 3 && !mower.on && !items.grabbing && atShop()) return openStore(true);
+  if (e.code === 'KeyE' && !e.repeat && g.tool !== 3 && !mower.on && !items.grabbing && seenMan >= 0) return openWage(seenMan);
   if (e.code === 'KeyE' && !e.repeat && g.tool !== 3 && (mower.on || (g.power && mower.near(pos) && !items.grabbing))) { if (mower.on) dismount(); else mount(); return; }
   key.add(e.code); if (e.code === 'Space') e.preventDefault();
   if (e.code === 'Digit1') setTool(0); if (e.code === 'Digit2') setTool(1); if (e.code === 'Digit3') setTool(2); if (e.code === 'Digit4') setTool(g.tool === 3 ? back : 3); if (e.code === 'Digit5') setTool(4); if (e.code === 'Digit6') setTool(5); if (g.tool === 3) { if (e.code === 'KeyR' || e.code === 'KeyE') spin(1); }
@@ -217,7 +225,7 @@ function closeWheel(ok = true) {
 function look(dx: number, dy: number) { const s = 0.0021 * g.opt.sens; dx = Math.max(-250, Math.min(250, dx)); yaw -= dx * s; pitch = Math.max(-1.45, Math.min(1.35, pitch - dy * s)); mx += dx; my += dy; }
 function cycle(d: number) { const own = CROPS.map((_, i) => i).filter((i) => g.has(i)); if (own.length < 2) return; g.seed = own[(own.indexOf(g.seed) + d + own.length) % own.length]; snd.sfx('hover', 0.5); ui.bars(); }
 function pause() { letGo(false); ui.menu(true); lmb = rmb = false; key.clear(); save(); }
-function save() { if (wiped) return; g.big = items.bigList(); g.mower = g.st.mow ? { x: mower.pos.x, z: mower.pos.z, yaw: mower.yaw, bag: mower.load.bag } : null; g.save(items.loose(), items.boxes(), robots.bags()); }
+function save() { if (wiped) return; g.big = items.bigList(); g.mower = g.st.mow ? { x: mower.pos.x, z: mower.pos.z, yaw: mower.yaw, bag: mower.load.bag } : null; g.save(folk.bags().reduce((l, b) => l.map((n, c) => n + b[c]), items.loose()), items.boxes(), robots.bags()); }
 
 const atDoor = () => Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < 2.3;
 /** 朝のコーヒーの速さ */
@@ -274,7 +282,7 @@ function smash(k: number) {
   items.blow(x, z, R + 0.2, (e) => { e.v.copy(fly(e.p.x, e.p.z)); }); for (const i of hit) { const v = fly(cx(i), cz(i)), [a, b, c] = [v.x, v.y, v.z]; pluck(i, 0, a, b, c, true, null, true); }
   bombs.ring(x, z, R); items.burst(0, x, 0.1, z, 14, 2); snd.sfx('poof', 0.8, 0.55); snd.sfx('cut', 0.9, 0.45); if (hit.length) snd.sfx('pop', 0.8, 0.7);
 }
-/** 爆弾にんじんがはじけた */
+/** ボマーがはじけた */
 function boom(x: number, z: number) {
   const R = g.st.bombR, hit: number[] = []; if (g.working) { g.near(x, z, R, (i) => { if (g.ripe(i)) hit.push(i); }); if (byGiant(x, z, R)) yank(15); }
   const out = (px: number, pz: number) => { const m = Math.hypot(px - x, pz - z) || 1, s = 1.2 + Math.random() * 1.6; return q2.set(((px - x) / m) * s, 3.6 + Math.random() * 2.6, ((pz - z) / m) * s); };
@@ -291,6 +299,7 @@ const bot: RobotHooks = {
   pluck: (i, vx, vz, cage) => pluck(i, 0, vx, 2.6, vz, false, cage), pull: (i, lift, shake) => { if (i !== target) crops.pull(i, lift, shake, 0); }, plant: (i) => { if (g.crop[i] < 0 && g.active(i) && g.sow(i)) crops.add(i, g); },
   sfx: (n, v, r, x, z) => { const d = Math.hypot(x - pos.x, z - pos.z); if (d < 14) snd.sfx(n, (v * 0.8) / (1 + d * 0.35), r); },
 };
+const man: FolkHooks = { pluck: (i, cage) => pluck(i, 0, 0, 0, 0, false, cage), plant: bot.plant, ground: height, sfx: bot.sfx }; /** いま見ている農夫 */ let seenMan = -1;
 /** 歩ける範囲から出さない。木にもぶつかる */
 function bound(p: THREE.Vector3, r: number) {
   world.shove(p, r); const e = edge(p.x, p.z) - ROAM; if (e > 0) { const h = 0.05, gx = edge(p.x + h, p.z) - edge(p.x - h, p.z), gz = edge(p.x, p.z + h) - edge(p.x, p.z - h), l = Math.hypot(gx, gz) || 1; p.x -= (gx / l) * e; p.z -= (gz / l) * e; }
@@ -339,7 +348,7 @@ function step(dt: number) {
   belts.run = g.power; const work = g.working && !idle && !stop; if (!idle && !stop) rest(dt, mower.on || Math.hypot(vel.x, vel.z) < 0.5);
   if (idle) vel.multiplyScalar(0.8); else if (!mower.on) move(dt);
   // 草刈り機。乗っているあいだは、左クリックで荷台をあける
-  if (!idle && !stop) { const k = (a: string, b: string) => (key.has(a) || key.has(b) ? 1 : 0), on = mower.on, f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), s = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'); const was = mower.dump; pourAt = mower.update(dt, g, f, s, lmb, belts, items, ride); if (on) { yaw += mower.turn; vel.set(0, 0, 0); pos.set(mower.pos.x, mower.pos.y, mower.pos.z); robots.shove(pos.x + Math.sin(mower.yaw) * 1.2, pos.z + Math.cos(mower.yaw) * 1.2, 1.1); if (mower.dump && !was) { tips++; snd.sfx('poof', 0.6, 0.7); } if (mower.v > 0.3 && byGiant(pos.x + Math.sin(mower.yaw) * 1.5, pos.z + Math.cos(mower.yaw) * 1.5, 0.7)) yank(8 * dt); if (press || lmb) press = false; } }
+  if (!idle && !stop) { const k = (a: string, b: string) => (key.has(a) || key.has(b) ? 1 : 0), on = mower.on, f = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), s = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'); const was = mower.dump; pourAt = mower.update(dt, g, f, s, lmb, belts, items, ride); if (on) { yaw += mower.turn; vel.set(0, 0, 0); pos.set(mower.pos.x, mower.pos.y, mower.pos.z); robots.shove(pos.x + Math.sin(mower.yaw) * 1.2, pos.z + Math.cos(mower.yaw) * 1.2, 1.1); folk.shove(pos.x + Math.sin(mower.yaw) * 1.2, pos.z + Math.cos(mower.yaw) * 1.2, 1.2); if (mower.dump && !was) { tips++; snd.sfx('poof', 0.6, 0.7); } if (mower.v > 0.3 && byGiant(pos.x + Math.sin(mower.yaw) * 1.5, pos.z + Math.cos(mower.yaw) * 1.5, 0.7)) yank(8 * dt); if (press || lmb) press = false; } }
   const v = Math.min(1, Math.hypot(vel.x, vel.z) / 5); punch = Math.max(0, punch - dt * 6);
   cam.position.set(pos.x, pos.y + 1.62 + bob - Math.abs(Math.sin(walk)) * 0.045 * v, pos.z); cam.rotation.set(pitch - Math.sin(punch * Math.PI) * 0.014, yaw, Math.sin(walk) * 0.004 * v);
   if (mower.on) { mower.eye(cam.position); cam.position.y += bob * 0.4; cam.rotation.z = 0; cam.updateMatrixWorld(); }
@@ -386,9 +395,8 @@ function step(dt: number) {
   }
   // ハンマー: 押しているあいだ、ためる。離すとたたく
   slam = Math.max(0, slam - dt / 0.42); if (g.tool === 4 && !idle && !mower.on && !grab && !boxed && !box && slam <= 0 && ((press && !winded) || charge > 0)) { if (charge === 0) snd.sfx('wind', 0.3, 0.8); const was = charge; charge = Math.min(1, Math.max(charge, 0.01) + (dt / 0.5) * fast); if (was < 1 && charge >= 1) snd.sfx('hover', 0.7, 1.4); if (!lmb && charge > 0.12) { slam = 1; const k = charge; charge = 0; spend(4 + 6 * k); setTimeout(() => { if (g.phase !== 'hut') smash(k); }, test ? 0 : 90); snd.sfx('wind', 0.7, 0.9); } } else if (g.tool !== 4 || grab || box) charge = 0;
-  // 爆弾にんじん: 投げる。へった分は、時間でまたできる
-  if (st.bomb && !idle && !stop && g.bombs < st.bombN) { const n = Math.floor(g.bombs); g.bombs = Math.min(st.bombN, g.bombs + dt / st.bombT); if (Math.floor(g.bombs) !== n) ui.bars(); }
-  if (g.tool === 5 && press && !winded && !idle && !mower.on && !grab && !boxed && !box && throwT <= 0) { if (g.bombs >= 1) { g.bombs--; throwT = 0.3; spend(5); thrown++; hand.set(0.2, -0.15, -0.7).applyMatrix4(cam.matrixWorld); bombs.throw(hand, new THREE.Vector3(fwd.x * 7.5 + vel.x * 0.5, fwd.y * 7.5 + 2.3, fwd.z * 7.5 + vel.z * 0.5)); held.threw(); snd.sfx('wind', 0.6, 1.2); ui.bars(); } else snd.sfx('error', 0.3); }
+  // ボマー: 投げる。なくなったら、前の道具にもどる
+  if (g.tool === 5 && press && !winded && !idle && !mower.on && !grab && !boxed && !box && throwT <= 0) { if (g.bombs >= 1) { g.bombs--; throwT = 0.3; spend(5); thrown++; hand.set(0.2, -0.15, -0.7).applyMatrix4(cam.matrixWorld); bombs.throw(hand, new THREE.Vector3(fwd.x * 7.5 + vel.x * 0.5, fwd.y * 7.5 + 2.3, fwd.z * 7.5 + vel.z * 0.5)); held.threw(); snd.sfx('wind', 0.6, 1.2); if (!g.bombs) setTool(prevTool === 5 ? 0 : prevTool); ui.bars(); } else snd.sfx('error', 0.3); }
   if (!idle && !stop) { bombs.update(dt, (x, z) => (belts.at(x, z) >= 0 ? TOP : height(x, z)), boom, (p) => items.burst(1, p.x, p.y + 0.3, p.z, 1, 0.5)); giant.update(dt, g, TOUGH); }
   if (g.tool === 2 && rmb && !wasR && !idle && !mower.on && !grab && (!g.power || winded)) { if (winded) deny(); else snd.sfx('error', 0.3); } wasR = rmb;
   const suck = g.tool === 2 && !winded && g.power && !mower.on && work && rmb && !grab && g.bagCount < st.bag; snd.vacuum(suck || blow || mower.on, mower.on ? 0.5 + Math.abs(mower.v) * 0.07 : 1); if (suck && byGiant(pos.x + q.x * st.vacL * 0.6, pos.z + q.z * st.vacL * 0.6, st.vacL * 0.5)) yank(4 * dt); if (suck) spend(3 * dt); if (suck || shaken.size) vacuum(dt * fast, suck);
@@ -400,6 +408,7 @@ function step(dt: number) {
   }
   if (g.power && !idle && !stop) autoT = Math.min(st.auto, autoT + st.auto * dt); while (autoT >= 1) { autoT--; if (g.seeds[g.seed] < 1 && st.mail < 2) { autoT = 0; break; } const i = g.nextEmpty(); if (i < 0) { autoT = 0; break; } if (!g.sow(i)) { g.empty.push(i); autoT = 0; break; } crops.add(i, g); }
   if (stop) robots.pops(dt); else if (!idle && !g.power) robots.halt(dt); else if (!idle) robots.update(dt, g, work, pos, belts, items, bot);
+  if (!fading) folk.update(dt, g, pos, belts, items, man, ui.paused || stop || ui.store, talk); seenMan = idle || stop || mower.on || items.grabbing ? -1 : folk.look(eye, fwd); items.cages = [...(st.cage ? robots.cages : []), ...folk.cages];
   if (!idle && !stop) spoilIn(g, dt, st);
   gulp = suck ? Math.min(st.vacN, gulp + st.vacN * 2.2 * dt) : 0; items.still = stop; if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? gulpAt : undefined);
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
@@ -444,6 +453,7 @@ function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxe
     else if (g.tool === 3) t = g.stockD ? (g.docks.length < 2 ? `${L}置く <kbd>R</kbd>回す` : '') : wantA && g.arms.length < 1 ? 'コンベアの横に置く' : g.belts.length < 3 ? `${L}置く ${mouse('r')}戻す <kbd>R</kbd>回す` : '';
     else if (door && g.phase === 'dusk' && !grab) t = '<kbd>E</kbd>';
     else if (!grab && atShop()) t = '<kbd>E</kbd>店';
+    else if (seenMan >= 0 && (talks < 3 || !g.hands[seenMan].w)) t = '<kbd>E</kbd>日当';
     else if (!grab && g.power && mower.near(pos) && !(loose || target >= 0) && rides < 6) t = '<kbd>E</kbd>乗る';
     else if (grab) t = (pit || belt) && g.dropped < 12 ? '離す' : '';
     else if (g.tool === 2 && g.power && outs < 3) t = !rmb ? (blowing ? '' : mouse('r') + '長押し') : tank && (pit || belt || g.bagCount >= st.bag) ? '離すと出る' : '';
@@ -467,5 +477,5 @@ const frame = (now: number) => {
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; step(dt); draw();
   if (!ui.paused && g.phase !== 'hut' && raw < 0.5) { slow = Math.max(0, slow + (raw > 1 / 38 ? raw : -raw * 2)); if (slow > 2.5 && low < 3) { slow = 0; low++; options(); } }
 };
-if (test) Object.assign(window, { K: { a, THREE, height, CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, robots, mower, bombs, giant, putArm, putDock, dockOk, mount, dismount, yank, smash, boom, hutN, layBelts, pos, PIT, bkey, bx, bz, putBelt, plan, setStock: (n: number) => { g.stock = n; ui.bars(); }, piece: (i: number, j: number, d: number) => { const p = plan(bkey(i, j), d); return p.ok && putBelt(p); }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); dirt(); ui.bars(); }, store: openStore, wheel, held, sucker, load: (u: string) => new GLTFLoader().loadAsync(u), STAND, TRACKS, bot: (n = 1) => { for (let i = 0; i < n; i++) { g.bots++; robots.add(0, 0, Math.PI); } robots.line(bz(1)); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { if (!v) freed = rmb; rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, sta: (v?: number) => { if (v !== undefined) sta = v; return { sta, winded }; }, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
+if (test) Object.assign(window, { K: { a, THREE, height, CROPS, NODE, g, ui, step, items, crops, belts, world, hut, parcels, robots, mower, bombs, folk, openWage, giant, putArm, putDock, dockOk, mount, dismount, yank, smash, boom, hutN, layBelts, pos, PIT, bkey, bx, bz, putBelt, plan, setStock: (n: number) => { g.stock = n; ui.bars(); }, piece: (i: number, j: number, d: number) => { const p = plan(bkey(i, j), d); return p.ok && putBelt(p); }, spot: () => aimSpot(cam.position, 0), spot2: () => { q.set(-Math.sin(yaw), 0, -Math.cos(yaw)); return aimSpot(cam.position, look0); }, own: (...l: string[]) => { for (const k of l) g.own.add(k); g.refresh(); for (let i = 0; i < MAXN * MAXN; i++) if (g.crop[i] < 0) crops.remove(i); layBelts(); items.setCrates(crateN()); dirt(); ui.bars(); }, store: openStore, wheel, held, sucker, load: (u: string) => new GLTFLoader().loadAsync(u), STAND, TRACKS, bot: (n = 1) => { for (let i = 0; i < n; i++) { g.bots++; robots.add(0, 0, Math.PI); } robots.line(bz(1)); }, grow: () => { for (const i of g.cells()) { if (g.crop[i] < 0) g.crop[i] = g.seed; g.plant(i, g.crop[i], 1.3); crops.add(i, g); } g.grown = g.st.n; world.setField(g.grown, true); layBelts(); }, look: (y: number, p: number) => { yaw = y; pitch = p; }, lmb: (v: boolean) => { lmb = v; if (v) press = true; }, letGo, hold, rmb: (v: boolean) => { if (!v) freed = rmb; rmb = v; }, key, setTool, render: draw, info: () => r.info.render, cam, sta: (v?: number) => { if (v !== undefined) sta = v; return { sta, winded }; }, st: () => ({ target, swing, yaw, pitch, lmb }), play: () => { playing = true; ui.menu(false); }, goHome, sleep, MAXN, FIELD } });
 else r.setAnimationLoop(frame);

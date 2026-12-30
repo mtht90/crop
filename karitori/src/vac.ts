@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { Assets } from './assets';
 import { height } from './world';
 
-const ROPE = 1.5, RINGS = 46, SIDES = 9, RAD = 0.027;
+const ROPE = 1.5, RINGS = 46, SIDES = 12, RAD = 0.052;
 /** 掃除機の本体とホース。持っている人のうしろを、ころころついてくる */
 export class Vacuum {
   readonly group = new THREE.Group(); private body = new THREE.Group(); private wheels: THREE.Object3D[]; private hose: THREE.Mesh; private pos = new THREE.Vector3(0, 0, 99); private yaw = 0; private v = 0; private show = 0; private hop = 0; private t = 0; private lumps: number[] = [];
   private c = new THREE.CatmullRomCurve3(Array.from({ length: 6 }, () => new THREE.Vector3())); private p = new THREE.Vector3(); private d = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   constructor(a: Assets) {
     this.body.add(a.make('vacBody')); this.wheels = [1, -1].map((s) => { const w = a.make(s > 0 ? 'vacWheelL' : 'vacWheelR'); w.position.set(0.1946 * s, 0.0836, -0.1056); this.body.add(w); return w; });
-    const g = new THREE.BufferGeometry(), n = RINGS * SIDES, uv = new Float32Array(n * 2), ix: number[] = []; for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { uv.set([(i / (RINGS - 1)) * 58, j / SIDES], (i * SIDES + j) * 2); if (i < RINGS - 1) { const k = i * SIDES + j, l = i * SIDES + ((j + 1) % SIDES); ix.push(k, l, k + SIDES, l, l + SIDES, k + SIDES); } }
+    const g = new THREE.BufferGeometry(), n = RINGS * SIDES, uv = new Float32Array(n * 2), ix: number[] = []; for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { uv.set([(i / (RINGS - 1)) * 34, j / SIDES], (i * SIDES + j) * 2); if (i < RINGS - 1) { const k = i * SIDES + j, l = i * SIDES + ((j + 1) % SIDES); ix.push(k, l, k + SIDES, l, l + SIDES, k + SIDES); } }
     for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
     const t = new THREE.DataTexture(new Uint8Array([70, 72, 78, 255, 70, 72, 78, 255, 30, 31, 34, 255, 48, 50, 54, 255]), 4, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     this.hose = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); this.hose.castShadow = true; this.hose.frustumCulled = false; this.group.add(this.body, this.hose); this.group.visible = false;
@@ -32,7 +32,7 @@ export class Vacuum {
     const l = this.c.points; l[0].copy(hand); l[1].copy(hand).addScaledVector(back, 0.2); l[5].set(0, 0.274, 0.17).applyMatrix4(this.body.matrixWorld); l[4].set(0, 0.26, 0.4).applyMatrix4(this.body.matrixWorld); const slack = Math.max(0.06, 0.5 - d * 0.28);
     l[2].copy(l[1]).lerp(l[4], 0.3); l[2].y = Math.max(0.2, l[1].y * 0.62 - slack * 0.2); l[2].x += -fz * 0.16; l[2].z += fx * 0.16; l[3].copy(l[1]).lerp(l[4], 0.72); l[3].y = height(l[3].x, l[3].z) + 0.07 + Math.max(0, d - 1.2) * 0.12; l[3].x += -fz * slack * 0.5; l[3].z += fx * slack * 0.5;
     const pa = this.hose.geometry.getAttribute('position') as THREE.BufferAttribute, na = this.hose.geometry.getAttribute('normal') as THREE.BufferAttribute;
-    for (let i = 0; i < RINGS; i++) { const k = i / (RINGS - 1); this.c.getPoint(k, this.p); this.c.getTangent(k, this.d); this.a.set(0, 1, 0).cross(this.d); if (this.a.lengthSq() < 0.001) this.a.set(1, 0, 0); this.a.normalize(); this.b.crossVectors(this.d, this.a); let r = RAD * s; for (const m of this.lumps) r += 0.03 * Math.exp(-(((k - m) / 0.055) ** 2)); for (let e = 0; e < SIDES; e++) { const o = (e / SIDES) * Math.PI * 2, x = Math.cos(o), y = Math.sin(o), n = i * SIDES + e, X = this.a.x * x + this.b.x * y, Y = this.a.y * x + this.b.y * y, Z = this.a.z * x + this.b.z * y; pa.setXYZ(n, this.p.x + X * r, this.p.y + Y * r, this.p.z + Z * r); na.setXYZ(n, X, Y, Z); } }
+    for (let i = 0; i < RINGS; i++) { const k = i / (RINGS - 1); this.c.getPoint(k, this.p); this.c.getTangent(k, this.d); this.a.set(0, 1, 0).cross(this.d); if (this.a.lengthSq() < 0.001) this.a.set(1, 0, 0); this.a.normalize(); this.b.crossVectors(this.d, this.a); let r = RAD * s; for (const m of this.lumps) r += 0.045 * Math.exp(-(((k - m) / 0.055) ** 2)); for (let e = 0; e < SIDES; e++) { const o = (e / SIDES) * Math.PI * 2, x = Math.cos(o), y = Math.sin(o), n = i * SIDES + e, X = this.a.x * x + this.b.x * y, Y = this.a.y * x + this.b.y * y, Z = this.a.z * x + this.b.z * y; pa.setXYZ(n, this.p.x + X * r, this.p.y + Y * r, this.p.z + Z * r); na.setXYZ(n, X, Y, Z); } }
     pa.needsUpdate = na.needsUpdate = true;
   }
   get at() { return this.pos; }

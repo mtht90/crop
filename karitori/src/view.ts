@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import type { CropView } from './crops';
-import { bombShape } from './extras';
 import type { Game } from './state';
 import { height } from './world';
 
 const EYE = new THREE.Vector3(0, 1.531, 0.021); // 手のモデルの、目の位置
+/** 管を、長さはそのままで太くする(向きは管の軸) */
+export const FAT = (() => { const u = [0, -0.681, -0.732], k = 2.5, e = (a: number, b: number) => (a === b ? k : 0) - (k - 1) * u[a] * u[b]; return new THREE.Matrix4().set(e(0, 0), e(0, 1), e(0, 2), 0, e(1, 0), e(1, 1), e(1, 2), 0, e(2, 0), e(2, 1), e(2, 2), 0, 0, 0, 0, 1); })();
 type Clip = 'idle' | 'take' | 'hold' | 'put' | 'punch';
 /** 手と道具(フォーク・掃除機)。カメラにくっつく */
 export class Held {
   root = new THREE.Group(); private hands = new THREE.Group(); private mix: THREE.AnimationMixer; private act = {} as Record<Clip, THREE.AnimationAction>; private cur: Clip = 'idle'; private busy = 0; private grabT = 0; private showH = 1;
   private maul = new THREE.Group(); private showM = 0; private bomb: THREE.Object3D; private showB = 0; private tossT = 0; private fork: THREE.Group; private forkIn: THREE.Group; private vac = new THREE.Group(); private wand: THREE.Group; /** 管の手もとと、吸い口 */ readonly grip = new THREE.Object3D(); readonly tip = new THREE.Object3D(); private showV = 0; /** 吸い口の底。地面につく点 */ private sole: THREE.Vector3[] = []; private buzz = 0; private sway = new THREE.Vector2(); private bump = 0; private show = 0;
-  constructor(a: Assets, view: CropView) {
-    const mt = a.rig('mallet'); mt.position.y = 0.3; mt.scale.setScalar(0.72); this.maul.add(mt); this.bomb = bombShape(a, view);
+  constructor(a: Assets) {
+    const mt = a.rig('mallet'); mt.position.y = 0.3; mt.scale.setScalar(0.72); this.maul.add(mt); this.bomb = a.make('bomb');
     this.forkIn = a.make('fork'); this.forkIn.rotation.y = -Math.PI / 2; this.forkIn.position.z = -0.6; const f = new THREE.Group(); f.add(this.forkIn); this.fork = f;
-    this.wand = a.make('vacWand'); this.vac.add(this.wand, this.grip, this.tip); { const P = a.geo('vacWand').attributes.position, on = new Set<string>(); for (let i = 0; i < P.count; i++) if (P.getY(i) < -0.74) { const v = new THREE.Vector3().fromBufferAttribute(P, i), k = v.toArray().map((q) => q.toFixed(2)).join(); if (!on.has(k)) { on.add(k); this.sole.push(v); } } } this.grip.position.set(0.01, -0.02, -0.02); this.tip.position.set(0, -0.8, -0.86);
+    this.wand = a.make('vacWand'); this.wand.matrixAutoUpdate = false; this.wand.matrix.copy(FAT); this.vac.add(this.wand, this.grip, this.tip); { const P = a.geo('vacWand').attributes.position, on = new Set<string>(); for (let i = 0; i < P.count; i++) if (P.getY(i) < -0.74) { const v = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(FAT), k = v.toArray().map((q) => q.toFixed(2)).join(); if (!on.has(k)) { on.add(k); this.sole.push(v); } } } this.grip.position.set(0.01, -0.02, -0.02); this.tip.position.set(0, -0.8, -0.86);
     const h = a.hands.scene; h.position.copy(EYE).negate(); const turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(h); this.hands.add(turn); this.mix = new THREE.AnimationMixer(h);
     for (const c of a.hands.animations) { const k = this.mix.clipAction(c); this.act[c.name as Clip] = k; if (c.name !== 'idle') { k.setLoop(THREE.LoopOnce, 1); k.clampWhenFinished = true; } } this.act.idle.play();
     this.root.add(this.hands, this.fork, this.vac, this.maul, this.bomb); this.root.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
@@ -46,7 +46,7 @@ export class Held {
     this.show = ease(this.show, g.tool === 1 && !grab ? 1 : 0); this.fork.visible = this.show > 0.02;
     // ハンマー: ためるほど後ろへ振りかぶり、いっきに振りおろす
     this.showM = ease(this.showM, g.tool === 4 && !grab ? 1 : 0); this.maul.visible = this.showM > 0.02; { const s = slam > 0 ? Math.min(1, (1 - slam) * 3.2) : 0, hold = slam > 0 ? 1 - s : charge; this.maul.position.set(0.46 + sx - bx - s * 0.3, -0.58 + sy - by - (1 - this.showM) * 0.8 + hold * 0.2, -0.95 - hold * 0.12 - s * 0.35); this.maul.rotation.set(0.12 + hold * 0.45 - s * 1.5, 0.1, -0.12 + hold * 0.1); }
-    this.tossT = Math.max(0, this.tossT - dt); this.showB = ease(this.showB, g.tool === 5 && !grab && g.bombs >= 1 && !this.tossT ? 1 : 0, 14); this.bomb.visible = this.showB > 0.02; this.bomb.scale.setScalar(0.62); this.bomb.position.set(0.36 + sx - bx, -0.33 + sy - by - (1 - this.showB) * 0.6, -0.72); this.bomb.rotation.set(0.35, 0.4, -0.25);
+    this.tossT = Math.max(0, this.tossT - dt); this.showB = ease(this.showB, g.tool === 5 && !grab && g.bombs >= 1 && !this.tossT ? 1 : 0, 14); this.bomb.visible = this.showB > 0.02; this.bomb.scale.setScalar(0.62); this.bomb.position.set(0.4 + sx - bx, -0.33 + sy - by - (1 - this.showB) * 0.6, -0.72); this.bomb.rotation.set(0.35, 0.4, -0.25);
     // swing: 0→1。引いて、突いて、すくい上げる
     let px = 0.38, py = -0.4, pz = -0.3, rx = 0.44, rz = 0.1;
     if (swing > 0) { const e = (a: number, z2: number) => { const t = Math.max(0, Math.min(1, (swing - a) / (z2 - a))); return t * t * (3 - 2 * t); }; const back = e(0, 0.18) - e(0.18, 0.38), stab = e(0.18, 0.38) - e(0.42, 0.68), up = e(0.4, 0.62) - e(0.68, 1); rx += back * 0.22 - stab * 0.6 + up * 0.5; pz += back * 0.14 - stab * 0.42; py += stab * 0.02 + up * 0.08; px -= stab * 0.1; rz += up * 0.12; }

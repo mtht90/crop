@@ -4,20 +4,18 @@ import type { CropView } from './crops';
 import { bi, bj, bx, bz } from './data';
 import type { Game } from './state';
 
-/** 爆弾にんじん1本の絵。にんじんに導火線がついている */
-export function bombShape(a: Assets, v: CropView) { const o = new THREE.Group(), c = new THREE.Mesh(v.items[0], v.itemMat), f = a.rig('fuse'); c.scale.setScalar(1.15); f.position.set(0.02, 0.16, 0); f.scale.setScalar(0.75); c.castShadow = true; o.add(c, f); return o; }
 type Bomb = { o: THREE.Object3D; p: THREE.Vector3; v: THREE.Vector3; t: number; down: boolean };
-/** 投げた爆弾にんじん。地面に落ちて少しすると、はじける */
+/** 投げたボマー。地面に落ちて少しすると、はじける */
 export class Bombs {
-  readonly group = new THREE.Group(); private list: Bomb[] = []; private a: Assets; private v: CropView; private rings: { m: THREE.Mesh; t: number; r: number }[] = []; private geo = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
-  constructor(a: Assets, v: CropView) { this.a = a; this.v = v; }
-  throw(p: THREE.Vector3, v: THREE.Vector3) { const o = bombShape(this.a, this.v); this.group.add(o); this.list.push({ o, p: p.clone(), v: v.clone(), t: 0, down: false }); }
+  readonly group = new THREE.Group(); private list: Bomb[] = []; private a: Assets; private rings: { m: THREE.Mesh; t: number; r: number }[] = []; private geo = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
+  constructor(a: Assets) { this.a = a; }
+  throw(p: THREE.Vector3, v: THREE.Vector3) { const o = this.a.make('bomb'); this.group.add(o); this.list.push({ o, p: p.clone(), v: v.clone(), t: 0, down: false }); }
   /** 地面をひろがる輪 */
   ring(x: number, z: number, r: number) { const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: '#fff2c4', transparent: true, depthWrite: false })); m.position.set(x, 0.14, z); this.group.add(m); this.rings.push({ m, t: 0, r }); }
   clear() { for (const b of this.list) this.group.remove(b.o); this.list = []; }
   update(dt: number, ground: (x: number, z: number) => number, boom: (x: number, z: number) => void, spark: (p: THREE.Vector3) => void) {
     this.list = this.list.filter((b) => {
-      b.t += dt; b.v.y -= 13 * dt; b.p.addScaledVector(b.v, dt); const g = ground(b.p.x, b.p.z) + 0.12; if (b.p.y < g) { b.p.y = g; if (b.v.y < -1.5) b.v.y *= -0.3; else b.v.y = 0; b.v.x *= 0.55; b.v.z *= 0.55; b.down = true; }
+      b.t += dt; b.v.y -= 13 * dt; b.p.addScaledVector(b.v, dt); const g = ground(b.p.x, b.p.z) + 0.16; if (b.p.y < g) { b.p.y = g; if (b.v.y < -1.5) b.v.y *= -0.3; else b.v.y = 0; b.v.x *= 0.55; b.v.z *= 0.55; b.down = true; }
       const left = 1.15 - b.t, k = left < 0.45 ? 1 + Math.sin(b.t * 40) * 0.12 : 1; b.o.position.copy(b.p); b.o.rotation.set(b.down ? 0.25 : b.t * 9, b.t * 3, b.down ? 0.2 : 0); b.o.scale.setScalar(k); if (Math.random() < dt * 40) spark(b.p); if (left > 0) return true; this.group.remove(b.o); boom(b.p.x, b.p.z); return false;
     });
     this.rings = this.rings.filter((q) => { q.t += dt * 2.6; const e = 1 - (1 - Math.min(1, q.t)) ** 3; q.m.scale.setScalar(Math.max(0.01, e * q.r)); (q.m.material as THREE.MeshBasicMaterial).opacity = (1 - q.t) * 0.7; if (q.t < 1) return true; this.group.remove(q.m); (q.m.material as THREE.Material).dispose(); return false; });

@@ -192,9 +192,9 @@ export class Items {
       if (suck?.(q.p.x, q.p.z)) { if (h.take(q.c, 0) >= 0) this.call(q); continue; }
       // 木箱: 持って上を通った分だけ入る。拾いじょうずを買うと、近くからも集まる
       for (const k of this.crates) if ((k.state === 'rest' || k.state === 'held') && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < Math.max(st.reach, k.state === 'held' ? SCOOP : 0) && sum(k.bag) + k.coming + q.n <= st.bag) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
-      if (q.mode === 0 && q.rest) for (const k of this.cages) if (k.on && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < 0.75 && sum(k.bag) + k.coming + q.n <= k.cap) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
+      if (q.mode === 0 && q.rest) for (const k of this.cages) if (k.on && Math.hypot(q.p.x - k.p.x, q.p.z - k.p.z) < (k.wide ?? 0.75) && sum(k.bag) + k.coming + q.n <= k.cap) { q.mode = 6; q.t = 0; q.box = k; k.coming += q.n; break; }
     }
-    if (!this.still) for (const k of [...this.crates, ...this.cages]) spoil(k, dt, st); this.moveCrates(dt, face, st, B, h); this.draw();
+    if (!this.still) for (const k of [...this.crates, ...this.cages]) spoil(k, 'hide' in k && k.hide ? dt * 0.25 : dt, st); this.moveCrates(dt, face, st, B, h); this.draw();
     this.fleck(dt);
   }
   private moveCrates(dt: number, face: number, st: Stats, B: Belts, h: Hooks) {
@@ -228,7 +228,7 @@ export class Items {
       this.o.scale.setScalar(s); this.o.updateMatrix(); tone(m, q.a); m.setMatrixAt(m.count++, this.o.matrix);
     }
     // ルンバのかごの中身
-    for (const k of this.cages) { const all = sum(k.bag); if (!all) continue; const n = Math.max(1, Math.min(11, Math.round((all / k.cap) * 11))), step = all / n; let c = 0, acc = k.bag[0]; for (let i = 0; i < n; i++) { while (acc <= step * i && c < 6) acc += k.bag[++c]; const m = this.im[c], a = i * 2.4; if (m.count >= CAP) continue; this.o.position.set(Math.cos(a) * 0.1 * Math.min(1, i / 2), -0.33 + i * 0.013, Math.sin(a) * 0.1 * Math.min(1, i / 2)); this.o.rotation.set(1.2 + Math.sin(i * 5) * 0.3, a, 0.3); this.o.scale.setScalar(c === 6 ? 0.42 : 0.62); this.o.updateMatrix(); tone(m, k.age[c]); m.setMatrixAt(m.count++, this.mat.multiplyMatrices(k.m, this.o.matrix)); } }
+    for (const k of this.cages) { const all = sum(k.bag); if (!all || k.hide) continue; const n = Math.max(1, Math.min(11, Math.round((all / k.cap) * 11))), step = all / n; let c = 0, acc = k.bag[0]; for (let i = 0; i < n; i++) { while (acc <= step * i && c < 6) acc += k.bag[++c]; const m = this.im[c], a = i * 2.4; if (m.count >= CAP) continue; this.o.position.set(Math.cos(a) * 0.1 * Math.min(1, i / 2), -0.33 + i * 0.013, Math.sin(a) * 0.1 * Math.min(1, i / 2)); this.o.rotation.set(1.2 + Math.sin(i * 5) * 0.3, a, 0.3); this.o.scale.setScalar(c === 6 ? 0.42 : 0.62); this.o.updateMatrix(); tone(m, k.age[c]); m.setMatrixAt(m.count++, this.mat.multiplyMatrices(k.m, this.o.matrix)); } }
     for (const m of this.im) if (m.count) m.instanceMatrix.needsUpdate = m.geometry.attributes.aTone.needsUpdate = true;
   }
   private mat = new THREE.Matrix4();

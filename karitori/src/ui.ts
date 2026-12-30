@@ -1,4 +1,4 @@
-import { CROPS, NODES, POINTS, fmt, usd } from './data';
+import { CROPS, JOBS, NODES, POINTS, WAGES, fmt, usd } from './data';
 import ICONS from './icons.json';
 import { credits } from './credits';
 import { purseBoard, clockPlate, smallPlate } from './plate';
@@ -13,7 +13,7 @@ export const ico = (k: string) => `<svg viewBox="0 0 512 512" aria-hidden="true"
 /** 押すボタンを塗ったマウスの絵 */
 export const mouse = (b: 'l' | 'r' | 'm') => `<svg class="ms" viewBox="0 0 24 32" aria-label="${{ l: '左クリック', r: '右クリック', m: 'ホイール' }[b]}"><rect x="2" y="2" width="20" height="28" rx="10" fill="#fff" stroke="#0f192c" stroke-width="2.4"/><path d="${{ l: 'M12 3.2V14H3.2V12A8.8 8.8 0 0 1 12 3.2Z', r: 'M12 3.2V14H20.8V12A8.8 8.8 0 0 0 12 3.2Z', m: 'M9.6 6h4.8v8H9.6z' }[b]}" fill="#ff9a1f"/><path d="M3 14.5H21" stroke="#0f192c" stroke-width="1.8"/></svg>`;
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
+export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; wage(i: number, w: number): boolean; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export class UI {
@@ -32,6 +32,7 @@ export class UI {
       <div id="toast"></div><div id="way"><b></b><i></i></div>
     </div>
     <section id="store" hidden></section>
+    <section id="wage" hidden></section>
     <section id="shop" hidden></section>
     <section id="report" hidden><div class="paper"><h2></h2><div class="rows"></div><div class="sum"></div><div class="notes"></div><button class="next">スキルツリー</button></div></section>
     <section id="deal" hidden></section><section id="end" hidden></section>
@@ -43,7 +44,7 @@ export class UI {
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
     this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), sell: () => this.ask(), pay: h.pay, all: h.all, ico, path }, NODES); $('#shop').append(this.tree.el);
     this.farm = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log() {}, sell() {}, pay() {}, all() {}, ico, path }, POINTS); $('#shop').append(this.farm.el); this.h = h;
-    this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
+    this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, bomb: h.bomb, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
     $('.cr').onclick = () => { const c = $('.credits'); c.hidden = !c.hidden; };
     $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
     const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す?'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };
@@ -51,10 +52,20 @@ export class UI {
     this.skin(); this.bars();
   }
   private skin() { for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-board'; e.innerHTML = purseBoard(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-board'; this.tree.money(this.g.coins); this.farm.money(0); }
-  menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#store', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
+  menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#store', '#wage', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
   openTree(on: boolean) { this.shop = on; $('#shop').hidden = !on; if (!on) { this.ask(false); return; } const m = this.g.moving, t = m ? this.farm : this.tree; this.tree.el.hidden = m; this.farm.el.hidden = !m; t.open(); t.money(this.g.coins); }
   openStore(on: boolean) { this.store = on; $('#store').hidden = !on; document.body.classList.toggle('buying', on); if (on) this.stand.open(); else this.stand.close(); }
-  private h!: Hooks;
+  private h!: Hooks; private face: string[] | null = null;
+  /** 農夫の日当を決める板。つまみを動かすと、仕事の内容と数が変わる */
+  openWage(i: number) {
+    const on = i >= 0, e = $('#wage'); this.store = on; e.hidden = !on; document.body.classList.toggle('buying', on); if (!on) return; const g = this.g, q = g.hands[i], pic = (this.face ??= this.h.faces()); let w = q.w;
+    e.innerHTML = `<div class="wg"><button class="x" aria-label="閉じる"><kbd>E</kbd></button><div class="who">${pic.map((p, k) => `<img src="${p}" alt="" data-j="${k - 1}">`).join('')}</div><div class="set"><h3>日当</h3><output></output><div class="sl"><input type="range" min="0" max="${WAGES.length - 1}" step="1" value="${w}" aria-label="日当"><i>${WAGES.slice(1).map((v, k) => `<s class="${k % 3 ? '' : 'big'}" style="left:${((k + 1) / (WAGES.length - 1)) * 100}%"></s>`).join('')}</i></div><ul>${JOBS.map((t, k) => `<li data-j="${k}">${t}</li>`).join('')}</ul><p></p><button class="btn ok"></button></div></div>`;
+    const draw = () => {
+      const v = WAGES[w], up = g.extra(i, w), b = $<HTMLButtonElement>('.ok', e); $('output', e).textContent = usd(v.pay); $('p', e).textContent = v.n ? `1日 ${fmt(v.n)}個まで` : '働かない'; e.style.setProperty('--k', String(w / (WAGES.length - 1))); for (const m of e.querySelectorAll<HTMLElement>('[data-j]')) { m.classList.toggle('on', +m.dataset.j! === v.job); m.classList.toggle('in', +m.dataset.j! < v.job); }
+      b.textContent = up ? `${usd(up)} はらう` : w === q.w ? '決まり' : '明日から'; b.classList.toggle('dim', up > g.coins);
+    }; draw(); const r = $<HTMLInputElement>('input', e); r.oninput = () => { w = +r.value; draw(); this.h.hover(); }; r.focus({ preventScroll: true });
+    $('.x', e).onclick = () => this.h.leave(); e.onclick = (k) => { if (k.target === e) this.h.leave(); }; $('.ok', e).onclick = () => { if (w === q.w && !g.extra(i, w)) return this.h.leave(); if (this.h.wage(i, w)) this.h.leave(); else { const c = $('.set', e); c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); } };
+  }
   /** 農場を売る前の確認 */
   ask(on = true) {
     const e = $('#deal'); this.deal = on; e.hidden = !on; if (!on) return;
@@ -72,7 +83,7 @@ export class UI {
     const g = this.g, r = g.rec; this.openTree(false); $('#report').hidden = false; $('#report h2').textContent = `${g.day}日目`;
     $('#report .rows').innerHTML = CROPS.map((c, i) => (r.sold[i] ? `<div><img src="${this.icons[i]}" alt="${c.name}"><b>×${fmt(r.sold[i])}</b></div>` : '')).join('') + (r.gold ? `<div class="gold">${ico('sparkles')}<b>×${r.gold}</b></div>` : '');
     $('#report .sum').innerHTML = `${top ? '<em>新記録</em>' : ''}<b style="font-size:${Math.min(38, 560 / usd(r.coins).length)}px">${usd(r.coins)}</b>`;
-    $('#report .notes').innerHTML = (r.fresh ? `<p>とれたて ×${fmt(r.fresh)}</p>` : '') + (r.lost ? `<p>だめになった ×${fmt(r.lost)}</p>` : '') + (g.later >= 1 ? `<p>翌朝 +${usd(g.later)}</p>` : '');
+    $('#report .notes').innerHTML = (r.fresh ? `<p>とれたて ×${fmt(r.fresh)}</p>` : '') + (r.lost ? `<p>だめになった ×${fmt(r.lost)}</p>` : '') + (r.pay ? `<p>農夫 ×${fmt(r.hauled)} −${usd(r.pay)}</p>` : '') + (g.later >= 1 ? `<p>翌朝 +${usd(g.later)}</p>` : '');
   }
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
@@ -82,7 +93,7 @@ export class UI {
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {
-    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [g.stockD ? 'dock' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer', 'ハンマー', g.st.ham], ['bomb', '爆弾', g.st.bomb, String(Math.floor(g.bombs))]];
+    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [g.stockD ? 'dock' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer', 'ハンマー', g.st.ham], ['bomb', 'ボマー', g.bombs, String(g.bombs)]];
     return l.map(([i, name, on, num]) => ({ name, pic: this.pics.tool[i], off: !on, num: on ? num : undefined }));
   }
   seedSlices(): Slice[] { const g = this.g; return CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: this.icons[i], num: g.has(i) ? fmt(g.seeds[i]) : undefined })); }

@@ -47,12 +47,13 @@ export const BASE = {
   hands: 1, crate: 0, bag: 10, home: 0, crates: 1, thr: 2.2,
   mouth: 1, suck: 0, combo: 0, beltP: 0, belts: 0, beltV: 1, hop: 0, line: 0,
   fork: 0, forkW: 1, forkD: 1.15, forkT: 0.62, twice: 0, vac: 0, vacL: 2, vacP: 4.5, vacA: 0.2, /** 一度に吸える株 */ vacN: 3, storm: 0, blow: 0.5,
-  field: 0, auto: 0, sow: 0.3, grow: 1, dbl: 0, night: 0, replant: 0,
+  field: 0, auto: 0, sow: 0.3, /** 育つ時間 / 株ごとの育つ速さのばらつき。どちらも、やせた土ほど大きい */ grow: 1.5, vary: 0.75, dbl: 0, night: 0, replant: 0,
   c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, c6: 0, p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1, gold: 0, goldX: 1, dawn: 0,
   bots: 0, botV: 0.5, botP: 1.2, botSow: 0, cage: 0, arms: 0, armV: 0.5,
   /** 電池のもつ秒 / 充電の速さ / 充電台 / アームが拾う */ botT: 24, chgV: 0.38, docks: 0, pick: 0,
   /** 草刈り機: 刃の幅、速さ、力、荷台に積める数、走りながら種まき */ mow: 0, mowW: 1.5, mowV: 3, mowP: 30, cart: 0, mowSow: 0,
-  /** ハンマー: 広さ、飛ばす距離 / 爆弾にんじん: 広さ、持てる数、1本できる秒 */ ham: 0, hamR: 1.35, hamT: 2, bomb: 0, bombR: 1.9, bombN: 3, bombT: 5,
+  /** ハンマー: 広さ、飛ばす距離 / ボマー: 広さ、持てる数 */ ham: 0, hamR: 1.35, hamT: 2, bombR: 1.9, bombN: 3,
+  /** 雇った農夫 */ farm: 0,
   /** 巨大作物が朝に見つかる確率と、値うち */ giant: 0, giantX: 1,
   price: 1, bulk: 0, variety: 0, early: 0, later: 0, fame: 0,
   /** 鮮度のもち: 抜いたあと、植わっているあいだ、入れ物の中、コンベアの上 / とれたての上乗せ */ keep: 1, keepG: 1, keepB: 1, keepL: 2, fresh: 0,
@@ -75,7 +76,7 @@ export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
   bots: ['ルンバ', (v) => v + '台'], botV: ['ルンバの速さ', (v) => pct(v / BASE.botV)], botP: ['ルンバの引く力', (v) => pct(v / BASE.botP)], botSow: ['ルンバがまく確率', pct], cage: ['かごに入る数', (v) => fmt(v) + '個'], arms: ['アーム', (v) => v + '台'], armV: ['アームの速さ', (v) => pct(v / BASE.armV)],
   botT: ['電池', (v) => v + '秒'], chgV: ['充電の速さ', (v) => pct(v / BASE.chgV)], docks: ['充電台', (v) => v + '台'],
   mowW: ['刃の幅', (v) => v.toFixed(1) + 'm'], mowV: ['草刈り機の速さ', (v) => pct(v / BASE.mowV)], mowP: ['抜く力', x1], cart: ['荷台に積める数', (v) => fmt(v) + '個'],
-  hamR: ['たたく広さ', (v) => (v * 2).toFixed(1) + 'm'], hamT: ['飛ばす距離', (v) => x1(v) + 'm'], bombR: ['爆発の広さ', (v) => (v * 2).toFixed(1) + 'm'], bombN: ['持てる数', (v) => v + '本'], bombT: ['1本できる時間', (v) => x1(v) + '秒'],
+  hamR: ['たたく広さ', (v) => (v * 2).toFixed(1) + 'm'], hamT: ['飛ばす距離', (v) => x1(v) + 'm'], bombR: ['爆発の広さ', (v) => (v * 2).toFixed(1) + 'm'], bombN: ['持てる数', (v) => v + '個'], farm: ['農夫', (v) => v + '人'],
   giant: ['朝に見つかる確率', pct], giantX: ['巨大作物の値うち', (v) => '×' + x1(v)],
   chain: ['つられて抜ける確率', pct], gold: ['金の作物が出る確率', (v) => x1(v * 100) + '%'], goldX: ['金の作物の値うち', (v) => `${GOLD * v}個ぶん`],
   keep: ['抜いたあとのもち', pct], keepG: ['畑でのもち', pct], keepB: ['入れ物の中でのもち', pct], keepL: ['コンベアの上でのもち', pct], fresh: ['とれたての売り値', (v) => '+' + pct(FRESH[0] - 1 + v)],
@@ -135,6 +136,9 @@ const T: Record<Branch, Row[]> = {
     ['rc', 0, 10, '大きなかご', '', 'basket', 'rb3', { cage: 'x6' }, 11000],
     ['rm2', 2, 9, 'ルンバのモーター 2', '', 'gears', 'rb3', { botV: 'x1.5', botP: 'x3.5', armV: 'x1.55', botSow: '+0.65' }, 34000],
     ['rb4', 1, 10, 'ルンバ 4号', '', 'robot', 'rb3', { bots: '+1' }, 490000, 1],
+    ['fm1', 1, 11, '農夫をやとう', '朝、小屋の前に来る。日当を決めると、その分だけ働く。', 'farmer', 'rb4', { farm: '+1' }, 5000000, 1],
+    ['fm2', 1, 12, '農夫 2人目', '', 'farmer', 'fm1', { farm: '+1' }, 25000000],
+    ['fm3', 2, 12, '農夫 3人目', '', 'farmer', 'fm2', { farm: '+1' }, 120000000],
     ['rm3', 2, 10, 'ルンバのモーター 3', '', 'gears', 'rm2', { botV: 'x1.4', botP: 'x3.2', armV: 'x1.6' }, 1100000],
     ['ra3', 0, 11, '拾うアーム', '近くに落ちた作物も、アームがコンベアへのせる。', 'claw', 'rc', { pick: '+1' }, 24000, 1],
     ['bt1', 3, 10, '大きな電池', 'ルンバが長く走れる。', 'battery', 'rm2', { botT: 'x2' }, 30000],
@@ -185,10 +189,9 @@ const T: Record<Branch, Row[]> = {
     ['gi2', 2, -6, 'もっと巨大に', '', 'giantcrop', 'x5', { giant: '+0.3', giantX: 'x2.5' }, 1400000],
     ['w5', 1, 0, '敷きわら', '植わっている作物が傷みにくくなる。', 'hills', 'o', { keepG: 'x1.3' }, 14],
     ['w6', 6, -3, '朝ぎり', '植わっている作物が、もっと傷みにくくなる。', 'rain', 'bm3', { keepG: 'x1.6' }, 52000],
-    ['bm1', 4, -2, '爆弾にんじん', '投げると、まわりの作物が全部抜ける。', 'bomb', 'p0', { bomb: '+1' }, 9000, 1],
-    ['bm2', 5, -2, '火薬の肥料', '', 'fert', 'bm1', { bombR: '+0.9' }, 33000],
-    ['bm3', 5, -3, 'ふくろいっぱい', '', 'pack2', 'bm1', { bombN: '+4', bombT: 'x0.5' }, 46000],
-    ['bm4', 6, -2, '大爆発', '', 'boom', 'bm2', { bombR: '+1.6' }, 860000],
+    ['bm2', 4, -2, '火薬を足す', '店のボマーが強くなる。', 'bomb', 'p0', { bombR: '+0.9' }, 22000, 1],
+    ['bm3', 5, -3, 'ふくろいっぱい', 'ボマーを、もっと持てる。', 'pack2', 'bm2', { bombN: '+6' }, 46000],
+    ['bm4', 5, -2, '大爆発', '店のボマーが、もっと強くなる。', 'boom', 'bm2', { bombR: '+1.6' }, 860000, 1],
     ['g1', 3, -4, '金の作物', 'まれに金の作物が混じる。抜いたその場で大金になる。', 'sparkles', 'c2', { gold: '+0.01' }, 31000, 1],
     ['g2', 3, -5, '金の種', '金の作物が出やすくなる。', 'apple', 'g1', { gold: '+0.015' }, 50000],
     ['g3', 3, -6, '純金', '金の作物の値うちが上がる。', 'goldstack', 'g2', { goldX: 'x2' }, 790000],
@@ -279,10 +282,16 @@ export type Track = { id: 'land' | 'soil' | 'dung' | 'mail'; name: string; icon:
 const track = (id: Track['id'], name: string, icon: string, l: [string, Node['fx'], number][], names?: string[]): Track => ({ id, name, icon, names, nodes: l.map(([k, fx, cost], i): Node => ({ id: k, b: 'G', x: 0, y: 0, name, desc: '', icon, need: i ? [l[i - 1][0]] : [], fx, cost, big: false })) });
 export const TRACKS: Track[] = [
   track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000]]),
-  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.82' }, 20], ['f5', { grow: 'x0.82' }, 410], ['f9', { grow: 'x0.82' }, 9000], ['so4', { grow: 'x0.82' }, 120000], ['so5', { grow: 'x0.8' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
+  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.667', vary: 'x0.65' }, 20], ['f5', { grow: 'x0.8', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.775', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.775', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.75', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
   track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
   track('mail', '種の定期便', 'mail', [['ml1', { mail: '+1' }, 260], ['ml2', { mail: '+1' }, 26000]], ['なし', '毎朝、畑いっぱい', 'なくなったらすぐ']),
 ];
+/** 店のボマー1個の値段。火薬を足すほど高い */
+export const BOMB = [500, 2500, 20000];
+/** 農夫の日当。上から順に、仕事が増えて、内容も変わる。job: 0 ひろう / 1 抜く / 2 まく / 3 とれたてを選ぶ、n: 1日にはこぶ数 */
+export type Wage = { pay: number; n: number; job: number };
+export const WAGES: Wage[] = ([[0, 0, -1], [30000, 80, 0], [50000, 130, 0], [80000, 200, 0], [150000, 400, 1], [220000, 600, 1], [300000, 800, 1], [500000, 1200, 2], [750000, 1700, 2], [1000000, 2200, 2], [1500000, 3000, 3], [2200000, 4000, 3], [3000000, 5000, 3]] as const).map(([pay, n, job]) => ({ pay, n, job }));
+export const JOBS = ['落ちた作物をひろう', '抜いて運ぶ', '抜いたあとに種もまく', 'とれたてを選んで走る'];
 export const FARM = TRACKS.flatMap((t) => t.nodes);
 /** 最後のアップグレード。買うと農場を売れる */
 export const LAST = 's14';

@@ -59,8 +59,8 @@ const VERT = (o: Opt) => `#include <begin_vertex>
 #else
   vec3 iw = vec3(0.0);
 #endif
-${o.crop ? `{ float g = clamp((uNow - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.14, 1.0, g * (2.0 - g) * 0.55 + g * g * 0.45);
-  float pop = clamp((uNow - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
+${o.crop ? `{ float g = clamp((uNow - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.12, 0.7, pow(g, 1.25));
+  float pop = clamp((uNow - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; if (g >= 1.0) s = mix(0.7, 1.0, clamp(pop * 5.0, 0.0, 1.0)); s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
   transformed *= s; transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5; float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z;
   float old = (uNow - aGrow.x - aGrow.y) * aGrow.z, w = g < 1.0 ? 0.0 : -1.0 + ${SOIL.slice(1).map((v) => `clamp((old - ${v.toFixed(1)}) / 4.0 + 1.0, 0.0, 1.0)`).join(' + ')};
   // しなびるほど、葉がたれて、かたむく

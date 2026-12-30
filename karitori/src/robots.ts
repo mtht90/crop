@@ -7,7 +7,7 @@ import type { Item, Items } from './items';
 import type { Dock, Game } from './state';
 
 /** ルンバの背中のかご。p は中身が飛びこむ所 / m は絵の場所 */
-export type Cage = { p: THREE.Vector3; bag: number[]; age: number[]; coming: number; cap: number; /** 集めているか */ on: boolean; m: THREE.Matrix4 };
+export type Cage = { p: THREE.Vector3; bag: number[]; age: number[]; coming: number; cap: number; /** 集めているか */ on: boolean; m: THREE.Matrix4; /** 中身を描かない(袋) */ hide?: boolean; /** 集める広さ */ wide?: number };
 type Pose = { y: number; r: number; h: number; p: number; w: number };
 type Bot = { n: number; o: THREE.Object3D; wheels: THREE.Object3D[]; basket: THREE.Object3D; mark: THREE.Sprite; cage: Cage; x: number; z: number; yaw: number; v: number; path: number[]; to: 'work' | 'dock' | 'park' | 'charge' | ''; arm: Arm | null; /** 電池(0〜1)と、向かっている充電台。lift: 台の上にのった高さ / mx, mz, my: この一コマで動いた分 */ pow: number; pad: Pad | null; lift: number; mx: number; mz: number; my: number; held: boolean; think: number; block: number; tries: number; ghost: number; lost: number; bob: number; tug: Set<number>; up: number; /** 帰り道の電池を、次に見なおすまでの秒 */ chk: number };
 type Arm = { k: number; x: number; z: number; belt: number; dock: number; dx: number; dz: number; o: THREE.Object3D; parts: THREE.Object3D[]; pose: Pose; from: Pose; step: number; t: number; line: Bot[]; pop: number; spill: number; /** 落ちている作物を拾う動き。-1 は休み */ pk: number; grip: Item[]; tx: number; tz: number; rest: number };
@@ -146,7 +146,6 @@ export class Robots {
       b.basket.visible = st.cage > 0; b.cage.cap = st.cage; if (!b.held) { b.basket.position.set(b.x, SEAT + HANG + b.o.position.y, b.z); b.basket.rotation.set(0, b.yaw + Math.PI / 2, 0); } b.basket.updateMatrix(); b.cage.p.set(b.x, SEAT - 0.25, b.z);
       const fill = b.to === 'charge' && !b.path.length, low = b.pow <= 0; b.mark.visible = fill || low || b.lost > 2; b.mark.material = fill ? this.cell.fill : low ? this.cell.low : this.badge; b.mark.position.set(b.x, 1.25 + b.lift + Math.sin(g.now * 4) * 0.05, b.z);
     }
-    items.cages = g.st.cage ? this.cages : [];
   }
   private drive(b: Bot, dt: number, g: Game, work: boolean, you: THREE.Vector3, h: RobotHooks, ridden: boolean) {
     const st = g.st; b.think -= dt; b.ghost = Math.max(0, b.ghost - dt); if (b.held) { b.v = 0; return; } if (b.pow <= 0 && !b.pad) { b.v = 0; b.cage.on = false; for (const i of b.tug) h.pull(i, 0, 0); b.tug = new Set(); return; }

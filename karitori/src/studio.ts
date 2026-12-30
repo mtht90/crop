@@ -3,7 +3,8 @@ import type { Assets } from './assets';
 import { cropCrate } from './crate';
 import type { CropView } from './crops';
 import { CROPS, FIELD, TRACKS } from './data';
-import { bombShape } from './extras';
+import type { Folk } from './folk';
+import { FAT } from './view';
 
 /** 画面に出す絵。どれも、ゲームの中の実物を撮ったもの */
 export type Pics = { crops: string[]; tool: Record<'hand' | 'fork' | 'vac' | 'belt' | 'arm' | 'dock' | 'hammer' | 'bomb', string>; /** 畑の強化の絵。段ごと */ farm: Record<string, string[]> };
@@ -30,8 +31,8 @@ export class Studio {
     const { a, r } = this; r.setPixelRatio(1); r.setSize(Q, Q, false); const crop = (i: number) => new THREE.Mesh(this.view.items[i], this.view.itemMat), dock = new THREE.Group(), pad = a.rig('dockPad'), sun = a.rig('dockSun'); pad.rotation.y = -Math.PI / 2; dock.add(pad, sun);
     return {
       crops: CROPS.map((_, i) => this.shot(crop(i), [0.35, 0.5, 0.45])),
-      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(bombShape(a, this.view), [0.3, 0.4, 0.5]) },
-      farm: { land: FIELD.slice(0, TRACKS[0].nodes.length + 1).map((_, i) => this.shot(this.plot(0.42, Math.min(6, i + 2)), [0.62, 0.75, 0])), soil: TRACKS[1].names!.map((_, i) => this.shot(this.plot(i / 5, i >> 1, 1), [0.62, 0.75, 0])), dung: [this.shot(a.make('sack'), [0.45, 0.5, 0])], mail: [this.shot(a.make('carton'), [0.45, 0.6, 0])] },
+      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(a.make('bomb'), [0.25, 0.5, 0]) },
+      farm: { land: FIELD.slice(0, TRACKS[0].nodes.length + 1).map((_, i) => this.shot(this.plot(0.42, Math.min(6, i + 2)), [0.62, 0.75, 0])), soil: TRACKS[1].names!.map((_, i) => this.shot(this.plot(i / 5, 3, 1.43, [0.75, 0.55, 0.36, 0.2, 0.1, 0][i]), [0.62, 0.75, 0])), dung: [this.shot(a.make('sack'), [0.45, 0.5, 0])], mail: [this.shot(a.make('carton'), [0.45, 0.6, 0])] },
     };
   }
   /** 置く前のすけた面を、撮るあいだだけ、すけなくする */
@@ -49,19 +50,21 @@ export class Studio {
     mx.stopAllAction(); return o;
   }
   private vac() {
-    const { a } = this, o = new THREE.Group(), w = a.make('vacWand'); o.add(a.make('vacBody'), w); for (const s of [1, -1]) { const q = a.make(s > 0 ? 'vacWheelL' : 'vacWheelR'); q.position.set(0.1946 * s, 0.0836, -0.1056); o.add(q); } w.position.set(0.42, 0.86, 0.75); w.rotation.y = 2.6;
-    const c = new THREE.CatmullRomCurve3([[0, 0.274, 0.17], [0, 0.25, 0.42], [0.25, 0.12, 0.75], [0.62, 0.35, 0.75], [0.6, 0.8, 0.7], [0.42, 0.85, 0.73]].map((p) => new THREE.Vector3(...p))); o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 80, 0.03, 10), lamb(0x3a3d44))); return o;
+    const { a } = this, o = new THREE.Group(), w = new THREE.Group(), f = a.make('vacWand'); f.matrixAutoUpdate = false; f.matrix.copy(FAT); w.add(f); o.add(a.make('vacBody'), w); for (const s of [1, -1]) { const q = a.make(s > 0 ? 'vacWheelL' : 'vacWheelR'); q.position.set(0.1946 * s, 0.0836, -0.1056); o.add(q); } w.position.set(-0.05, 0.92, 0.42); w.rotation.set(0.25, 2.3, 0.12);
+    const c = new THREE.CatmullRomCurve3([[0, 0.274, 0.17], [0, 0.25, 0.42], [0.3, 0.16, 0.62], [0.48, 0.5, 0.55], [0.3, 0.92, 0.45], [-0.03, 0.93, 0.42]].map((p) => new THREE.Vector3(...p))); o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 80, 0.055, 12), lamb(0x6a6f7a))); return o;
   }
   private belt() {
     const o = new THREE.Group(), [body, top] = this.ghost.children as THREE.Mesh[], m = top.material as THREE.Material;
     for (let i = -1; i < 2; i++) { const b = new THREE.Mesh(body.geometry, this.a.part('belt')[0].material), t = new THREE.Mesh(top.geometry, m); b.position.x = t.position.x = i * 0.45; t.position.y = 0.01; o.add(b, t); } return o;
   }
-  /** 切りとった畑。k: 土のよさ(0〜1) / n: 一辺の株の数 */
-  private plot(k: number, n: number, size = n * 0.42 + 0.17) {
+  /** 雇った農夫の絵。仕事の内容ごとに、服の色がちがう */
+  folk(f: Folk) { this.r.setPixelRatio(1); this.r.setSize(Q * 1.5, Q * 1.5, false); return ([[-1, 'idle', 0.4], [0, 'run', 0.25], [1, 'dig', 0.3], [2, 'bag', 0.2], [3, 'bag', 0.55]] as const).map(([j, p, t]) => this.shot(f.body(j, p, t), [0.08, 0.45, 0])); }
+  /** 切りとった畑。k: 土のよさ(0〜1) / n: 一辺の株の数 / odd: 育ちのばらつき */
+  private plot(k: number, n: number, size = n * 0.42 + 0.17, odd = 0) {
     const o = new THREE.Group(), t = this.a.tex.soil.clone(); t.repeat.set(size / 1.4, size / 1.4); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     const stop: [string, number][] = [['#f3dcb4', 5.5], ['#b98a5c', 3], ['#5b4030', 1.6]], i = Math.min(1, Math.floor(k * 2)), c = (j: number, b: number) => new THREE.Color(stop[j][0]).multiplyScalar(b * stop[j][1]), mix = (b: number) => c(i, b).lerp(c(i + 1, b), k * 2 - i), top = lamb(mix(1), t), side = lamb(mix(0.11));
     o.add(new THREE.Mesh(new THREE.BoxGeometry(size, 0.28, size), [side, side, top, side, side, side])); const g = this.view.items[0], b = new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute);
-    for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { const m = new THREE.Mesh(g, this.view.itemMat); m.position.set((x - (n - 1) / 2) * 0.42, 0.16 - (b.max.y + b.min.y) / 2, (z - (n - 1) / 2) * 0.42); m.rotation.y = x * 2.1 + z; o.add(m); } return o;
+    for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { const m = new THREE.Mesh(g, this.view.itemMat); m.position.set((x - (n - 1) / 2) * 0.42, 0.16 - (b.max.y + b.min.y) / 2, (z - (n - 1) / 2) * 0.42); m.rotation.y = x * 2.1 + z; if (odd) { const s = 1 - odd * [0.75, 0.2, 1, 0, 0.9, 0.45, 1.05, 0.6, 0.1][(x * 3 + z) % 9]; m.scale.setScalar(s); m.position.y = 0.16 - ((b.max.y + b.min.y) / 2) * s; } o.add(m); } return o;
   }
 
   /** 二段の棚と、種の木箱7つ */
