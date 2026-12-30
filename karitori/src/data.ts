@@ -49,14 +49,14 @@ export const BASE = {
   hands: 1, crate: 0, bag: 10, home: 0, crates: 1, thr: 2.2,
   mouth: 1, suck: 0, combo: 0, beltP: 0, belts: 0, beltV: 1, hop: 0, line: 0,
   fork: 0, forkW: 1, forkD: 1.15, forkT: 0.62, twice: 0, vac: 0, vacL: 2, vacP: 4.5, vacA: 0.2, /** 一度に吸える株 */ vacN: 3, storm: 0, blow: 0.5,
-  field: 0, auto: 0, sow: 0.3, /** 育つ時間 / 株ごとの育つ速さのばらつき。どちらも、やせた土ほど大きい */ grow: 1.5, vary: 0.75, dbl: 0, night: 0, replant: 0,
+  field: 0, auto: 0, sow: 0.3, /** 育つ時間 / 株ごとの育つ速さのばらつき。どちらも、やせた土ほど大きい */ grow: 2.4, /** 水をかけていない株は、育つ時間がさらに何倍か。土がよくなるほど小さい */ dryK: 8, vary: 0.75, dbl: 0, night: 0, replant: 0,
   c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, c6: 0, p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1, gold: 0, goldX: 1, dawn: 0,
   bots: 0, botV: 0.5, botP: 1.2, botSow: 0, cage: 0, arms: 0, armV: 0.5,
   /** 電池のもつ秒 / 充電の速さ / 充電台 / アームが拾う */ botT: 24, chgV: 0.38, docks: 0, pick: 0,
   /** 草刈り機: 刃の幅、速さ、力、荷台に積める数、走りながら種まき */ mow: 0, mowW: 1.5, mowV: 3, mowP: 30, cart: 0, mowSow: 0,
   /** ハンマー: 広さ、飛ばす距離 / ボマー: 広さ、持てる数 */ ham: 0, hamR: 1.35, hamT: 2, bombR: 1.9, bombN: 3,
   /** 雇った農夫 */ farm: 0,
-  /** ホース: 一度にぬれる半径、水の勢い / ぬれている秒 / ぬれた土で育つ時間が何倍になるか */ hose: 0, hoseW: 0.42, hoseV: 6.5, wetT: 60, wetK: 0.6,
+  /** ホース: 一度にぬれる半径、水の勢い / ぬれている秒 / ぬれた土で育つ時間が何倍になるか */ hose: 0, hoseW: 0.42, hoseV: 6.5, wetT: 60, wetK: 0.6, /** じょうろ1ぱいで出せる秒 */ can: 8,
   /** スプリンクラー: 数、届く半径 */ sprs: 0, sprR: 2.4,
   /** コンポスター: 数、1秒に何個くさるか、作物1つから何株分とれるか / 堆肥: 何回の収穫までもつか、2個とれる確率、自動の種まきでも使う */ bins: 0, binV: 0.6, binX: 2, richN: 3, richD: 0.25, richA: 0,
   /** 選別機: 数、通った作物の売り値、しなびた作物もふつうの値段になる */ sorts: 0, sortP: 0.3, sortF: 0,
@@ -78,7 +78,7 @@ export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
   mouth: ['泉の大きさ', pct], suck: ['吸いこむ広さ', (v) => x1(v) + 'm'], combo: ['つづけて入れたときの売り値', (v) => '+' + pct(v)], beltP: ['コンベアで届いた作物', (v) => '+' + pct(v)], belts: ['コンベア', (v) => v + '本'], beltV: ['コンベアの速さ', (v) => pct(v / BASE.beltV)], hop: ['コンベアへ飛ぶ距離', (v) => x1(v) + 'm'],
   forkW: ['ひと振りの幅', (v) => v.toFixed(1) + 'm'], forkD: ['ひと振りの奥行き', (v) => v.toFixed(1) + 'm'], forkT: ['振る速さ', (v) => (1 / v).toFixed(1) + '回/秒'],
   vacL: ['届く長さ', (v) => v.toFixed(1) + 'm'], vacP: ['吸う力', x1], vacN: ['一度に吸える数', (v) => fmt(v) + '株'], vacA: ['吸い口の広さ', (v) => Math.round((v * 360) / Math.PI) + '度'], blow: ['吹き出す速さ', pct],
-  field: ['畑', (v) => fmt(FIELD[v] ** 2) + '株'], auto: ['自動の種まき', (v) => `毎秒${v}株`], sow: ['まく幅', (v) => (v * 2).toFixed(1) + 'm'], grow: ['育つ時間', pct], dbl: ['2個とれる確率', pct], replant: ['すぐ植わる確率', pct],
+  field: ['畑', (v) => fmt(FIELD[v] ** 2) + '株'], auto: ['自動の種まき', (v) => `毎秒${v}株`], sow: ['まく幅', (v) => (v * 2).toFixed(1) + 'm'], grow: ['育つ時間', pct], dryK: ['水なしで育つ時間', (v) => '×' + x1(v)], dbl: ['2個とれる確率', pct], replant: ['すぐ植わる確率', pct],
   bots: ['ルンバ', (v) => v + '台'], botV: ['ルンバの速さ', (v) => pct(v / BASE.botV)], botP: ['ルンバの引く力', (v) => pct(v / BASE.botP)], botSow: ['ルンバがまく確率', pct], cage: ['かごに入る数', (v) => fmt(v) + '個'], arms: ['アーム', (v) => v + '台'], armV: ['アームの速さ', (v) => pct(v / BASE.armV)],
   botT: ['電池', (v) => v + '秒'], chgV: ['充電の速さ', (v) => pct(v / BASE.chgV)], docks: ['充電台', (v) => v + '台'],
   mowW: ['刃の幅', (v) => v.toFixed(1) + 'm'], mowV: ['草刈り機の速さ', (v) => pct(v / BASE.mowV)], mowP: ['抜く力', x1], cart: ['荷台に積める数', (v) => fmt(v) + '個'],
@@ -201,7 +201,7 @@ const T: Record<Branch, Row[]> = {
     ['gh4', 7, -9, '鉢をふやす', '', 'potplant', 'gh1', { labP: '+6' }, 160000000],
     ['gh5', 6, -8, '変わり者の土', '', 'dna', 'gh1', { labW: '+3' }, 200000000],
     ['gh6', 8, -9, 'よく見える顕微鏡', '', 'microscope', 'gh1', { labS: '+5' }, 260000000],
-    ['ho1', 2, -1, 'ホース', '井戸の水をまく。ぬれた土では、早く育つ。', 'tap', 'f1', { hose: '+1' }, 150, 1],
+    ['ho1', 2, -1, 'ホース', '井戸とつながる。くみに行かずに、水をまける。', 'tap', 'f1', { hose: '+1' }, 150, 1],
     ['ho2', 3, -1, 'シャワーの口', '水が広がって、遠くまで届く。', 'shower', 'ho1', { hoseW: '+0.45', hoseV: 'x1.3' }, 700],
     ['ho3', 4, -1, '水もちのいい土', '土がなかなか乾かない。', 'tank', 'ho2', { wetT: 'x2' }, 2000],
     ['sp1', 5, -1, 'スプリンクラー', '回りながら、まわりの土をぬらす。店で買い足せる。', 'sprinkle', 'ho3', { sprs: '+1' }, 2800, 1],
@@ -300,7 +300,7 @@ export type Track = { id: 'land' | 'soil' | 'dung'; name: string; icon: string; 
 const track = (id: Track['id'], name: string, icon: string, l: [string, Node['fx'], number][], names?: string[]): Track => ({ id, name, icon, names, nodes: l.map(([k, fx, cost], i): Node => ({ id: k, b: 'G', x: 0, y: 0, name, desc: '', icon, need: i ? [l[i - 1][0]] : [], fx, cost, big: false })) });
 export const TRACKS: Track[] = [
   track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000]]),
-  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.667', vary: 'x0.65' }, 20], ['f5', { grow: 'x0.8', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.775', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.775', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.75', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
+  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.62', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.7', dryK: 'x0.42', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.595', dryK: 'x0.64', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.775', dryK: 'x0.75', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.75', dryK: 'x0.83', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
   track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
 ];
 /** 店で、いくつでも買い足せる道具。need: ツリーでこれを買うと並ぶ(1つめは、そのときついてくる) / stat: 数の能力 / cost: 店での1つめの値段 / up: 1つ買うたびに、値段が何倍になるか / max: 持てる数 */
@@ -324,6 +324,8 @@ export const WAS: Record<string, [WareId, number]> = { n2: ['belt', 1], e1: ['be
 export const GIFT: Record<string, [WareId, number]> = { '@b1': ['belt', 2], '@s5': ['bot', 1] };
 /** 堆肥をまいた土で、育つ時間が何倍になるか */
 export const RICH = 0.7;
+/** 夜のうちに、水をかけていない株が育つ秒(やせた土のとき。土がよくなると、どんどんのびる) / 1つめの農場の1日目に、はじめから熟れている株の数 */
+export const NIGHT = 120, START = 36;
 /** 店のボマー1個の値段。火薬を足すほど高い */
 export const BOMB = [500, 2500, 20000];
 /** 農夫の日当。上から順に、仕事が増えて、内容も変わる。job: 0 ひろう / 1 抜く / 2 まく / 3 とれたてを選ぶ、n: 1日にはこぶ数 */

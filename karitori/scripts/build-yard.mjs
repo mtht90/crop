@@ -50,6 +50,12 @@ if (process.env.LIST) { for (const b of (await open(process.env.LIST)).sort((a, 
 { const l = (await open('nozzle', 0.3)).filter((b) => b.hi[0] < 0.11), B = box(l), k = 0.42 / (B.hi[0] - B.lo[0]); add(await node('hoseTip', l, B.c, k, ([x, y, z]) => [-z, y, x], { size: 256 })); }
 // 巻いたホース
 { const l = await open('coil', 0.35), B = box(l), k = 0.62 / (B.hi[1] - B.lo[1]); add(await node('hoseCoil', l.filter((b) => b.hi[2] > 0), [(B.lo[0] + B.hi[0]) / 2, B.lo[1], 0], k, same, { size: 512 })); }
+// じょうろ。口が -z を向くように回す。原点は底のまんなか
+// 白い胴のよごれは、ざらつきの絵のほうに入っている。その濃淡を強めて、青みのあるブリキの色として焼きこむ
+{ const l = await open('can'), m = l[0].m, q = 512, raw = (t) => sharp(Buffer.from(t.getImage())).resize(q, q).removeAlpha().raw().toBuffer(), c = await raw(m.getBaseColorTexture()), r = await raw(m.getMetallicRoughnessTexture()); let mean = 0; for (let i = 0; i < r.length; i += 3) mean += r[i + 1] / (q * q);
+  for (let i = 0; i < c.length; i += 3) { const k = Math.min(1.35, Math.max(0.55, 1 - (r[i + 1] - mean) / 52)), white = c[i] > 215 && c[i + 1] > 215 ? 1 : 0, T = white ? [0.5, 0.6, 0.65] : [0.95, 0.74, 0.6]; for (let e = 0; e < 3; e++) c[i + e] = Math.min(255, c[i + e] * T[e] * k); }
+  for (const b of l) b.m.getBaseColorTexture().setImage(await sharp(c, { raw: { width: q, height: q, channels: 3 } }).png().toBuffer()).setMimeType('image/png');
+  const a = -0.751, b = 0.66; add(await node('can', l, [0, 0, 0], 1, ([x, y, z]) => [-b * x + a * z, y, -(a * x + b * z)], { size: 512 })); }
 // 選別機。胴と、上下する箱。屋上の手すりは外す
 { const l = await open('press'), head = (b) => b.lo[1] > 150 && b.hi[1] < 372 && b.lo[0] > -175 && b.hi[0] < 150 && b.lo[2] > -60 && b.hi[2] < 107, low = (b) => b.hi[1] < 32 && b.lo[0] > -160 && b.hi[0] < 135 && b.lo[2] > -60, rail = (b) => b.lo[1] > 380 && b.hi[0] - b.lo[0] < 390 && b.hi[1] > 526, P = l.filter(head), k = 0.003; add(await node('sortBody', l.filter((b) => !head(b) && !low(b) && !rail(b)), [-12.5, 0, -5], k, same, { size: 1024 })); add(await node('sortHead', P, [-12.5, box(P).lo[1], -5], k, same, { size: 512 })); }
 doc.createExtension(ALL_EXTENSIONS.find((e) => e.EXTENSION_NAME === 'EXT_texture_webp')).setRequired(true);

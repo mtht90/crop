@@ -5,7 +5,7 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { AGE, BH, CELL, WARE, TRACKS, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, pack, stageOf, usd, type Node, type WareId } from './data';
+import { WELL, AGE, BH, CELL, WARE, TRACKS, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, pack, stageOf, usd, type Node, type WareId } from './data';
 import { U } from './foliage';
 import { Bombs, GiantView } from './extras';
 import { FairView, grams } from './fair';
@@ -82,7 +82,7 @@ ui.menu(true, first); load.remove();
 function options() { r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, g.opt.quality) * (g.opt.quality > 1 ? 1 : 0.9) * [1, 0.8, 0.8, 0.6][low]); crops.shadows(low < 2 && g.opt.quality >= 1); snd.setVol(g.opt.se, g.opt.bgm); resize(); }
 function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); for (const c of [hut.cam, endCam]) { c.aspect = cam.aspect; c.updateProjectionMatrix(); } }
 function lock() { free = false; try { const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { free = true; }); } catch { free = true; } }
-function setTool(t: Tool) { if (mower.on || (t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.gear) || (t === 4 && !g.st.ham) || (t === 5 && !g.bombs) || (t === 6 && !g.st.hose)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool; } else { want = null; ungrip(); hush(); belts.mark(null); picked = null; } turn = 0; prevTool = g.tool === 3 ? prevTool : g.tool; g.tool = t; swing = charge = 0; snd.sfx('click', 0.5); ui.bars(); } }
+function setTool(t: Tool) { if (mower.on || (t === 1 && !g.st.fork) || (t === 2 && !g.st.vac) || (t === 3 && !g.gear) || (t === 4 && !g.st.ham) || (t === 5 && !g.bombs)) return; if (g.tool !== t) { if (t === 3) { letGo(false); back = g.tool; } else { want = null; ungrip(); hush(); belts.mark(null); picked = null; } turn = 0; prevTool = g.tool === 3 ? prevTool : g.tool; g.tool = t; swing = charge = 0; snd.sfx('click', 0.5); ui.bars(); } }
 function bought(n: Node, many = false) {
   if (n.pt) return save();
   if (n.fx.fork) g.tool = 1; if (n.fx.vac) g.tool = 2; if (n.fx.ham) g.tool = 4; if (n.fx.hose) g.tool = 6; if (n.fx.sprR) yard.lay(g); if (/^c\d$/.test(n.id)) g.seed = +n.id[1];
@@ -422,9 +422,9 @@ function step(dt: number) {
     endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); crops.update(endCam.position); world.lod(endCam.position); world.update(dt, endCam.position, 0.78); }
   if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.update(dt); return; }
   const idle = ui.paused || fading || ui.store, stop = g.tool === 3; // コンベアを置くあいだは、時間が止まる
-  if (!idle && !stop && (g.day > 1 || g.picked > 0)) g.now += dt; if (!stop) U.time.value += dt; U.now.value = g.now; const st = g.st, fast = pep() * (winded ? 0.55 : 1); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
+  if (!idle && !stop && (g.day > 1 || g.picked > 0 || wetted > 0)) g.now += dt; if (!stop) U.time.value += dt; U.now.value = g.now; const st = g.st, fast = pep() * (winded ? 0.55 : 1); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
   // 時計。いちばん最初の1本を抜くまでは進まない
-  if (!idle && !stop && (g.day > 1 || g.picked > 0)) { g.clock += dt; if (g.phase === 'day' && g.clock >= st.day) g.phase = 'dusk'; if (lit > 0 && (lit -= dt) <= 0) snd.sfx('click', 0.7, 0.6); }
+  if (!idle && !stop && (g.day > 1 || g.picked > 0 || wetted > 0)) { g.clock += dt; if (g.phase === 'day' && g.clock >= st.day) g.phase = 'dusk'; if (lit > 0 && (lit -= dt) <= 0) snd.sfx('click', 0.7, 0.6); }
   // 終業(残業があれば夕方の終わり)。一瞬で真っ暗になって、泉と機械が全部止まる
   if (belts.open !== g.open) { belts.open = g.open; if (g.dark && !idle) { bob = -0.11; punch = 1; if (mower.on) dismount(); snd.play('night'); snd.sfx('door', 1, 0.42); snd.sfx('poof', 1, 0.3); snd.sfx('cut', 0.9, 0.3); snd.sfx('wind', 0.5, 0.5); lit = 0.9; } }
   belts.run = g.power; const work = g.working && !idle && !stop; if (!idle && !stop) rest(dt, mower.on || Math.hypot(vel.x, vel.z) < 0.5);
@@ -489,7 +489,12 @@ function step(dt: number) {
   if (g.tool === 2 && lmb && !wasL && !boxed && !idle && !mower.on && !grab && (!g.power || winded)) { if (winded) deny(); else snd.sfx('error', 0.3); } wasL = lmb;
   const suck = g.tool === 2 && !winded && g.power && !mower.on && work && pumping && !grab && g.bagCount < st.bag; snd.vacuum(suck || blow || mower.on, mower.on ? 0.5 + Math.abs(mower.v) * 0.07 : 1); if (suck && byGiant(pos.x + q.x * st.vacL * 0.6, pos.z + q.z * st.vacL * 0.6, st.vacL * 0.5)) yank(4 * dt); if (suck) spend(3 * dt); if (suck || shaken.size) vacuum(dt * fast, suck);
   // ホース: 押しているあいだ、水を出す。夜でも使える
-  const hosing = g.tool === 6 && lmb && !winded && !idle && !mower.on && !grab && !boxed && !stop; held.jet = hosing; if (g.tool === 6 && press && winded && !idle) deny(); if (hosing) { wetted += dt; spend(2.2 * dt); yard.jet(dt, g, held.nozzle(hand, true), fwd, vel.x * 0.6, vel.z * 0.6); }
+  // じょうろ: 押しているあいだ、水をこぼす。井戸のそばでは、水をくむ
+  const canny = g.tool === 6 && !g.st.hose, was10 = Math.ceil((g.can / st.can) * 20); atWell = canny && !idle && !mower.on && !grab && yard.atWell(eye, fwd); held.dip = atWell && lmb && g.can < st.can;
+  if (held.dip) { g.can = Math.min(st.can, g.can + (dt * st.can) / 1.3); if ((glug -= dt) <= 0) { glug = 0.16; snd.sfx('pop', 0.4, 0.55 + (g.can / st.can) * 0.7); } if (g.can >= st.can) { snd.sfx('hover', 0.7, 0.8); draws++; } }
+  else if (canny && press && !idle && !atWell && g.can <= 0) { snd.sfx('error', 0.35); ui.toast('水がない'); }
+  const hosing = (!canny || (g.can > 0 && !atWell)) && g.tool === 6 && lmb && !winded && !idle && !mower.on && !grab && !boxed && !stop; held.jet = hosing; if (g.tool === 6 && press && winded && !idle) deny(); if (hosing && g.st.hose) { wetted += dt; spend(2.2 * dt); yard.jet(dt, g, held.nozzle(hand, true), fwd, vel.x * 0.6, vel.z * 0.6); }
+  if (hosing && canny) { wetted += dt; spend(1.4 * dt); g.can = Math.max(0, g.can - dt); yard.pour(dt, held.rose(hand), fwd, vel.x * 0.7, vel.z * 0.7); if (!g.can) snd.sfx('error', 0.25, 1.3); } if (canny && Math.ceil((g.can / st.can) * 20) !== was10) ui.bars();
   press = false;
   // 種まき
   dryT = Math.max(0, dryT - dt); sowT -= dt; if (work && !mower.on && rmb && g.tool !== 2 && !winded && sowT <= 0 && g.spread) {
@@ -502,7 +507,7 @@ function step(dt: number) {
   if (g.power && !idle && !stop) autoT = Math.min(st.auto, autoT + st.auto * dt); while (autoT >= 1) { autoT--; if (g.seeds[g.seed] < 1) { autoT = 0; break; } const i = g.nextEmpty(); if (i < 0) { autoT = 0; break; } if (st.richA && g.muck >= 1 && !g.rich[i]) g.dress(i); if (!g.sow(i)) { g.empty.push(i); autoT = 0; break; } crops.add(i, g); }
   if (stop) robots.pops(dt); else if (!idle && !g.power) robots.halt(dt); else if (!idle) robots.update(dt, g, work, pos, belts, items, bot);
   if (!fading) folk.update(dt, g, pos, belts, items, man, ui.paused || stop || ui.store, talk); seenMan = idle || stop || mower.on || items.grabbing ? -1 : folk.look(eye, fwd); items.cages = [...(st.cage ? robots.cages : []), ...folk.cages];
-  if (!idle && !stop) { spoilIn(g, dt, st); g.rot(dt); } if (stop) yard.pops(dt); else if (!idle) yard.update(dt, g, eye, g.power, g.tool === 6 && !mower.on && !grab ? held.nozzle(hand2, false) : null, pos, yaw); { const n = idle || stop || mower.on || grab || g.tool === 6 && lmb ? -1 : yard.look(eye, fwd, 2.7); seenBin = n; }
+  if (!idle && !stop) { spoilIn(g, dt, st); g.rot(dt); } if (stop) yard.pops(dt); else if (!idle) yard.update(dt, g, eye, g.power, g.tool === 6 && g.st.hose && !mower.on && !grab ? held.nozzle(hand2, false) : null, pos, yaw); { const n = idle || stop || mower.on || grab || g.tool === 6 && lmb ? -1 : yard.look(eye, fwd, 2.7); seenBin = n; }
   gulp = suck ? Math.min(st.vacN, gulp + st.vacN * 2.2 * dt) : 0; items.still = stop; if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? gulpAt : undefined);
   dab = Math.max(0, dab - dt * 2.6); house.update(idle ? 0 : dt, g, hold, yaw, see, g.dark ? 1 : g.evening ? 0.4 : 0); show.update(dt, g);
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
@@ -541,6 +546,9 @@ function vacuum(dt: number, on: boolean) {
 }
 /** 設置のときに F でえらぶ物の並び / えらんだ回数 */
 const GEAR = ['belt', 'arm', 'dock', 'spr', 'bin', 'sort'] as const; let picks = 0;
+/** 見ている所に、水を待つ株があるか */
+function parched() { let e = false; g.near(aim.x, aim.z, 0.4, (i) => { if (g.crop[i] >= 0 && !g.ripe(i) && !g.moist(i)) e = true; }); return e; }
+let atWell = false, glug = 0, draws = 0;
 function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxed: boolean) {
   const st = g.st, busy = target >= 0 ? g.tug[target] / CROPS[g.crop[target]].tug : 0, on = !ui.paused && !fading, door = atDoor(), grab = items.grabbing || !!house.hand, plant = on ? plantAt(see) ?? null : null, tank = g.tool === 2 && g.bagCount > 0, L = mouse('l'); let t = '';
   if (on) {
@@ -559,16 +567,17 @@ function hints(pit: boolean, belt: boolean, loose: 0 | 1 | 2, far: boolean, boxe
     else if (grab) t = g.fair && !g.fair.mine && show.look(cam.position, fwd) && items.offer(g.fair.c) ? '離すと出品' : ((pit || belt) && g.dropped < 12) || (seenTub() && fed < 12) ? '離す' : '';
     else if (g.tool === 2 && loose === 2 && !lmb) t = g.dropped < 80 ? mouse('r') + '運ぶ' : '';
     else if (g.tool === 2 && g.power && outs < 3) t = !lmb ? (blowing ? '' : L + '長押し') : tank && (pit || belt || g.bagCount >= st.bag) ? '離すと出る' : '';
-    else if (g.tool === 4 && slams < 4) t = L + '長押し'; else if (g.tool === 6 && wetted < 3) t = L + '長押し'; else if (g.tool === 5 && thrown < 3) t = L + '投げる';
+    else if (g.tool === 4 && slams < 4) t = L + '長押し'; else if (atWell && g.can < st.can * 0.9 && draws < 4) t = L + '長押し'; else if (g.tool === 6 && wetted < 3 && (g.st.hose || g.can > 0)) t = L + '長押し'; else if (g.tool === 5 && thrown < 3) t = L + '投げる';
     else if (loose === 2) t = g.dropped < 80 ? L + '運ぶ' : '';
     else if (loose && g.dropped < 8) t = L + 'つかむ';
     else if (target >= 0 && g.picked < 5) t = L + '抜く';
+    else if (g.tool === 0 && wetted < 2 && !g.st.hose && !far && target < 0 && g.day < 4 && parched()) t = '<kbd>Q</kbd>じょうろ';
     else if (!far && target < 0 && g.day > 1 && !loose) { let e = false; g.near(aim.x, aim.z, 0.3, (i) => { if (g.crop[i] < 0) e = true; }); if (e && !lmb && sown < 20 && st.auto < 3) t = mouse('r') + 'まく'; }
   }
   ui.card(house.hand?.q ?? plant); ui.stamina(sta / st.sta, winded); ui.aim(peel || charge || busy, t); ui.carry(items.holding, st.hands, mower.on ? (st.cart ? mower.load.bag : undefined) : items.box?.big !== undefined ? undefined : items.box?.bag ?? (g.tool === 2 ? g.bag : items.crates[0]?.bag), mower.on && st.cart ? st.cart : st.bag);
   // 行き先の目印(穴か小屋)
-  const home = !g.open && !grab, mail = !home && !grab && g.tool !== 3 && g.phase === 'day' && g.clock < 45 ? parcels.next : null, to = home ? DOOR : mail ?? PIT, m = Math.hypot(pos.x - to.x, pos.z - to.z), want = on && (home ? !door : mail ? !boxed && m > 1.5 : g.tool === 3 ? m > 5 : !pit && (grab || (tank && g.bagCount >= st.bag)) && (m > 5 || g.dropped < 6));
-  if (want) { q.set(home ? DOOR.x - 0.5 : to.x, home ? 3.4 : 1.1, home ? DOOR.z - 0.9 : to.z).project(cam); const back = q.z > 1, sx = back ? (q.x > 0 ? -1 : 1) : Math.max(-1, Math.min(1, q.x)); ui.way(home ? 'door' : mail ? 'box' : 'hole', Math.max(80, Math.min(innerWidth - 80, (sx * 0.5 + 0.5) * innerWidth)), back ? innerHeight * 0.42 : Math.max(innerHeight * 0.24, Math.min(innerHeight * 0.75, (-q.y * 0.5 + 0.5) * innerHeight)), m); } else ui.way('');
+  const home = !g.open && !grab, well = !home && !grab && g.tool === 6 && !g.st.hose && g.can <= 0 && !atWell, mail = !home && !well && !grab && g.tool !== 3 && g.phase === 'day' && g.clock < 45 ? parcels.next : null, to = home ? DOOR : well ? WELL : mail ?? PIT, m = Math.hypot(pos.x - to.x, pos.z - to.z), want = on && (home ? !door : well ? true : mail ? !boxed && m > 1.5 : g.tool === 3 ? m > 5 : !pit && (grab || (tank && g.bagCount >= st.bag)) && (m > 5 || g.dropped < 6));
+  if (want) { q.set(home ? DOOR.x - 0.5 : to.x, home ? 3.4 : well ? 2.4 : 1.1, home ? DOOR.z - 0.9 : to.z).project(cam); const back = q.z > 1, sx = back ? (q.x > 0 ? -1 : 1) : Math.max(-1, Math.min(1, q.x)); ui.way(home ? 'door' : well ? 'tap' : mail ? 'box' : 'hole', Math.max(80, Math.min(innerWidth - 80, (sx * 0.5 + 0.5) * innerWidth)), back ? innerHeight * 0.42 : Math.max(innerHeight * 0.24, Math.min(innerHeight * 0.75, (-q.y * 0.5 + 0.5) * innerHeight)), m); } else ui.way('');
 }
 options();
 const draw = () => (ending ? r.render(world.scene, endCam) : g.phase === 'hut' ? r.render(hut.scene, hut.cam) : r.render(world.scene, cam));

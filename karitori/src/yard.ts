@@ -74,6 +74,12 @@ export class Yard {
   jet(dt: number, g: Game, tip: V, f: V, vx: number, vz: number) {
     this.owe += dt * 230; const st = g.st, j = () => (Math.random() + Math.random() - 1) * (0.06 + Math.max(0, st.hoseW - 0.42) * 1.1); while (this.owe >= 1) { this.owe--; const s = st.hoseV * (0.94 + Math.random() * 0.1); v1.copy(tip).addScaledVector(f, Math.random() * s * dt); this.spray(v1, f.x * s + j() + vx, f.y * s + j() * 0.6 + 0.6, f.z * s + j() + vz, Math.random() < 0.14, 0.0075 + Math.random() * 0.0055); }
   }
+  /** じょうろから水をこぼす。口から、広がって落ちる */
+  pour(dt: number, tip: V, f: V, vx: number, vz: number) {
+    this.owe += dt * 190; const n = Math.hypot(f.x, f.z) || 1, X = f.x / n, Z = f.z / n; while (this.owe >= 1) { this.owe--; const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()), side = Math.cos(a) * r, up = Math.sin(a) * r, s = 1.7 + up * 0.55; v1.copy(tip); v1.x += -Z * side * 0.05; v1.z += X * side * 0.05; v1.y += up * 0.05; this.spray(v1, X * s - Z * side * 0.75 + vx, 0.35 + up * 0.5, Z * s + X * side * 0.75 + vz, Math.random() < 0.16, 0.0095 + Math.random() * 0.007); }
+  }
+  /** 井戸に手がとどくか */
+  atWell(eye: V, f: V) { const x = WELL.x - eye.x, z = WELL.z - eye.z, d = Math.hypot(x, z); return d < 3 && (x * f.x + z * f.z) / (d * (Math.hypot(f.x, f.z) || 1)) > 0.6; }
   /** run: 機械が動く時間か / hold: ホースを持っているときの、口の根もと(なければ null) */
   update(dt: number, g: Game, eye: V, run: boolean, hold: V | null, you: V, yaw: number) {
     this.pops(dt); const o = this.o;
@@ -109,7 +115,7 @@ export class Yard {
   /** 土の色の地図(ぬれぐあいと、堆肥)を書きなおす */
   soak(dt: number, g: Game, now = false) {
     if ((this.texT -= dt) > 0 && !now) return; this.texT = 0.12; const D = U.dirt.value.image.data as Uint8Array, top = g.st.richN; let ch = false;
-    for (const i of g.grid()) { const w = Math.max(0, Math.min(1, (g.wet[i] - g.now) / 9)) * 255, r = g.rich[i] ? 110 + (145 * g.rich[i]) / top : 0, o = i * 2; let a = D[o]; a = w > a ? Math.min(w, a + 95) : w; if (Math.abs(a - D[o]) > 1 || D[o + 1] !== Math.round(r)) { D[o] = a; D[o + 1] = Math.round(r); ch = true; } } if (ch) U.dirt.value.needsUpdate = true;
+    for (const i of g.grid()) { const w = Math.max(g.moist(i) ? 0.72 : 0, Math.min(1, (g.wet[i] - g.now) / 9)) * 255, r = g.rich[i] ? 110 + (145 * g.rich[i]) / top : 0, o = i * 2; let a = D[o]; a = w > a ? Math.min(w, a + 95) : w; if (Math.abs(a - D[o]) > 1 || D[o + 1] !== Math.round(r)) { D[o] = a; D[o + 1] = Math.round(r); ch = true; } } if (ch) U.dirt.value.needsUpdate = true;
   }
   /** 朝になった。土は乾いている */
   dry() { (U.dirt.value.image.data as Uint8Array).fill(0); U.dirt.value.needsUpdate = true; this.drops = []; this.texT = 0; }

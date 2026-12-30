@@ -58,6 +58,7 @@ const sounds: Credit[] = [
   ['Rooster Calling, Close, A.wav', 'InspectorJ', 'https://freesound.org/s/439472/', 'CC BY 4.0'],
   ['leaf blower sound effect', 'Garuda1982', 'https://freesound.org/s/570377/', 'CC BY 4.0'],
   ['massive wooden door shut.aif', 'Tomlija', 'https://freesound.org/s/110104/', 'CC BY 3.0'],
+  ['Watering Can Game Ready', 'KQ92', 'https://sketchfab.com/3d-models/watering-can-game-ready-8a17f1e76b8648fd9ab82f1984fbc8c4', 'CC BY 4.0'], // yard.glb
   ['Stylized Mangrove Greenhouse', 'Bársh', 'https://sketchfab.com/3d-models/stylized-mangrove-greenhouse-4ad533f838f44fa583683ab7939c6aa1', 'CC BY 4.0'], // lab.glb
   ['Wooden Workbench - FREE', 'volvor', 'https://sketchfab.com/3d-models/30c3115341f342718e8245ea0b941348', 'CC BY 4.0'], // lab.glb
   ['Old Microscope', 'Dominik Biały', 'https://sketchfab.com/3d-models/f26b0c6a0a044e099d2d9afa373d7e53', 'CC BY 4.0'], // lab.glb

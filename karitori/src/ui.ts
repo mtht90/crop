@@ -104,7 +104,7 @@ export class UI {
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {
-    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [this.gearNow(), '設置', g.gear, fmt(PLACE.reduce((a, k) => a + g.stockOf(k), 0))], ['hammer', 'ハンマー', g.st.ham], ['bomb', 'ボマー', g.bombs, String(g.bombs)], ['hose', 'ホース', g.st.hose]];
+    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [this.gearNow(), '設置', g.gear, fmt(PLACE.reduce((a, k) => a + g.stockOf(k), 0))], ['hammer', 'ハンマー', g.st.ham], ['bomb', 'ボマー', g.bombs, String(g.bombs)], g.st.hose ? ['hose', 'ホース', 1] : ['can', 'じょうろ', 1, Math.round((g.can / g.st.can) * 100) + '%']];
     return l.map(([i, name, on, num]) => ({ name, pic: this.pics.tool[i], off: !on, num: on ? num : undefined }));
   }
   /** これから置く物(main が入れる)。null なら、コンベアかアーム */
