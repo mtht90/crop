@@ -7,7 +7,7 @@ type Clip = 'idle' | 'take' | 'hold' | 'put' | 'punch';
 /** 手と道具(フォーク・掃除機)。カメラにくっつく */
 export class Held {
   root = new THREE.Group(); private hands = new THREE.Group(); private mix: THREE.AnimationMixer; private act = {} as Record<Clip, THREE.AnimationAction>; private cur: Clip = 'idle'; private busy = 0; private grabT = 0; private showH = 1;
-  private maul = new THREE.Group(); private showM = 0; private bomb: THREE.Object3D; private showB = 0; /** ホースの先 */ private tap = new THREE.Group(); /** じょうろと、そのかたむき */ private can = new THREE.Group(); private showC = 0; private tilt = 0; private dipT = 0; /** 井戸で水をくんでいる */ dip = false; private showT = 0; private jolt = 0; private tossT = 0; private fork: THREE.Group; private forkIn: THREE.Group; private sway = new THREE.Vector2(); private bump = 0; private show = 0;
+  private maul = new THREE.Group(); private showM = 0; private bomb: THREE.Object3D; private showB = 0; /** ホースの先 */ private tap = new THREE.Group(); /** じょうろと、そのかたむき */ private can = new THREE.Group(); private showC = 0; private tilt = 0; private dipT = 0; /** 井戸で水をくんでいる */ dip = false; private showT = 0; private jolt = 0; private tossT = 0; private fork: THREE.Group; private forkIn: THREE.Group; private sway = new THREE.Vector2(); private pull = new THREE.Vector2(); private pace = 0; private bump = 0; private show = 0;
   constructor(a: Assets) {
     const mt = a.rig('mallet'); mt.position.y = 0.3; mt.scale.setScalar(0.72); this.maul.add(mt); this.bomb = a.make('bomb'); { const n = a.make('hoseTip'); n.rotation.y = 0; this.tap.add(n); } this.can.add(a.make('can'));
     this.forkIn = a.make('fork'); this.forkIn.rotation.y = -Math.PI / 2; this.forkIn.position.z = -0.6; const f = new THREE.Group(); f.add(this.forkIn); this.fork = f;
@@ -26,13 +26,16 @@ export class Held {
   kick(k = 1) { this.bump = Math.max(this.bump, k); }
   /** 手の動き。speed: 早送り / from: 途中から */
   play(c: Clip, speed = 1, from = 0, fade = 0.07) { const n = this.act[c], o = this.act[this.cur]; n.reset(); n.timeScale = speed; n.time = from; n.play(); if (this.cur !== c) n.crossFadeFrom(o, fade, false); this.cur = c; this.busy = (n.getClip().duration - from) / speed; }
-  update(dt: number, g: Game, walk: number, dx: number, dy: number, swing: number, grab: boolean, charge = 0, slam = 0) {
+  /** walk: 歩みの進みぐあい(角度) / pace: 歩く速さ(0〜1)。ゆれの大きさだけを変える */
+  update(dt: number, g: Game, walk: number, pace: number, dx: number, dy: number, swing: number, grab: boolean, charge = 0, slam = 0) {
     // つかんでいるあいだは、手を前に出したまま
     if (grab && this.grabT === 0) this.play('hold', 2.2, 0.1); if (grab) this.busy = Math.max(this.busy, 0.1); this.grabT = grab ? 1 : 0;
     this.busy -= dt; if (this.busy <= 0 && this.cur !== 'idle') { const o = this.act[this.cur]; this.act.idle.reset().play(); this.act.idle.crossFadeFrom(o, 0.22, false); this.cur = 'idle'; }
     this.mix.update(dt); const ease = (v: number, to: number, k = 12) => v + (to - v) * Math.min(1, dt * k);
-    this.sway.x = ease(this.sway.x, Math.max(-0.05, Math.min(0.05, -dx * 0.0016)), 9); this.sway.y = ease(this.sway.y, Math.max(-0.05, Math.min(0.05, dy * 0.0016)), 9);
-    this.bump = Math.max(0, this.bump - dt * 5); const b = Math.sin(this.bump * Math.PI) * 0.03, bx = Math.sin(walk) * 0.012, by = Math.abs(Math.cos(walk)) * 0.014, sx = this.sway.x, sy = this.sway.y;
+    this.pace = ease(this.pace, pace, 8);
+    // マウスの動きは1コマごとにむらがあるので、2段でならしてから手をゆらす
+    this.pull.x = ease(this.pull.x, Math.max(-0.05, Math.min(0.05, -dx * 0.0016)), 14); this.pull.y = ease(this.pull.y, Math.max(-0.05, Math.min(0.05, dy * 0.0016)), 14); this.sway.x = ease(this.sway.x, this.pull.x, 14); this.sway.y = ease(this.sway.y, this.pull.y, 14);
+    this.bump = Math.max(0, this.bump - dt * 5); const b = Math.sin(this.bump * Math.PI) * 0.03, bx = Math.sin(walk) * 0.012 * this.pace, by = (0.5 + 0.5 * Math.cos(walk * 2)) * 0.014 * this.pace, sx = this.sway.x, sy = this.sway.y;
     this.showH = ease(this.showH, g.tool === 0 || g.tool === 3 || (g.tool === 5 && this.tossT > 0) || grab ? 1 : 0); this.hands.visible = this.showH > 0.02; this.hands.position.set(sx + bx, -0.075 + sy - by - b * 0.6 - (1 - this.showH) * 0.5, 0.02);
     this.show = ease(this.show, g.tool === 1 && !grab ? 1 : 0); this.fork.visible = this.show > 0.02;
     // ハンマー: ためるほど後ろへ振りかぶり、いっきに振りおろす

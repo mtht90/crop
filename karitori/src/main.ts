@@ -511,7 +511,7 @@ function step(dt: number) {
   gulp = suck ? Math.min(st.vacN, gulp + st.vacN * 2.2 * dt) : 0; items.still = stop; if (!idle) items.update(dt, eye, hold, yaw, st, belts, hooks, suck ? gulpAt : undefined);
   dab = Math.max(0, dab - dt * 2.6); house.update(idle ? 0 : dt, g, hold, yaw, see, g.dark ? 1 : g.evening ? 0.4 : 0); show.update(dt, g);
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
-  crops.update(cam.position); world.lod(cam.position); world.update(dt, pos, g.phase === 'dusk' && st.over ? evening((g.clock - st.day) / st.over, g.clock - st.day) : 0, g.dark ? Math.max(0.001, g.clock - st.day - st.over) : 0); held.update(dt, g, walk * v + 0.0001, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, grab, charge, slam); mx = my = 0;
+  crops.update(cam.position); world.lod(cam.position); world.update(dt, pos, g.phase === 'dusk' && st.over ? evening((g.clock - st.day) / st.over, g.clock - st.day) : 0, g.dark ? Math.max(0.001, g.clock - st.day - st.over) : 0); held.update(dt, g, walk, v, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, grab, charge, slam); mx = my = 0;
   cam.updateMatrixWorld(); house.wave(cam, Math.sin(dab * Math.PI)); { const on = g.tool === 2 && !mower.on && !grab; sucker.update(dt, on, suck || blow, blow || (toPit && g.bagCount > 0 && !lmb), pos, yaw, look0, world.solid, floor); U.nozzle.value.set(sucker.tip.x, sucker.tip.z, on ? 1 : 0); } items.nozzle = suck ? sucker.tip : null;
   hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far, !!boxed); ui.update(dt); snd.update(dt);
   if ((saveT += dt) > 6) { saveT = 0; save(); }
