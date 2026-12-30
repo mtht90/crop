@@ -102,19 +102,5 @@ export class CropView {
   }
   /** lift: 持ち上がり / shake: 震え / hot: ねらっているときの明るさ */
   pull(i: number, lift: number, shake: number, hot: number) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.pull.setXYZ(s, lift, shake, hot); p.pull.needsUpdate = true; }
-  /** 種えらびの絵。実物の形をそのまま小さく描く */
-  icons(r: THREE.WebGLRenderer) {
-    const Q = 144, rt = new THREE.WebGLRenderTarget(Q, Q, { samples: 4, colorSpace: THREE.SRGBColorSpace }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), out: string[] = [];
-    sc.add(new THREE.HemisphereLight(0xffffff, 0xb5a78a, 2.6)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1, 3, 3); sc.add(d); cam.position.set(0, 0, 4);
-    const px = new Uint8Array(Q * Q * 4), cv = document.createElement('canvas'); cv.width = cv.height = Q; const c2 = cv.getContext('2d')!; const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping;
-    for (const g of this.items) {
-      const m = new THREE.Mesh(g, this.itemMat); m.rotation.set(0.35, 0.5, 0.45); m.updateMatrixWorld(); const b = new THREE.Box3().setFromObject(m, true), q = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), e = Math.max(z.x, z.y) * 0.54;
-      m.position.sub(q); cam.left = cam.bottom = -e; cam.right = cam.top = e; cam.updateProjectionMatrix(); sc.add(m); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(rt, 0, 0, Q, Q, px); sc.remove(m);
-      const im = c2.createImageData(Q, Q); for (let y = 0; y < Q; y++) im.data.set(px.subarray((Q - 1 - y) * Q * 4, (Q - y) * Q * 4), y * Q * 4);
-      for (let k = 0; k < im.data.length; k += 4) { const A = im.data[k + 3]; if (A && A < 255) for (let j = 0; j < 3; j++) im.data[k + j] = Math.min(255, im.data[k + j] * 255 / A); if (r.outputColorSpace === THREE.SRGBColorSpace) for (let j = 0; j < 3; j++) { const v = im.data[k + j] / 255; im.data[k + j] = 255 * v; } }
-      c2.putImageData(im, 0, 0); out.push(cv.toDataURL());
-    }
-    r.setRenderTarget(null); r.toneMapping = tm; rt.dispose(); return out;
-  }
 }
 export const time = U.time;

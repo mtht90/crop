@@ -13,7 +13,7 @@ export const CENTER = { x: 0, z: LAND.z }, ROAM = 4;
 /** 小屋の場所と向き、戸口の前 */
 export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0, 0, 5.4), LAMP = new THREE.Vector3(-7.1, 0, 7.4);
 /** 店の場所と向き、台の前に立つ所 */
-export const SHOP = { x: -5.5, z: 2.6, ry: 0.35 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
+export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
 export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
 export function height(x: number, z: number) {
@@ -64,7 +64,7 @@ export class World {
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
         vec2 q = abs(vec2(w.x, w.y + 2.0 + uField.y * 0.5)) - vec2(uField.x, uField.y * 0.5); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + e;
-        float ps = min(length(w - uPit.xy) - 3.1, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3; { vec2 sa = w - vec2(-3.5, 0.6), sb = uShop.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(sa - sb * clamp(dot(sa, sb) / dot(sb, sb), 0.0, 1.0)) - 0.8, length(w - uShop.xz) - 1.75) + e * 1.3); }
+        float ps = min(length(w - uPit.xy) - 3.1, max(abs(w.y - 0.1 - sin(w.x * 0.5) * 0.35) - 0.95, abs(w.x) - 11.0)); vec2 pa = w - vec2(-3.5, 0.6), ba = uDoor.xz - vec2(-3.5, 0.6); ps = min(ps, min(length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - 0.85, length(w - uDoor.xz) - 1.7)) + e * 1.3; { vec2 sa = w - uDoor.xz, sb = uShop.xz - uDoor.xz; ps = min(ps, min(length(sa - sb * clamp(dot(sa, sb) / dot(sb, sb), 0.0, 1.0)) - 0.8, length(w - uShop.xz) - 1.75) + e * 1.3); }
         vec2 qb = abs(w - vec2(uPit.x - 0.4, uPit.y * 0.5)) - vec2(1.5, uPit.y * 0.5); ps = min(ps, length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0) + e * 0.9);
         float pd = length(w - uPit.xy) - uPit.z; if (pd < 0.0) discard;
         diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d)); diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.35, 1.1, pd);`);
@@ -113,7 +113,7 @@ export class World {
       [mk([{ rect: [0.255, 0.365, 0.005, 0.295], h: 0.24, w: 0.56 }, { rect: [0.67, 0.76, 0.005, 0.295], h: 0.22, w: 0.56 }], [0.62, 0.86, 0.35], [1.1, 1.28, 0.75]), 16000, 0.85, 0],
       [mk([{ rect: [0.465, 0.63, 0.005, 0.33], h: 0.8, w: 0.6 }, { rect: [0.67, 0.86, 0.67, 0.985], h: 0.62, w: 0.55 }], [0.75, 0.95, 0.45], [1.25, 1.2, 0.85]), 700, 1, 0.68],
     ];
-    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || Math.hypot(x - SHOP.x, z - SHOP.z) < 2.3 || (Math.abs(x - (-3.5 + ((z - 0.6) / (STAND.z - 0.6)) * (STAND.x + 3.5))) < 1.0 && z > 0.6 && z < STAND.z) || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
+    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || Math.hypot(x - SHOP.x, z - SHOP.z) < 2.3 || Math.hypot(x - STAND.x, z - STAND.z) < 1.8 || (Math.abs(x - (DOOR.x + ((z - DOOR.z) / (STAND.z - DOOR.z)) * (STAND.x - DOOR.x))) < 1.0 && z > DOOR.z && z < STAND.z) || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
     for (const [g, n, sc, patch] of sets) {
       const im = new THREE.InstancedMesh(g, m, n); let k = 0;
       for (let t = 0; k < n && t < n * 12; t++) {

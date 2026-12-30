@@ -5,6 +5,7 @@ import { purseBoard, clockPlate, smallPlate } from './plate';
 import type { Game } from './state';
 import type { Slice } from './radial';
 import { Store } from './store';
+import type { Pics, Studio } from './studio';
 import { Tree, purse, type TreeHooks } from './tree';
 
 const path = (k: string) => (ICONS as Record<string, string>)[k];
@@ -16,9 +17,9 @@ export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; s
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export class UI {
-  shop = false; /** 店の画面 */ store = false; private stand: Store; paused = true; /** 小屋の画面 */ inHut = false; /** 売る前の確認か、返したあとの画面 */ deal = false; readonly tree: Tree; private farm: Tree; private g: Game; private icons: string[]; private shown = 0; private gain = 0; private gainT = 0; private toastT = 0;
-  constructor(g: Game, h: Hooks, icons: string[]) {
-    this.g = g; this.icons = icons; this.shown = g.coins;
+  shop = false; /** 店の画面 */ store = false; private stand: Store; paused = true; /** 小屋の画面 */ inHut = false; /** 売る前の確認か、返したあとの画面 */ deal = false; readonly tree: Tree; private farm: Tree; private g: Game; private icons: string[]; private pics: Pics; private shown = 0; private gain = 0; private gainT = 0; private toastT = 0;
+  constructor(g: Game, h: Hooks, pics: Pics, studio: Studio) {
+    this.g = g; this.pics = pics; this.icons = pics.crops; this.shown = g.coins;
     $('#ui').innerHTML = `
     <div id="hud">
       <div id="money"><div class="money"></div><div class="chips"></div></div>
@@ -42,7 +43,7 @@ export class UI {
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
     this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), sell: () => this.ask(), pay: h.pay, all: h.all, ico, path }, NODES); $('#shop').append(this.tree.el);
     this.farm = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log() {}, sell() {}, pay() {}, all() {}, ico, path }, POINTS); $('#shop').append(this.farm.el); this.h = h;
-    this.stand = new Store(g, { ico, icons, seeds: h.seeds, buy: h.buy, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
+    this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
     $('.cr').onclick = () => { const c = $('.credits'); c.hidden = !c.hidden; };
     $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
     const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す?'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };
@@ -52,7 +53,7 @@ export class UI {
   private skin() { for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-board'; e.innerHTML = purseBoard(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-board'; this.tree.money(this.g.coins); this.farm.money(0); }
   menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#store', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
   openTree(on: boolean) { this.shop = on; $('#shop').hidden = !on; if (!on) { this.ask(false); return; } const m = this.g.moving, t = m ? this.farm : this.tree; this.tree.el.hidden = m; this.farm.el.hidden = !m; t.open(); t.money(this.g.coins); }
-  openStore(on: boolean) { this.store = on; $('#store').hidden = !on; document.body.classList.toggle('buying', on); if (on) this.stand.draw(); }
+  openStore(on: boolean) { this.store = on; $('#store').hidden = !on; document.body.classList.toggle('buying', on); if (on) this.stand.open(); else this.stand.close(); }
   private h!: Hooks;
   /** 農場を売る前の確認 */
   ask(on = true) {
@@ -76,15 +77,15 @@ export class UI {
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
     const g = this.g;
-    const l = this.toolSlices(), t = l[g.tool]; $('#tools').innerHTML = `<div class="slot">${l.filter((q) => !q.off).length > 1 ? '<kbd>Q</kbd>' : ''}${t.pic}${t.num !== undefined ? `<b>${t.num}</b>` : ''}</div>`;
+    const l = this.toolSlices(), t = l[g.tool]; $('#tools').innerHTML = `<div class="slot">${l.filter((q) => !q.off).length > 1 ? '<kbd>Q</kbd>' : ''}<img src="${t.pic}" alt="${t.name}">${t.num !== undefined ? `<b>${t.num}</b>` : ''}</div>`;
     $('#seeds').innerHTML = `<div class="slot">${g.has(1) ? '<kbd>F</kbd>' : ''}<img src="${this.icons[g.seed]}" alt="${CROPS[g.seed].name}"><b data-n="${g.seed}"></b></div>`; this.counts();
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {
-    const g = this.g, l: [string, string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vacuum', '掃除機', g.st.vac], [g.stockD ? 'charge' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer2', 'ハンマー', g.st.ham], ['bomb', '爆弾', g.st.bomb, String(Math.floor(g.bombs))]];
-    return l.map(([i, name, on, num]) => ({ name, pic: ico(on ? i : 'lock'), off: !on, num: on ? num : undefined }));
+    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [g.stockD ? 'dock' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer', 'ハンマー', g.st.ham], ['bomb', '爆弾', g.st.bomb, String(Math.floor(g.bombs))]];
+    return l.map(([i, name, on, num]) => ({ name, pic: this.pics.tool[i], off: !on, num: on ? num : undefined }));
   }
-  seedSlices(): Slice[] { const g = this.g; return CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: g.has(i) ? `<img src="${this.icons[i]}" alt="">` : ico('lock'), num: g.has(i) ? fmt(g.seeds[i]) : undefined })); }
+  seedSlices(): Slice[] { const g = this.g; return CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: this.icons[i], num: g.has(i) ? fmt(g.seeds[i]) : undefined })); }
   /** 種の残り */
   private counts() { for (const e of document.querySelectorAll<HTMLElement>('#seeds b')) { const n = this.g.seeds[+e.dataset.n!], t = fmt(n); if (e.textContent !== t) { e.textContent = t; e.parentElement!.classList.toggle('none', n < 1); } } }
   /** 穴に入っていない数(main が入れる) */

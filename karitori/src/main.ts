@@ -18,6 +18,7 @@ import { Parcels } from './parcels';
 import { Physics } from './physics';
 import { Robots, type Cage, type RobotHooks } from './robots';
 import { Game, TOUGH, along, base, cx, cz, type Belt, type Dock, type Tool } from './state';
+import { Studio } from './studio';
 import { UI, mouse } from './ui';
 import { Held } from './view';
 import { DOOR, ROAM, SHOP, STAND, World, height } from './world';
@@ -50,6 +51,7 @@ const pos = new THREE.Vector3(-0.9, 0, 1.5), vel = new THREE.Vector3(), key = ne
 let yaw = 0.02, pitch = -0.2, air = 0, walk = 0, bob = 0, mx = 0, my = 0, lmb = false, rmb = false, free = false, playing = false;
 let target = -1, tugT = 0, tugAnim = 0, swing = 0, dug = 0, fading = false, mouseX = 0, mouseY = 0, sowT = 0, autoT = 0, throwT = 0, pulling = false, blowing = false, landT = 0, blowN = 0, saveT = 0, punch = 0, /** 夜になって、明かりがつくまでの秒 */ lit = 0, sown = 0, /** 種がないと知らせてからの秒 */ dryT = 0; /** ハンマーのため(0〜1)と、振りおろしの残り / 乗ったまま荷台をあけた回数 / 立っているルンバの高さ */ let charge = 0, slam = 0, rides = 0, tips = 0, thrown = 0, slams = 0, pourAt: { pit: boolean } | null = null;
 
+const studio = new Studio(a, crops, belts.ghost), pics = studio.pics();
 const ui = new UI(g, {
   start: () => { void snd.unlock(); playing = true; ui.menu(false); if (ui.inHut) return; if (g.phase === 'hut') { ui.hut(true); if (g.moving) ui.openTree(true); else ui.report(); snd.play('night'); } else { snd.play(g.dark ? 'night' : 'day1'); lock(); } }, sleep, leave: () => openStore(false),
   seeds: (c, n) => { const ok = g.buySeeds(c, n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.6 : 0.35, 1.1); if (ok) { ui.bars(); save(); } return ok; },
@@ -57,7 +59,7 @@ const ui = new UI(g, {
   all: () => { let n = 0; for (;;) { const l = NODES.filter((q) => g.canBuy(q) && q.id !== LAST).sort((x, y) => x.cost - y.cost)[0]; if (!l || !g.buy(l)) break; bought(l, true); n++; } snd.sfx(n ? 'buy' : 'error', 0.8); if (n) { ui.bars(); save(); } },
   sell: () => void sellFarm(), pay: () => void payDebt(), stay: () => void stay(),
   wipe: () => { wiped = true; Game.wipe(); location.reload(); },
-}, crops.icons(r));
+}, pics, studio);
 ui.left = () => items.left + g.bagCount + robots.left + mower.left; let wiped = false, low = 0;
 ui.menu(true, first); load.remove();
 

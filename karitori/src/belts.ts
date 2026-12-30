@@ -16,7 +16,7 @@ export class Belts {
   readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; /** 泉が開いているか */ open = true; /** コンベアが流れているか */ run = true; private awake = 1; private spin = 0; readonly floor = FLOOR;
   private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
   /** ます目 → その上を通る線 */
-  private line = new Map<number, number>(); private ghost = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
+  private line = new Map<number, number>(); readonly ghost = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
   constructor(a: Assets) {
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n = MAX) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.receiveShadow = true; this.group.add(i); return i; };
     const body = a.part('belt')[0].material as THREE.MeshLambertMaterial;

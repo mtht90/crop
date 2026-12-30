@@ -1,38 +1,51 @@
 import { CROPS, FIELD, PACK, TRACKS, fmt, usd, type Node } from './data';
 import type { Game } from './state';
+import type { Pics, Studio } from './studio';
 
-type Hooks = { ico: (k: string) => string; icons: string[]; seeds: (c: number, n: number) => boolean; buy: (n: Node) => boolean; close: () => void; hover: () => void };
-const pct = (v: number) => Math.round(v * 100) + '%';
+type Hooks = { ico: (k: string) => string; pics: Pics; studio: Studio; seeds: (c: number, n: number) => boolean; buy: (n: Node) => boolean; close: () => void; hover: () => void };
+const pct = (v: number) => Math.round(v * 100) + '%', SX = 14, SY = 62, SW = 790, SH = (SW * 1240) / 1500;
 
-/** 店の画面。左に種、右に畑の強化 */
+/** 店の画面。左の棚で種をえらび、右の黒板で畑を強化する。1280×720 で組んで、画面に合わせて拡大する */
 export class Store {
-  readonly el = document.createElement('div'); private g: Game; private h: Hooks;
+  readonly el = document.createElement('div'); private g: Game; private h: Hooks; private pick = 0; private hov = -1; private html = new Map<Element, string>();
   constructor(g: Game, h: Hooks) {
-    this.g = g; this.h = h; this.el.className = 'stand';
-    this.el.innerHTML = '<div class="awn"></div><button class="x" aria-label="閉じる"><kbd>E</kbd></button><div class="cols"><div class="bags"></div><div class="farm"></div></div>';
-    this.el.querySelector<HTMLElement>('.x')!.onclick = h.close;
-    this.el.addEventListener('click', (e) => {
-      const b = (e.target as Element).closest<HTMLElement>('button[data-c], button[data-t]'); if (!b) return; let ok = false;
-      if (b.dataset.c) ok = h.seeds(+b.dataset.c, +b.dataset.n!); else { const n = TRACKS.find((t) => t.id === b.dataset.t)!.nodes.find((q) => !g.own.has(q.id)); if (n) ok = h.buy(n); }
-      const key = b.dataset.k; this.draw(); const now = this.el.querySelector<HTMLElement>(`button[data-k="${key}"]`); now?.closest('.row')?.classList.add(ok ? 'got' : 'no'); now?.focus({ preventScroll: true });
+    this.g = g; this.h = h; const el = this.el; el.className = 'stand';
+    el.innerHTML = `<div class="sh"></div>${CROPS.map((c, i) => `<button class="hit" data-pick="${i}" aria-label="${c.name}"><span class="tg"></span></button>`).join('')}<div class="pop"></div><div class="bd">${TRACKS.map((t) => `<div data-row="${t.id}"></div>`).join('')}</div><button class="x" aria-label="閉じる"><kbd>E</kbd></button>`;
+    this.$('.sh').append(h.studio.canvas); this.$('.x').onclick = h.close;
+    h.studio.onMove = (l) => l.forEach(([x, y], i) => { this.$(`[data-pick="${i}"]`).style.transform = `translate(${(SX + x * SW).toFixed(1)}px, ${(SY + y * SH + 16).toFixed(1)}px)`; });
+    el.addEventListener('click', (e) => {
+      const at = (e.target as Element).closest<HTMLElement>('[data-pick]'); if (at) { const c = +at.dataset.pick!; if (g.has(c) && c !== this.pick) { this.pick = c; h.hover(); this.draw(); } return; }
+      const b = (e.target as Element).closest<HTMLElement>('button[data-k]'); if (!b) return; const key = b.dataset.k!, c = b.dataset.c; let ok = false;
+      if (c) { ok = h.seeds(+c, +b.dataset.n!); if (ok) h.studio.hop(+c); } else { const n = TRACKS.find((t) => t.id === b.dataset.t)!.nodes.find((q) => !g.own.has(q.id)); if (n) ok = h.buy(n); }
+      this.draw(); const now = el.querySelector<HTMLElement>(`button[data-k="${key}"]`); now?.focus({ preventScroll: true }); const box = c ? this.$('.pop') : this.$(`[data-row="${b.dataset.t}"]`); box.classList.remove('got', 'no'); void box.offsetWidth; box.classList.add(ok ? 'got' : 'no');
     });
-    this.el.addEventListener('pointerover', (e) => { if ((e.target as Element).closest('button[data-k]:not(.dim)') && !(e.relatedTarget as Element | null)?.closest?.('button[data-k]')) h.hover(); });
+    el.addEventListener('pointerover', (e) => {
+      const at = (e.target as Element).closest<HTMLElement>('[data-pick]'), c = at ? +at.dataset.pick! : -1; if (c !== this.hov) { this.hov = c; this.shelf(); }
+      if ((e.target as Element).closest('button[data-k]:not(.dim)') && !(e.relatedTarget as Element | null)?.closest?.('button[data-k]')) h.hover();
+    });
+    el.addEventListener('pointerleave', () => { this.hov = -1; this.shelf(); }); addEventListener('resize', () => { if (el.isConnected && !el.closest('[hidden]')) this.fit(); });
   }
+  private $(s: string) { return this.el.querySelector<HTMLElement>(s)!; }
+  private put(s: string, t: string) { const e = this.$(s); if (this.html.get(e) !== t) { this.html.set(e, t); e.innerHTML = t; } return e; }
+  private shelf() { this.h.studio.set(CROPS.map((_, i) => this.g.has(i)), this.pick, this.hov); }
+  /** 画面の大きさに合わせる */
+  private fit() { const k = Math.min(innerWidth / 1280, innerHeight / 720); this.el.style.transform = `translate(-50%, -50%) scale(${k})`; this.h.studio.open(Math.round(SW * k)); }
+  open() { this.pick = this.g.seed; this.hov = -1; this.fit(); this.draw(); }
+  close() { this.h.studio.close(); }
   /** いまの段と、次の段の中身 */
   private step(id: string, lv: number, next: Node | undefined): [string, string] {
     const g = this.g, st = g.st, to = next ? g.calc('', next.id) : st, t = TRACKS.find((q) => q.id === id)!;
     if (id === 'land') return [fmt(FIELD[st.field] ** 2) + '株', next ? fmt(FIELD[to.field] ** 2) + '株' : '']; if (id === 'dung') return ['2個とれる ' + pct(st.dbl), next ? pct(to.dbl) : ''];
     return [t.names![lv], next ? t.names![lv + 1] : ''];
   }
-  draw() {
-    const { g, h } = this, own = CROPS.map((_, i) => i).filter((i) => g.has(i)), lock = CROPS.findIndex((_, i) => !g.has(i));
-    this.el.querySelector('.bags')!.innerHTML = own.map((c) => {
-      const all = Math.max(PACK, g.room(c)), lots = [...new Set([PACK, PACK * 10, all])];
-      return `<div class="row${g.seed === c ? ' on' : ''}"><img src="${h.icons[c]}" alt="${CROPS[c].name}"><p><b>${CROPS[c].name}</b><small>${usd(CROPS[c].price)} / ${CROPS[c].grow}秒</small></p><em>${fmt(g.seeds[c])}</em><div class="buy">${lots.map((n, i) => { const v = g.seedPrice(c, n); return `<button data-k="s${c}-${i}" data-c="${c}" data-n="${n}"${v > g.coins ? ' class="dim"' : ''}><i>+${fmt(n)}</i>${usd(v)}</button>`; }).join('')}</div></div>`;
-    }).join('') + (lock > 0 ? `<div class="row shut"><img src="${h.icons[lock]}" alt="">${h.ico('lock')}</div>` : '');
-    this.el.querySelector('.farm')!.innerHTML = TRACKS.map((t) => {
-      const lv = t.nodes.filter((n) => g.own.has(n.id)).length, n = t.nodes[lv] as Node | undefined, [now, to] = this.step(t.id, lv, n);
-      return `<div class="row">${h.ico(t.icon)}<p><b>${t.name}</b><small>${now}${to ? `<s></s><strong>${to}</strong>` : ''}</small><u>${t.nodes.map((_, i) => `<i${i < lv ? ' class="on"' : ''}></i>`).join('')}</u></p>${n ? `<button data-k="t${t.id}" data-t="${t.id}"${n.cost > g.coins ? ' class="dim"' : ''}>${usd(n.cost)}</button>` : ''}</div>`;
-    }).join('');
+  private draw() {
+    const { g, h, pick: c } = this; this.shelf();
+    CROPS.forEach((_, i) => { const on = g.has(i), b = this.put(`[data-pick="${i}"] .tg`, on ? `${usd(g.seedPrice(i, PACK))}<small>${fmt(g.seeds[i])}粒</small>` : h.ico('lock')).parentElement as HTMLButtonElement; b.classList.toggle('on', i === c); b.disabled = !on; });
+    const p = this.put('.pop', `<h4>${CROPS[c].name}<small>${fmt(g.seeds[c])}粒</small></h4><div>${[...new Set([PACK, PACK * 10, Math.max(PACK, g.room(c))])].map((n, i) => { const v = g.seedPrice(c, n); return `<button class="btn${v > g.coins ? ' dim' : ''}" data-k="s${c}-${i}" data-c="${c}" data-n="${n}"><i>+${fmt(n)}</i>${usd(v)}</button>`; }).join('')}</div>`);
+    const at = SX + (c < 4 ? [213, 572, 932, 1294][c] : [404, 750, 1096][c - 4]) * (SW / 1500), w = p.offsetWidth / 2, px = Math.max(w + 12, Math.min(SX + SW - w + 14, at)); p.style.left = px + 'px'; p.style.setProperty('--t', at - px + 'px'); p.classList.toggle('far', c > 3);
+    for (const t of TRACKS) {
+      const lv = t.nodes.filter((n) => g.own.has(n.id)).length, n = t.nodes[lv] as Node | undefined, [now, to] = this.step(t.id, lv, n), l = h.pics.farm[t.id];
+      this.put(`[data-row="${t.id}"]`, `<img src="${l[Math.min(l.length - 1, n ? lv + 1 : lv)]}" alt=""><p><b>${t.name}</b><small>${now}</small>${to ? `<em>${to}</em>` : ''}</p>${n ? `<button class="btn${n.cost > g.coins ? ' dim' : ''}" data-k="t${t.id}" data-t="${t.id}">${usd(n.cost)}</button>` : ''}`);
+    }
   }
 }

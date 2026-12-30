@@ -34,6 +34,7 @@ const models: Credit[] = [
   ['Comical Bomb', 'XEN0KID', 'https://sketchfab.com/3d-models/f979c611634b4cf3bd61a76bf97c1bb7', 'CC BY 4.0'], // bomb.glb
   ['Vacuum Cleaner', 'Rescue3D Assets', 'https://sketchfab.com/3d-models/ff52b849a1c84e7d89a9319977a6cdbc', 'CC BY 4.0'], // vac.glb
   ['market stall', 'Kisielev Mikhail', 'https://sketchfab.com/3d-models/6bb15dc7056241bfac6ee747fc866e45', 'CC BY 4.0'], // stall.glb
+  ['Medieval Market Asset Pack', 'vmatthew', 'https://sketchfab.com/3d-models/006ffc4ac5f34a1782f567b07e6605f2', 'CC BY 4.0'], // 肥料の袋
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
 ];
 const sounds: Credit[] = [
