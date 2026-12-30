@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { CROPS, FRONT, LAND, PIT, SPACING, edge } from './data';
+import { FRONT, LAND, PIT, SPACING, edge } from './data';
+import { cropCrate, hash } from './crate';
+import type { CropView } from './crops';
 import { Geo, U, leafMaterial, thin } from './foliage';
 import { Smoke } from './extras';
 import { Light, Sky, lamp, night } from './sky';
 
-const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** 歩ける範囲を、平らな所からどれだけはみ出してよいか */
@@ -134,21 +135,21 @@ export class World {
   private put(n: string, x: number, z: number, ry = 0, s = 1, dy = 0) { const o = this.a.make(n); o.position.set(x, height(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   private props() {
     this.put('crates', PIT.x + 4.2, PIT.z + 1.6, -0.6, 0.75); this.put('barrel', PIT.x + 3.1, PIT.z + 3.1, 0.4, 0.75);
-    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', 11.2, 6.8, 0.3); this.put('haycube', 9.8, 6.3, 1.0); this.put('haycube', 10.5, 6.5, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group); this.stall();
+    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', 11.2, 6.8, 0.3); this.put('haycube', 9.8, 6.3, 1.0); this.put('haycube', 10.5, 6.5, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group);
     for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', PIT.x + 3.0, PIT.z + 0.4, -1.57, 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
     for (let i = 0; i < 26; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
     for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * (r + 12), z = CENTER.z + Math.sin(an) * (r + 22), o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
   }
-  /** 店。棚には、このゲームの作物を並べる */
-  private stall() {
-    const g = this.put('stall', SHOP.x, SHOP.z, SHOP.ry), cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const c = cv.getContext('2d')!; c.fillStyle = '#23352c'; c.fillRect(0, 0, 256, 512); c.translate(0, 512); c.scale(1, -1);
-    c.fillStyle = '#f6efdc'; c.textAlign = 'center'; c.font = '800 92px seed, sans-serif'; c.fillText('たね', 128, 122); c.strokeStyle = '#ffb36b'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(70, 232); c.quadraticCurveTo(128, 196, 186, 232); c.quadraticCurveTo(176, 330, 128, 440); c.quadraticCurveTo(80, 330, 70, 232); c.moveTo(88, 290); c.lineTo(126, 296); c.moveTo(168, 336); c.lineTo(134, 342); c.stroke(); c.strokeStyle = '#a9dc7a'; c.beginPath(); for (const x of [88, 128, 168]) { c.moveTo(128, 214); c.lineTo(x, 160); } c.stroke();
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; g.traverse((o) => { if (o instanceof THREE.Mesh && (o.material as THREE.Material).name === 'Material__34') o.material = new THREE.MeshLambertMaterial({ map: t }); });
-    // [作物, 数, 真ん中の x・y・z, 広さ x・z, 奥へ上がる高さ, 大きさ]
-    const o = new THREE.Object3D(), q = new THREE.Vector3(); for (const [id, n, x, y, z, w, d, up, s] of [['tomato', 20, 0.36, 1.23, 0.02, 0.4, 0.56, 0.2, 0.55], ['carrot', 11, 0.87, 1.24, 0.02, 0.34, 0.46, 0.2, 0.62], ['potato', 9, -0.2, 1.05, 0.05, 0.3, 0.5, 0, 0.9], ['onion', 12, 1.86, 0.36, 0.7, 0.62, 0.5, 0, 0.8], ['corn', 6, -1.84, 0.95, 0.44, 0.44, 0.5, 0, 0.72]] as [string, number, number, number, number, number, number, number, number][]) {
-      if (!CROPS.some((k) => k.id === id)) continue; for (const p of this.a.part(id)) { const m = new THREE.InstancedMesh(p.geometry, p.material, n); for (let i = 0; i < n; i++) { const u = hash(i * 3.1, x), v = (i + 0.5) / n, f = 0.5 - v; o.position.set(x + (u - 0.5) * w, y + f * -up + hash(i, 9) * 0.05, z + f * d); q.set(hash(i, 2) * 6, hash(i, 5) * 6, hash(i, 7) * 6); if (id === 'carrot' || id === 'corn') q.set(1.35 + hash(i, 2) * 0.3, hash(i, 5) * 0.9 - 0.4, 0); o.rotation.set(q.x, q.y, q.z); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.castShadow = m.receiveShadow = true; g.add(m); }
-    }
+  /** 店。台には、このゲームの作物を木箱で並べる(手前に4つ、奥に3つ) */
+  stall(view: CropView) {
+    const g = this.put('stall', SHOP.x, SHOP.z, SHOP.ry), crop = (i: number, size: number, x: number, y: number, z: number, rot: [number, number, number]) => { const m = new THREE.Mesh(view.items[i], view.itemMat), b = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position as THREE.BufferAttribute), o = new THREE.Group(), h = b.max.y - b.min.y; b.getCenter(m.position).negate(); m.castShadow = m.receiveShadow = true; o.add(m); o.scale.setScalar(size / h); o.position.set(x, y, z); o.rotation.set(...rot); g.add(o); };
+    [[-1.26, 0], [-0.42, 0], [0.42, 0], [1.26, 0], [-0.9, 1], [0, 1], [0.9, 1]].forEach(([x, back], i) => {
+      const c = cropCrate(this.a, view, i), y = 1.33; c.mat.color.setScalar(1.75); c.g.position.set(x, y + (back ? c.h : 0) + 0.04, back ? -0.14 : 0.52); c.g.rotation.set(0.16, (hash(i, 3) - 0.5) * 0.12, 0); g.add(c.g);
+      if (back) { const u = this.a.make('box'), b = new THREE.Box3().setFromObject(u), k = 0.74 / (b.max.x - b.min.x); u.scale.setScalar(k); u.rotation.x = Math.PI; u.position.set(x - ((b.max.x + b.min.x) / 2) * k, y + b.max.y * k, -0.14 + ((b.max.z + b.min.z) / 2) * k); g.add(u); }
+    });
+    // 屋根の上のにんじんの看板と、つるした玉ねぎ
+    crop(0, 2.5, 0, 5.3, 0.36, [0, 0.5, Math.PI / 2 - 0.06]); for (let i = 0; i < 3; i++) crop(2, 0.62, -1.7 + (i - 1) * 0.1, 2.32 - i * 0.12, -0.42 + (i % 2) * 0.1, [0.1, i * 2, (1 - i) * 0.22]);
   }
   /** 見る場所が動いたら、木の細かさを選びなおす */
   private lods: ((e: THREE.Vector3) => void)[] = []; private lodAt = new THREE.Vector3(1e9, 0, 0);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
+import { cropCrate } from './crate';
 import type { CropView } from './crops';
 import { CROPS, FIELD, TRACKS } from './data';
 import { bombShape } from './extras';
@@ -10,7 +11,6 @@ type V3 = [number, number, number];
 const Q = 320, W = 1500, H = 1240, COL = ['#a8703f', '#9a6335', '#b47b48', '#a26a3a', '#925c30'];
 /** 木箱の場所。[x, 奥の段か] */
 const SPOT: [number, boolean][] = [[-1.33, false], [-0.44, false], [0.45, false], [1.34, false], [-0.95, true], [0, true], [0.95, true]];
-const hash = (a: number, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
 const lamb = (color: THREE.ColorRepresentation, map: THREE.Texture | null = null) => new THREE.MeshLambertMaterial({ color, map });
 
 /** 絵を撮る所と、店の棚。ゲームの画面とは別の、背景のすけた画面に描く */
@@ -70,21 +70,8 @@ export class Studio {
     const plank = (w: number, h: number, d: number, i: number, x: number, y: number, z: number, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lamb(new THREE.Color(COL[i % 5]).multiplyScalar(k))); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; s.add(m); };
     for (const [y, z, d] of [[0, 0, 0.86], [0.5, -0.82, 0.84]]) { for (let i = 0; i < 4; i++) plank(3.7, 0.07, d / 4 - 0.012, i + (y ? 2 : 0), 0, y - 0.035, z - d / 2 + ((i + 0.5) * d) / 4); plank(3.76, 0.16, 0.06, 3, 0, y - 0.1, z + d / 2 + 0.03, 0.85); }
     for (let i = 0; i < 9; i++) { plank(0.4, 0.42, 0.05, i, -1.64 + i * 0.41, 0.2, -0.44, 0.72); plank(0.4, 0.6, 0.05, i + 1, -1.64 + i * 0.41, -0.46, 0.4, 0.72); }
-    this.box = SPOT.map(([x, back], i) => { const q = this.crate(i); q.g.position.set(x, back ? 0.5 : 0, back ? -0.82 : 0); q.g.rotation.x = 0.16; s.add(q.g); return { ...q, y: 0, v: 0, to: 0 }; });
+    this.box = SPOT.map(([x, back], i) => { const q = cropCrate(this.a, this.view, i); q.g.position.set(x, back ? 0.5 : 0, back ? -0.82 : 0); q.g.rotation.x = 0.16; s.add(q.g); return { ...q, y: 0, v: 0, to: 0 }; });
     this.cam.position.set(0, 2.25, 5.75); this.cam.lookAt(0, 0.33, -0.3); this.cam.updateMatrixWorld(true);
-  }
-  private crate(c: number) {
-    const g = new THREE.Group(), b = this.a.make('box'), bb = new THREE.Box3().setFromObject(b), z = bb.getSize(new THREE.Vector3()), mat = ((b.children[0] as THREE.Mesh).material as THREE.MeshLambertMaterial).clone(), it = this.view.items[c], ib = new THREE.Box3().setFromBufferAttribute(it.attributes.position as THREE.BufferAttribute), iz = ib.getSize(new THREE.Vector3()), ic = ib.getCenter(new THREE.Vector3());
-    b.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); for (const m of b.children) (m as THREE.Mesh).material = mat; g.add(b);
-    // にんじん・こむぎ・たまねぎは立てて、ほかは山もりにする
-    const up = c < 3, big = c === 6, n = big ? 5 : up ? (c === 1 ? 26 : 14) : c === 5 ? 16 : 22, k = up ? (z.y * 1.15) / iz.y : Math.min((z.z * (big ? 0.62 : 0.44)) / Math.max(iz.x, iz.z), (z.z * 0.62) / iz.y), full = new THREE.InstancedMesh(it, this.view.itemMat, n), o = new THREE.Object3D(), back = new THREE.Matrix4().makeTranslation(-ic.x, -ic.y, -ic.z), row = c === 1 ? 7 : 5;
-    for (let i = 0; i < n; i++) {
-      const u = hash(i, c), v = hash(i + 50, c), t = Math.floor(i / row); o.scale.setScalar(k);
-      if (up) { o.position.set((((i % row) + 0.5 + (t % 2) * 0.3) / row - 0.5) * z.x * 0.8, z.y * (0.62 + 0.12 * u + (c === 1 ? 0.2 : 0)), ((t + 0.5) / Math.ceil(n / row) - 0.5) * z.z * 0.7); o.rotation.set(-0.15 + 0.3 * u, u * 6, (v - 0.5) * 0.35); }
-      else { o.position.set((u - 0.5) * z.x * (big ? 0.6 : 0.72), z.y * (0.55 + (0.5 * i) / n), (v - 0.5) * z.z * (big ? 0.4 : 0.66)); o.rotation.set(u * 6, v * 6, hash(i, 9) * 6); if (c === 5) o.rotation.set(1.35, 0, (v - 0.5) * 0.7); }
-      o.updateMatrix(); full.setMatrixAt(i, o.matrix.multiply(back));
-    }
-    full.castShadow = full.receiveShadow = true; full.frustumCulled = false; g.add(full); g.scale.setScalar(0.74 / z.x); return { g, full, mat };
   }
   /** 棚をひらく。w: 画面での幅 */
   open(w: number) { if (!this.scene) this.build(); this.r.setPixelRatio(Math.min(2, devicePixelRatio)); this.r.setSize(w, (w * H) / W, false); for (const b of this.box) { b.y = b.to; b.v = 0; } this.wake(); }
