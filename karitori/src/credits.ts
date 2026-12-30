@@ -58,6 +58,14 @@ const sounds: Credit[] = [
   ['Rooster Calling, Close, A.wav', 'InspectorJ', 'https://freesound.org/s/439472/', 'CC BY 4.0'],
   ['leaf blower sound effect', 'Garuda1982', 'https://freesound.org/s/570377/', 'CC BY 4.0'],
   ['massive wooden door shut.aif', 'Tomlija', 'https://freesound.org/s/110104/', 'CC BY 3.0'],
+  ['Stylized Mangrove Greenhouse', 'Bársh', 'https://sketchfab.com/3d-models/stylized-mangrove-greenhouse-4ad533f838f44fa583683ab7939c6aa1', 'CC BY 4.0'], // lab.glb
+  ['Wooden Workbench - FREE', 'volvor', 'https://sketchfab.com/3d-models/30c3115341f342718e8245ea0b941348', 'CC BY 4.0'], // lab.glb
+  ['Old Microscope', 'Dominik Biały', 'https://sketchfab.com/3d-models/f26b0c6a0a044e099d2d9afa373d7e53', 'CC BY 4.0'], // lab.glb
+  ['Victorian Desk Lamp', 'Faheem Yusuf', 'https://sketchfab.com/3d-models/11bcb1c2e9264457814bcfdca6860ad8', 'CC BY 4.0'], // lab.glb
+  ['Test Tube Rack', 'Kroko.blend', 'https://sketchfab.com/3d-models/ea40676ae43340a58b4f1cd44d5a1360', 'CC BY 4.0'], // lab.glb
+  ['Petri Dish', 'C', 'https://sketchfab.com/3d-models/24d052e572794d7ea67f7e4433cc8a1d', 'CC BY 4.0'], // lab.glb
+  ['Reversible Chalkboard', '//[imai]', 'https://sketchfab.com/3d-models/7c2682ee49404e26b65bca26dd29a9c8', 'CC BY 4.0'], // lab.glb
+  ['Stylized/Toon Trophy', 'AnymonUsSub', 'https://sketchfab.com/3d-models/stylizedtoon-trophy-565adad7ac89479e92cc2e104406ca4e', 'CC BY 4.0'], // lab.glb
 ];
 const music: Credit[] = [
   ['Rainbows', 'Kevin MacLeod (incompetech.com)', 'https://incompetech.com/', 'CC BY 4.0'],

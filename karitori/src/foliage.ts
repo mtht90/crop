@@ -16,7 +16,8 @@ export function thin(g: THREE.BufferGeometry, k: number) {
   const r = new THREE.BufferGeometry(); for (const a in g.attributes) r.setAttribute(a, g.attributes[a]); r.setAttribute('position', P); r.setIndex(out); return r;
 }
 export class Geo {
-  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; w: number[] = []; ix: number[] = [];
+  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; w: number[] = []; ix: number[] = []; /** 頂点の種類。0 実や茎 / 1 葉 / 2 穂(品種の色を付けるときに使う) */ k: number[] = []; private kind = 1;
+  as(kind: number) { this.kind = kind; return this; }
   strip(s: Strip) {
     const seg = s.seg ?? 4, b = this.p.length / 3, out = new THREE.Vector3(Math.sin(s.az), 0, Math.cos(s.az)), side = new THREE.Vector3(Math.cos(s.az), 0, -Math.sin(s.az));
     if (s.roll) side.applyAxisAngle(out, s.roll);
@@ -28,7 +29,7 @@ export class Geo {
         this.p.push(q.x + side.x * s.w * e / 2, q.y + side.y * s.w * e / 2, q.z + side.z * s.w * e / 2); this.n.push(nn.x, nn.y, nn.z);
         const ac = e < 0 ? s.rect[2] : s.rect[3]; this.u.push(...(s.axis === 'u' ? [along, ac] : [ac, along]));
         for (let j = 0; j < 3; j++) this.c.push(s.c0[j] + (s.c1[j] - s.c0[j]) * k);
-        this.w.push(Math.max(0, q.y) * 0.5 + k * k * 0.5);
+        this.w.push(Math.max(0, q.y) * 0.5 + k * k * 0.5); this.k.push(this.kind);
       }
       q.addScaledVector(out, Math.sin(a) * s.len / seg); q.y += Math.cos(a) * s.len / seg;
       if (i < seg) { const v = b + i * 2; this.ix.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
@@ -39,14 +40,14 @@ export class Geo {
     const b = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
-      this.u.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0); this.c.push(...tint); this.w.push(sway);
+      this.u.push(T ? T.getX(i) : 0, T ? T.getY(i) : 0); this.c.push(...tint); this.w.push(sway); this.k.push(0);
     }
     const I = g.index; for (let i = 0; i < (I ? I.count : P.count); i++) this.ix.push(b + (I ? I.getX(i) : i));
     return this;
   }
   build() {
     const g = new THREE.BufferGeometry(), f = (a: number[], n: number) => new THREE.Float32BufferAttribute(a, n);
-    g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aW', f(this.w, 1)); g.setIndex(this.ix); return g;
+    g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aW', f(this.w, 1)); g.setIndex(this.ix); g.userData.kind = Uint8Array.from(this.k); return g;
   }
 }
 

@@ -10,6 +10,8 @@ import type { Yard } from './yard';
 /** 画面に出す絵。どれも、ゲームの中の実物を撮ったもの */
 export type Pics = { crops: string[]; tool: Record<'hand' | 'fork' | 'vac' | 'belt' | 'arm' | 'dock' | 'hammer' | 'bomb' | 'bot' | 'crate' | 'hose' | 'spr' | 'bin' | 'sort', string>; /** ひとつかみの堆肥 */ muck: string; /** 畑の強化の絵。段ごと */ farm: Record<string, string[]> };
 type V3 = [number, number, number];
+/** ひも3組の色 */
+export const CORD = [0x7a4fb3, 0x3f79b8, 0xb3477d];
 const Q = 320, W = 1500, H = 1240, COL = ['#a8703f', '#9a6335', '#b47b48', '#a26a3a', '#925c30'];
 /** 木箱の場所。[x, 奥の段か] */
 const SPOT: [number, boolean][] = [[-1.33, false], [-0.44, false], [0.45, false], [1.34, false], [-0.95, true], [0, true], [0.95, true]];
@@ -27,6 +29,28 @@ export class Studio {
     const s = new THREE.Scene(), d = new THREE.DirectionalLight(0xfff2dd, 3), w = new THREE.Group(); s.add(new THREE.HemisphereLight(0xffffff, 0xa8906a, 2.5), d); d.position.set(-2, 4, 4); w.rotation.set(...rot); w.add(o); s.add(w); w.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(w, true), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), e = Math.max(z.x, z.y) * 0.53, k = new THREE.OrthographicCamera(-e, e, e, -e, 0.01, 100); k.position.set(c.x, c.y, c.z + 50);
     this.r.render(s, k); return this.canvas.toDataURL('image/webp', 0.92);
+  }
+  /** 花の咲いた株の写真(図鑑の札に使う) */
+  private kept = new Map<string, string>();
+  plant(key: string, make: () => THREE.Object3D) { let u = this.kept.get(key); if (!u) { this.r.setPixelRatio(1); this.r.setSize(220, 220, false); u = this.shot(make(), [0.2, 0.5, 0]); this.kept.set(key, u); } return u; }
+  /** 顕微鏡で見た、葉の中。ひもが3組、粒が効くほうはだいだい色 */
+  private cell?: THREE.Texture;
+  private cells() {
+    const S = 1024, c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = c.height = S; g.fillStyle = '#dff0b4'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 60; i++) { const x = Math.random() * S, y = Math.random() * S, w = 70 + Math.random() * 50; g.beginPath(); for (let a = 0; a < 7; a++) { const t = (a / 7) * 6.283, q = w * (0.85 + Math.random() * 0.3); g[a ? 'lineTo' : 'moveTo'](x + Math.cos(t) * q, y + Math.sin(t) * q); } g.closePath(); g.fillStyle = `rgba(${150 + ((Math.random() * 40) | 0)}, ${200 + ((Math.random() * 30) | 0)}, 90, .16)`; g.fill(); g.strokeStyle = 'rgba(90, 140, 50, .22)'; g.lineWidth = 7; g.stroke(); }
+    const o = document.createElement('canvas'), b = o.getContext('2d')!; o.width = o.height = S; b.filter = 'blur(9px)'; b.drawImage(c, 0, 0); b.filter = 'none'; const rg = b.createRadialGradient(512, 512, 120, 512, 512, 560); rg.addColorStop(0, 'rgba(255, 255, 230, .75)'); rg.addColorStop(0.6, 'rgba(255, 255, 220, .1)'); rg.addColorStop(1, 'rgba(60, 90, 20, .5)'); b.fillStyle = rg; b.fillRect(0, 0, S, S); const t = new THREE.CanvasTexture(o); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  slide(gene: number, seed: number) {
+    const key = `s${gene}/${seed % 5}`; let u = this.kept.get(key); if (u) return u; const s = new THREE.Scene(), C = new THREE.Vector3(), V = new THREE.Vector3(), d = new THREE.DirectionalLight(0xffffff, 2.2), turn = (seed % 5) * 0.4 - 0.8; s.background = this.cell ??= this.cells(); s.add(new THREE.HemisphereLight(0xffffff, 0xb7c98a, 2.4), d); d.position.set(-1, 2, 3);
+    [[-1.2, 0.78, 0.5], [1.12, 0.92, -0.55], [-0.05, -1.12, 1.35]].forEach(([x, y, a], i) => {
+      const G = new THREE.Group(); for (let k = 0; k < 2; k++) {
+        const o = (k - 0.5) * 0.56, cv = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, j) => { const e = j / 4 - 1; return new THREE.Vector3(o + Math.sin(e * 2.6 + i + k * 0.7) * 0.12 + (k - 0.5) * e * e * 0.18, e * 0.98, Math.cos(e * 3 + k) * 0.06); })), N = 120, geo = new THREE.TubeGeometry(cv, N, 0.15, 20), P = geo.attributes.position;
+        for (let j = 0; j <= N; j++) { cv.getPointAt(j / N, C); const e = j / N, w = Math.sqrt(Math.max(0, 1 - Math.abs(e * 2 - 1) ** 9)) * (1 + 0.1 * Math.sin(e * 70)) * (1 - 0.38 * Math.exp(-(((e - 0.5) * 13) ** 2))); for (let q = 0; q <= 20; q++) { const n = j * 21 + q; V.fromBufferAttribute(P, n).sub(C).multiplyScalar(w).add(C); P.setXYZ(n, V.x, V.y, V.z); } } geo.computeVertexNormals();
+        G.add(new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: CORD[i], shininess: 60, specular: 0x888888, transparent: true, opacity: 0.88 })));
+        for (const l of [0, 1]) { const on = (gene >> (k * 6 + i * 2 + l)) & 1, m = new THREE.Mesh(new THREE.SphereGeometry(on ? 0.215 : 0.17, 28, 20), new THREE.MeshPhongMaterial(on ? { color: 0xff9a1f, emissive: 0x8a3a00, shininess: 90 } : { color: 0xf2f0dc, shininess: 40 })); cv.getPointAt(l ? 0.22 : 0.78, C); m.position.copy(C); m.scale.y = 0.72; m.position.z += 0.05; G.add(m); }
+      } G.position.set(x, y, 0); G.rotation.z = a * 0.55 + turn * 0.2; s.add(G);
+    });
+    this.r.setPixelRatio(1); this.r.setSize(640, 640, false); this.r.render(s, new THREE.OrthographicCamera(-2.75, 2.75, 2.75, -2.75, -5, 5)); u = this.canvas.toDataURL('image/webp', 0.9); this.kept.set(key, u); return u;
   }
   pics(): Pics {
     const { a, r } = this; r.setPixelRatio(1); r.setSize(Q, Q, false); const crop = (i: number) => new THREE.Mesh(this.view.items[i], this.view.itemMat), dock = new THREE.Group(), pad = a.rig('dockPad'), sun = a.rig('dockSun'); pad.rotation.y = -Math.PI / 2; dock.add(pad, sun);

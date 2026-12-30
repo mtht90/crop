@@ -9,7 +9,9 @@ import { height } from './world';
 
 /** 0 落ちている・飛んでいる / 1 掃除機へ飛んでくる / 3 コンベアの上 / 5 つかんでいる / 6 木箱へ飛びこむ */
 type Mode = 0 | 1 | 3 | 5 | 6;
-export type Item = Phys & { c: number; n: number; /** 抜いてからの秒(作物と強化で、進む速さが変わる) */ a: number; mode: Mode; t: number; rest: boolean; line: number; rail: boolean; box: Crate | Cage | null; /** 選別機を通ったか(まとめた物は、その割合) / 最後に通った選別機 */ s: number; sk: number };
+/** 品種ごとの、もち(1 がふつう) */
+export const HARDY = CROPS.map(() => 1);
+export type Item = Phys & { /** 品評会に出せる重さ */ gr?: number; c: number; n: number; /** 抜いてからの秒(作物と強化で、進む速さが変わる) */ a: number; mode: Mode; t: number; rest: boolean; line: number; rail: boolean; box: Crate | Cage | null; /** 選別機を通ったか(まとめた物は、その割合) / 最後に通った選別機 */ s: number; sk: number };
 /** 作物を入れられるコンポスター / コンベアにかぶさっている選別機(k: ます目、(dx, dz): 流れる向き) */
 export type Tub = { x: number; z: number }; export type Gate = { k: number; x: number; z: number; dx: number; dz: number };
 type Crate = Phys & { o: THREE.Group; load: THREE.Mesh[]; bag: number[]; age: number[]; coming: number; state: 'rest' | 'held' | 'fly' | 'belt' | 'wait' | 'back'; t: number; line: number; rail: boolean; yaw: number; from: THREE.Vector3; seen: string; /** 抜いた巨大作物なら、その種類 */ big?: number; s: number; sk: number };
@@ -50,7 +52,7 @@ export function pile(v: CropView, n = 15) {
   for (let i = 0; i < n; i++) { const m = new THREE.Mesh(v.items[0], v.itemMat); m.visible = false; m.position.set(((i % 5) - 2) * 0.155, 0.27 + Math.floor(i / 5) * 0.075 + (i % 2) * 0.03, (((i * 7) % 3) - 1) * 0.17); m.rotation.set(1.35 + ((i * 13) % 7) * 0.05, ((i * 29) % 11) * 0.5, ((i * 5) % 5) * 0.12 - 0.2); l.push(m); } return l;
 }
 /** 入れ物の中身が、dt 秒ぶん傷む */
-export function spoil(l: Load, dt: number, st: Stats) { for (let c = 0; c < l.bag.length; c++) if (l.bag[c]) l.age[c] += (dt * CROPS[c].rot) / (st.keep * st.keepB); }
+export function spoil(l: Load, dt: number, st: Stats) { for (let c = 0; c < l.bag.length; c++) if (l.bag[c]) l.age[c] += (dt * CROPS[c].rot) / (st.keep * st.keepB * HARDY[c]); }
 export function fill(l: THREE.Mesh[], v: CropView, { bag, age }: Load, cap: number) {
   const tot = bag.reduce((a, b) => a + b, 0), n = tot === 0 ? 0 : Math.max(1, Math.min(l.length, Math.ceil((tot / cap) * l.length))), pick: number[] = [];
   bag.forEach((b, c) => { if (b) for (let i = 0; i < Math.max(1, Math.round((b / tot) * n)); i++) pick.push(c); });
@@ -67,7 +69,7 @@ export class Items {
     this.a = a; this.view = view;
     this.im = CROPS.map((_, i) => { const s = view.items[i], e = new THREE.BufferGeometry(); for (const k in s.attributes) e.setAttribute(k, s.attributes[k]); e.setIndex(s.index); e.setAttribute('aTone', new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1)); const m = new THREE.InstancedMesh(e, view.itemMat, CAP); m.count = 0; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); return m; });
     const clod = new THREE.MeshLambertMaterial({ color: '#6b3a1c' }), coin = a.part('coin')[0];
-    this.bm = [new THREE.InstancedMesh(a.geo('rock5'), clod, BITS), new THREE.InstancedMesh(coin.geometry, coin.material, BITS)];
+    this.bm = [new THREE.InstancedMesh(a.geo('rock5'), clod, BITS), new THREE.InstancedMesh(coin.geometry, coin.material, BITS), /* 花粉 */ new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: '#ffd84a' }), BITS)];
     for (const m of this.bm) { m.count = 0; m.castShadow = true; m.frustumCulled = false; this.group.add(m); }
   }
   /** aimed: 穴やコンベアへ向かっている。着くまで集めない */
@@ -97,6 +99,8 @@ export class Items {
   grab(q: Item, max: number) { this.held = [q]; q.mode = 5; q.t = 0; q.aimed = false; q.s = 0; q.sk = -1; this.pinch(q); if (max > 1) this.gather(q.p.x, q.p.z, max, 1.0); }
   /** 近くの物も、持てる数までいっしょにつかむ */
   gather(x: number, z: number, max: number, r: number) { let k = 0; while (this.held.length < max) { const q = this.pickAt(x, z, r); if (!q) break; q.mode = 5; q.t = 0; this.pinch(q); this.held.push(q); k++; } return k; }
+  /** つかんでいる作物から、いちばん重い1つを品評会に出す。グラムを返す(なければ 0) */
+  offer(c: number, keep = true) { const w = (q: Item) => (q.c === c && q.gr ? Math.round(q.gr * [1, 0.94, 0.8, 0.5][stageOf(q.a)]) : 0), b = this.held.reduce<Item | null>((p, q) => (w(q) > (p ? w(p) : 0) ? q : p), null); if (!b) return 0; const g = w(b); if (keep) return g; this.phys?.drop(b); this.held = this.held.filter((q) => q !== b); this.list = this.list.filter((q) => q !== b); return g; }
   grabBox(k: Crate) { this.carry = k; k.state = 'held'; k.t = 0; k.rail = false; k.s = 0; k.sk = -1; k.from.copy(k.p); k.from.y = 0; k.aimed = false; if (this.phys) { if (!k.body) this.embody(k); this.phys.pin(k, k.big === undefined ? 0.1 : 0.08 * BIG[k.big], k.big === undefined ? 14 : 7); } }
   /** 離す。to: 放りこむ先(穴かコンベア)。なければ、その場に落ちる */
   release(to: { x: number; y: number; z: number } | null, push: THREE.Vector3) {
@@ -114,8 +118,8 @@ export class Items {
     const s0 = Math.random() < 0.5 ? 1 : -1, side = [s0, -s0].map((s) => ({ x: e.x - e.dz * s * CELL, z: e.z + e.dx * s * CELL, s })), tub = side.find((p) => this.tubAt(p.x, p.z, 0.5) >= 0), belt = side.find((p) => B.at(p.x, p.z) >= 0), to = tub ?? belt; q.mode = 0; q.t = 0; q.rest = q.rail = false; q.s = 0; q.w.set(rj(12), rj(6), rj(12));
     if (to) { q.aimed = true; q.v.copy(toss(q.p, to.x + rj(0.25), tub ? 1 : 0.35, to.z + rj(0.25), tub ? 0.5 : 0.42)); } else { q.aimed = false; const s = side[0].s, v = 1.9 + Math.random() * 0.8; q.v.set(-e.dz * s * v + rj(0.6), 2.7, e.dx * s * v + rj(0.6)); }
   }
-  burst(kind: 0 | 1, x: number, y: number, z: number, n: number, pow = 1) {
-    for (let i = 0; i < n && this.bits.length < BITS; i++) { const a = Math.random() * 6.3, s = Math.random() * 1.7 * pow; this.bits.push({ k: kind, p: new THREE.Vector3(x + Math.cos(a) * 0.08, y, z + Math.sin(a) * 0.08), v: new THREE.Vector3(Math.cos(a) * s, (1.6 + Math.random() * 2.6) * Math.sqrt(pow), Math.sin(a) * s), r: a, s: kind ? 1 : 0.025 + Math.random() * 0.055, t: 0, life: kind ? 0.8 : 0.7 + Math.random() * 0.7 }); }
+  burst(kind: 0 | 1 | 2, x: number, y: number, z: number, n: number, pow = 1) {
+    for (let i = 0; i < n && this.bits.length < BITS; i++) { const a = Math.random() * 6.3, s = Math.random() * 1.7 * pow; this.bits.push({ k: kind, p: new THREE.Vector3(x + Math.cos(a) * 0.08, y, z + Math.sin(a) * 0.08), v: new THREE.Vector3(Math.cos(a) * s, (1.6 + Math.random() * 2.6) * Math.sqrt(pow), Math.sin(a) * s), r: a, s: kind === 1 ? 1 : 0.025 + Math.random() * 0.055, t: 0, life: kind ? 0.8 : 0.7 + Math.random() * 0.7 }); }
   }
   /** ねらった所の近くに落ちている作物 */
   pickAt(x: number, z: number, r: number) { let b: Item | null = null; for (const q of this.list) if (q.mode === 0 && q.t > 0.2 && !q.aimed && q.p.y < 0.8) { const d = Math.hypot(q.p.x - x, q.p.z - z); if (d < r) { r = d; b = q; } } return b; }
@@ -167,7 +171,7 @@ export class Items {
     if (phys) { if (dt > 0) this.simulate(dt, you, hold, side, pull, face, h); }
     else this.held.forEach((q, i) => { const n = this.held.length, a = n > 1 ? (i - (n - 1) / 2) * 0.2 : 0; q.p.x += (hold.x + side[0] * a - q.p.x) * pull; q.p.y += (hold.y + (i % 2) * 0.06 - q.p.y) * pull; q.p.z += (hold.z + side[1] * a - q.p.z) * pull; });
     for (let i = L.length - 1; i >= 0; i--) {
-      const q = L[i]; q.t += dt; if (!this.still) q.a += (dt * CROPS[q.c].rot) / (st.keep * (q.mode === 3 ? st.keepL : 1)); if (q.mode === 5) continue;
+      const q = L[i]; q.t += dt; if (!this.still) q.a += (dt * CROPS[q.c].rot) / (st.keep * HARDY[q.c] * (q.mode === 3 ? st.keepL : 1)); if (q.mode === 5) continue;
       if (q.mode === 6) {
         const k = q.box!; tmp.copy(k.p); tmp.y += 0.4; const e = Math.min(1, dt * (7 + q.t * 26)); q.p.lerp(tmp, e); q.p.y += Math.max(0, 0.35 - q.t) * dt * 9; turn(q, dt); if (q.p.distanceToSquared(tmp) < 0.05 || q.t > 0.8) { k.coming -= q.n; pack(k, q.c, q.n, q.a); if ('state' in k) h.boxed(); drop(i); } continue;
       }

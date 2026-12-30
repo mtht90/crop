@@ -17,7 +17,14 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
 /** かざり。小屋と店の裏手と、泉のうしろに置く。畑と泉のあいだは、コンベアのために空けておく */
-const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -15.2, z: 13.2 }, HAY = { x: -19.2, z: 3.4 };
+const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -13.6, z: 16.6 }, HAY = { x: -20.6, z: 0.4 };
+/** 温室のまんなか。入り口は、店のほう(+x)を向いている */
+export const LAB = { x: -19.4, z: 10 };
+/** 品評会の台 */
+export const FAIR = { x: -8.7, z: 15.2, w: 4.6, d: 0.86 };
+/** 温室の中か、すぐ外か */
+export const inLab = (x: number, z: number, pad = 0) => { const a = Math.abs(x - LAB.x), b = Math.abs(z - LAB.z); return (a < 3.4 + pad && b < 5.9 + pad && a + b < 7.6 + pad * 1.4) || (x > LAB.x && x < LAB.x + 5 + pad && z > LAB.z - 0.2 - pad && z < LAB.z + 2.2 + pad); };
+const LABWALL: [number, number, number][] = (() => { const l: [number, number, number][] = [], P = [[2.75, 2.62], [2.75, 3.72], [1.35, 5.12], [-1.35, 5.12], [-2.75, 3.72], [-2.75, -3.72], [-1.35, -5.12], [1.35, -5.12], [2.75, -3.72], [2.75, -0.62]]; P.slice(1).forEach(([x, z], i) => { const [a, b] = P[i], n = Math.ceil(Math.hypot(x - a, z - b) / 0.5); for (let k = i ? 1 : 0; k <= n; k++) l.push([LAB.x + a + ((x - a) * k) / n, LAB.z + b + ((z - b) * k) / n, 0.7]); }); for (const z of [0.12, 1.88]) for (const x of [3.45, 3.95]) l.push([LAB.x + x, LAB.z + z, 0.36]); /* 花だん、机、黒板 */ l.push([LAB.x, LAB.z - 2.04, 1.66], ...[-0.25, 0.35, 0.95].map((x): [number, number, number] => [LAB.x + x, LAB.z + 3.85, 0.72]), [LAB.x - 1.42, LAB.z + 3.6, 0.72]); return l; })();
 export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [CRATES.x, CRATES.z, 1.25], [CRATES.x - 1.6, CRATES.z + 0.7, 0.6], [CART.x, CART.z, 1.1], [HAY.x, HAY.z, 1.5], [LAMP.x, LAMP.z, 0.32], [WELL.x, WELL.z, 1.0], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [LAMP2.x, LAMP2.z, 0.32]];
 export function height(x: number, z: number) {
   const e = edge(x, z), p = ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z));
@@ -93,7 +100,7 @@ export class World {
     const few = variants.map((v) => thin(v, 6)); const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
     const tryAdd = (x: number, z: number, s: number, gap: number) => { if (Math.hypot(x - PIT.x, z - PIT.z) > 6.5 && spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
-    tryAdd(-27, 6, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-11.5, 19, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-22, 16, 1.25, 3);
+    tryAdd(-27, 6, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-11.5, 19, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-26.5, 17.5, 1.25, 3);
     // 畑のまわりの林。畑が広がると、かかった木から切りひらかれる
     for (let i = 0; i < 900 && spots.length < 58; i++) { const x = (rnd() * 2 - 1) * (LAND.w - 2), z = -4 - rnd() * (LAND.d * 2 - 28); if (Math.abs(x) > 8 || z < -15) tryAdd(x, z, 0.8 + rnd() * 0.6, 6.2); } const inner = spots.length;
     for (let i = 0; i < 2600 && spots.length < inner + 84; i++) { const x = (rnd() * 2 - 1) * (LAND.w + 46), z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 46), e = edge(x, z); if (e > 5 && e < 46) tryAdd(x, z, 0.95 + rnd() * 0.85, 5.6); }
@@ -129,13 +136,13 @@ export class World {
         if (clear(x, z) || (patch && noise(x * 0.25 + 40, z * 0.25) < patch)) continue;
         o.position.set(x, height(x, z) - 0.02, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(sc * (0.7 + rnd() * 0.7)); o.updateMatrix(); im.setMatrixAt(k++, o.matrix);
       }
-      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.scene.add(im);
+      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im);
     }
     for (const [name, n, s] of [['flowers', 230, 0.85], ['dandelion', 200, 0.95]] as const) for (const p of this.a.part(name)) {
       const src = p.material as THREE.MeshLambertMaterial, f = src.map ? leafMaterial(src.map, { hideInField: true, wind: 0.05, glow: 0.35 }).m : leafMaterial(this.white(), { hideInField: true, wind: 0.05, glow: 0.5 }).m;
       const gg = new Geo().mesh(p.geometry, new THREE.Matrix4(), src.map ? [1.5, 1.6, 1.2] : [1, 1, 0.95], 0.2).build(), im = new THREE.InstancedMesh(gg, f, n); let s0 = name === 'flowers' ? 11 : 97; const r2 = () => { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
       let k = 0; for (let t = 0; k < n && t < 9000; t++) { const cx0 = (r2() - 0.5) * 72, cz0 = r2() * 90 - 70, x = cx0, z = cz0; const sc = s * (0.8 + r2() * 0.6), ro = r2() * 6; if (clear(x, z) || noise(x * 0.3 + (name === 'flowers' ? 7 : 70), z * 0.3) < 0.62) continue; o.position.set(x, height(x, z), z); o.rotation.set(0, ro, 0); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); }
-      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.scene.add(im);
+      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im);
     }
   }
   private white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
@@ -166,11 +173,17 @@ export class World {
   setHut(n: number) {
     if (n === this.hutLevel) return; this.hutLevel = n; const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry), at = (x: number, z: number) => [HUT.x + (x * c + z * s) * 1.3, HUT.z + (z * c - x * s) * 1.3];
     if (!this.wings.length) this.wings = WINGS.map((w) => w.parts.map(([m, x, z, ry, k]) => { const [X, Z] = at(x, z), o = this.a.rig(m) as THREE.Object3D; o.position.set(X, 0, Z); o.rotation.y = HUT.ry + ry; o.scale.setScalar(1.3 * k); this.scene.add(o); return o; }));
-    const now = WINGS.filter((w, i) => i < n && !(w.gone && n > i + 1)); this.wings.forEach((l, i) => l.forEach((o) => { o.visible = i < n && !(WINGS[i].gone && n > i + 1); })); this.solid = [...SOLID, ...now.flatMap((w) => w.solid.map(([x, z, r]): [number, number, number] => { const [X, Z] = at(x, z); return [X, Z, r]; }))];
+    const now = WINGS.filter((w, i) => i < n && !(w.gone && n > i + 1)); this.wings.forEach((l, i) => l.forEach((o) => { o.visible = i < n && !(WINGS[i].gone && n > i + 1); })); this.huts = [...SOLID, ...now.flatMap((w) => w.solid.map(([x, z, r]): [number, number, number] => { const [X, Z] = at(x, z); return [X, Z, r]; }))]; this.block();
     this.smoke.set([[0.27, -0.62, 5.95], ...now.flatMap((w) => w.smoke)].slice(n ? 0 : 99).map(([x, z, y]) => { const [X, Z] = at(x, z); return new THREE.Vector3(X, y * 1.3, Z); }));
   }
-  /** 大きくなった小屋が、いつか建つ所か */
-  reserved(x: number, z: number) { const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry); return WINGS.some((w) => w.solid.some(([a, b, r]) => Math.hypot(HUT.x + (a * c + b * s) * 1.3 - x, HUT.z + (b * c - a * s) * 1.3 - z) < r + 0.3)); }
+  private huts: [number, number, number][] = [...SOLID]; private lab = false; private fair = false; private turf: { m: THREE.InstancedMesh; i: number; k: THREE.Matrix4 }[] | null = null; private lawns: THREE.InstancedMesh[] = [];
+  private block() { this.solid = [...this.huts, ...(this.lab ? LABWALL : []), ...(this.fair ? [-1.75, -0.9, 0, 0.9, 1.75].map((x): [number, number, number] => [FAIR.x + x, FAIR.z, 0.78]) : [])]; }
+  /** 温室が建つ(中の草は刈られる) / 品評会の台が出る */
+  setLab(on: boolean, fair: boolean) {
+    this.fair = fair; if (on !== this.lab) { this.lab = on; if (on) { this.turf = []; const t = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (const m of this.lawns) { for (let i = 0; i < m.count; i++) { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); t.setFromMatrixPosition(k); if (inLab(t.x, t.z, 0.12)) { this.turf.push({ m, i, k }); m.setMatrixAt(i, none); } } m.instanceMatrix.needsUpdate = true; } } else { for (const { m, i, k } of this.turf ?? []) { m.setMatrixAt(i, k); m.instanceMatrix.needsUpdate = true; } this.turf = null; } } this.block();
+  }
+  /** 大きくなった小屋や、温室と品評会の台が、いつか建つ所か */
+  reserved(x: number, z: number) { if (inLab(x, z, 0.6) || (Math.abs(x - FAIR.x) < FAIR.w / 2 + 0.6 && Math.abs(z - FAIR.z) < 1.1)) return true; const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry); return WINGS.some((w) => w.solid.some(([a, b, r]) => Math.hypot(HUT.x + (a * c + b * s) * 1.3 - x, HUT.z + (b * c - a * s) * 1.3 - z) < r + 0.3)); }
   /** 地面を、この半径で丸く抜く */
   setPit(k: number) { this.hole.value.set(PIT.x, PIT.z, k); }
   /** 切りひらける物を1つ登録する */

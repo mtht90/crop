@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CROPS, MAXN, SPACING, type CropId } from './data';
 import { Geo, U, leafMaterial, type Strip } from './foliage';
+import type { Look } from './genes';
 import { cx, cz, type Game } from './state';
 import type { Assets } from './assets';
 
@@ -26,8 +27,8 @@ function plant(id: CropId, a: Assets, lv = 0): THREE.BufferGeometry {
     fruit('onion', at(0, 0.02, 0));
     f(16, (_, az, k) => g.strip(leaf('onion', { az, len: 0.68 - k * 0.14, w: 0.075, y: 0.1, r: 0.02, t0: (3 + k * 16) * D, t1: (22 + k * 62) * D, c0: [1.6, 1.7, 1.3], c1: [2.6, 2.5, 2.1] })));
   } else if (id === 'wheat') {
-    f(9, (i, az, k) => g.strip(leaf('spike', { az, len: 0.95 - (i % 3) * 0.1, w: 0.17, r: 0.05 + k * 0.06, t0: (1 + k * 8) * D, t1: (12 + k * 22) * D, c0: [0.85, 0.95, 0.55], c1: [1.35, 1.25, 1.05] })));
-    f(9, (_, az, k) => g.strip(leaf('wheatLeaf', { az: az + 1, len: 0.55, w: 0.05, r: 0.05, t0: 8 * D, t1: (50 + k * 40) * D, c0: [0.8, 1.0, 0.5], c1: [1.3, 1.3, 0.8] })));
+    g.as(2); f(9, (i, az, k) => g.strip(leaf('spike', { az, len: 0.95 - (i % 3) * 0.1, w: 0.17, r: 0.05 + k * 0.06, t0: (1 + k * 8) * D, t1: (12 + k * 22) * D, c0: [0.85, 0.95, 0.55], c1: [1.35, 1.25, 1.05] })));
+    g.as(1); f(9, (_, az, k) => g.strip(leaf('wheatLeaf', { az: az + 1, len: 0.55, w: 0.05, r: 0.05, t0: 8 * D, t1: (50 + k * 40) * D, c0: [0.8, 1.0, 0.5], c1: [1.3, 1.3, 0.8] })));
   } else if (id === 'potato') {
     fruit('potato', at(0.06, 0.0, 0.04, 1, 0, 0.6)); fruit('potato', at(-0.1, -0.02, -0.03, 0.85, 0.3, 2));
     f(17, (_, az, k) => g.strip(leaf('potato', { az, len: 0.56 - k * 0.1, w: 0.36, y: 0.04 + (1 - k) * 0.14, r: 0.02, t0: (6 + k * 42) * D, t1: (52 + k * 52) * D, c0: [0.75, 0.8, 0.55], c1: [1.5, 1.55, 1.05] })));
@@ -50,13 +51,23 @@ function item(id: CropId, a: Assets): THREE.BufferGeometry {
   const g = new Geo(), t = [1.12, 1.0, 0.85], n = (k: number, f: (az: number, i: number) => void) => { for (let i = 0; i < k; i++) f(i * 2.399, i); };
   if (id === 'carrot') { g.mesh(a.geo('carrot'), at(0, -0.08, 0), t); n(7, (az, i) => g.strip(leaf0('carrot', { az, len: 0.42, w: 0.24, y: 0.1, t0: 5 * D, t1: (18 + i * 7) * D, seg: 3, c0: [0.8, 0.9, 0.6], c1: [1.9, 1.85, 1.1] }))); }
   else if (id === 'onion') { g.mesh(a.geo('onion'), at(0, -0.05, 0), t); n(8, (az, i) => g.strip(leaf0('onion', { az, len: 0.42, w: 0.06, y: 0.05, t0: 4 * D, t1: (20 + i * 5) * D, seg: 3, c0: [1.6, 1.7, 1.3], c1: [2.6, 2.5, 2.1] }))); }
-  else if (id === 'wheat') n(8, (az, i) => g.strip(leaf0('spike', { az, len: 0.7, w: 0.14, y: -0.35, r: 0.015, t0: -6 * D, t1: (14 + i * 3) * D, seg: 3, c0: [1.0, 1.0, 0.7], c1: [1.35, 1.25, 1.05] })));
+  else if (id === 'wheat') g.as(2), n(8, (az, i) => g.strip(leaf0('spike', { az, len: 0.7, w: 0.14, y: -0.35, r: 0.015, t0: -6 * D, t1: (14 + i * 3) * D, seg: 3, c0: [1.0, 1.0, 0.7], c1: [1.35, 1.25, 1.05] })));
   else if (id === 'potato') { g.mesh(a.geo('potato'), at(0, 0, 0, 1.15), t); g.mesh(a.geo('potato'), at(0.14, -0.05, 0.08, 0.8, 0.5, 1), t); }
   else g.mesh(a.geo(id), at(0, 0, 0, id === 'tomato' ? 1.25 : 1), t);
   return g.build();
 }
 
+/** 品種の見た目。葉と背たけは全部の作物で、実の色は実のある作物で変わる(こむぎは穂の色) */
+const TALL = [0.86, 1.18, 1.55], WIDE = [1.06, 0.98, 0.86], LEAF = [[1, 1, 1], [2.1, 1.5, 0.45], [0.3, 0.62, 3.0]], DARK: Record<CropId, number[]> = { carrot: [0.5, 0.3, 2.6], wheat: [1.0, 0.42, 0.5], onion: [0.95, 0.3, 0.75], potato: [0.42, 0.3, 0.75], tomato: [0.3, 0.3, 1.5], corn: [0.42, 0.28, 2.2], pumpkin: [0.32, 0.62, 0.9] };
+/** 元の形 src に見た目をつけて dst に書く。base: 葉のつけね(土の上)の高さ */
+function paint(src: THREE.BufferGeometry, dst: THREE.BufferGeometry, id: CropId, v: Look, base: number) {
+  const P = src.getAttribute('position'), C = src.getAttribute('color'), p = dst.getAttribute('position') as THREE.BufferAttribute, q = dst.getAttribute('color') as THREE.BufferAttribute, K = src.userData.kind as Uint8Array, tall = ['tomato', 'corn', 'wheat'].includes(id), h = TALL[v.h], w = WIDE[v.h], leaf = LEAF[v.c], dark = DARK[id];
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), up = y > base && (tall || K[i] === 1), t = K[i] === 1 ? leaf : v.k ? dark : LEAF[0]; p.setXYZ(i, P.getX(i) * (up ? w : 1), up ? base + (y - base) * h : y, P.getZ(i) * (up ? w : 1)); q.setXYZ(i, C.getX(i) * t[0], C.getY(i) * t[1], C.getZ(i) * t[2]); } p.needsUpdate = q.needsUpdate = true;
+}
+const copy = (g: THREE.BufferGeometry) => { const n = g.clone(); n.userData.kind = g.userData.kind; return n; };
 /** 畑を16株四方のかたまりに分けて描く。見えないかたまりは描かず、遠いものは葉をへらす */
+/** 抜いた姿の、葉のつけねの高さ */
+const ROOT = [0.12, -0.3, 0.05, 0.05, 0.05, 0.05, 0.1];
 const S = 16, W = Math.ceil(MAXN / S), FAR = 15, FAR2 = 32;
 type Patch = { m: THREE.InstancedMesh; own: Int16Array; grow: THREE.InstancedBufferAttribute; pull: THREE.InstancedBufferAttribute; geo: THREE.BufferGeometry[]; x: number; z: number };
 export class CropView {
@@ -79,6 +90,12 @@ export class CropView {
   }
   /** 生えている姿の形(巨大作物で使う) */
   shape(c: number) { return this.shapes[c][0]; }
+  /** 元の形(品種をつけるときに、ここから作りなおす) */ private raw: { items: THREE.BufferGeometry[]; shapes: THREE.BufferGeometry[][] } | null = null; private worn = CROPS.map(() => '');
+  private get base() { return (this.raw ??= { items: this.items.map(copy), shapes: this.shapes.map((l) => l.map(copy)) }); }
+  /** 畑でまいている品種の見た目に変える(null なら元の姿) */
+  wear(c: number, v: Look | null) { const k = v ? `${v.h}${v.c}${v.k}` : ''; if (k === this.worn[c]) return; this.worn[c] = k; const id = CROPS[c].id, l = v ?? { h: -1, c: 0, k: 0 }, b = this.base; if (!v) { for (const [s, d] of [[b.items[c], this.items[c]], ...b.shapes[c].map((g, i) => [g, this.shapes[c][i]])]) for (const n of ['position', 'color']) { (d.getAttribute(n) as THREE.BufferAttribute).copyArray(s.getAttribute(n).array as Float32Array); d.getAttribute(n).needsUpdate = true; } return; } paint(b.items[c], this.items[c], id, l, ROOT[c]); b.shapes[c].forEach((g, i) => paint(g, this.shapes[c][i], id, l, 0.06)); }
+  /** その見た目の1株の形。grown: 畑に生えている姿 / それ以外は、抜いた姿 */
+  odd(c: number, v: Look, grown: boolean) { const k = `${c}${v.h}${v.c}${v.k}${grown ? 'g' : ''}`; let g = this.kept.get(k); if (!g) { const s = grown ? this.base.shapes[c][0] : this.base.items[c]; g = copy(s); paint(s, g, CROPS[c].id, v, grown ? 0.06 : ROOT[c]); this.kept.set(k, g); } return g; } private kept = new Map<string, THREE.BufferGeometry>();
   private at(i: number) { return this.patch(i, this.kind[i]); }
   /** 株のかたまりの中での番号 */
   private spot(p: Patch, s: number) { const w = p.own[s], x = Math.floor((p.x - cx(0)) / SPACING / S), z = Math.floor((cz(0) - p.z) / SPACING / S); return (z * S + Math.floor(w / S)) * MAXN + x * S + (w % S); }
@@ -92,7 +109,7 @@ export class CropView {
     const p = this.patch(i, c), m = p.m, s = m.count++, h = (k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
     this.slot[i] = s; this.kind[i] = c; p.own[s] = (Math.floor(i / MAXN) % S) * S + ((i % MAXN) % S);
     this.o.position.set(cx(i) + (h(1) - 0.5) * 0.14, 0, cz(i) + (h(2) - 0.5) * 0.14); this.o.rotation.set(0, h(3) * T, 0); this.o.scale.setScalar(0.92 + h(4) * 0.26); this.o.updateMatrix();
-    m.setMatrixAt(s, this.o.matrix); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(c)); p.pull.setXYZ(s, 0, 0, 0); m.visible = true; m.instanceMatrix.needsUpdate = p.grow.needsUpdate = p.pull.needsUpdate = true;
+    m.setMatrixAt(s, this.o.matrix); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(c, i)); p.pull.setXYZ(s, 0, 0, 0); m.visible = true; m.instanceMatrix.needsUpdate = p.grow.needsUpdate = p.pull.needsUpdate = true;
   }
   remove(i: number) {
     const s = this.slot[i]; if (s < 0) return;
@@ -101,7 +118,7 @@ export class CropView {
     this.slot[i] = -1; this.kind[i] = -1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = G.needsUpdate = P.needsUpdate = true;
   }
   /** 育つ速さが変わった */
-  regrow(i: number, g: Game) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(g.crop[i])); p.grow.needsUpdate = true; }
+  regrow(i: number, g: Game) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(g.crop[i], i)); p.grow.needsUpdate = true; }
   /** lift: 持ち上がり / shake: 震え / hot: ねらっているときの明るさ */
   pull(i: number, lift: number, shake: number, hot: number) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.pull.setXYZ(s, lift, shake, hot); p.pull.needsUpdate = true; }
 }
