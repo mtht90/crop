@@ -31,7 +31,8 @@ const seedText = (c: number) => `店に種が並ぶ。$${CROPS[c].price} / ${CRO
 export const GOLD = 25;
 
 /** 泉(うずの石門)の場所と、口の半径。畑の手前から16mほど離れている */
-export const WELL = { x: 6.5, z: 2.7, ry: -0.5 };
+/** 井戸。小屋の裏手(畑と泉のあいだには、コンベアのじゃまになる物を置かない) */
+export const WELL = { x: -14.6, z: 1.5, ry: Math.PI + 0.35 };
 export const PIT = { x: 1.8, z: 15, r: 1.12 };
 /** コンベアを置くます目。1ますは株2つぶんの幅で、畑の列とぴったり合う。畑の手前から泉までは18ますで、1本6ますのコンベアが3本 */
 export const CELL = SPACING * 2, LONG = 6, BW = 88, BH = 112, OI = 44, OJ = 84, DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];

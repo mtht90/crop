@@ -16,7 +16,9 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 /** 店の場所と向き、台の前に立つ所 */
 export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
-export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], [WELL.x, WELL.z, 1.0], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
+/** かざり。小屋と店の裏手と、泉のうしろに置く。畑と泉のあいだは、コンベアのために空けておく */
+const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -15.2, z: 13.2 }, HAY = { x: -19.2, z: 3.4 };
+export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [CRATES.x, CRATES.z, 1.25], [CRATES.x - 1.6, CRATES.z + 0.7, 0.6], [CART.x, CART.z, 1.1], [HAY.x, HAY.z, 1.5], [LAMP.x, LAMP.z, 0.32], [WELL.x, WELL.z, 1.0], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [LAMP2.x, LAMP2.z, 0.32]];
 export function height(x: number, z: number) {
   const e = edge(x, z), p = ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z));
   return p * ss(1, 32, e) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(42, 104, e) * 34 + p * ss(0, 7, e) * 0.25 * noise(x * 0.3, z * 0.3);
@@ -64,7 +66,8 @@ export class World {
         float dry = 1.0 - smoothstep(0.0, 0.62, uSoil); vec2 ci = w * 2.5 + (vec2(ns(w * 1.3), ns(w * 1.3 + 31.0)) - 0.5) * 1.5 + (vec2(ns(w * 7.0), ns(w * 7.0 + 57.0)) - 0.5) * 0.34, cf = floor(ci); float d1 = 9.0, d2 = 9.0; for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 o = cf + vec2(float(a), float(b)); o += vec2(h2(o), h2(o + 17.3)) * 0.86; float m = distance(ci, o); if (m < d1) { d2 = d1; d1 = m; } else d2 = min(d2, m); }
         vec3 poor = mix(vec3(0.40, 0.27, 0.155), vec3(0.66, 0.50, 0.32), clamp(sl * 1.1 + big * 0.4 - 0.1, 0.0, 1.0)) * mix(1.0, mix(0.5, 1.0, smoothstep(0.0, 0.03 + 0.09 * ns(w * 0.9 + 9.0), d2 - d1)), smoothstep(0.25, 0.6, ns(w * 0.55 + 3.0))); soil = mix(soil, poor, dry); soil *= 1.0 - 0.42 * smoothstep(0.55, 1.0, uSoil);
         // 堆肥をまいた所は黒くふかふかに、ぬれた所はしっとり暗く
-        { vec2 du = (vec2(w.x, FRZ - w.y) / SPC + vec2(NMAX * 0.5, 0.5)) / NMAX, dm = texture2D(uDirt, du).rg; float gn = (ns(w * 6.5) - 0.5) * 0.42 + (ns(w * 19.0) - 0.5) * 0.26, rich = smoothstep(0.24, 0.5, dm.g + gn * step(0.01, dm.g)), wet = smoothstep(0.22, 0.72, dm.r + gn * step(0.01, dm.r)); if (min(du.x, du.y) < 0.0 || max(du.x, du.y) > 1.0) rich = wet = 0.0;
+        { // 畑の外は、いちばん近い株の値を使い、はなれるほど薄くする(列の端で一直線に切れないように)
+          float hf = uField.x / SPC - 1.056; vec2 gp = vec2(w.x / SPC, (FRZ - w.y) / SPC), gc = clamp(gp, vec2(-hf, 0.0), vec2(hf, uField.y / SPC - 2.22)); float outc = length(gp - gc); vec2 dm = texture2D(uDirt, (gc + vec2(NMAX * 0.5, 0.5)) / NMAX).rg * (1.0 - smoothstep(0.2, 2.6, outc + (ns(w * 3.1) - 0.5) * 1.6)); float gn = (ns(w * 6.5) - 0.5) * 0.42 + (ns(w * 19.0) - 0.5) * 0.26, rich = smoothstep(0.24, 0.5, dm.g + gn * step(0.01, dm.g)), wet = smoothstep(0.22, 0.72, dm.r + gn * step(0.01, dm.r));
           soil = mix(soil, mix(vec3(0.03, 0.014, 0.007), vec3(0.15, 0.075, 0.032), clamp(sl * 1.7 - 0.45 + (ns(w * 23.0) - 0.5) * 0.5, 0.0, 1.0)), rich * 0.92); soil = mix(soil, soil * vec3(0.40, 0.37, 0.40), wet); }
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
@@ -90,7 +93,7 @@ export class World {
     const few = variants.map((v) => thin(v, 6)); const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
     const tryAdd = (x: number, z: number, s: number, gap: number) => { if (Math.hypot(x - PIT.x, z - PIT.z) > 6.5 && spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
-    tryAdd(-27, 6, 1.15, 3); tryAdd(13.5, 2.5, 1.3, 3); tryAdd(-9, 14.5, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-22, 16, 1.25, 3);
+    tryAdd(-27, 6, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-11.5, 19, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-22, 16, 1.25, 3);
     // 畑のまわりの林。畑が広がると、かかった木から切りひらかれる
     for (let i = 0; i < 900 && spots.length < 58; i++) { const x = (rnd() * 2 - 1) * (LAND.w - 2), z = -4 - rnd() * (LAND.d * 2 - 28); if (Math.abs(x) > 8 || z < -15) tryAdd(x, z, 0.8 + rnd() * 0.6, 6.2); } const inner = spots.length;
     for (let i = 0; i < 2600 && spots.length < inner + 84; i++) { const x = (rnd() * 2 - 1) * (LAND.w + 46), z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 46), e = edge(x, z); if (e > 5 && e < 46) tryAdd(x, z, 0.95 + rnd() * 0.85, 5.6); }
@@ -138,9 +141,9 @@ export class World {
   private white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
   private put(n: string, x: number, z: number, ry = 0, s = 1, dy = 0) { const o = this.a.make(n); o.position.set(x, height(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; }
   private props() {
-    this.put('crates', PIT.x + 4.2, PIT.z + 1.6, -0.6, 0.75); this.put('barrel', PIT.x + 3.1, PIT.z + 3.1, 0.4, 0.75);
-    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', -3.4, 11.2, 0.7, 0.95); this.put('haycube', 11.2, 6.8, 0.3); this.put('haycube', 9.8, 6.3, 1.0); this.put('haycube', 10.5, 6.5, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group);
-    for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', PIT.x + 3.0, PIT.z + 0.4, -1.57, 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
+    this.put('crates', CRATES.x, CRATES.z, -0.6, 0.75); this.put('barrel', CRATES.x - 1.6, CRATES.z + 0.7, 0.4, 0.75);
+    this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', CART.x, CART.z, 0.7, 0.95); this.put('haycube', HAY.x + 0.7, HAY.z + 0.2, 0.3); this.put('haycube', HAY.x - 0.7, HAY.z - 0.3, 1.0); this.put('haycube', HAY.x, HAY.z - 0.1, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group);
+    for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', LAMP2.x, LAMP2.z, Math.atan2(PIT.x - LAMP2.x, PIT.z - LAMP2.z), 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
     for (let i = 0; i < 26; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
     for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * (r + 12), z = CENTER.z + Math.sin(an) * (r + 22), o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
