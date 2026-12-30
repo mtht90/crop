@@ -31,6 +31,7 @@ const seedText = (c: number) => `店に種が並ぶ。$${CROPS[c].price} / ${CRO
 export const GOLD = 25;
 
 /** 泉(うずの石門)の場所と、口の半径。畑の手前から16mほど離れている */
+export const WELL = { x: 6.5, z: 2.7, ry: -0.5 };
 export const PIT = { x: 1.8, z: 15, r: 1.12 };
 /** コンベアを置くます目。1ますは株2つぶんの幅で、畑の列とぴったり合う。畑の手前から泉までは18ますで、1本6ますのコンベアが3本 */
 export const CELL = SPACING * 2, LONG = 6, BW = 88, BH = 112, OI = 44, OJ = 84, DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -54,6 +55,10 @@ export const BASE = {
   /** 草刈り機: 刃の幅、速さ、力、荷台に積める数、走りながら種まき */ mow: 0, mowW: 1.5, mowV: 3, mowP: 30, cart: 0, mowSow: 0,
   /** ハンマー: 広さ、飛ばす距離 / ボマー: 広さ、持てる数 */ ham: 0, hamR: 1.35, hamT: 2, bombR: 1.9, bombN: 3,
   /** 雇った農夫 */ farm: 0,
+  /** ホース: 一度にぬれる半径、水の勢い / ぬれている秒 / ぬれた土で育つ時間が何倍になるか */ hose: 0, hoseW: 0.42, hoseV: 6.5, wetT: 60, wetK: 0.6,
+  /** スプリンクラー: 数、届く半径 */ sprs: 0, sprR: 2.4,
+  /** コンポスター: 数、1秒に何個くさるか、作物1つから何株分とれるか / 堆肥: 何回の収穫までもつか、2個とれる確率、自動の種まきでも使う */ bins: 0, binV: 0.6, binX: 2, richN: 3, richD: 0.25, richA: 0,
+  /** 選別機: 数、通った作物の売り値、しなびた作物もふつうの値段になる */ sorts: 0, sortP: 0.3, sortF: 0,
   /** 巨大作物が朝に見つかる確率と、値うち */ giant: 0, giantX: 1,
   price: 1, bulk: 0, variety: 0, early: 0, later: 0, fame: 0,
   /** 鮮度のもち: 抜いたあと、植わっているあいだ、入れ物の中、コンベアの上 / とれたての上乗せ */ keep: 1, keepG: 1, keepB: 1, keepL: 2, fresh: 0,
@@ -77,6 +82,9 @@ export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
   mowW: ['刃の幅', (v) => v.toFixed(1) + 'm'], mowV: ['草刈り機の速さ', (v) => pct(v / BASE.mowV)], mowP: ['抜く力', x1], cart: ['荷台に積める数', (v) => fmt(v) + '個'],
   hamR: ['たたく広さ', (v) => (v * 2).toFixed(1) + 'm'], hamT: ['飛ばす距離', (v) => x1(v) + 'm'], bombR: ['爆発の広さ', (v) => (v * 2).toFixed(1) + 'm'], bombN: ['持てる数', (v) => v + '個'], farm: ['農夫', (v) => v + '人'],
   giant: ['朝に見つかる確率', pct], giantX: ['巨大作物の値うち', (v) => '×' + x1(v)],
+  hoseW: ['ぬれる広さ', (v) => (v * 2).toFixed(1) + 'm'], hoseV: ['水の勢い', (v) => pct(v / BASE.hoseV)], wetT: ['ぬれている時間', (v) => v + '秒'], wetK: ['ぬれた土で育つ時間', pct],
+  sprs: ['スプリンクラー', (v) => v + '台'], sprR: ['水の届く広さ', (v) => (v * 2).toFixed(1) + 'm'], bins: ['コンポスター', (v) => v + 'つ'], binV: ['堆肥になる早さ', (v) => pct(v / BASE.binV)], binX: ['作物1つからとれる堆肥', (v) => v + '株分'], richN: ['堆肥のもち', (v) => `収穫${v}回`], richD: ['堆肥で2個とれる確率', pct],
+  sorts: ['選別機', (v) => v + '台'], sortP: ['選別した作物の売り値', (v) => '+' + pct(v)],
   chain: ['つられて抜ける確率', pct], gold: ['金の作物が出る確率', (v) => x1(v * 100) + '%'], goldX: ['金の作物の値うち', (v) => `${GOLD * v}個ぶん`],
   keep: ['抜いたあとのもち', pct], keepG: ['畑でのもち', pct], keepB: ['入れ物の中でのもち', pct], keepL: ['コンベアの上でのもち', pct], fresh: ['とれたての売り値', (v) => '+' + pct(FRESH[0] - 1 + v)],
   price: ['売り値', (v) => '×' + x1(v)], bulk: ['満タンの箱のおまけ', (v) => '+' + pct(v)], variety: ['1種類につき', (v) => '+' + pct(v)], early: ['朝30秒の売り値', (v) => '+' + pct(v)],
@@ -182,6 +190,18 @@ const T: Record<Branch, Row[]> = {
     ['p6', 8, -7, 'おばけかぼちゃ', 'かぼちゃが高く売れる。', 'ghost', 'c6', { p6: 'x3' }, 890000],
     ['gi1', 2, -4, '巨大作物', '朝、とても大きな作物が見つかることがある。何度も引いて抜き、泉まで運ぶ。', 'giantcrop', 'c2', { giant: '+0.4' }, 4500, 1],
     ['gi2', 2, -6, 'もっと巨大に', '', 'giantcrop', 'x5', { giant: '+0.3', giantX: 'x2.5' }, 1400000],
+    ['ho1', 2, -1, 'ホース', '井戸の水をまく。ぬれた土では、早く育つ。', 'tap', 'f1', { hose: '+1' }, 150, 1],
+    ['ho2', 3, -1, 'シャワーの口', '水が広がって、遠くまで届く。', 'shower', 'ho1', { hoseW: '+0.45', hoseV: 'x1.3' }, 700],
+    ['ho3', 4, -1, '水もちのいい土', '土がなかなか乾かない。', 'tank', 'ho2', { wetT: 'x2' }, 2000],
+    ['sp1', 5, -1, 'スプリンクラー', '回りながら、まわりの土をぬらす。店で買い足せる。', 'sprinkle', 'ho3', { sprs: '+1' }, 2800, 1],
+    ['sp2', 6, -1, '強い水圧', '水が遠くまで飛ぶ。', 'splash2', 'sp1', { sprR: 'x1.6', hoseV: 'x1.2' }, 24000],
+    ['sp3', 7, -1, 'もっと強い水圧', '水がもっと遠くまで飛ぶ。', 'downpour', 'sp2', { sprR: 'x1.7', hoseW: '+0.6' }, 700000],
+    ['sp4', 8, -1, '養分入りの水', 'ぬれた土で、もっと早く育つ。', 'flask', 'sp3', { wetK: 'x0.65' }, 6000000],
+    ['co1', 1, -2, 'コンポスター', '傷んだ作物を入れると、堆肥になる。まいた土では早く育ち、2個とれやすい。店で買い足せる。', 'recycle', 'f1', { bins: '+1' }, 900, 1],
+    ['co2', 1, -3, 'ミミズ', '早く堆肥になる。', 'worm', 'co1', { binV: 'x5' }, 6000],
+    ['co3', 1, -4, 'よく熟れた堆肥', '少ない作物から、たくさんとれる。', 'fert', 'co2', { binX: '+2' }, 30000],
+    ['co4', 1, -5, '長くきく堆肥', '', 'leaves', 'co3', { richN: '+4', richD: '+0.15' }, 250000],
+    ['co5', 1, -6, '堆肥まき', '自動の種まきが、堆肥もいっしょにまく。', 'seedbag', 'co4', { richA: '+1', binV: 'x8' }, 1500000, 1],
     ['w5', 1, 0, '敷きわら', '植わっている作物が傷みにくくなる。', 'hills', 'o', { keepG: 'x1.3' }, 14],
     ['w6', 6, -3, '朝ぎり', '植わっている作物が、もっと傷みにくくなる。', 'rain', 'bm3', { keepG: 'x1.6' }, 52000],
     ['bm2', 4, -2, '火薬を足す', '店のボマーが強くなる。', 'bomb', 'p0', { bombR: '+0.9' }, 22000, 1],
@@ -229,7 +249,7 @@ const T: Record<Branch, Row[]> = {
     ['b4', -1, 4, '深い木箱', '底を足した。', 'basket', 'b3', { bag: '+15' }, 17],
     ['b5', -1, 5, '継ぎ足した木箱', '横にも広げた。', 'box', 'b4', { bag: 'x2' }, 85],
     ['i1', -1, 0, 'ぬれ布', '抜いた作物が傷みにくくなる。', 'dew', 'o', { keep: 'x1.3' }, 12],
-    ['i2', -2, 0, '井戸水', '抜いた作物が、もっと傷みにくくなる。', 'splash', 'i1', { keep: 'x1.3' }, 95],
+    ['i2', -2, 0, '冷たい水', '抜いた作物が、もっと傷みにくくなる。', 'splash', 'i1', { keep: 'x1.3' }, 95],
     ['i3', -5, 3, '冷えるコンベア', '流れているあいだ、ほとんど傷まない。', 'wind', 'u2', { keepL: 'x3' }, 4200],
     ['i4', -2, 7, '氷づめ', '木箱、荷台、掃除機、ルンバのかごの中で傷みにくくなる。', 'boxup', 'b7', { keepB: 'x3' }, 62000],
     ['b6', -1, 6, '手押し車の荷台', '重いけれど、まだつかめる。', 'handtruck', 'b5', { bag: 'x2.5' }, 2000],
@@ -255,6 +275,10 @@ const T: Record<Branch, Row[]> = {
     ['j1', -3, 4, 'ころころ', '抜けた作物が、近くのコンベアへ飛んでいく。', 'bounce', 'u1', { hop: '+0.9' }, 125, 1],
     ['j2', -3, 5, 'ぴょんぴょん', 'もっと遠くからコンベアへ飛ぶ。', 'spring', 'j1', { hop: '+2.1' }, 2400],
     ['j3', -3, 6, 'びゅんびゅん', 'もっともっと遠くからコンベアへ飛ぶ。', 'plasma', 'j2', { hop: '+4' }, 1000000],
+    ['se1', -4, 5, '選別機', 'コンベアにかぶせる。傷んだ作物をはじき、残りは高く売れる。店で買い足せる。', 'loupe', 'j2', { sorts: '+1' }, 450000, 1],
+    ['se2', -4, 6, '特選のはんこ', '選別した作物が、もっと高く売れる。', 'stamp', 'se1', { sortP: '+0.35' }, 2500000],
+    ['se3', -4, 7, '見きりの目', 'しなびた作物も、ふつうの値段で売れるようになる。', 'check', 'se2', { sortF: '+1' }, 12000000],
+    ['se4', -4, 8, '最高級の証', '', 'diploma', 'se3', { sortP: '+0.85' }, 60000000],
     ['u1', -3, 3, '速いコンベア', 'コンベアが早く流れる。', 'windslap', 'n1', { beltV: 'x1.9' }, 125],
     ['u2', -4, 3, 'もっと速いコンベア', 'コンベアがさらに早く流れる。乗って走るとおもしろい。', 'sprint', 'u1', { beltV: 'x2' }, 2400],
   ],
@@ -269,21 +293,26 @@ export const TRACKS: Track[] = [
   track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
 ];
 /** 店で、いくつでも買い足せる道具。need: ツリーでこれを買うと並ぶ(1つめは、そのときついてくる) / stat: 数の能力 / cost: 店での1つめの値段 / up: 1つ買うたびに、値段が何倍になるか / max: 持てる数 */
-export type WareId = 'belt' | 'arm' | 'dock' | 'bot' | 'crate';
-export type Ware = { id: WareId; name: string; unit: string; need: string; stat: StatId; cost: number; up: number; max: number };
+export type WareId = 'belt' | 'arm' | 'dock' | 'bot' | 'crate' | 'spr' | 'bin' | 'sort';
+export type Ware = { id: WareId; name: string; unit: string; need: string; stat: StatId; cost: number; up: number; max: number; /** 店の黒板のどの面に書くか */ side: 1 | 2 };
 export const WARES: Ware[] = [
-  { id: 'belt', name: 'コンベア', unit: '本', need: 'n1', stat: 'belts', cost: 35, up: 1.15, max: 99 },
-  { id: 'crate', name: '木箱', unit: 'つ', need: 'b3', stat: 'crates', cost: 770, up: 1.15, max: 6 },
-  { id: 'bot', name: 'ルンバ', unit: '台', need: 'rb1', stat: 'bots', cost: 620, up: 25, max: 4 },
-  { id: 'dock', name: '充電台', unit: '台', need: 'rb1', stat: 'docks', cost: 3000, up: 1.15, max: 4 },
-  { id: 'arm', name: 'アーム', unit: '台', need: 'ra1', stat: 'arms', cost: 5000, up: 1.15, max: 12 },
+  { id: 'crate', name: '木箱', unit: 'つ', need: 'b3', stat: 'crates', cost: 770, up: 1.15, max: 6, side: 1 },
+  { id: 'belt', name: 'コンベア', unit: '本', need: 'n1', stat: 'belts', cost: 35, up: 1.15, max: 99, side: 1 },
+  { id: 'bin', name: 'コンポスター', unit: 'つ', need: 'co1', stat: 'bins', cost: 900, up: 1.15, max: 8, side: 1 },
+  { id: 'bot', name: 'ルンバ', unit: '台', need: 'rb1', stat: 'bots', cost: 620, up: 25, max: 4, side: 2 },
+  { id: 'dock', name: '充電台', unit: '台', need: 'rb1', stat: 'docks', cost: 3000, up: 1.15, max: 4, side: 2 },
+  { id: 'arm', name: 'アーム', unit: '台', need: 'ra1', stat: 'arms', cost: 5000, up: 1.15, max: 12, side: 2 },
+  { id: 'spr', name: 'スプリンクラー', unit: '台', need: 'sp1', stat: 'sprs', cost: 1200, up: 1.15, max: 24, side: 2 },
+  { id: 'sort', name: '選別機', unit: '台', need: 'se1', stat: 'sorts', cost: 120000, up: 1.15, max: 12, side: 2 },
 ];
 export const WARE = Object.fromEntries(WARES.map((w) => [w.id, w])) as Record<WareId, Ware>;
-export const noBuys = (): Record<WareId, number> => ({ belt: 0, arm: 0, dock: 0, bot: 0, crate: 0 });
+export const noBuys = (): Record<WareId, number> => ({ belt: 0, arm: 0, dock: 0, bot: 0, crate: 0, spr: 0, bin: 0, sort: 0 });
 /** 前の版で、ツリーで1つずつ買っていた分。記録を読むときに、店で買った数へ移す */
 export const WAS: Record<string, [WareId, number]> = { n2: ['belt', 1], e1: ['belt', 1], e2: ['belt', 1], e3: ['belt', 2], e4: ['belt', 3], e5: ['belt', 4], e7: ['belt', 6], e6: ['belt', 2], l1: ['belt', 2], l2: ['belt', 3], l3: ['belt', 4], rb2: ['bot', 1], rb3: ['bot', 1], rb4: ['bot', 1], ra2: ['arm', 1], dk2: ['dock', 1], k2: ['crate', 1] };
 /** ポイントの強化で、はじめから持っている分 */
 export const GIFT: Record<string, [WareId, number]> = { '@b1': ['belt', 2], '@s5': ['bot', 1] };
+/** 堆肥をまいた土で、育つ時間が何倍になるか */
+export const RICH = 0.7;
 /** 店のボマー1個の値段。火薬を足すほど高い */
 export const BOMB = [500, 2500, 20000];
 /** 農夫の日当。上から順に、仕事が増えて、内容も変わる。job: 0 ひろう / 1 抜く / 2 まく / 3 とれたてを選ぶ、n: 1日にはこぶ数 */

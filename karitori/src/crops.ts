@@ -100,6 +100,8 @@ export class CropView {
     if (l !== s) { const j = this.spot(p, l), M = new THREE.Matrix4(); m.getMatrixAt(l, M); m.setMatrixAt(s, M); G.setXYZ(s, G.getX(l), G.getY(l), G.getZ(l)); P.setXYZ(s, P.getX(l), P.getY(l), P.getZ(l)); p.own[s] = p.own[l]; this.slot[j] = s; }
     this.slot[i] = -1; this.kind[i] = -1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = G.needsUpdate = P.needsUpdate = true;
   }
+  /** 育つ速さが変わった */
+  regrow(i: number, g: Game) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.grow.setXYZ(s, g.t0[i], g.dur[i], g.rate(g.crop[i])); p.grow.needsUpdate = true; }
   /** lift: 持ち上がり / shake: 震え / hot: ねらっているときの明るさ */
   pull(i: number, lift: number, shake: number, hot: number) { const s = this.slot[i]; if (s < 0) return; const p = this.at(i); p.pull.setXYZ(s, lift, shake, hot); p.pull.needsUpdate = true; }
 }

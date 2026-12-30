@@ -5,9 +5,10 @@ import type { CropView } from './crops';
 import { CROPS, FIELD, TRACKS } from './data';
 import type { Folk } from './folk';
 import { FAT } from './vac';
+import type { Yard } from './yard';
 
 /** 画面に出す絵。どれも、ゲームの中の実物を撮ったもの */
-export type Pics = { crops: string[]; tool: Record<'hand' | 'fork' | 'vac' | 'belt' | 'arm' | 'dock' | 'hammer' | 'bomb' | 'bot' | 'crate', string>; /** 畑の強化の絵。段ごと */ farm: Record<string, string[]> };
+export type Pics = { crops: string[]; tool: Record<'hand' | 'fork' | 'vac' | 'belt' | 'arm' | 'dock' | 'hammer' | 'bomb' | 'bot' | 'crate' | 'hose' | 'spr' | 'bin' | 'sort', string>; /** ひとつかみの堆肥 */ muck: string; /** 畑の強化の絵。段ごと */ farm: Record<string, string[]> };
 type V3 = [number, number, number];
 const Q = 320, W = 1500, H = 1240, COL = ['#a8703f', '#9a6335', '#b47b48', '#a26a3a', '#925c30'];
 /** 木箱の場所。[x, 奥の段か] */
@@ -20,7 +21,7 @@ export class Studio {
   readonly canvas = this.r.domElement; private scene?: THREE.Scene; private cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50); private box: { g: THREE.Group; full: THREE.Object3D; mat: THREE.MeshLambertMaterial; y: number; v: number; to: number }[] = []; private raf = 0; private last = 0;
   /** 木箱が動くたびに、値札の場所(幅1、高さ1のうちの割合)を知らせる */
   onMove: (at: [number, number][]) => void = () => {};
-  constructor(a: Assets, view: CropView, ghost: THREE.Object3D) { this.a = a; this.view = view; this.ghost = ghost; this.r.setClearColor(0, 0); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; }
+  private yard: Yard; constructor(a: Assets, view: CropView, ghost: THREE.Object3D, yard: Yard) { this.yard = yard; this.a = a; this.view = view; this.ghost = ghost; this.r.setClearColor(0, 0); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; }
 
   private shot(o: THREE.Object3D, rot: V3) {
     const s = new THREE.Scene(), d = new THREE.DirectionalLight(0xfff2dd, 3), w = new THREE.Group(); s.add(new THREE.HemisphereLight(0xffffff, 0xa8906a, 2.5), d); d.position.set(-2, 4, 4); w.rotation.set(...rot); w.add(o); s.add(w); w.updateMatrixWorld(true);
@@ -31,7 +32,8 @@ export class Studio {
     const { a, r } = this; r.setPixelRatio(1); r.setSize(Q, Q, false); const crop = (i: number) => new THREE.Mesh(this.view.items[i], this.view.itemMat), dock = new THREE.Group(), pad = a.rig('dockPad'), sun = a.rig('dockSun'); pad.rotation.y = -Math.PI / 2; dock.add(pad, sun);
     return {
       crops: CROPS.map((_, i) => this.shot(crop(i), [0.35, 0.5, 0.45])),
-      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(a.make('bomb'), [0.25, 0.5, -0.35]), bot: this.shot(a.rig('bot0'), [0.5, 0.7, 0]), crate: this.shot(a.make('box'), [0.45, 0.6, 0]) },
+      tool: { hand: this.shot(this.hand(), [-1.15, Math.PI - 0.35, 0.25]), fork: this.shot(a.make('fork'), [0, 0.5, 0.75]), vac: this.shot(this.vac(), [0.25, -0.7, 0]), belt: this.solid(() => this.shot(this.belt(), [0.6, -0.7, 0])), arm: this.shot(a.rig('arm'), [0.35, 0.6, 0]), dock: this.shot(dock, [0.4, 0.6, 0]), hammer: this.shot(a.rig('mallet'), [0.1, 0.5, -0.6]), bomb: this.shot(a.make('bomb'), [0.25, 0.5, -0.35]), bot: this.shot(a.rig('bot0'), [0.5, 0.7, 0]), crate: this.shot(a.make('box'), [0.45, 0.6, 0]), hose: this.shot(this.hose(), [0.15, 0, 0]), spr: this.shot(this.yard.model('spr').o, [0.55, 0.5, 0]), bin: this.shot(this.yard.model('bin').o, [0.42, 0.6, 0]), sort: this.shot(this.yard.model('sort').o, [0.3, 0.6, 0]) },
+      muck: this.shot(this.muck(), [0.5, 0.4, 0]),
       farm: { land: FIELD.slice(0, TRACKS[0].nodes.length + 1).map((_, i) => this.shot(this.plot(0.42, Math.min(6, i + 2)), [0.62, 0.75, 0])), soil: TRACKS[1].names!.map((_, i) => this.shot(this.plot(i / 5, 3, 1.43, [0.75, 0.55, 0.36, 0.2, 0.1, 0][i]), [0.62, 0.75, 0])), dung: [this.shot(a.make('sack'), [0.45, 0.5, 0])] },
     };
   }
@@ -52,6 +54,14 @@ export class Studio {
   private vac() {
     const { a } = this, o = new THREE.Group(), w = new THREE.Group(), f = a.make('vacWand'); f.matrixAutoUpdate = false; f.matrix.copy(FAT); w.add(f); o.add(a.make('vacBody'), w); for (const s of [1, -1]) { const q = a.make(s > 0 ? 'vacWheelL' : 'vacWheelR'); q.position.set(0.1946 * s, 0.0836, -0.1056); o.add(q); } w.position.set(-0.05, 0.92, 0.42); w.rotation.set(0.25, 2.3, 0.12);
     const c = new THREE.CatmullRomCurve3([[0, 0.274, 0.17], [0, 0.25, 0.42], [0.3, 0.16, 0.62], [0.48, 0.5, 0.55], [0.3, 0.92, 0.45], [-0.03, 0.93, 0.42]].map((p) => new THREE.Vector3(...p))); o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 80, 0.055, 12), lamb(0x6a6f7a))); return o;
+  }
+  /** 巻いたホースと、その先 */
+  private hose() { const { a } = this, o = new THREE.Group(), t = a.make('hoseTip'), c = a.make('hoseCoil'); c.rotation.y = -Math.PI / 2; t.scale.setScalar(1.25); t.position.set(-0.05, 0.1, 0.36); t.rotation.set(0.35, 0.9, 0); o.add(c, t); return o; }
+  /** 堆肥の山 */
+  private muck() {
+    let mat!: THREE.MeshLambertMaterial; this.a.make('binSoil').traverse((m) => { if (m instanceof THREE.Mesh) mat = (m.material as THREE.MeshLambertMaterial).clone(); }); mat.color.setRGB(1.15, 0.85, 0.66); mat.side = THREE.DoubleSide; const o = new THREE.Group(), map = mat.map; if (map) { mat.map = map.clone(); mat.map.wrapS = mat.map.wrapT = THREE.RepeatWrapping; mat.map.needsUpdate = true; }
+    const lump = (r: number, h: number, x: number, z: number, k: number) => { const g = new THREE.SphereGeometry(1, 30, 18, 0, Math.PI * 2, 0, Math.PI / 2), P = g.getAttribute('position'), T = g.getAttribute('uv'); for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), n = 1 + 0.1 * Math.sin(X * 7 + k) * Math.sin(Z * 6 + k * 2) + 0.06 * Math.sin(X * 17 + Y * 13 + k) * Math.sin(Z * 19 + Y * 11); P.setXYZ(i, X * r * n, Math.pow(Y, 1.35) * h * n, Z * r * n); T.setXY(i, 0.5 + X * 0.16, 0.5 + Z * 0.16 + Y * 0.1); } g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(x, 0, z); o.add(m); };
+    lump(0.5, 0.52, 0, 0, 1); for (let i = 0; i < 9; i++) { const t = i * 2.4 + 0.4, d = 0.46 + (i % 3) * 0.06; lump(0.09 + (i % 4) * 0.022, 0.1, Math.cos(t) * d, Math.sin(t) * d, i); } return o;
   }
   private belt() {
     const o = new THREE.Group(), [body, top] = this.ghost.children as THREE.Mesh[], m = top.material as THREE.Material;

@@ -18,6 +18,7 @@ const USE = {
   battery: 'delapouite/car-battery', battery2: 'lorc/lightning-arc', charge: 'delapouite/plug', claw: 'delapouite/robot-grab', hammer: 'delapouite/wood-club', hammer2: 'lorc/flat-hammer', quake: 'lorc/quake-stomp', cart: 'delapouite/old-wagon', engine: 'lorc/cogsplosion', giant: 'delapouite/giant', axe: 'lorc/wood-axe', horizon: 'delapouite/horizon-road', giantcrop: 'delapouite/beet', bomb: 'lorc/unlit-bomb', boom: 'lorc/bright-explosion',
   rings: 'lorc/linked-rings', spiral: 'lorc/spiral-arrow', twirl: 'lorc/twirly-flower', fire: 'lorc/campfire', grail: 'lorc/holy-grail', vine: 'lorc/vine-whip',
   onigiri: 'delapouite/onigori', bottle: 'delapouite/water-bottle', lungs: 'delapouite/lungs', calm: 'lorc/meditation', lift: 'delapouite/weight-lifting-up', heart: 'lorc/heart-organ', nap: 'delapouite/person-in-bed',
+  tap: 'delapouite/tap', shower: 'delapouite/shower', tank: 'delapouite/water-tank', sprinkle: 'delapouite/plant-watering', splash2: 'lorc/water-splash', downpour: 'lorc/heavy-rain', flask: 'lorc/bubbling-flask', recycle: 'lorc/recycle', worm: 'delapouite/dig-hole', check: 'delapouite/checklist', stamp: 'delapouite/stamper', loupe: 'lorc/magnifying-glass', diploma: 'delapouite/diploma',
 };
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';

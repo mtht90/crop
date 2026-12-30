@@ -26,11 +26,11 @@ export class Physics {
   }
   /** 読みこめない環境では null。そのときは、かんたんな動きで代わりをする */
   static async load() { try { const r = (await import('@dimforge/rapier3d-compat')).default; await r.init(); return new Physics(r); } catch (e) { console.warn('物理演算を読みこめませんでした', e); return null; } }
-  /** 動かない物を置きなおす。posts: 小屋・木・柱など [x, z, 半径] */
-  lay(B: Belts, posts: [number, number, number][], X: number, back: number, front: number) {
+  /** 動かない物を置きなおす。posts: 小屋・木・柱など [x, z, 半径, 高さ] */
+  lay(B: Belts, posts: ([number, number, number] | [number, number, number, number])[], X: number, back: number, front: number) {
     const { r, w } = this, g = grp(WALL, 0xffff); if (this.walls) w.removeRigidBody(this.walls); const b = (this.walls = w.createRigidBody(r.RigidBodyDesc.fixed()));
     for (const l of B.lines) { const m = l.len / 2, x = l.x + l.dx * m, z = l.z + l.dz * m; w.createCollider(r.ColliderDesc.cuboid(l.dx ? m : HALF, TOP / 2, l.dx ? HALF : m).setTranslation(x, TOP / 2, z).setCollisionGroups(g).setFriction(0.9), b); }
-    for (const [x, z, R] of posts) w.createCollider(r.ColliderDesc.cylinder(3, R).setTranslation(x, 3, z).setCollisionGroups(g).setFriction(0.4), b);
+    for (const [x, z, R, h = 6] of posts) w.createCollider(r.ColliderDesc.cylinder(h / 2, R).setTranslation(x, h / 2, z).setCollisionGroups(g).setFriction(0.4), b);
     // 柵。左右と奥の三方
     const rail = (x: number, z: number, hx: number, hz: number) => w.createCollider(r.ColliderDesc.cuboid(hx, 0.46, hz).setTranslation(x, 0.46, z).setCollisionGroups(g).setFriction(0.5), b); for (const e of [-X, X]) rail(e, (front + back) / 2, 0.07, (front - back) / 2); rail(0, back, X, 0.07);
     // 泉のふち。内側へかたむいていて、のった物はすべり落ちる

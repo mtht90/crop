@@ -37,6 +37,12 @@ const models: Credit[] = [
   ['Hand-Painted Fish Market Stall', 'duckcracker02', 'https://sketchfab.com/3d-models/cf2ed4d11385403d980fea31a0102093', 'CC BY 4.0'], // 店の屋台
   ['Medieval Market Asset Pack', 'vmatthew', 'https://sketchfab.com/3d-models/006ffc4ac5f34a1782f567b07e6605f2', 'CC BY 4.0'], // 肥料の袋
   ["Texture pack 2 (Ground)", "rudolfs", 'https://sketchfab.com/3d-models/edc0b8eeb5ce406c92d485e5897f80c1', 'CC BY 4.0'], // ground.glb
+  ["Good Ol' Well", 'Mik Santos', 'https://sketchfab.com/3d-models/good-ol-well-9eadcb31e4b445c8978e791fcce548fe', 'CC BY 4.0'],
+  ["Lawn Sprinkler", 'Simon Laisné', 'https://sketchfab.com/3d-models/lawn-sprinkler-96f8ad5ab8b34243be3c77a424229c9c', 'CC BY 4.0'],
+  ["Compost Bin SM SG", 'Pants85', 'https://sketchfab.com/3d-models/compost-bin-sm-sg-daaa0514f23a4ca18e955ea576671ef0', 'CC BY 4.0'],
+  ["Lance pour tuyau d'arrosage", 'Antoine', 'https://sketchfab.com/3d-models/lance-pour-tuyau-darrosage-0ed5e0c205df42eb892aa5be8cc73933', 'CC BY 4.0'],
+  ["Domestic Hose Unit", 'Glowbox 3D', 'https://sketchfab.com/3d-models/domestic-hose-unit-6f054321e329476d859df23b608dc7f6', 'CC BY 4.0'],
+  ["hydraulicpressStation", 'Bharath', 'https://sketchfab.com/3d-models/hydraulicpressstation-60fa8fdc21844122abe535b0d21a4a95', 'CC BY 4.0'],
 ];
 const sounds: Credit[] = [
   ['grass_rustling.wav', 'laurenmg95', 'https://freesound.org/s/386668/', 'CC BY 4.0'],

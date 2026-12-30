@@ -1,8 +1,8 @@
 // 葉・草・木に共通の、風で揺れて光を通すマテリアルと、葉の帯の形
 import * as THREE from 'three';
-import { BH, BW, CELL, OI, OJ, SOIL, bz } from './data';
+import { MAXN, BH, BW, CELL, OI, OJ, SOIL, bz } from './data';
 
-export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 掃除機の吸い口(x, z)と、出しているか */ nozzle: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 土の質。0 やせた土 〜 1 極上の土 */ soil: { value: 0 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) } };
+export const U = { time: { value: 0 }, /** 畑の時計。メニューや設置のあいだは止まる */ now: { value: 0 }, field: { value: new THREE.Vector2(4, 8) }, you: { value: new THREE.Vector3() }, /** 掃除機の吸い口(x, z)と、出しているか */ nozzle: { value: new THREE.Vector3() }, /** 葉が自分で光る強さ。夜は弱める */ lit: { value: 1 }, /** 土の質。0 やせた土 〜 1 極上の土 */ soil: { value: 0 }, /** コンベアを置いたます目(その上の草を消す) */ belt: { value: new THREE.DataTexture(new Uint8Array(BW * BH), BW, BH, THREE.RedFormat) }, /** 株のます目ごとの、土のぬれぐあい(R)と堆肥(G) */ dirt: { value: (() => { const t = new THREE.DataTexture(new Uint8Array(MAXN * MAXN * 2), MAXN, MAXN, THREE.RGFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; return t; })() } };
 
 /** base から tip へ伸びる葉。rect は絵の切り出し [根元, 先, 幅0, 幅1]、axis は絵の中で葉が伸びる向き */
 export type Strip = { rect: [number, number, number, number]; axis: 'u' | 'v'; len: number; w: number; az: number; y?: number; r?: number; t0: number; t1: number; seg?: number; c0: number[]; c1: number[]; roll?: number };

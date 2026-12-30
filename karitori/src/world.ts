@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { FRONT, LAND, PIT, SPACING, edge } from './data';
+import { FRONT, LAND, MAXN, PIT, SPACING, WELL, edge } from './data';
 import { cropCrate, hash } from './crate';
 import type { CropView } from './crops';
 import { Geo, U, leafMaterial, thin } from './foliage';
@@ -16,7 +16,7 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 /** 店の場所と向き、台の前に立つ所 */
 export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
-export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
+export const SOLID: [number, number, number][] = [[HUT.x, HUT.z, 2.35], [PIT.x + 4.2, PIT.z + 1.6, 1.25], [PIT.x + 3.1, PIT.z + 3.1, 0.6], [-3.4, 11.2, 1.1], [10.5, 6.6, 1.5], [LAMP.x, LAMP.z, 0.32], [WELL.x, WELL.z, 1.0], ...[-1.25, 0, 1.25].map((k): [number, number, number] => [SHOP.x + Math.cos(SHOP.ry) * k, SHOP.z - Math.sin(SHOP.ry) * k, 0.95]), [PIT.x + 3.0, PIT.z + 0.4, 0.32]];
 export function height(x: number, z: number) {
   const e = edge(x, z), p = ss(4, 12, Math.hypot(x - PIT.x, z - PIT.z));
   return p * ss(1, 32, e) * (noise(x * 0.045 + 9, z * 0.045) * 7.5 + noise(x * 0.12, z * 0.12) * 1.2) - ss(42, 104, e) * 34 + p * ss(0, 7, e) * 0.25 * noise(x * 0.3, z * 0.3);
@@ -31,6 +31,7 @@ const WINGS: { parts: [string, number, number, number, number][]; solid: [number
   { parts: [['hutTower', -9.4, -1.2, 0.3, 2.0]], solid: [[-9.4, -1.2, 4.2]], smoke: [[-8.9, -2.4, 11.9]] },
 ];
 export class World {
+  /** 草の生えていない所か(小道や、建物のまわり) */ bare: (x: number, z: number) => boolean = () => false;
   scene = new THREE.Scene(); private light = new Light(); private sky: Sky; private lamps: THREE.PointLight[] = []; private lampMat!: THREE.MeshLambertMaterial; private fence: THREE.InstancedMesh; target = { hw: 0, d: 0 };
   /** 畑が広がると切りひらかれる物。木は [x, z, 幹の太さ] */
   private wild: { x: number; z: number; pad: number; r: number; set: (on: boolean) => void; on: boolean }[] = [];
@@ -49,9 +50,9 @@ export class World {
     const g = new THREE.PlaneGeometry(320, 320, 200, 200).rotateX(-Math.PI / 2); g.translate(CENTER.x, 0, CENTER.z); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals();
     const m = new THREE.MeshLambertMaterial({ color: '#fff' });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uShop: { value: STAND }, uSoil: U.soil, uPit: this.hole });
+      Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uShop: { value: STAND }, uSoil: U.soil, uPit: this.hole, uDirt: U.dirt });
       sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position;');
-      sh.fragmentShader = `varying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS; uniform vec3 uDoor, uPit, uShop; uniform float uSoil;
+      sh.fragmentShader = `#define FRZ ${FRONT.toFixed(3)}\n#define SPC ${SPACING.toFixed(4)}\n#define NMAX ${MAXN.toFixed(1)}\nvarying vec3 vW; uniform vec2 uField; uniform sampler2D tG, tS, uDirt; uniform vec3 uDoor, uPit, uShop; uniform float uSoil;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
@@ -62,6 +63,9 @@ export class World {
         // やせた土は、白っぽくひび割れている。よくなるほど黒くしめる
         float dry = 1.0 - smoothstep(0.0, 0.62, uSoil); vec2 ci = w * 2.5 + (vec2(ns(w * 1.3), ns(w * 1.3 + 31.0)) - 0.5) * 1.5 + (vec2(ns(w * 7.0), ns(w * 7.0 + 57.0)) - 0.5) * 0.34, cf = floor(ci); float d1 = 9.0, d2 = 9.0; for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 o = cf + vec2(float(a), float(b)); o += vec2(h2(o), h2(o + 17.3)) * 0.86; float m = distance(ci, o); if (m < d1) { d2 = d1; d1 = m; } else d2 = min(d2, m); }
         vec3 poor = mix(vec3(0.40, 0.27, 0.155), vec3(0.66, 0.50, 0.32), clamp(sl * 1.1 + big * 0.4 - 0.1, 0.0, 1.0)) * mix(1.0, mix(0.5, 1.0, smoothstep(0.0, 0.03 + 0.09 * ns(w * 0.9 + 9.0), d2 - d1)), smoothstep(0.25, 0.6, ns(w * 0.55 + 3.0))); soil = mix(soil, poor, dry); soil *= 1.0 - 0.42 * smoothstep(0.55, 1.0, uSoil);
+        // 堆肥をまいた所は黒くふかふかに、ぬれた所はしっとり暗く
+        { vec2 du = (vec2(w.x, FRZ - w.y) / SPC + vec2(NMAX * 0.5, 0.5)) / NMAX, dm = texture2D(uDirt, du).rg; float gn = (ns(w * 6.5) - 0.5) * 0.42 + (ns(w * 19.0) - 0.5) * 0.26, rich = smoothstep(0.24, 0.5, dm.g + gn * step(0.01, dm.g)), wet = smoothstep(0.22, 0.72, dm.r + gn * step(0.01, dm.r)); if (min(du.x, du.y) < 0.0 || max(du.x, du.y) > 1.0) rich = wet = 0.0;
+          soil = mix(soil, mix(vec3(0.03, 0.014, 0.007), vec3(0.15, 0.075, 0.032), clamp(sl * 1.7 - 0.45 + (ns(w * 23.0) - 0.5) * 0.5, 0.0, 1.0)), rich * 0.92); soil = mix(soil, soil * vec3(0.40, 0.37, 0.40), wet); }
         vec3 path = mix(vec3(0.36, 0.215, 0.1), vec3(0.62, 0.43, 0.22), clamp(sl * 1.1 + big * 0.4 - 0.15, 0.0, 1.0));
         float e = (ns(w * 1.7) - 0.5) * 0.5 + (ns(w * 5.0) - 0.5) * 0.22;
         vec2 q = abs(vec2(w.x, w.y + 2.0 + uField.y * 0.5)) - vec2(uField.x, uField.y * 0.5); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + e;
@@ -114,8 +118,8 @@ export class World {
       [mk([{ rect: [0.255, 0.365, 0.005, 0.295], h: 0.24, w: 0.56 }, { rect: [0.67, 0.76, 0.005, 0.295], h: 0.22, w: 0.56 }], [0.62, 0.86, 0.35], [1.1, 1.28, 0.75]), 16000, 0.85, 0],
       [mk([{ rect: [0.465, 0.63, 0.005, 0.33], h: 0.8, w: 0.6 }, { rect: [0.67, 0.86, 0.67, 0.985], h: 0.62, w: 0.55 }], [0.75, 0.95, 0.45], [1.25, 1.2, 0.85]), 700, 1, 0.68],
     ];
-    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || Math.hypot(x - SHOP.x, z - SHOP.z) < 2.3 || Math.hypot(x - STAND.x, z - STAND.z) < 1.8 || (Math.abs(x - (DOOR.x + ((z - DOOR.z) / (STAND.z - DOOR.z)) * (STAND.x - DOOR.x))) < 1.0 && z > DOOR.z && z < STAND.z) || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
-    for (const [g, n, sc, patch] of sets) {
+    const o = new THREE.Object3D(), clear = (x: number, z: number) => Math.hypot(x - PIT.x, z - PIT.z) < 3.3 || (Math.abs(z - 0.1 - Math.sin(x * 0.5) * 0.35) < 1.15 && Math.abs(x) < 11.4) || (Math.abs(x - PIT.x + 0.4) < 1.75 && z > -1 && z < PIT.z) || Math.hypot(x - DOOR.x, z - DOOR.z) < 2 || Math.hypot(x - HUT.x, z - HUT.z) < 2.3 || Math.hypot(x - SHOP.x, z - SHOP.z) < 2.3 || Math.hypot(x - WELL.x, z - WELL.z) < 1.05 || Math.hypot(x - STAND.x, z - STAND.z) < 1.8 || (Math.abs(x - (DOOR.x + ((z - DOOR.z) / (STAND.z - DOOR.z)) * (STAND.x - DOOR.x))) < 1.0 && z > DOOR.z && z < STAND.z) || (x > DOOR.x && x < -3 && Math.abs(z - (0.6 + ((x + 3.5) / (DOOR.x + 3.5)) * (DOOR.z - 0.6))) < 1.4);
+    this.bare = clear; for (const [g, n, sc, patch] of sets) {
       const im = new THREE.InstancedMesh(g, m, n); let k = 0;
       for (let t = 0; k < n && t < n * 12; t++) {
         const an = rnd() * 6.283, r = Math.pow(rnd(), 0.62) * 24, all = t % 5 < 3, x = all ? (rnd() * 2 - 1) * (LAND.w + 12) : Math.cos(an) * r, z = all ? CENTER.z + (rnd() * 2 - 1) * (LAND.d + 10) : Math.sin(an) * r;

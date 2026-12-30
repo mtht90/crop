@@ -1,4 +1,4 @@
-import { CROPS, JOBS, NODES, POINTS, WAGES, fmt, usd, type WareId } from './data';
+import { CROPS, JOBS, NODES, POINTS, WAGES, WARE, fmt, usd, type WareId } from './data';
 import ICONS from './icons.json';
 import { credits } from './credits';
 import { purseBoard, clockPlate, smallPlate } from './plate';
@@ -16,6 +16,8 @@ const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.quer
 export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; ware(k: WareId): boolean; wage(i: number, w: number): boolean; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
+/** 自分で置く物 */
+const PLACE = ['belt', 'arm', 'dock', 'spr', 'bin', 'sort'] as const;
 export class UI {
   shop = false; /** 店の画面 */ store = false; private stand: Store; paused = true; /** 小屋の画面 */ inHut = false; /** 売る前の確認か、返したあとの画面 */ deal = false; readonly tree: Tree; private farm: Tree; private g: Game; private icons: string[]; private pics: Pics; private shown = 0; private gain = 0; private gainT = 0; private toastT = 0;
   constructor(g: Game, h: Hooks, pics: Pics, studio: Studio) {
@@ -89,16 +91,21 @@ export class UI {
   bars() {
     const g = this.g;
     const l = this.toolSlices(), t = l[g.tool]; $('#tools').innerHTML = `<div class="slot">${l.filter((q) => !q.off).length > 1 ? '<kbd>Q</kbd>' : ''}<img src="${t.pic}" alt="${t.name}">${t.num !== undefined ? `<b>${t.num}</b>` : ''}</div>`;
-    $('#seeds').innerHTML = `<div class="slot">${g.has(1) ? '<kbd>F</kbd>' : ''}<img src="${this.icons[g.seed]}" alt="${CROPS[g.seed].name}"><b data-n="${g.seed}"></b></div>`; this.counts();
+    $('#seeds').innerHTML = g.tool === 3 ? (() => { const k = this.gearNow(), n = PLACE.filter((e) => g.stockOf(e)).length; return n ? `<div class="slot">${n > 1 ? '<kbd>F</kbd>' : ''}<img src="${this.pics.tool[k]}" alt="${WARE[k].name}"><b>${fmt(g.stockOf(k))}</b></div>` : ''; })() : `<div class="slot">${g.has(1) || g.dung ? '<kbd>F</kbd>' : ''}<img src="${g.spread ? this.pics.muck : this.icons[g.seed]}" alt="${g.spread ? '堆肥' : CROPS[g.seed].name}"><b data-n="${g.spread ? 'm' : g.seed}"></b></div>`; this.counts();
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {
-    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [g.stockD ? 'dock' : g.stockA && !g.stock ? 'arm' : 'belt', '設置', g.gear, fmt(g.stock + g.stockA + g.stockD)], ['hammer', 'ハンマー', g.st.ham], ['bomb', 'ボマー', g.bombs, String(g.bombs)]];
+    const g = this.g, l: [keyof Pics['tool'], string, unknown, string?][] = [['hand', '手', 1], ['fork', 'フォーク', g.st.fork], ['vac', '掃除機', g.st.vac], [this.gearNow(), '設置', g.gear, fmt(PLACE.reduce((a, k) => a + g.stockOf(k), 0))], ['hammer', 'ハンマー', g.st.ham], ['bomb', 'ボマー', g.bombs, String(g.bombs)], ['hose', 'ホース', g.st.hose]];
     return l.map(([i, name, on, num]) => ({ name, pic: this.pics.tool[i], off: !on, num: on ? num : undefined }));
   }
-  seedSlices(): Slice[] { const g = this.g; return CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: this.icons[i], num: g.has(i) ? fmt(g.seeds[i]) : undefined })); }
+  /** これから置く物(main が入れる)。null なら、コンベアかアーム */
+  gear: () => WareId | null = () => null;
+  private gearNow() { const g = this.g; return this.gear() ?? (g.stockA && !g.stock ? 'arm' : 'belt'); }
+  /** 設置のときに、F でえらぶ物 */
+  gearSlices(): Slice[] { const g = this.g; return PLACE.map((k) => ({ name: WARE[k].name, off: !g.stockOf(k), pic: this.pics.tool[k], num: g.stockOf(k) ? fmt(g.stockOf(k)) : undefined })); }
+  seedSlices(): Slice[] { const g = this.g, l: Slice[] = CROPS.map((c, i) => ({ name: c.name, off: !g.has(i), pic: this.icons[i], num: g.has(i) ? fmt(g.seeds[i]) : undefined })); if (g.dung) l.push({ name: '堆肥', pic: this.pics.muck, num: fmt(g.muck) }); return l; }
   /** 種の残り */
-  private counts() { for (const e of document.querySelectorAll<HTMLElement>('#seeds b')) { const n = this.g.seeds[+e.dataset.n!], t = fmt(n); if (e.textContent !== t) { e.textContent = t; e.parentElement!.classList.toggle('none', n < 1); } } }
+  private counts() { for (const e of document.querySelectorAll<HTMLElement>('#seeds b')) { if (!e.dataset.n) continue; const n = e.dataset.n === 'm' ? this.g.muck : this.g.seeds[+e.dataset.n], t = fmt(n); if (e.textContent !== t) { e.textContent = t; e.parentElement!.classList.toggle('none', n < 1); } } }
   /** 穴に入っていない数(main が入れる) */
   left = () => 0;
   /** 右下の札。つかんでいる数か、箱(掃除機)の中身 */

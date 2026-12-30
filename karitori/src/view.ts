@@ -7,17 +7,20 @@ type Clip = 'idle' | 'take' | 'hold' | 'put' | 'punch';
 /** 手と道具(フォーク・掃除機)。カメラにくっつく */
 export class Held {
   root = new THREE.Group(); private hands = new THREE.Group(); private mix: THREE.AnimationMixer; private act = {} as Record<Clip, THREE.AnimationAction>; private cur: Clip = 'idle'; private busy = 0; private grabT = 0; private showH = 1;
-  private maul = new THREE.Group(); private showM = 0; private bomb: THREE.Object3D; private showB = 0; private tossT = 0; private fork: THREE.Group; private forkIn: THREE.Group; private sway = new THREE.Vector2(); private bump = 0; private show = 0;
+  private maul = new THREE.Group(); private showM = 0; private bomb: THREE.Object3D; private showB = 0; /** ホースの先 */ private tap = new THREE.Group(); private showT = 0; private jolt = 0; private tossT = 0; private fork: THREE.Group; private forkIn: THREE.Group; private sway = new THREE.Vector2(); private bump = 0; private show = 0;
   constructor(a: Assets) {
-    const mt = a.rig('mallet'); mt.position.y = 0.3; mt.scale.setScalar(0.72); this.maul.add(mt); this.bomb = a.make('bomb');
+    const mt = a.rig('mallet'); mt.position.y = 0.3; mt.scale.setScalar(0.72); this.maul.add(mt); this.bomb = a.make('bomb'); { const n = a.make('hoseTip'); n.rotation.y = 0; this.tap.add(n); }
     this.forkIn = a.make('fork'); this.forkIn.rotation.y = -Math.PI / 2; this.forkIn.position.z = -0.6; const f = new THREE.Group(); f.add(this.forkIn); this.fork = f;
     const h = a.hands.scene; h.position.copy(EYE).negate(); const turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(h); this.hands.add(turn); this.mix = new THREE.AnimationMixer(h);
     for (const c of a.hands.animations) { const k = this.mix.clipAction(c); this.act[c.name as Clip] = k; if (c.name !== 'idle') { k.setLoop(THREE.LoopOnce, 1); k.clampWhenFinished = true; } } this.act.idle.play();
-    this.root.add(this.hands, this.fork, this.maul, this.bomb); this.root.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
+    this.root.add(this.hands, this.fork, this.maul, this.bomb, this.tap); this.root.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
     this.forkIn.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.setRGB(1.7, 1.65, 1.6); m.material = k; } });
   }
   /** 爆弾を投げた。次の1本が出てくるまで少しかかる */
   threw() { this.tossT = 0.35; }
+  /** ホースの先の、口(out)か根もと */
+  nozzle(v: THREE.Vector3, out: boolean) { this.tap.updateWorldMatrix(true, false); return v.set(0, 0, out ? -0.22 : 0.2).applyMatrix4(this.tap.matrixWorld); }
+  /** 水を出しているあいだの、手ごたえ */ jet = false;
   kick(k = 1) { this.bump = Math.max(this.bump, k); }
   /** 手の動き。speed: 早送り / from: 途中から */
   play(c: Clip, speed = 1, from = 0, fade = 0.07) { const n = this.act[c], o = this.act[this.cur]; n.reset(); n.timeScale = speed; n.time = from; n.play(); if (this.cur !== c) n.crossFadeFrom(o, fade, false); this.cur = c; this.busy = (n.getClip().duration - from) / speed; }
@@ -33,6 +36,7 @@ export class Held {
     // ハンマー: ためるほど後ろへ振りかぶり、いっきに振りおろす
     this.showM = ease(this.showM, g.tool === 4 && !grab ? 1 : 0); this.maul.visible = this.showM > 0.02; { const s = slam > 0 ? Math.min(1, (1 - slam) * 3.2) : 0, hold = slam > 0 ? 1 - s : charge; this.maul.position.set(0.46 + sx - bx - s * 0.3, -0.58 + sy - by - (1 - this.showM) * 0.8 + hold * 0.2, -0.95 - hold * 0.12 - s * 0.35); this.maul.rotation.set(0.12 + hold * 0.45 - s * 1.5, 0.1, -0.12 + hold * 0.1); }
     this.tossT = Math.max(0, this.tossT - dt); this.showB = ease(this.showB, g.tool === 5 && !grab && g.bombs >= 1 && !this.tossT ? 1 : 0, 14); this.bomb.visible = this.showB > 0.02; this.bomb.scale.setScalar(0.62); this.bomb.position.set(0.4 + sx - bx, -0.33 + sy - by - (1 - this.showB) * 0.6, -0.72); this.bomb.rotation.set(0.35, 0.4, -0.25);
+    this.showT = ease(this.showT, g.tool === 6 && !grab ? 1 : 0, 14); this.jolt = ease(this.jolt, this.jet ? 1 : 0, 10); this.tap.visible = this.showT > 0.02; { const n = this.jolt * 0.004; this.tap.position.set(0.27 + sx - bx + (Math.random() - 0.5) * n, -0.23 + sy - by - (1 - this.showT) * 0.6 + (Math.random() - 0.5) * n, -0.56 + this.jolt * 0.03); this.tap.rotation.set(0.1 - this.jolt * 0.04, 0.14, 0); }
     // swing: 0→1。引いて、突いて、すくい上げる
     let px = 0.38, py = -0.4, pz = -0.3, rx = 0.44, rz = 0.1;
     if (swing > 0) { const e = (a: number, z2: number) => { const t = Math.max(0, Math.min(1, (swing - a) / (z2 - a))); return t * t * (3 - 2 * t); }; const back = e(0, 0.18) - e(0.18, 0.38), stab = e(0.18, 0.38) - e(0.42, 0.68), up = e(0.4, 0.62) - e(0.68, 1); rx += back * 0.22 - stab * 0.6 + up * 0.5; pz += back * 0.14 - stab * 0.42; py += stab * 0.02 + up * 0.08; px -= stab * 0.1; rz += up * 0.12; }

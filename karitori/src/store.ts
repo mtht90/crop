@@ -7,10 +7,10 @@ const pct = (v: number) => Math.round(v * 100) + '%', SX = 14, SY = 62, SW = 790
 
 /** 店の画面。左の棚で種をえらび、右の黒板で畑を強化する。1280×720 で組んで、画面に合わせて拡大する */
 export class Store {
-  readonly el = document.createElement('div'); private g: Game; private h: Hooks; private pick = 0; private hov = -1; /** 黒板のどちらの面か。0 畑 / 1 道具 */ private side = 0; private html = new Map<Element, string>();
+  readonly el = document.createElement('div'); private g: Game; private h: Hooks; private pick = 0; private hov = -1; /** 黒板のどちらの面か。0 畑 / 1 道具 / 2 機械 */ private side = 0; private html = new Map<Element, string>();
   constructor(g: Game, h: Hooks) {
     this.g = g; this.h = h; const el = this.el; el.className = 'stand';
-    el.innerHTML = `<div class="sh"></div>${CROPS.map((c, i) => `<button class="hit" data-pick="${i}" aria-label="${c.name}"><span class="tg"></span></button>`).join('')}<div class="pop"></div><div class="bd"><nav>${['畑', '道具'].map((t, i) => `<button data-side="${i}">${t}</button>`).join('')}</nav><section>${TRACKS.map((t) => `<div data-row="${t.id}"></div>`).join('')}</section><section>${WARES.map((w) => `<div data-row="${w.id}"></div>`).join('')}<div data-row="bomb"></div></section></div><button class="x" aria-label="閉じる"><kbd>E</kbd></button>`;
+    el.innerHTML = `<div class="sh"></div>${CROPS.map((c, i) => `<button class="hit" data-pick="${i}" aria-label="${c.name}"><span class="tg"></span></button>`).join('')}<div class="pop"></div><div class="bd"><nav>${['畑', '道具', '機械'].map((t, i) => `<button data-side="${i}">${t}</button>`).join('')}</nav><section>${TRACKS.map((t) => `<div data-row="${t.id}"></div>`).join('')}</section>${[1, 2].map((k) => `<section>${WARES.filter((w) => w.side === k).map((w) => `<div data-row="${w.id}"></div>`).join('')}${k === 1 ? '<div data-row="bomb"></div>' : ''}</section>`).join('')}</div><button class="x" aria-label="閉じる"><kbd>E</kbd></button>`;
     this.$('.sh').append(h.studio.canvas); this.$('.x').onclick = h.close;
     h.studio.onMove = (l) => l.forEach(([x, y], i) => { this.$(`[data-pick="${i}"]`).style.transform = `translate(${(SX + x * SW).toFixed(1)}px, ${(SY + y * SH + 16).toFixed(1)}px)`; });
     el.addEventListener('click', (e) => {
