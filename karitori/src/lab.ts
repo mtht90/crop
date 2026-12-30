@@ -16,13 +16,36 @@ const POT: [number, number][] = [[-2.6, 0.75], [-2.6, 0.05], [-2.6, -0.65], [-2.
 const BED = { x: 0, y: 0.31, z: -2.04 }, SHELF = 0.475, FLOOR = 0.06, TOP = 0.99;
 /** 黒板の向きと場所 */
 const BOARD = { x: -1.42, z: 3.5, ry: Math.PI / 2 + 0.3 }, DESK = { x: 0.35, z: 3.75 };
-const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+const WARM = new THREE.Color('#c98a4a'), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 /** 花だんの i 番目(全部で n 株)の場所 */
 const seat = (i: number, n: number): [number, number] => { const r = 0.98 * Math.sqrt((i + 0.5) / n), a = i * 2.399 + 0.4; return [BED.x + Math.cos(a) * r, BED.z + Math.sin(a) * r]; };
 
+/** ビニールのうしろの景色。ビニールをかく直前の画面をうつしとって、ぼかして使う */
+const BACK = { value: null as THREE.Texture | null }, SIZE = { value: new THREE.Vector2(1, 1) }, buf = new THREE.Vector2();
+const grab = (r: THREE.WebGLRenderer) => {
+  r.getDrawingBufferSize(buf); let t = BACK.value as THREE.FramebufferTexture | null; if (!t || !SIZE.value.equals(buf)) { t?.dispose(); t = new THREE.FramebufferTexture(buf.x, buf.y); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; BACK.value = t; SIZE.value.copy(buf); } r.copyFramebufferToTexture(t);
+  // ぼかしに使う縮小版は、自分で作る(three はここでは作らない)
+  const gl = r.getContext(); r.state.bindTexture(gl.TEXTURE_2D, (r.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); r.state.unbindTexture();
+};
+function frost(m: THREE.MeshPhongMaterial) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uBack = BACK; s.uniforms.uSize = SIZE; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBack; uniform vec2 uSize;').replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { vec2 p = gl_FragCoord.xy / uSize, e = vec2(uSize.y / uSize.x, 1.) * (.026 / (1. + length(vViewPosition) * .16)); p += normal.xy * e * .5; vec3 b = vec3(0.); float lod = max(0., log2(e.y * uSize.y * .42));
+        for (int i = 0; i < 12; i++) { float r = sqrt((float(i) + .5) / 12.), a = float(i) * 2.39996; b += textureLod(uBack, p + vec2(cos(a), sin(a)) * r * e, lod).rgb; }
+        gl_FragColor = vec4(mix(b / 12., gl_FragColor.rgb, diffuseColor.a), 1.); }`);
+  };
+}
+/** ビニールのにごりと、しわの模様(1枚が2m四方。つなぎ目なし) */
+function film() {
+  const S = 512, c = document.createElement('canvas'), k = c.getContext('2d')!; c.width = c.height = S; k.fillStyle = 'rgba(255, 255, 255, .47)'; k.fillRect(0, 0, S, S); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; k.lineCap = 'round';
+  const line = (n: number, w: number, a: number, l: number) => { for (let i = 0; i < n; i++) { const x = rnd() * S, y = rnd() * S, t = rnd() * 0.9 - 0.45 + (rnd() < 0.2 ? 1.4 : 0), q = l * (0.5 + rnd()), dx = Math.sin(t) * q, dy = Math.cos(t) * q, b = (rnd() - 0.5) * q * 0.3; const W = w * (0.5 + rnd()), A = a * (0.4 + rnd()); /* ふちをぼかすため、太さを変えて重ねる */ for (let e = 1; e <= 8; e++) { k.lineWidth = W * e / 8; k.strokeStyle = `rgba(255, 255, 255, ${A / 8})`; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { k.beginPath(); k.moveTo(x + ox, y + oy); k.quadraticCurveTo(x + ox + dx / 2 + b, y + oy + dy / 2 - b, x + ox + dx, y + oy + dy); k.stroke(); } } } };
+  line(30, 48, 0.17, 300); line(15, 13, 0.24, 230); line(5, 5, 0.2, 170); k.filter = 'none'; line(46, 1.2, 0.42, 110);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.5, 0.5); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 /** 温室と、変わり株の絵。何が起きるかは state.ts が決める */
 export class LabView {
-  readonly group = new THREE.Group(); private home = new THREE.Group(); private view: CropView; private pots: THREE.Group[] = []; private shown = new Map<string, Show>(); private odd = new Map<number, THREE.Group>(); private flower: THREE.Mesh[]; private clod: THREE.Mesh; private bulbs: THREE.MeshLambertMaterial[] = []; private lamp = new THREE.PointLight('#ffc27a', 0, 13, 1.4);
+  readonly group = new THREE.Group(); private home = new THREE.Group(); private view: CropView; private pots: THREE.Group[] = []; private shown = new Map<string, Show>(); private odd = new Map<number, THREE.Group>(); private flower: THREE.Mesh[]; private clod: THREE.Mesh; private bulbs: THREE.MeshLambertMaterial[] = []; private vinyl!: THREE.MeshPhongMaterial; private lamp = new THREE.PointLight('#ffc27a', 0, 13, 1.4);
   /** 手に持っている株 / 落とした株 */ hand: { q: Plant; from: number } | null = null; private held: THREE.Group | null = null; loose: { q: Plant; o: THREE.Group; p: V; v: V; still: boolean }[] = [];
   /** 黒板の絵(画面の黒板と同じ物) */ readonly chalk = document.createElement('canvas'); private tex: THREE.CanvasTexture; private sway = 0; private swing = new THREE.Vector3();
   constructor(a: Assets, view: CropView) {
@@ -31,7 +54,8 @@ export class LabView {
     const H = this.home; H.position.set(LAB.x, height(LAB.x, LAB.z) + FLOOR, LAB.z); H.visible = false; this.group.add(H); const put = (o: THREE.Object3D, x: number, y: number, z: number, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; H.add(o); return o; };
     const lift = (o: THREE.Object3D, r: number, g: number, b: number) => { o.traverse((m) => { if (m instanceof THREE.Mesh) { m.material = (m.material as THREE.MeshLambertMaterial).clone(); (m.material as THREE.MeshLambertMaterial).color.setRGB(r, g, b); } }); return o; };
     put(a.make('house'), 0, 0, 0); put(a.make('bedStone'), BED.x, 0, BED.z);
-    { const g = a.make('glass'); g.traverse((m) => { if (m instanceof THREE.Mesh) { m.material = new THREE.MeshLambertMaterial({ color: '#d5f4f6', emissive: '#7fb6c4', emissiveIntensity: 0.25, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }); m.castShadow = m.receiveShadow = false; m.renderOrder = 3; } }); put(g, 0, 0, 0); }
+    // ビニール。白くにごって、向こうがぼんやり透ける。光が当たると、しわが白く光る
+    { const g = a.make('glass'), m = new THREE.MeshPhongMaterial({ color: '#f3f8f4', emissive: '#a9bdb4', emissiveIntensity: 0.32, specular: '#ffffff', shininess: 38, map: film(), transparent: true, side: THREE.DoubleSide, forceSinglePass: true }); frost(m); this.vinyl = m; g.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = m; o.castShadow = o.receiveShadow = false; o.renderOrder = 3; o.onBeforeRender = grab; } }); put(g, 0, 0, 0); }
     { const b = a.make('bulbs'); b.traverse((m) => { if (m instanceof THREE.Mesh) { m.material = (m.material as THREE.MeshLambertMaterial).clone(); const k = m.material as THREE.MeshLambertMaterial; k.emissive.set('#ffb45a'); k.emissiveMap = k.map; k.emissiveIntensity = 0; m.castShadow = false; this.bulbs.push(k); } }); put(b, 0, 0, 0); }
     // 床(石だたみのすきまの土)と、花だんの土
     const ground = (r: number[], c: string, y: number) => { const s = new THREE.Shape(r.reduce<THREE.Vector2[]>((l, _, i) => (i % 2 ? l : [...l, new THREE.Vector2(r[i], r[i + 1])]), [])), g = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), U0 = g.attributes.uv, m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, map: soil })); for (let i = 0; i < U0.count; i++) U0.setXY(i, U0.getX(i) * 0.55, U0.getY(i) * 0.55); m.receiveShadow = true; put(m, 0, y, 0); return m; };
@@ -105,6 +129,6 @@ export class LabView {
     this.pots.forEach((o, i) => { o.visible = i < g.potN; }); L.pots.forEach((q, i) => { if (q && i < g.potN) this.fit('pot' + i, q, g, POT[i][0], SHELF + 0.26, POT[i][1], 0.6, seen); });
     const n = L.beds, s = n > 14 ? 0.48 : n > 7 ? 0.62 : 0.74; L.bed.forEach((q, i) => { const [x, z] = seat(q.id - L.first, n); this.fit('bed' + i, q, g, x, BED.y, z, s, seen); });
     for (const [k, e] of this.shown) if (!seen.has(k)) { this.home.remove(e.o); this.shown.delete(k); }
-    this.lamp.intensity = dark * 15; for (const m of this.bulbs) m.emissiveIntensity = 0.15 + dark * 1.6;
+    this.lamp.intensity = dark * 15; this.vinyl.emissive.set('#a9bdb4').lerp(WARM, dark); this.vinyl.emissiveIntensity = 0.32 - dark * 0.14; for (const m of this.bulbs) m.emissiveIntensity = 0.15 + dark * 1.6;
   }
 }
