@@ -16,7 +16,7 @@ export class Belts {
   readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; /** 泉が開いているか */ open = true; /** コンベアが流れているか */ run = true; private awake = 1; private spin = 0; readonly floor = FLOOR;
   private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
   /** ます目 → その上を通る線 */
-  private line = new Map<number, number>(); readonly ghost = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
+  private line = new Map<number, number>(); readonly ghost = new THREE.Group(); private frame = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
   constructor(a: Assets) {
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n = MAX) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.receiveShadow = true; this.group.add(i); return i; };
     const body = a.part('belt')[0].material as THREE.MeshLambertMaterial;
@@ -24,6 +24,8 @@ export class Belts {
     // 置く前に見える、すけた1枚
     this.tint = new THREE.MeshLambertMaterial({ color: '#8dffb0', emissive: '#1f7a3c', transparent: true, opacity: 0.55, depthWrite: false }); const arrow = this.rubber(this.flow); arrow.transparent = true; arrow.opacity = 0.85;
     const gb = new THREE.Mesh(a.geo('belt'), this.tint), gt = new THREE.Mesh(this.top(), arrow); gt.position.y = 0.01; this.ghost.add(gb, gt); this.ghost.visible = false; this.group.add(this.ghost);
+    const fm = new THREE.MeshBasicMaterial({ color: '#ffb02e', side: THREE.DoubleSide }), bar = (w: number, h: number, d: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fm); m.position.set(x, y, z); return m; };
+    for (let i = 0; i < 4; i++) { const c = new THREE.Group(); c.add(bar(0.34, 0.06, 0.06, 0.17, 0.34, 0.03), bar(0.06, 0.06, 0.34, 0.03, 0.34, 0.17), bar(0.06, 0.34, 0.06, 0.03, 0.17, 0.03)); this.frame.add(c); } this.frame.visible = false; this.group.add(this.frame);
     const gate = a.make('portal'); gate.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.35); if (k.name === 'PortalSurface') { k.color.setRGB(0.5, 0.9, 1.3); k.emissiveIntensity = 0.9; this.swirl = m; } m.material = k; this.glow.push(k); } });
     // 底は暗く
     const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#061a33' })); d.position.y = -0.4; this.pit.add(gate, d);
@@ -72,6 +74,11 @@ export class Belts {
   }
   /** 穴の口の中か */
   inPit(x: number, z: number, pad = 0) { return this.open && Math.hypot(x - PIT.x, z - PIT.z) < PIT.r * this.mouth + pad; }
+  /** 置いてある物を見ているときの、四すみのかど。cells: その物のます目 / null で消す */
+  mark(cells: number[] | null) {
+    const f = this.frame; f.visible = !!cells; if (!cells) return; const X = cells.map((k) => bx(bi(k))), Z = cells.map((k) => bz(bj(k))), p = CELL / 2 + 0.05, x0 = Math.min(...X) - p, x1 = Math.max(...X) + p, z0 = Math.min(...Z) - p, z1 = Math.max(...Z) + p;
+    f.children.forEach((c, i) => { c.position.set(i % 2 ? x1 : x0, 0, i > 1 ? z1 : z0); c.scale.set(i % 2 ? -1 : 1, 1, i > 1 ? -1 : 1); });
+  }
   /** 置く場所の見本。ok: 置ける / null で消す */
   aim(p: (Belt & { ok: boolean }) | null) { this.ghost.visible = !!p; if (!p) return; const [dx, dz] = DIR[p.d], m = (p.n - 1) / 2; this.ghost.position.set(bx(bi(p.k) + dx * m), 0.02, bz(bj(p.k) + dz * m)); this.ghost.rotation.y = Math.atan2(-dz, dx); this.ghost.scale.x = (p.n * CELL) / TILE; this.tint.color.set(p.ok ? '#8dffb0' : '#ff6a5a'); this.tint.emissive.set(p.ok ? '#1f7a3c' : '#8a1a10'); }
   /** 置いたときの、ぽんとふくらむ動き */

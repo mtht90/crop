@@ -1,4 +1,4 @@
-import { CROPS, JOBS, NODES, POINTS, WAGES, fmt, usd } from './data';
+import { CROPS, JOBS, NODES, POINTS, WAGES, fmt, usd, type WareId } from './data';
 import ICONS from './icons.json';
 import { credits } from './credits';
 import { purseBoard, clockPlate, smallPlate } from './plate';
@@ -13,7 +13,7 @@ export const ico = (k: string) => `<svg viewBox="0 0 512 512" aria-hidden="true"
 /** 押すボタンを塗ったマウスの絵 */
 export const mouse = (b: 'l' | 'r' | 'm') => `<svg class="ms" viewBox="0 0 24 32" aria-label="${{ l: '左クリック', r: '右クリック', m: 'ホイール' }[b]}"><rect x="2" y="2" width="20" height="28" rx="10" fill="#fff" stroke="#0f192c" stroke-width="2.4"/><path d="${{ l: 'M12 3.2V14H3.2V12A8.8 8.8 0 0 1 12 3.2Z', r: 'M12 3.2V14H20.8V12A8.8 8.8 0 0 0 12 3.2Z', m: 'M9.6 6h4.8v8H9.6z' }[b]}" fill="#ff9a1f"/><path d="M3 14.5H21" stroke="#0f192c" stroke-width="1.8"/></svg>`;
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; wage(i: number, w: number): boolean; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
+export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; ware(k: WareId): boolean; wage(i: number, w: number): boolean; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export class UI {
@@ -44,7 +44,7 @@ export class UI {
     $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
     this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), sell: () => this.ask(), pay: h.pay, all: h.all, ico, path }, NODES); $('#shop').append(this.tree.el);
     this.farm = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log() {}, sell() {}, pay() {}, all() {}, ico, path }, POINTS); $('#shop').append(this.farm.el); this.h = h;
-    this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, bomb: h.bomb, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
+    this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, bomb: h.bomb, ware: h.ware, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
     $('.cr').onclick = () => { const c = $('.credits'); c.hidden = !c.hidden; };
     $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
     const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す?'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };

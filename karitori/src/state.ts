@@ -1,4 +1,4 @@
-import { BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, FARM, PACK, SEEDS0, seedCost } from './data';
+import { BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost } from './data';
 
 const KEY = 'karitori.save.v5', OLD = ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
 const C = MAXN * MAXN;
@@ -8,7 +8,7 @@ export const cz = (i: number) => FRONT - Math.floor(i / MAXN) * SPACING;
 export type Phase = 'day' | 'dusk' | 'hut';
 export type Tool = 0 | 1 | 2 | 3 | 4 | 5;
 /** 玄関に届く荷物。k: 中身 / n: 数 */
-export type Parcel = { k: 'belt' | 'bot' | 'arm' | 'dock'; n: number };
+export type Parcel = { k: WareId; n: number };
 /** 充電台。k: 台のます目 / d: パネルのある向き */
 export type Dock = { k: number; d: number };
 /** 畑に生えている巨大作物。k: まんなかのます目 / hp: のこりの引く回数 */
@@ -42,7 +42,7 @@ export class Game {
   /** 置いたコンベアと、手元の本数 */
   belts: Belt[] = []; stock = 0;
   /** 置いたアームのます目と、手元の数 / 走っているルンバの数と、かごの中身 */
-  arms: number[] = []; stockA = 0; bots = 0; cages: number[][] = [];
+  arms: number[] = []; stockA = 0; bots = 0; /** 届いて使っている、2つめからの木箱 */ extraBox = 0; /** 店で買い足した数 */ buys = noBuys(); cages: number[][] = [];
   /** 置いた充電台と、手元の数 / 畑の巨大作物と、抜いたあとの置き場所 [作物, x, z] / 草刈り機の場所と荷台 / 手元の爆弾 */
   docks: Dock[] = []; stockD = 0; giant: Giant | null = null; big: [number, number, number][] = []; mower: { x: number; z: number; yaw: number; bag: number[] } | null = null; bombs = 0;
   /** 雇った農夫。w: 決めた日当(WAGES の番号) / paid: 今日はらった日当 / done: 今日はこんだ数 */
@@ -105,11 +105,11 @@ export class Game {
   }
   /** 種を1つぶ使って植える。なければ植わらない */
   sow(i: number, c = this.seed) {
-    if (this.seeds[c] < 1 && this.st.mail > 1) this.mail(c); if (this.seeds[c] < 1) return false;
+    if (this.seeds[c] < 1) return false;
     this.seeds[c]--; this.plant(i, c); return true;
   }
-  /** 畑いっぱいまでに、あと何つぶ要るか(袋の数にそろえる) */
-  room(c: number) { return Math.max(0, Math.ceil((this.st.n ** 2 - this.seeds[c]) / PACK) * PACK); }
+  /** 畑いっぱいにまける種の数(袋の数にそろえる) */
+  get plot() { return Math.ceil(this.st.n ** 2 / PACK) * PACK; }
   /** 種の値段。にんじんだけは、お金も種もないとき1袋もらえる */
   seedPrice(c: number, n: number) { return c === 0 && n === PACK && this.seeds[0] < 1 && this.coins < seedCost(0) * PACK ? 0 : seedCost(c) * n; }
   buySeeds(c: number, n: number) { const v = this.seedPrice(c, n); if (!this.has(c) || n < 1 || this.coins < v) return false; this.coins -= v; this.seeds[c] += n; return true; }
@@ -123,8 +123,13 @@ export class Game {
   /** 日当を決めたときに、いまはらう額。上げた分だけ(下げた分は次の朝から) */
   extra(i: number, w: number) { return this.phase === 'day' ? Math.max(0, WAGES[w].pay - WAGES[this.hands[i].paid].pay) : 0; }
   setWage(i: number, w: number) { const q = this.hands[i], v = this.extra(i, w); if (v > this.coins) return false; q.w = w; if (v) { this.coins -= v; this.rec.pay += v; q.paid = w; } return true; }
-  /** 定期便。買えるだけ届く */
-  private mail(c: number) { const n = Math.min(this.room(c), Math.floor(this.coins / seedCost(c) / PACK) * PACK); if (n > 0) this.buySeeds(c, n); }
+  /** 店に並んでいるか / いくつ持っているか(まだ届いていない分も) / 次の1つの値段(1ドル単位) / 買う。次の朝に届く */
+  sells(k: WareId) { return this.own.has(WARE[k].need); }
+  count(k: WareId) { return this.sells(k) ? this.st[WARE[k].stat] : 0; }
+  coming(k: WareId) { return this.order.reduce((a, p) => a + (p.k === k ? p.n : 0), 0); }
+  price(k: WareId) { return Math.round(WARE[k].cost * WARE[k].up ** this.buys[k]); }
+  buyWare(k: WareId) { const v = this.price(k); if (!this.sells(k) || this.count(k) >= WARE[k].max || this.coins < v) return false; this.coins -= v; this.buys[k]++; this.st = this.calc(); this.send(k, 1); return true; }
+  private send(k: WareId, n: number) { const p = this.order.find((q) => q.k === k); if (p) p.n += n; else this.order.push({ k, n }); }
   clear(i: number) { this.crop[i] = -1; this.tug[i] = 0; this.empty.push(i); }
   /** 自動の種まきで次に植える場所(先にあいた順) */
   nextEmpty() { while (this.empty.length) { const i = this.empty.shift()!; if (this.crop[i] < 0 && this.active(i)) return i; } return -1; }
@@ -136,10 +141,10 @@ export class Game {
     return k === n.need.length ? 'open' : k || n.pt ? 'half' : 'none';
   }
   canBuy(n: Node) { return this.view(n) === 'open' && (n.pt ? this.points : this.coins) >= n.cost; }
-  buy(n: Node) { if (!this.canBuy(n)) return false; if (n.pt) { this.points -= n.cost; this.pts.add(n.id); this.st = this.calc(); return true; } this.coins -= n.cost; this.own.add(n.id); this.st = this.calc(); for (const [k, f] of [['belt', 'belts'], ['bot', 'bots'], ['arm', 'arms'], ['dock', 'docks']] as const) if (n.fx[f]) this.order.push({ k, n: +n.fx[f]! }); return true; }
+  buy(n: Node) { if (!this.canBuy(n)) return false; if (n.pt) { this.points -= n.cost; this.pts.add(n.id); this.st = this.calc(); return true; } this.coins -= n.cost; this.own.add(n.id); this.st = this.calc(); for (const w of WARES) if (n.fx[w.stat]) this.send(w.id, +n.fx[w.stat]!); return true; }
 
   /** いまの強さ。skip をはずした場合や、extra を足した場合も見られる */
-  calc(skip = '', extra = '') { return stats([...this.own, ...this.pts].filter((k) => k !== skip), extra); }
+  calc(skip = '', extra = '') { const s = stats([...this.own, ...this.pts].filter((k) => k !== skip), extra); for (const w of WARES) s[w.stat] += this.buys[w.id]; return s; }
   refresh() { this.st = this.calc(); this.lay(); }
   get canSell() { return this.own.has(LAST) && !this.moving; }
   get canPay() { return !this.paid && this.coins >= DEBT; }
@@ -148,12 +153,12 @@ export class Game {
   /** 農場を売る。ポイントとその強化のほかは、なにも残らない */
   sell() {
     if (!this.canSell) return false; this.points += this.offer; this.past += this.day; this.moving = true; this.phase = 'hut';
-    Object.assign(this, { coins: 0, seeds: CROPS.map((_, i) => (i ? 0 : SEEDS0)), lap: 0, best: 0, later: 0, clock: 0, day: 1, seed: 0, tool: 0, stock: 0, stockA: 0, bots: 0, streak: 0, belts: [], arms: [], docks: [], stockD: 0, giant: null, big: [], mower: null, bombs: 0, hands: [], cages: [], order: [], parcels: [], boxes: [], bag: CROPS.map(() => 0), own: new Set(), rec: blank() });
+    Object.assign(this, { coins: 0, seeds: CROPS.map((_, i) => (i ? 0 : SEEDS0)), lap: 0, best: 0, later: 0, clock: 0, day: 1, seed: 0, tool: 0, stock: 0, stockA: 0, bots: 0, streak: 0, belts: [], arms: [], docks: [], stockD: 0, giant: null, big: [], mower: null, bombs: 0, hands: [], cages: [], order: [], parcels: [], boxes: [], extraBox: 0, buys: noBuys(), bag: CROPS.map(() => 0), own: new Set(), rec: blank() });
     this.crop.fill(-1); this.tug.fill(0); this.empty = []; this.refresh(); return true;
   }
   /** 次の農場の1日目を始める */
   settleIn() {
-    this.moving = false; this.farm++; this.phase = 'day'; for (const n of POINTS) if (n.start && this.pts.has(n.id)) for (const k of chain(n.start)) this.own.add(k);
+    this.moving = false; this.farm++; this.phase = 'day'; for (const n of POINTS) if (n.start && this.pts.has(n.id)) { for (const k of chain(n.start)) this.own.add(k); const e = GIFT[n.id]; if (e) this.buys[e[0]] += e[1]; }
     this.refresh(); this.settle(); this.hire(); this.grown = this.st.n; this.tool = this.st.vac ? 2 : this.st.fork ? 1 : 0; this.fresh();
   }
   pay() { if (!this.canPay) return false; this.coins -= DEBT; this.paid = true; return true; }
@@ -173,6 +178,7 @@ export class Game {
   private stack(l: Parcel[]) { for (const { k, n } of l) { const p = this.parcels.length >= 6 ? this.parcels.find((q) => q.k === k) : null; if (p) p.n += n; else this.parcels.push({ k, n }); } }
   private settle() {
     const gap = (k: Parcel['k'], own: number, here: number) => own - here - [...this.order, ...this.parcels].reduce((a, p) => a + (p.k === k ? p.n : 0), 0), st = this.st;
+    const x = gap('crate', st.crates - 1, this.extraBox); if (x > 0) this.stack([{ k: 'crate', n: x }]); else if (x < 0) this.extraBox = Math.max(0, this.extraBox + x);
     const d = gap('belt', st.belts, this.stock + this.belts.length); if (d > 0) this.stack([{ k: 'belt', n: d }]); else if (d < 0) this.stock = Math.max(0, this.stock + d);
     const b = gap('bot', st.bots, this.bots), a = gap('arm', st.arms, this.stockA + this.arms.length), q = gap('dock', st.docks, this.stockD + this.docks.length); if (q > 0) this.stack([{ k: 'dock', n: q }]); else if (q < 0) this.stockD = Math.max(0, this.stockD + q); if (b > 0) this.stack([{ k: 'bot', n: b }]); else if (b < 0) this.bots = Math.max(0, this.bots + b); if (a > 0) this.stack([{ k: 'arm', n: a }]); else if (a < 0) this.stockA = Math.max(0, this.stockA + a);
   }
@@ -212,7 +218,7 @@ export class Game {
   sleep() {
     this.day++; this.clock = 0; this.stack(this.order); this.order = []; this.phase = 'day'; this.rec = blank(); const late = this.later; this.later = 0; if (late) this.gain(late);
     this.sprout(); this.lay(); this.streak = 0;
-    this.hire(); this.payday(); if (this.st.mail) this.mail(this.seed); const fill = this.st.night > 0; this.empty = [];
+    this.hire(); this.payday(); const fill = this.st.night > 0; this.empty = [];
     for (const i of this.cells()) { if (this.crop[i] < 0 && fill) this.crop[i] = this.seed; if (this.crop[i] >= 0) { this.plant(i, this.crop[i], 1, this.dawn()); const slow = this.dur[i] / (CROPS[this.crop[i]].grow * this.st.grow) - 1.25; /* 育ちの遅い株は、朝になってもまだ小さい */ if (slow > 0) this.t0[i] = this.now - this.dur[i] * (1 - Math.min(0.5, 0.05 + slow * 0.6)); } else this.empty.push(i); }
     return late;
   }
@@ -221,7 +227,7 @@ export class Game {
   save(loose: number[], boxes: number[][], cages: number[][]) {
     let f = ''; for (const i of this.grid()) f += this.crop[i] < 0 ? '.' : this.ripe(i) ? RIPE[this.crop[i] + 7 * this.stage(i)] : 'abcdefg'[this.crop[i]];
     const { coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, opt, grown, stock, order, parcels, points, farm, lap, past, moving, paid } = this;
-    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f })); } catch { /* 保存できない環境では何もしない */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f })); } catch { /* 保存できない環境では何もしない */ }
   }
   load() {
     try {
@@ -230,14 +236,16 @@ export class Game {
       const num = (v: unknown) => (Number.isFinite(+(v as number)) ? Math.max(0, +(v as number)) : 0), list = (v: unknown) => CROPS.map((_, i) => num((v as number[] | undefined)?.[i]));
       Object.assign(this, { coins: num(d.coins), earned: num(d.earned), picked: num(d.picked), sold: num(d.sold), dropped: num(d.dropped), best: num(d.best), later: num(d.later), day: Math.max(1, num(d.day)), clock: num(d.clock), phase: ['day', 'dusk', 'hut'].includes(d.phase) ? d.phase : 'day' });
       this.own = new Set([...NODES, ...FARM].map((n) => n.id).filter((k) => d.own?.includes(k)));
+      if (d.buys) for (const w of WARES) this.buys[w.id] = Math.min(w.max - 1, Math.floor(num(d.buys[w.id]))); else for (const [k, [w, n]] of Object.entries(WAS)) if (d.own?.includes(k)) this.buys[w] += n; // 前の版は、ツリーで1つずつ買っていた
+      this.extraBox = d.buys ? Math.floor(num(d.extraBox)) : this.buys.crate; if (d.own?.includes('ml1')) this.coins += 260; if (d.own?.includes('ml2')) this.coins += 26000; // やめた「種の定期便」の代金は返す
       this.pts = new Set(POINTS.map((n) => n.id).filter((k) => d.pts?.includes(k))); this.points = Math.floor(num(d.points)); this.farm = Math.max(1, Math.floor(num(d.farm))); this.lap = d.lap === undefined ? num(d.earned) : num(d.lap); this.past = num(d.past); this.moving = d.moving === true; this.paid = d.paid === true;
-      const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: (['bot', 'arm', 'dock'].includes(p?.k) ? p.k : 'belt') as Parcel['k'], n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); // 前の版は、ます目の番号のふり方がちがう
+      const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: (['bot', 'arm', 'dock', 'crate'].includes(p?.k) ? p.k : 'belt') as Parcel['k'], n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); // 前の版は、ます目の番号のふり方がちがう
       const cell = (v: unknown) => { const k = Math.floor(num(v)); return d.grid === BW ? k : bkey((k % 64) - 32, Math.floor(k / 64) - 46); };
       if (Array.isArray(d.belts)) for (const b of d.belts) { const p = { k: cell(b?.k), d: Math.floor(num(b?.d)) % 4, n: Math.floor(num(b?.n)) }; if (p.k < BW * BH && p.n >= 1 && p.n <= 8) this.belts.push(p); }
-      this.stock = Array.isArray(d.belts) ? Math.floor(num(d.stock)) : 0; if (Array.isArray(d.belts)) { this.order = box(d.order); this.parcels = box(d.parcels); } this.bots = Math.min(4, Math.floor(num(d.bots))); this.cages = (Array.isArray(d.cages) ? d.cages : []).slice(0, 4).map(list); this.stockA = Math.floor(num(d.stockA)); this.arms = (Array.isArray(d.arms) ? d.arms : []).map(cell).filter((k: number) => k < BW * BH).slice(0, 8);
+      this.stock = Array.isArray(d.belts) ? Math.floor(num(d.stock)) : 0; if (Array.isArray(d.belts)) { this.order = box(d.order); this.parcels = box(d.parcels); } this.bots = Math.min(4, Math.floor(num(d.bots))); this.cages = (Array.isArray(d.cages) ? d.cages : []).slice(0, 4).map(list); this.stockA = Math.floor(num(d.stockA)); this.arms = (Array.isArray(d.arms) ? d.arms : []).map(cell).filter((k: number) => k < BW * BH).slice(0, WARE.arm.max);
       this.docks = (Array.isArray(d.docks) ? d.docks : []).map((q: Dock) => ({ k: cell(q?.k), d: Math.floor(num(q?.d)) % 4 })).filter((q: Dock) => q.k < BW * BH).slice(0, 4); this.stockD = Math.floor(num(d.stockD)); this.bombs = Math.floor(num(d.bombs)); if (d.own?.includes('bm1')) this.coins += 9000; if (d.giant && num(d.giant.k) < BW * BH) this.giant = { k: Math.floor(num(d.giant.k)), c: Math.min(6, Math.floor(num(d.giant.c))), hp: num(d.giant.hp) };
       const spot = (v: unknown) => (Number.isFinite(+(v as number)) ? +(v as number) : 0); this.big = (Array.isArray(d.big) ? d.big : []).slice(0, 6).map((q: number[]) => [Math.min(6, Math.floor(num(q?.[0]))), spot(q?.[1]), spot(q?.[2])]); if (d.mower) this.mower = { x: spot(d.mower.x), z: spot(d.mower.z), yaw: spot(d.mower.yaw), bag: list(d.mower.bag) };
-      this.refresh(); this.settle(); const pay = (v: unknown) => Math.min(WAGES.length - 1, Math.floor(num(v))); this.hands = (Array.isArray(d.hands) ? d.hands : []).map((q: { w: number; paid: number; done: number }) => ({ w: pay(q?.w), paid: pay(q?.paid), done: num(q?.done) })); this.hire(); this.bag = list(d.bag); this.boxes = (Array.isArray(d.boxes) ? d.boxes : []).slice(0, 4).map(list); this.grown = this.st.n; this.seeds = Array.isArray(d.seeds) ? list(d.seeds).map(Math.floor) : CROPS.map((_, i) => (this.has(i) ? 100 : 0)); Object.assign(this.opt, d.opt);
+      this.refresh(); this.settle(); const pay = (v: unknown) => Math.min(WAGES.length - 1, Math.floor(num(v))); this.hands = (Array.isArray(d.hands) ? d.hands : []).map((q: { w: number; paid: number; done: number }) => ({ w: pay(q?.w), paid: pay(q?.paid), done: num(q?.done) })); this.hire(); this.bag = list(d.bag); this.boxes = (Array.isArray(d.boxes) ? d.boxes : []).slice(0, WARE.crate.max).map(list); this.grown = this.st.n; this.seeds = Array.isArray(d.seeds) ? list(d.seeds).map(Math.floor) : CROPS.map((_, i) => (this.has(i) ? 100 : 0)); Object.assign(this.opt, d.opt);
       this.rec = { got: list(d.rec?.got), sold: list(d.rec?.sold), coins: num(d.rec?.coins), gold: num(d.rec?.gold), lost: num(d.rec?.lost), fresh: num(d.rec?.fresh), hauled: num(d.rec?.hauled), pay: num(d.rec?.pay) };
       this.seed = this.has(d.seed | 0) ? d.seed | 0 : 0; this.tool = d.tool === 1 && this.st.fork ? 1 : d.tool === 2 && this.st.vac ? 2 : d.tool === 4 && this.st.ham ? 4 : d.tool === 5 && this.bombs ? 5 : 0;
       if (this.open) list(d.loose).forEach((n, c) => this.gain(n * this.value(c)));

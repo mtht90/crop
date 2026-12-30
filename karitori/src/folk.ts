@@ -9,23 +9,30 @@ import type { Cage } from './robots';
 import { cx, cz, type Game } from './state';
 import { DOOR } from './world';
 
-export type FolkHooks = { pluck(i: number, cage: Cage): void; plant(i: number): void; ground(x: number, z: number): number; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number, x: number, z: number): void };
+export type FolkHooks = { pluck(i: number, cage: Cage): void; plant(i: number): void; ground(x: number, z: number): number; /** 農夫に頭突きされた */ ram(dx: number, dz: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number, x: number, z: number): void };
+/** ぶたれたり、飛ばされたりしたあとの動き。reel: ぶたれてよろける / fly: 飛んでいる / down: のびている / pit: 泉の中 / up: 起きあがる / mad: 怒って追いかけてくる */
+type Hit = { s: 'reel' | 'fly' | 'down' | 'pit' | 'up' | 'mad'; t: number; y: number; vx: number; vy: number; vz: number; /** 体のかたむき */ a: number; /** 1秒に回る角度 */ w: number; /** 飛びおわりのかたむき */ end: number };
 type Pose = 'run' | 'dig' | 'idle' | 'bag';
-type Man = { n: number; o: THREE.Group; mix: THREE.AnimationMixer; act: Record<Pose, THREE.AnimationAction>; cur: Pose; mesh: THREE.SkinnedMesh[]; hand: THREE.Object3D; sack: THREE.Object3D; mark: THREE.Sprite; cage: Cage; look: number; x: number; z: number; yaw: number; v: number; path: [number, number][]; to: 'work' | 'dump' | 'post' | 'home' | ''; goal: number; think: number; /** 腕の動きの残りと、その長さ */ dig: number; len: number; did: boolean; pour: { k: number; n: number; x: number; y: number; z: number } | null; away: boolean };
+type Man = { n: number; o: THREE.Group; mix: THREE.AnimationMixer; act: Record<Pose, THREE.AnimationAction>; cur: Pose; mesh: THREE.SkinnedMesh[]; hand: THREE.Object3D; sack: THREE.Object3D; mark: THREE.Sprite; cage: Cage; look: number; x: number; z: number; yaw: number; v: number; path: [number, number][]; to: 'work' | 'dump' | 'post' | 'home' | ''; goal: number; think: number; /** 腕の動きの残りと、その長さ */ dig: number; len: number; did: boolean; pour: { k: number; n: number; x: number; y: number; z: number } | null; away: boolean; hit: Hit | null; /** 今日飛ばされた回数 */ hits: number };
+/** 飛ばされたときの重力 */
+const FALL = 13;
 const N = BW * BH, sum = (l: number[]) => l.reduce((a, b) => a + b, 0), turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), cell = (x: number, z: number) => bkey(Math.round(x / CELL), Math.round((z - bz(0)) / CELL));
 const TALL = 1.35 / 230;
 /** 仕事の内容ごとの、走る速さ・一度に抜く数・手の届く広さ・腕ひと振りの秒 */
 const V = [2.2, 2.9, 3.8, 5.4], GRAB = [0, 11, 26, 64], WIDE = [0.7, 1, 1.35, 1.95], SWING = [0.8, 0.8, 0.62, 0.48];
 /** 1日に行ったり来たりする回数 */
 const TRIPS = 6;
+/** 何回飛ばされるごとに、怒って追いかけてくるか */
+const TEMPER = 3;
 /** 服の色。仕事の内容ごとに、緑の色あいをずらす */
 const HUE = [0, 0, 112, -86, 165];
 
 /** 雇った農夫 */
 export class Folk {
-  readonly group = new THREE.Group(); men: Man[] = []; private a: Assets; private open = new Uint8Array(N); private lane: number[] = []; private prev = new Int32Array(N); private queue = new Int32Array(N); private mats: THREE.MeshLambertMaterial[]; private badge: THREE.SpriteMaterial;
-  constructor(a: Assets) {
-    this.a = a; let map: THREE.Texture | null = null; a.folk.scene.traverse((o) => { if (o instanceof THREE.Mesh) map = (o.material as THREE.MeshLambertMaterial).map; }); this.mats = HUE.map((h) => new THREE.MeshLambertMaterial({ map: h ? dye(map!, h) : map }));
+  readonly group = new THREE.Group(); men: Man[] = []; private a: Assets; private open = new Uint8Array(N); private lane: number[] = []; private prev = new Int32Array(N); private queue = new Int32Array(N); private mats: THREE.MeshLambertMaterial[]; private badge: THREE.SpriteMaterial; private red: THREE.MeshLambertMaterial[]; private dizzy: THREE.Group[] = []; private spin: THREE.Mesh;
+  /** spin: のびているとき、頭の上を回る物 */
+  constructor(a: Assets, spin: THREE.Mesh) {
+    this.a = a; this.spin = spin; let map: THREE.Texture | null = null; a.folk.scene.traverse((o) => { if (o instanceof THREE.Mesh) map = (o.material as THREE.MeshLambertMaterial).map; }); this.mats = HUE.map((h) => new THREE.MeshLambertMaterial({ map: h ? dye(map!, h) : map })); this.red = this.mats.map((m) => { const k = m.clone(); k.color.set('#ff8a70'); return k; });
     const c = document.createElement('canvas'); c.width = c.height = 96; const k = c.getContext('2d')!; k.fillStyle = '#0f192c'; k.beginPath(); k.arc(48, 48, 46, 0, 7); k.fill(); k.fillStyle = '#ffd36b'; k.beginPath(); k.arc(48, 48, 38, 0, 7); k.fill(); k.translate(18, 18); k.scale(60 / 512, 60 / 512); k.fillStyle = '#0f192c'; k.fill(new Path2D((ICONS as Record<string, string>).coins)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.badge = new THREE.SpriteMaterial({ map: t });
   }
   /** 1人ぶんの体。job: 仕事の内容(服の色が変わる) */
@@ -36,21 +43,68 @@ export class Folk {
   empty() { for (const m of this.men) { m.cage.bag = CROPS.map(() => 0); m.cage.coming = 0; m.pour = null; } }
   /** 人数をそろえる */
   set(n: number) {
-    while (this.men.length > n) this.group.remove(this.men[this.men.length - 1].o, this.men[this.men.length - 1].sack, this.men.pop()!.mark);
+    while (this.men.length > n) this.group.remove(this.men[this.men.length - 1].o, this.men[this.men.length - 1].sack, this.dizzy.pop()!, this.men.pop()!.mark);
     while (this.men.length < n) {
       const k = this.men.length, o = new THREE.Group(), b = this.body(), mesh: THREE.SkinnedMesh[] = [], mix = new THREE.AnimationMixer(b), act = {} as Man['act'], sack = this.a.make('sack'), mark = new THREE.Sprite(this.badge); o.add(b); b.traverse((m) => { if (m instanceof THREE.SkinnedMesh) mesh.push(m); }); for (const p of ['run', 'dig', 'idle', 'bag'] as Pose[]) act[p] = mix.clipAction(this.clip(p)); act.idle.play(); act.idle.time = k * 1.3; mark.scale.setScalar(0.36); mark.visible = sack.visible = false; this.group.add(o, sack, mark);
-      this.men.push({ n: k, o, mix, act, cur: 'idle', mesh, hand: b.getObjectByName('HandR_018') ?? b.getObjectByName('Hand.R_018') ?? b, sack, mark, cage: { p: new THREE.Vector3(), bag: CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, hide: true, wide: 1.35, m: new THREE.Matrix4() }, look: -2, x: 0, z: 0, yaw: 0, v: 0, path: [], to: '', goal: -1, think: 0.5, dig: 0, len: 1, did: true, pour: null, away: false });
+      const ring = new THREE.Group(); for (let i = 0; i < 3; i++) { const c = this.spin.clone(); c.scale.setScalar(0.62); c.position.set(Math.cos(i * 2.094) * 0.4, 0, Math.sin(i * 2.094) * 0.4); c.rotation.set(0.5, -i * 2.094, 1.2); ring.add(c); } ring.visible = false; this.group.add(ring); this.dizzy.push(ring);
+      this.men.push({ n: k, o, mix, act, cur: 'idle', mesh, hand: b.getObjectByName('HandR_018') ?? b.getObjectByName('Hand.R_018') ?? b, sack, mark, cage: { p: new THREE.Vector3(), bag: CROPS.map(() => 0), age: aged(), coming: 0, cap: 0, on: false, hide: true, wide: 1.35, m: new THREE.Matrix4() }, look: -2, x: 0, z: 0, yaw: 0, v: 0, path: [], to: '', goal: -1, think: 0.5, dig: 0, len: 1, did: true, pour: null, away: false, hit: null, hits: 0 });
     }
     this.line();
   }
   /** 小屋の前の、立つ場所 */
   private post(n: number): [number, number] { return [DOOR.x + 2.5 + n * 1.05, DOOR.z - 1.5 + n * 0.35]; }
   /** 朝、小屋の前にならぶ */
-  line() { for (const m of this.men) { [m.x, m.z] = this.post(m.n); m.yaw = -0.35; m.path = []; m.to = ''; m.goal = -1; m.think = 1 + m.n * 0.5; m.dig = 0; m.did = true; m.pour = null; m.away = false; m.v = 0; m.o.visible = true; } }
+  line() { for (const m of this.men) { [m.x, m.z] = this.post(m.n); m.yaw = -0.35; m.path = []; m.to = ''; m.goal = -1; m.think = 1 + m.n * 0.5; m.dig = 0; m.did = true; m.pour = null; m.away = false; m.hit = null; m.hits = 0; m.o.rotation.set(0, m.yaw, 0); this.dizzy[m.n].visible = false; m.v = 0; m.o.visible = true; } }
   /** 通れるます目。コンベアは、またいで通る。flow: 泉まで流れるコンベア */
   lay(walk: (i: number, j: number) => boolean, flow: number[]) { for (let k = 0; k < N; k++) this.open[k] = walk(bi(k), bj(k)) ? 1 : 0; this.lane = flow; for (const m of this.men) { m.path = []; if (m.to !== 'home') { m.to = ''; m.goal = -1; } } }
   /** 見ている農夫 */
-  look(eye: THREE.Vector3, fwd: THREE.Vector3) { let r = -1, best = 0.9; for (const m of this.men) { if (m.away) continue; const x = m.x - eye.x, y = 0.75 - eye.y, z = m.z - eye.z, d = Math.hypot(x, y, z), c = (x * fwd.x + y * fwd.y + z * fwd.z) / d; if (d < 2.9 && c > best) { best = c; r = m.n; } } return r; }
+  look(eye: THREE.Vector3, fwd: THREE.Vector3) { let r = -1, best = 0.9; for (const m of this.men) { if (m.away || m.hit) continue; const x = m.x - eye.x, y = 0.75 - eye.y, z = m.z - eye.z, d = Math.hypot(x, y, z), c = (x * fwd.x + y * fwd.y + z * fwd.z) / d; if (d < 2.9 && c > best) { best = c; r = m.n; } } return r; }
+  /** なぐって届く農夫。視線が体に当たっているか */
+  reach(eye: THREE.Vector3, f: THREE.Vector3, far = 2.3) {
+    let r = -1, best = far; for (const m of this.men) {
+      if (m.away || (m.hit && m.hit.s !== 'reel')) continue; const x = m.x - eye.x, z = m.z - eye.z, h = Math.hypot(f.x, f.z) || 1, a = (x * f.x + z * f.z) / h; if (a <= 0 || a > best) continue;
+      const side = Math.abs(x * f.z - z * f.x) / h, y = eye.y + (f.y / h) * a, gy = m.o.position.y; if (side < 0.42 && y > gy - 0.25 && y < gy + 2) { best = a; r = m.n; }
+    } return r;
+  }
+  /** ぶつ。その場でよろけて、すぐ仕事にもどる */
+  slap(n: number, dx: number, dz: number, h: FolkHooks) { const m = this.men[n]; if (!m || m.away || (m.hit && m.hit.s !== 'reel')) return false; const l = Math.hypot(dx, dz) || 1; m.hit = { s: 'reel', t: 0, y: 0, vx: dx / l, vy: 0, vz: dz / l, a: 0, w: 0, end: 0 }; m.v = 0; h.sfx('cut', 0.9, 1.5, m.x, m.z); h.sfx('pop', 0.7, 0.7, m.x, m.z); return true; }
+  /** 吹き飛ばす。(dx, dz): 向き / power: 1.4 ハンマー 〜 3 爆弾 / flip: 宙返りの数。袋の中身は、その場にこぼれる */
+  knock(n: number, dx: number, dz: number, power: number, flip: number, items: Items, h: FolkHooks) {
+    const m = this.men[n]; if (!m || m.away || m.hit?.s === 'pit') return; const l = Math.hypot(dx, dz) || 1, c = m.cage, y = m.hit?.y ?? m.o.position.y; dx /= l; dz /= l;
+    const up = 2.6 + power * 1.5, go = 2.4 + power * 1.7; m.hits++; m.hit = { s: 'fly', t: 0, y: y + 0.02, vx: dx * go, vy: up, vz: dz * go, a: 0, w: 0, end: -Math.PI / 2 - flip * Math.PI * 2 }; m.hit.w = m.hit.end / Math.max(0.35, (2 * up) / FALL); if (this.dizzy[n]) this.dizzy[n].visible = false;
+    m.yaw = Math.atan2(-dx, -dz); m.path = []; m.to = ''; m.goal = -1; m.dig = 0; m.did = true; m.pour = null; m.v = 0; c.on = false;
+    c.bag.forEach((k, e) => { const q = Math.max(1, Math.ceil(k / 8)); for (let i = k; i > 0; i -= q) { const a = Math.random() * 6.283, v = 1 + Math.random() * 1.6; items.spawn(e, m.x, y + 0.7, m.z, new THREE.Vector3(Math.cos(a) * v + dx * 1.5, 2 + Math.random() * 2, Math.sin(a) * v + dz * 1.5), 0, Math.min(q, i), false, c.age[e]); } c.bag[e] = 0; });
+    h.sfx('cut', 1, 0.5, m.x, m.z); h.sfx('pop', 0.8, 0.6, m.x, m.z);
+  }
+  /** まわりの農夫をまとめて吹き飛ばす。dir があればその向き、なければ外へ */
+  blast(x: number, z: number, r: number, power: number, items: Items, h: FolkHooks, dir?: { x: number; z: number }) { let n = 0; for (const m of this.men) { const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d > r || m.away) continue; this.knock(m.n, dir ? dir.x : dx || 0.01, dir ? dir.z : dz, power * (1 - (0.35 * d) / r), 1, items, h); n++; } return n; }
+  /** 飛ばされてから、仕事にもどるまで */
+  private tumble(m: Man, dt: number, you: THREE.Vector3, h: FolkHooks, belts: Belts) {
+    const q = m.hit!, gy = belts.at(m.x, m.z) >= 0 ? 0.3 : h.ground(m.x, m.z), wet = belts.inPit(m.x, m.z); q.t += dt;
+    if (q.s === 'reel') { // 打たれた向きへ体がのけぞって、ゆれながらもどる
+      if (q.t < 0.18) this.nudge(m, q.vx * dt * 2.2, q.vz * dt * 2.2); this.play(m, 'idle'); m.mix.update(dt); this.show(m, h, q.t, belts); const a = 0.62 * Math.min(1, q.t / 0.05) * Math.exp(-4.2 * q.t) * Math.cos(9 * q.t), f = q.vx * Math.sin(m.yaw) + q.vz * Math.cos(m.yaw), r = q.vx * Math.cos(m.yaw) - q.vz * Math.sin(m.yaw);
+      m.o.rotation.order = 'YXZ'; m.o.rotation.set(a * f, m.yaw, -a * r); m.o.updateMatrixWorld(true); if (q.t > 0.8) m.hit = null; return;
+    }
+    if (q.s === 'fly') {
+      q.vy -= FALL * dt; q.y += q.vy * dt; q.a = Math.max(q.end, q.a + q.w * dt); const x = m.x + q.vx * dt, z = m.z + q.vz * dt, free = (a: number, b: number) => this.open[cell(a, b)] || belts.inPit(a, b, 0.5);
+      if (free(x, z) || !free(m.x, m.z)) { m.x = x; m.z = z; } else { q.vx *= -0.45; q.vz *= -0.45; }
+      if (wet && q.y < -0.7) { q.s = 'pit'; q.t = 0; h.sfx('poof', 0.9, 0.6, m.x, m.z); belts.eat(); }
+      else if (!wet && q.y <= gy && q.vy < 0) { q.y = gy; if (q.vy < -3.4) { q.vy *= -0.32; q.vx *= 0.5; q.vz *= 0.5; q.a = q.end; h.sfx('cut', 0.6, 0.5, m.x, m.z); } else { q.s = 'down'; q.t = 0; q.a = -Math.PI / 2; h.sfx('cut', 0.4, 0.45, m.x, m.z); } }
+    } else if (q.s === 'pit') { // 泉に落ちたら、しばらくして吹き出される
+      if (q.t > 1.1) { const s = Math.random() < 0.5 ? -1 : 1, a = s * (0.5 + Math.random() * 0.5); m.x = PIT.x; m.z = PIT.z; Object.assign(q, { s: 'fly', t: 0, y: 0.2, vx: Math.sin(a) * 3.4, vy: 8.6, vz: -Math.cos(a) * 3.4, a: 0, end: -Math.PI * 4.5, w: (-Math.PI * 4.5 * FALL) / 17.2 }); m.yaw = Math.atan2(-q.vx, -q.vz); belts.eat(); h.sfx('poof', 1, 0.9, m.x, m.z); h.sfx('wind', 0.6, 1.2, m.x, m.z); }
+    } else if (q.s === 'down') { q.y = gy; if (q.t > 1.7) { q.s = 'up'; q.t = 0; } }
+    else if (q.s === 'up') { q.y = gy; q.a = -Math.PI / 2 * (1 - Math.min(1, q.t / 0.45)) ** 2; if (q.t > 0.45) m.yaw += turn(Math.atan2(you.x - m.x, you.z - m.z) - m.yaw) * Math.min(1, dt * 9); if (q.t > 1.25) { if (m.hits % TEMPER === 0) { q.s = 'mad'; q.t = 0; h.sfx('wind', 0.7, 0.8, m.x, m.z); } else { m.hit = null; m.think = 0.1; } } }
+    else { // 怒って走ってきて、頭突き
+      q.y = gy; const dx = you.x - m.x, dz = you.z - m.z, d = Math.hypot(dx, dz) || 1; m.yaw += turn(Math.atan2(dx, dz) - m.yaw) * Math.min(1, dt * 10); const k = Math.min(5.6 * dt, d), x = m.x + Math.sin(m.yaw) * k, z = m.z + Math.cos(m.yaw) * k; if (this.open[cell(x, z)]) { m.x = x; m.z = z; } else if (this.open[cell(x, m.z)]) m.x = x; else if (this.open[cell(m.x, z)]) m.z = z;
+      if (d < 0.85) { h.ram(dx / d, dz / d); m.hit = null; m.think = 0.8; } else if (q.t > 7) { m.hit = null; m.think = 0.2; }
+    }
+    this.play(m, m.hit && (q.s === 'fly' || q.s === 'mad') ? 'run' : 'idle', q.s === 'fly' ? 3 : q.s === 'mad' ? 1.9 : q.s === 'down' ? 0.25 : 1); m.mix.update(dt); this.lie(m, q);
+  }
+  /** 体のまんなかを軸に、たおれた形にする */
+  private lie(m: Man, q: Hit) {
+    const mid = 0.72 - 0.5 * Math.abs(Math.sin(q.a)) * (q.s === 'fly' && q.y > 0.6 ? 0 : 1), sin = Math.sin(q.a), cos = Math.cos(q.a); m.o.rotation.order = 'YXZ'; m.o.rotation.set(q.a, m.yaw, 0); m.o.position.set(m.x - Math.sin(m.yaw) * sin * 0.72, q.y + mid - cos * 0.72, m.z - Math.cos(m.yaw) * sin * 0.72); m.o.visible = q.s !== 'pit'; m.sack.visible = false; m.mark.visible = false; m.cage.p.set(m.x, 0.6, m.z);
+    const r = this.dizzy[m.n]; r.visible = q.s === 'down' || (q.s === 'up' && q.t < 0.5); if (r.visible) { r.position.set(m.x + Math.sin(m.yaw) * sin * 0.85, q.y + 0.55 + cos * 0.95, m.z + Math.cos(m.yaw) * sin * 0.85); r.rotation.y += 0.09; } m.o.updateMatrixWorld(true);
+  }
   /** つまずかないように、わきへどく */
   shove(x: number, z: number, r: number) { for (const m of this.men) { const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1; if (d < r) this.nudge(m, (dx / d) * (r - d), (dz / d) * (r - d)); } }
   private nudge(m: Man, dx: number, dz: number) { if (this.open[cell(m.x + dx, m.z + dz)]) { m.x += dx; m.z += dz; } }
@@ -87,9 +141,10 @@ export class Folk {
   /** still: 時間が止まっている(話しかけている人だけ、こちらを向く) */
   update(dt: number, g: Game, you: THREE.Vector3, belts: Belts, items: Items, h: FolkHooks, still = false, talk = -1) {
     for (const m of this.men) {
-      const q = g.hands[m.n], job = WAGES[q?.paid ?? 0].job, c = m.cage; if (m.look !== job) { m.look = job; for (const e of m.mesh) e.material = this.mats[job + 1]; }
-      m.o.visible = !m.away; m.mark.visible = !m.away && !q?.w; if (m.away) { m.sack.visible = false; continue; }
-      if (still) { if (talk === m.n) { m.yaw += turn(Math.atan2(you.x - m.x, you.z - m.z) - m.yaw) * Math.min(1, dt * 8); this.play(m, 'idle'); m.mix.update(dt); } this.show(m, h, g.now, belts); continue; }
+      const q = g.hands[m.n], job = WAGES[q?.paid ?? 0].job, c = m.cage; const mad = m.hit?.s === 'mad' || (m.hit?.s === 'up' && m.hits % TEMPER === 0 && m.hit.t > 0.45), look = job + (mad ? 100 : 0); if (m.look !== look) { m.look = look; for (const e of m.mesh) e.material = (mad ? this.red : this.mats)[job + 1]; }
+      m.o.visible = !m.away; m.mark.visible = !m.away && !q?.w; if (m.away) { m.sack.visible = this.dizzy[m.n].visible = false; continue; }
+      if (still) { if (m.hit?.s === 'reel') continue; if (m.hit) { this.lie(m, m.hit); continue; } if (talk === m.n) { m.yaw += turn(Math.atan2(you.x - m.x, you.z - m.z) - m.yaw) * Math.min(1, dt * 8); this.play(m, 'idle'); m.mix.update(dt); } this.show(m, h, g.now, belts); continue; }
+      if (m.hit) { this.tumble(m, dt, you, h, belts); if (!m.hit) { m.o.rotation.set(0, m.yaw, 0); this.dizzy[m.n].visible = false; } continue; }
       m.think -= dt; c.on = false;
       if (m.pour) this.empties(m, dt, items, h);
       else if (m.dig > 0) {

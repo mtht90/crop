@@ -18,7 +18,7 @@ export type Hooks = {
 };
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 /** 木箱を朝に置いておく場所 */
-const HOME = [[-0.6, -0.9], [-2.2, -0.9]];
+const HOME = [[-0.6, -0.9], [-2.2, -0.9], [1, -0.9], [-3.8, -0.9], [2.6, -0.9], [-5.4, -0.9]];
 /** 抜いた巨大作物の大きさ(ふつうの何倍か) */
 const BIG = [3.8, 3.8, 3.2, 3.8, 3.8, 3.8, 2.3];
 /** 持っている木箱が、すくいとる広さ(箱の大きさくらい) */
@@ -76,8 +76,8 @@ export class Items {
   /** 木箱を持っている数だけ用意する。朝は畑の前にそろえる */
   setCrates(n: number, bags: number[][] = [], tidy = false) {
     while (this.crates.length > n) { const k = this.crates.pop()!; this.phys?.drop(k); this.group.remove(k.o); } // 農場を売ったとき
-    while (this.crates.length < n) { const i = this.crates.length, o = this.a.make('box'), load = pile(this.view), [x, z] = HOME[i % 2]; o.add(...load); for (const m of load) m.castShadow = false; o.scale.setScalar(0.72); this.group.add(o); this.crates.push({ o, load, big: undefined, p: new THREE.Vector3(x, 0, z), v: new THREE.Vector3(), q: new THREE.Quaternion().setFromAxisAngle(UP, 0.25 - i * 0.6), w: new THREE.Vector3(), aimed: false, bag: bags[i] ?? CROPS.map(() => 0), age: aged(), coming: 0, state: 'rest', t: 0, line: -1, rail: false, yaw: 0.25 - i * 0.6, from: new THREE.Vector3(x, 0, z), seen: '' }); }
-    if (tidy) this.crates.forEach((k, i) => { const [x, z] = HOME[i % 2]; if (k.state !== 'rest' || Math.hypot(k.p.x, k.p.z) > 0) { this.phys?.drop(k); k.p.set(x, 0, z); k.v.set(0, 0, 0); k.w.set(0, 0, 0); k.yaw = 0.25 - i * 0.6; k.q.setFromAxisAngle(UP, k.yaw); k.from.copy(k.p); k.state = 'rest'; k.rail = false; } });
+    while (this.crates.length < n) { const i = this.crates.length, o = this.a.make('box'), load = pile(this.view), [x, z] = HOME[i % HOME.length]; o.add(...load); for (const m of load) m.castShadow = false; o.scale.setScalar(0.72); this.group.add(o); this.crates.push({ o, load, big: undefined, p: new THREE.Vector3(x, 0, z), v: new THREE.Vector3(), q: new THREE.Quaternion().setFromAxisAngle(UP, 0.25 - i * 0.6), w: new THREE.Vector3(), aimed: false, bag: bags[i] ?? CROPS.map(() => 0), age: aged(), coming: 0, state: 'rest', t: 0, line: -1, rail: false, yaw: 0.25 - i * 0.6, from: new THREE.Vector3(x, 0, z), seen: '' }); }
+    if (tidy) this.crates.forEach((k, i) => { const [x, z] = HOME[i % HOME.length]; if (k.state !== 'rest' || Math.hypot(k.p.x, k.p.z) > 0) { this.phys?.drop(k); k.p.set(x, 0, z); k.v.set(0, 0, 0); k.w.set(0, 0, 0); k.yaw = 0.25 - i * 0.6; k.q.setFromAxisAngle(UP, k.yaw); k.from.copy(k.p); k.state = 'rest'; k.rail = false; } });
   }
   /** 巨大作物を地面に出す */
   addBig(c: number, x: number, z: number, v?: THREE.Vector3) { const o = new THREE.Group(), m = new THREE.Mesh(this.view.items[c], this.view.itemMat); m.scale.setScalar(BIG[c]); m.castShadow = m.receiveShadow = true; o.add(m); this.group.add(o); this.bigs.push({ o, load: [], p: new THREE.Vector3(x, (v ? 0.9 : 0.02) + LIE[c] * BIG[c], z), v: v ?? new THREE.Vector3(), q: new THREE.Quaternion().setFromEuler(te.set(0, Math.random() * 6.28, c === 6 ? 0 : 1.45)), w: new THREE.Vector3(v ? 1.5 : 0, 0, v ? 2 : 0), aimed: false, bag: CROPS.map(() => 0), age: aged(), coming: 0, state: v ? 'fly' : 'rest', t: 0, line: -1, rail: false, yaw: Math.random() * 6, from: new THREE.Vector3(x, 0, z), seen: '', big: c }); }
