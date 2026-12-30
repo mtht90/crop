@@ -26,7 +26,7 @@ export const FIELD = [16, 24, 34, 46, 60, 80, 100, 122, 144]; // 一辺の株の
 export const FRONT = -2.4; // 手前の列の z。畑は奥と左右へ広がる
 /** 種1つぶの値段と、1袋の数。はじめに持っている数 */
 export const seedCost = (c: number) => CROPS[c].price * 0.2, PACK = 10, SEEDS0 = 10;
-const seedText = (c: number) => `店に種が並ぶ。$${CROPS[c].price} / ${CROPS[c].grow}秒`;
+const seedText = (c: number) => `店に種が並ぶ。$${CROPS[c].price} / 育つ時間 ×${+(CROPS[c].grow / CROPS[0].grow).toFixed(1)}`;
 /** 金の作物1つで入る、ふつうの何個ぶんか */
 export const GOLD = 25;
 
@@ -49,7 +49,7 @@ export const BASE = {
   hands: 1, crate: 0, bag: 10, home: 0, crates: 1, thr: 2.2,
   mouth: 1, suck: 0, combo: 0, beltP: 0, belts: 0, beltV: 1, hop: 0, line: 0,
   fork: 0, forkW: 1, forkD: 1.15, forkT: 0.62, twice: 0, vac: 0, vacL: 2, vacP: 4.5, vacA: 0.2, /** 一度に吸える株 */ vacN: 3, storm: 0, blow: 0.5,
-  field: 0, auto: 0, sow: 0.3, /** 育つ時間 / 株ごとの育つ速さのばらつき。どちらも、やせた土ほど大きい */ grow: 2.4, /** 水をかけていない株は、育つ時間がさらに何倍か。土がよくなるほど小さい */ dryK: 8, vary: 0.75, dbl: 0, night: 0, replant: 0,
+  field: 0, auto: 0, sow: 0.3, /** 育つ時間 / 株ごとの育つ速さのばらつき。どちらも、やせた土ほど大きい */ grow: 7.2, /** 水をかけていない株は、育つ時間がさらに何倍か。土がよくなるほど小さい */ dryK: 6, vary: 0.75, dbl: 0, night: 0, replant: 0,
   c1: 0, c2: 0, c3: 0, c4: 0, c5: 0, c6: 0, p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, p5: 1, p6: 1, gold: 0, goldX: 1, dawn: 0,
   bots: 0, botV: 0.5, botP: 1.2, botSow: 0, cage: 0, arms: 0, armV: 0.5,
   /** 電池のもつ秒 / 充電の速さ / 充電台 / アームが拾う */ botT: 24, chgV: 0.38, docks: 0, pick: 0,
@@ -300,7 +300,7 @@ export type Track = { id: 'land' | 'soil' | 'dung'; name: string; icon: string; 
 const track = (id: Track['id'], name: string, icon: string, l: [string, Node['fx'], number][], names?: string[]): Track => ({ id, name, icon, names, nodes: l.map(([k, fx, cost], i): Node => ({ id: k, b: 'G', x: 0, y: 0, name, desc: '', icon, need: i ? [l[i - 1][0]] : [], fx, cost, big: false })) });
 export const TRACKS: Track[] = [
   track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000]]),
-  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.62', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.7', dryK: 'x0.42', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.595', dryK: 'x0.64', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.775', dryK: 'x0.75', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.75', dryK: 'x0.83', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
+  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.6', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.58', dryK: 'x0.445', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.56', dryK: 'x0.75', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.57', dryK: 'x0.8', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.5', dryK: 'x0.833', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
   track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
 ];
 /** 店で、いくつでも買い足せる道具。need: ツリーでこれを買うと並ぶ(1つめは、そのときついてくる) / stat: 数の能力 / cost: 店での1つめの値段 / up: 1つ買うたびに、値段が何倍になるか / max: 持てる数 */
