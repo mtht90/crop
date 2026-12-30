@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DOMParser } from '@xmldom/xmldom';
 import { zipSync, strToU8 } from 'fflate';
-import { applyExpression, isFlat } from '../src/music/expression.ts';
 import { parseSong } from '../src/music/load.ts';
 import { parseMidi } from '../src/music/midi.ts';
 import { parseMusicXml } from '../src/music/musicxml.ts';
+import { features, interpret, isScore, perform, reset, Style } from '../src/music/style.ts';
 
 // ブラウザの DOMParser の代わり
 (globalThis as any).DOMParser = DOMParser;
@@ -96,18 +96,40 @@ test('.mxl(zip)と、対応していないファイルの案内', () => {
   assert.throws(() => parseSong(strToU8('<?xml version="1.0"?><html></html>'), 'a.xml'), /MusicXML/);
 });
 
-test('サンプル曲: 全部読めて、強さの補正がかかる', () => {
-  for (const id of ['turca', 'elise', 'clair', 'koinu', 'fantaisie', 'gymnopedie', 'arabesque', 'entertainer']) {
-    const s = parseSong(new Uint8Array(readFileSync(new URL(`../src/songs/${id}.mid`, import.meta.url))), `${id}.mid`);
+const SCORES = ['turca', 'elise', 'koinu', 'fantaisie', 'gymnopedie', 'arabesque', 'entertainer'];
+const LIVE = ['clairdelune', 'nocturne', 'campanella', 'heroique', 'revolution', 'ballade'];
+const read = (id: string) => parseMidi(new Uint8Array(readFileSync(new URL(`../src/songs/${id}.mid`, import.meta.url))), id);
+const bin = readFileSync(new URL('../src/music/style.bin', import.meta.url));
+const style = new Style(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) as ArrayBuffer);
+const playable = (s: ReturnType<typeof read>, id: string) => {
+  assert.ok(s.notes.every((n) => n.end > n.t && n.soundEnd >= n.end && n.vel >= 1 && n.vel <= 127), id);
+  const last = new Map<number, number>();
+  for (const n of s.notes) { assert.ok(n.t >= (last.get(n.pitch) ?? 0), id); last.set(n.pitch, n.end); }
+};
+
+test('弾き方のモデル: 学習に使った Python の計算と同じ答えになる', async () => {
+  const f = JSON.parse(readFileSync(new URL('./data/style.json', import.meta.url), 'utf8'));
+  const x = features(f.q, f.dur, f.pitch, f.bar, f.bp);
+  const r = await style.run(x.X, x.N, x.groups, 2);
+  const worst = (a: Float32Array, b: number[][]) => Math.max(...b.flat().map((v, i) => Math.abs(v - a[i])));
+  assert.ok(worst(r.onset, f.onset) < 2e-3); assert.ok(worst(r.note, f.note) < 2e-3);
+});
+
+test('実演の記録には手を加えない。楽譜には弾き方をつける', async () => {
+  for (const id of LIVE) { const s = read(id); assert.equal(isScore(s), false, id); assert.ok(s.hasPedal, id); playable(s, id); }
+  await Promise.all(SCORES.map(async (id) => {
+    const s = read(id);
+    assert.ok(isScore(s), id);
     assert.equal(s.parts.length, 2, id);
     const mean = [0, 1].map((p) => { const a = s.notes.filter((n) => n.part === p); return a.reduce((x, n) => x + n.pitch, 0) / a.length; });
     assert.ok(mean[0] > mean[1], `${id}: 右手が先`);
-    const flat = isFlat(s);
-    applyExpression(s, { dynamics: true, pedal: true });
-    assert.equal(flat, id !== 'gymnopedie', id);
-    assert.ok(new Set(s.notes.map((n) => n.vel)).size > 8, id);
-    assert.ok(s.notes.every((n) => n.end > n.t && n.soundEnd >= n.end && n.vel >= 1 && n.vel <= 127), id);
-    const last = new Map<number, number>();
-    for (const n of s.notes) { assert.ok(n.t >= (last.get(n.pitch) ?? 0), id); last.set(n.pitch, n.end); }
-  }
+    const before = s.notes.map((n) => [n.pitch, n.t, n.end, n.vel].join());
+    const length = s.duration;
+    const p = await interpret(style, s);
+    for (const amount of [1, 1.5, 0.5]) { perform(s, p, { amount, pedal: true }); playable(s, id); }
+    assert.ok(new Set(s.notes.map((n) => n.vel)).size > 20, id);
+    assert.ok(s.pedal.length > 10 && Math.abs(s.duration / length - 1) < 0.25, `${id} ${s.duration} / ${length}`);
+    reset(s);
+    assert.deepEqual(s.notes.map((n) => [n.pitch, n.t, n.end, n.vel].join()).sort(), before.sort(), `${id}: 楽譜どおりに戻せる`);
+  }));
 });

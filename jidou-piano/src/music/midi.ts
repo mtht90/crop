@@ -1,4 +1,4 @@
-import { type RawNote, type Song, SongError, finishSong } from './types.ts';
+import { type BarGrid, type PedalPoint, type RawNote, type Song, SongError, finishSong } from './types.ts';
 
 interface Ev { tick: number; order: number; kind: 'on' | 'off' | 'pedal' | 'allOff'; ch: number; a: number; b: number; track: number }
 
@@ -29,6 +29,7 @@ export function parseMidi(bytes: Uint8Array, title: string): Song {
   const events: Ev[] = [];
   const tempos: { tick: number; us: number }[] = [];
   const names: string[] = [];
+  const meters: { tick: number; len: number }[] = [];
   let pos = 8 + v.getUint32(4);
   let track = 0;
   let order = 0;
@@ -61,6 +62,7 @@ export function parseMidi(bytes: Uint8Array, title: string): Song {
         const data = d.subarray(p, Math.min(end, p + len));
         p += len;
         if (type === 0x51 && len >= 3) tempos.push({ tick, us: (data[0] << 16) | (data[1] << 8) | data[2] });
+        if (type === 0x58 && len >= 2 && data[0]) meters.push({ tick, len: (data[0] * 4) / 2 ** data[1] });
         if (type === 0x03 && !names[track]) names[track] = decodeText(data);
         if (type === 0x2f) break;
         status = 0;
@@ -116,19 +118,24 @@ export function parseMidi(bytes: Uint8Array, title: string): Song {
   const down = new Array<boolean>(16).fill(false);
   const ringing: RawNote[][] = Array.from({ length: 16 }, () => []);
   let hasPedal = false;
+  const pedal: PedalPoint[] = [];
+  const beatAt = (tick: number) => (smpte ? now * 2 : tick / perBeat);
+  let now = 0;
+  let tickNow = 0;
   const release = (n: RawNote, ch: number, t: number) => {
     n.end = t;
+    n.beatEnd = beatAt(tickNow);
     n.soundEnd = t;
     if (down[ch]) ringing[ch].push(n);
   };
-  let now = 0;
   for (const e of events) {
     if (e.ch === 9) continue; // 打楽器はピアノでは弾けない
     now = seconds(e.tick);
+    tickNow = e.tick;
     const id = `${e.track}/${e.ch}/${e.a}`;
     if (e.kind === 'on') {
       const n: RawNote = {
-        pitch: e.a, t: now, end: now, soundEnd: now, vel: e.b, part: tracks.indexOf(e.track * 16 + e.ch), beat: smpte ? now * 2 : e.tick / perBeat,
+        pitch: e.a, t: now, end: now, soundEnd: now, vel: e.b, part: tracks.indexOf(e.track * 16 + e.ch), beat: beatAt(e.tick), beatEnd: beatAt(e.tick),
       };
       raw.push(n);
       (open.get(id) ?? open.set(id, []).get(id)!).push(n);
@@ -137,6 +144,7 @@ export function parseMidi(bytes: Uint8Array, title: string): Song {
       if (n) release(n, e.ch, now);
     } else if (e.kind === 'pedal') {
       const on = e.b >= 64;
+      pedal.push({ t: now, v: e.b / 127 });
       if (on) hasPedal = true;
       if (!on && down[e.ch]) {
         for (const n of ringing[e.ch]) n.soundEnd = now;
@@ -150,5 +158,8 @@ export function parseMidi(bytes: Uint8Array, title: string): Song {
   // 閉じられないまま終わった音
   for (const list of open.values()) for (const n of list) n.end = n.soundEnd = Math.max(now, n.t + 0.5);
   for (const list of ringing) for (const n of list) n.soundEnd = Math.max(n.soundEnd, now + 2);
-  return finishSong(raw, parts, { title, composer: '', hasPedal });
+  for (const n of raw) if (n.beatEnd <= n.beat) n.beatEnd = n.beat + 0.05;
+  const bars: BarGrid[] = meters.sort((x, y) => x.tick - y.tick).map((m) => ({ beat: m.tick / perBeat, len: m.len }));
+  if (!bars.length || bars[0].beat > 0) bars.unshift({ beat: 0, len: 4 });
+  return finishSong(raw, parts, { title, composer: '', hasPedal, pedal: hasPedal ? pedal : [], bars });
 }

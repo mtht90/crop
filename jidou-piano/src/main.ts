@@ -1,8 +1,8 @@
 import './style.css';
 import { PianoSound } from './audio.ts';
-import { applyExpression } from './music/expression.ts';
 import { parseSong } from './music/load.ts';
 import { loadSample, SAMPLES } from './music/songs.ts';
+import { interpret, isScore, perform, type Prediction, reset, ring, Style } from './music/style.ts';
 import { type Song, SongError } from './music/types.ts';
 import { Player } from './player.ts';
 import { partColor } from './scene/layout.ts';
@@ -14,11 +14,11 @@ const clock = (s: number) => { const x = Math.max(0, Math.floor(s)); return `${M
 
 // ---- 覚えておく設定
 const KEY = 'jidou-piano';
-const prefs = { volume: 80, ribbons: true, auto: true, dynamics: true };
+const prefs = { volume: 80, ribbons: true, auto: true, touch: 100, pedal: true };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 保存できない環境では毎回はじめの設定 */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* 同上 */ } };
 
-interface Entry { id: string; title: string; composer: string; length: string; pedal: boolean; get: () => Song }
+interface Entry { id: string; title: string; composer: string; length: string; live: boolean; get: () => Song }
 const own: Entry[] = [];
 const samples: Entry[] = SAMPLES.map((s) => ({ ...s, get: () => loadSample(s) }));
 
@@ -27,7 +27,6 @@ let sound: PianoSound | null = null;
 let show: Show | null = null;
 let current: Entry;
 let song: Song;
-let pedal = false;
 let started = false; // 最初に再生を押すまでは、音なしで見本を動かしておく
 let waiting = false; // 音を読み込んでいて、終わりしだい演奏を始める
 
@@ -49,6 +48,7 @@ function drawSongs() {
     const t = document.createElement('b'); t.textContent = e.title;
     const c = document.createElement('small'); c.textContent = e.composer;
     const l = document.createElement('span'); l.textContent = e.length;
+    if (e.live) c.append(Object.assign(document.createElement('em'), { textContent: 'ピアニストの実演' }));
     b.append(t, c, l);
     b.onclick = () => { choose(e); start(); };
     li.append(b);
@@ -56,27 +56,57 @@ function drawSongs() {
   }));
 }
 
-function express() {
-  applyExpression(song, { dynamics: prefs.dynamics, pedal });
-  player.refresh();
+// ---- 弾き方
+const bytesOf = (uri: string) => Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+let style: Promise<Style> | null = null;
+const loadStyle = () => (style ??= import('./music/style.bin?inline').then((m) => bytesOf(m.default)).then((b) => new Style(b)).catch((e) => { style = null; throw e; }));
+const thoughts = new WeakMap<Song, Promise<Prediction>>();
+let score = false; // いまの曲が、楽譜から作られたファイルかどうか
+
+/** 楽譜のファイルなら、ピアニストの弾き方をのせる。人が弾いた記録はそのまま鳴らす */
+async function express() {
+  const s = song;
+  if (!score) {
+    s.pedal = s.hasPedal || prefs.pedal ? s.rawPedal : [];
+    if (!prefs.pedal) { s.pedal = []; ring(s); } else reset(s);
+    player.refresh();
+    return;
+  }
+  let p = thoughts.get(s);
+  if (!p) thoughts.set(s, p = loadStyle().then((m) => interpret(m, s)));
+  let plan: Prediction;
+  try { plan = await p; } catch (e) {
+    console.error(e);
+    thoughts.delete(s);
+    if (s === song) toast('弾き方のデータを読み込めませんでした。楽譜どおりに弾きます。');
+    return;
+  }
+  if (s !== song) return;
+  const before = s.duration;
+  perform(s, plan, { amount: prefs.touch / 100, pedal: prefs.pedal });
+  if (!prefs.pedal && s.hasPedal) { s.pedal = []; ring(s); }
+  player.stretch(s.duration / before);
+  show?.setSong(s, true);
+  drawRoll();
 }
 
 function choose(e: Entry) {
   current = e;
   $('error').hidden = true;
   song = e.get();
-  pedal = e.pedal;
-  $<HTMLInputElement>('ped').checked = pedal || song.hasPedal;
-  $<HTMLInputElement>('ped').disabled = song.hasPedal;
+  score = isScore(song);
+  $('styleBox').hidden = !score;
+  $('liveNote').hidden = score;
   player.load(song);
-  express();
   show?.setSong(song);
   $('now').textContent = e.composer ? `${e.title} ― ${e.composer}` : e.title;
   drawSongs();
   drawParts();
   drawRoll();
   setPlaying();
+  styled = express();
 }
+let styled: Promise<void> = Promise.resolve();
 
 function drawParts() {
   $('partsBox').hidden = song.parts.length < 2;
@@ -102,7 +132,7 @@ async function openFile(f: File) {
     const bytes = new Uint8Array(await f.arrayBuffer());
     const s = parseSong(bytes, f.name);
     const e: Entry = {
-      id: `${f.name}-${Date.now()}`, title: s.title, composer: s.composer, length: clock(s.duration), pedal: false,
+      id: `${f.name}-${Date.now()}`, title: s.title, composer: s.composer, length: clock(s.duration), live: false,
       get: () => parseSong(bytes, f.name),
     };
     const same = own.findIndex((x) => x.title === e.title);
@@ -132,13 +162,18 @@ async function wake() {
 }
 
 const bar = $('play').querySelector('i')!;
-function prepare() {
+const light = matchMedia('(pointer: coarse)').matches;
+async function prepare() {
   if (!sound) {
-    sound = new PianoSound();
+    sound = new PianoSound(light);
     sound.volume = prefs.volume / 100;
     player.sound = sound;
   }
-  return sound.load((r) => { bar.style.width = r < 1 ? `${r * 100}%` : '0'; });
+  const s = song;
+  await styled; // 強さが決まってから、必要な音を選ぶ
+  const { ready, keep } = sound.load(s.notes, (r) => { if (s === song) bar.style.width = r < 1 ? `${r * 100}%` : '0'; });
+  await ready;
+  if (s === song) sound.trim(keep);
 }
 
 /** ボタンを押したときに呼ぶ(音を出す許可は、押した瞬間にしか取れない) */
@@ -147,9 +182,10 @@ async function start() {
   open(innerWidth > 820 && body.classList.contains('open'));
   waiting = true;
   setPlaying();
+  const mine = song;
   try {
     const loading = prepare();
-    void sound!.ctx.resume();
+    sound!.resume();
     await loading;
   } catch (e) {
     console.error(e);
@@ -158,7 +194,7 @@ async function start() {
     toast('ピアノの音を読み込めませんでした。通信を確かめて、もう一度押してください。');
     return;
   }
-  if (!waiting) return;
+  if (!waiting || mine !== song) return;
   waiting = false;
   player.play();
   setPlaying();
@@ -231,9 +267,16 @@ if (show) {
   show.director.onManual = () => { prefs.auto = false; press('camera', false); };
 }
 press('ribbon', prefs.ribbons);
-$<HTMLInputElement>('dyn').checked = prefs.dynamics;
-$<HTMLInputElement>('dyn').onchange = (e) => { prefs.dynamics = (e.target as HTMLInputElement).checked; express(); save(); };
-$<HTMLInputElement>('ped').onchange = (e) => { pedal = (e.target as HTMLInputElement).checked; express(); };
+const human = $<HTMLInputElement>('human');
+const humanOut = () => { $('humanOut').textContent = prefs.touch === 0 ? '楽譜どおり' : `${prefs.touch}%`; };
+human.value = String(prefs.touch);
+humanOut();
+human.oninput = () => { prefs.touch = Number(human.value); humanOut(); };
+// 強さが変わると使う録音も変わるので、足りない分を裏で読み足す
+const restyle = () => { styled = express(); save(); const s = song; void styled.then(() => { if (s === song) return sound?.load(s.notes, () => {}).ready; }).catch(() => {}); };
+human.onchange = restyle;
+$<HTMLInputElement>('ped').checked = prefs.pedal;
+$<HTMLInputElement>('ped').onchange = (e) => { prefs.pedal = (e.target as HTMLInputElement).checked; restyle(); };
 
 // ---- パネル・ファイル
 function open(on: boolean) {
@@ -337,6 +380,11 @@ function moving() {
 
 choose(samples[0]);
 open(true);
+show?.load((r) => { $('loading').style.setProperty('--r', String(r)); }).then(() => { $('loading').hidden = true; }, (e) => {
+  console.error(e);
+  $('loading').hidden = true;
+  toast('ピアノの形を読み込めませんでした。通信を確かめて、開き直してください。', 0);
+});
 requestAnimationFrame(frame);
 // 押したらすぐ鳴るように、音は先に読んでおく
 prepare().catch((e) => console.error(e));

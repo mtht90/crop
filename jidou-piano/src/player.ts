@@ -1,7 +1,18 @@
 import type { PianoSound } from './audio.ts';
-import type { Song } from './music/types.ts';
+import type { PedalPoint, Song } from './music/types.ts';
 
 const LEAD = 2.6; // 最初の音符が落ちてくるのを待つ秒数
+
+/** その時刻のペダルの深さ */
+export function pedalAt(list: PedalPoint[], t: number): number {
+  let lo = 0; let hi = list.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].t <= t) lo = m + 1; else hi = m; }
+  if (!lo) return 0;
+  const a = list[lo - 1];
+  const b = list[lo];
+  // 次の点までが近いときは、あいだをなめらかにつなぐ
+  return b && b.t - a.t < 0.12 ? a.v + ((b.v - a.v) * (t - a.t)) / Math.max(b.t - a.t, 1e-4) : a.v;
+}
 
 /** 曲のどこを演奏しているかを、音の時計に合わせて進める */
 export class Player {
@@ -14,12 +25,19 @@ export class Player {
   private base = 0; // sound の時計で、base の時刻に曲の basePos を演奏する
   private basePos = 0;
   private next = 0;
+  private foot = 0;
   private timer = 0;
 
   load(song: Song) {
     this.stop();
     this.song = song;
     this.pos = -LEAD;
+  }
+
+  /** 弾き方を変えて曲の長さが変わったときに、同じところから続ける */
+  stretch(ratio: number) {
+    if (this.pos > 0) this.pos *= ratio;
+    this.refresh();
   }
 
   get position() { return this.pos; }
@@ -60,6 +78,11 @@ export class Player {
     let lo = 0; let hi = n.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (n[m].t < this.pos - 0.001) lo = m + 1; else hi = m; }
     this.next = lo;
+    const p = this.song!.pedal;
+    this.foot = p.findIndex((x) => x.t >= this.pos);
+    if (this.foot < 0) this.foot = p.length;
+    const now = pedalAt(p, this.pos);
+    if (now > 0) this.sound!.pedal({ t: this.pos, v: now }, now, this.base);
   }
 
   private schedule() {
@@ -71,10 +94,17 @@ export class Player {
       const n = notes[this.next];
       const at = this.base + (n.t - this.basePos) / this.rate;
       if (at > ahead) break;
-      if (parts[n.part].on) this.sound!.play(n, at, (n.soundEnd - n.t) / this.rate);
+      if (parts[n.part].on) this.sound!.play(n, at, (n.soundEnd - n.t) / this.rate, pedalAt(this.song!.pedal, n.end));
       this.next++;
     }
-    if (this.heardPos() > duration + 2.2) { this.stop(); this.pos = duration; this.onEnd(); }
+    const p = this.song!.pedal;
+    while (this.foot < p.length) {
+      const at = this.base + (p[this.foot].t - this.basePos) / this.rate;
+      if (at > ahead) break;
+      this.sound!.pedal(p[this.foot], p[this.foot - 1]?.v ?? 0, at);
+      this.foot++;
+    }
+    if (this.heardPos() > duration + 4) { this.stop(); this.pos = duration; this.onEnd(); }
   }
 
   private heardPos() {

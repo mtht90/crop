@@ -1,239 +1,278 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { BLACK_TOP, DIP, HALF, KEYS, KEY_BACK, PIVOT, WHITE_W } from './layout.ts';
+import { DIP, HALF, KEYS, PIVOT } from './layout.ts';
+import parts from './piano.json' with { type: 'json' };
 
-const GAP = 0.05;
-const BLACK_W = 1.16;
-const BLACK_FRONT = -5.1;
+export type Assets = { meshes: Map<string, THREE.Mesh[]>; tex: Record<'big' | 'keys' | 'floorAo' | 'floor' | 'floorRough' | 'floorNor' | 'spruce' | 'hall', THREE.Texture> };
 
-/** 白鍵。黒鍵のぶんだけ奥が切り欠かれている */
-function whiteGeometry(cutL: number, cutR: number): THREE.BufferGeometry {
-  const w = WHITE_W / 2 - GAP;
-  const b = 0.09; // 角の丸み
-  const l = -w + b;
-  const r = w - b;
-  const back = PIVOT + 2;
-  const s = new THREE.Shape();
-  // Shape の y は奥行き(手前が 0)。押し出したあとで寝かせる
-  s.moveTo(l, b);
-  s.lineTo(r, b);
-  if (cutR) { s.lineTo(r, -BLACK_FRONT); s.lineTo(r - cutR, -BLACK_FRONT); s.lineTo(r - cutR, -back); } else s.lineTo(r, -back);
-  if (cutL) { s.lineTo(l + cutL, -back); s.lineTo(l + cutL, -BLACK_FRONT); s.lineTo(l, -BLACK_FRONT); } else s.lineTo(l, -back);
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1.9 - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 1 });
-  g.rotateX(-Math.PI / 2); // (x, y, z) → (x, z, -y)
-  g.translate(0, -1.9 + b, 0);
-  g.computeBoundingBox();
-  g.translate(0, -g.boundingBox!.max.y, 0);
-  g.translate(0, 0, -PIVOT);
-  return g;
+/** 形と模様を読み込む */
+export async function loadAssets(progress: (r: number) => void): Promise<Assets> {
+  const files = {
+    big: 'model/ao_big.jpg', keys: 'model/ao_keys.jpg', floorAo: 'model/ao_floor.jpg',
+    floor: 'tex/floor.jpg', floorRough: 'tex/floor_rough.jpg', floorNor: 'tex/floor_nor.jpg', spruce: 'tex/spruce.jpg', hall: 'tex/hall.jpg',
+  };
+  let done = 0;
+  const tick = <T,>(v: T) => { progress(++done / 9); return v; };
+  const tl = new THREE.TextureLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [bytes, ...images] = await Promise.all([
+    import('./piano.glb?inline').then((m) => Uint8Array.from(atob(m.default.slice(m.default.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer).then(tick),
+    ...Object.values(files).map((f) => tl.loadAsync(`./${f}`).then(tick)),
+  ]);
+  const gltf = await loader.parseAsync(bytes as ArrayBuffer, '');
+  const tex = Object.fromEntries(Object.keys(files).map((k, i) => [k, images[i] as THREE.Texture])) as Assets['tex'];
+  for (const k of ['big', 'keys', 'floorAo'] as const) { tex[k].flipY = k === 'floorAo'; tex[k].channel = k === 'floorAo' ? 0 : 1; tex[k].colorSpace = THREE.SRGBColorSpace; tex[k].anisotropy = 4; }
+  for (const k of ['floor', 'floorRough', 'floorNor', 'spruce'] as const) { tex[k].wrapS = tex[k].wrapT = THREE.RepeatWrapping; tex[k].anisotropy = 8; }
+  tex.floor.colorSpace = tex.spruce.colorSpace = THREE.SRGBColorSpace;
+
+  const meshes = new Map<string, THREE.Mesh[]>();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    // 圧縮のために縮めてある座標を、もとの大きさ(cm)に戻しておく
+    const g = o.geometry as THREE.BufferGeometry;
+    for (const name of ['position', 'normal']) {
+      const a = g.getAttribute(name);
+      const f = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+      g.setAttribute(name, new THREE.BufferAttribute(f, 3));
+    }
+    const shade = g.getAttribute('color');
+    if (shade) { // 細い部品は、焼き込んだ影が強く出すぎるのでやわらげる
+      const f = new Float32Array(shade.count * 3);
+      for (let i = 0; i < shade.count; i++) f.fill(0.42 + 0.58 * Math.sqrt(shade.getX(i)), i * 3, i * 3 + 3);
+      g.setAttribute('color', new THREE.BufferAttribute(f, 3));
+    }
+    g.applyMatrix4(o.matrixWorld);
+    let root: THREE.Object3D = o;
+    while (root.parent && root.parent !== gltf.scene) root = root.parent;
+    const m = new THREE.Mesh(g, o.material);
+    m.name = (o.material as THREE.Material).name;
+    (meshes.get(root.name) ?? meshes.set(root.name, []).get(root.name)!).push(m);
+  });
+  return { meshes, tex };
 }
 
-function blackGeometry(): THREE.BufferGeometry {
-  // 上が細く、手前が斜めに落ちる台形
-  const z0 = BLACK_FRONT;
-  const z1 = PIVOT + 2;
-  const g = new RoundedBoxGeometry(BLACK_W, 2.4, z0 - z1, 3, 0.16);
-  g.translate(0, BLACK_TOP - 1.2, (z0 + z1) / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const h = Math.max(0, (p.getY(i) + 0.1) / (BLACK_TOP + 0.1));
-    p.setX(i, p.getX(i) * (1 - 0.17 * h));
-    const front = Math.max(0, 1 - (z0 - p.getZ(i)) / 1.4);
-    p.setZ(i, p.getZ(i) - h * 0.75 * (front > 0 ? 1 : 0) * smoothFront(front));
-  }
-  g.computeVertexNormals();
-  g.translate(0, 0, -PIVOT);
-  return g;
-}
-const smoothFront = (x: number) => Math.min(1, x * 1.6);
+type Mats = Record<string, THREE.Material>;
 
-export class Keyboard {
+function materials(a: Assets): (group: 'big' | 'keys' | 'vertex') => Mats {
+  // うっすらした塗装のざらつき(鉄骨の金色)
+  const grain = (() => {
+    const n = 128;
+    const d = new Uint8Array(n * n * 4);
+    for (let i = 0; i < n * n; i++) { const v = 118 + Math.random() * 20; d.set([v, 118 + Math.random() * 20, 255, 255], i * 4); }
+    const t = new THREE.DataTexture(d, n, n);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  })();
+  const wood = a.tex.spruce.clone(); // 響板の木目は、低音側の奥から高音側の手前へ斜めに走る
+  wood.repeat.set(1.5, 1.5); wood.rotation = 0.72; wood.needsUpdate = true;
+  const maple = a.tex.spruce.clone(); maple.repeat.set(3, 3); maple.needsUpdate = true;
+  return (group) => {
+    const ao = group === 'vertex' ? {} : { aoMap: a.tex[group], aoMapIntensity: 1 };
+    const P = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial({ ...ao, vertexColors: group === 'vertex', ...o });
+    const metal = (color: number, roughness: number, o: THREE.MeshPhysicalMaterialParameters = {}) => P({ color, metalness: 1, roughness, ...o });
+    return {
+      lacquer: P({ color: 0x030303, roughness: 0.045, ior: 1.56, envMapIntensity: 1.25 }),
+      ivory: P({ color: 0xefe9dc, roughness: 0.24, clearcoat: 0.5, clearcoatRoughness: 0.08 }),
+      ebony: P({ color: 0x080808, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.22 }),
+      keywood: P({ color: 0xc9a877, map: maple, roughness: 0.75 }),
+      plate: P({ color: 0xc08c3c, metalness: 0.78, roughness: 0.36, normalMap: group === 'vertex' ? null : grain, normalScale: new THREE.Vector2(0.55, 0.55), clearcoat: 0.35, clearcoatRoughness: 0.2 }),
+      brass: metal(0xe2b566, 0.16), gilt: P({ color: 0xe3b65f, metalness: 1, roughness: 0.28, vertexColors: false }),
+      copper: metal(0xb8683e, 0.34), steel: metal(0xd9d9da, 0.2),
+      spruce: P({ color: 0xdb9443, map: wood, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.18 }),
+      maple: P({ color: 0xc99b62, map: group === 'vertex' ? null : maple, roughness: 0.5 }),
+      feltred: P({ color: 0x3d060d, roughness: 1, sheen: 0.15, sheenColor: new THREE.Color(0x6a1a24), sheenRoughness: 0.7 }),
+      feltwhite: P({ color: 0xd9d4c6, roughness: 1, sheen: 0.4, sheenColor: new THREE.Color(0xffffff) }),
+      leather: P({ color: 0x0b0a0a, roughness: 0.46, clearcoat: 0.12, clearcoatRoughness: 0.45 }),
+      dark: P({ color: 0x0d0a08, roughness: 0.95 }), rubber: P({ color: 0x0a0a0a, roughness: 0.8 }),
+    };
+  };
+}
+
+/** 同じ部品をたくさん並べる。材質ごとの面が、1つの位置の表を共有する */
+class Copies {
   readonly group = new THREE.Group();
-  readonly press = new Float32Array(88);
-  readonly tint: THREE.Color[] = Array.from({ length: 88 }, () => new THREE.Color(0xffffff));
-  private slots: { mesh: THREE.InstancedMesh; index: number }[] = [];
   private meshes: THREE.InstancedMesh[] = [];
-
-  constructor() {
-    const white = new THREE.MeshPhysicalMaterial({ color: 0xf4efe3, roughness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 0.75 });
-    const black = new THREE.MeshPhysicalMaterial({ color: 0x0d0c0d, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.28, envMapIntensity: 1.1 });
-    // 切り欠きの形が同じ鍵盤をまとめて描く
-    const groups = new Map<string, { geo: () => THREE.BufferGeometry; mat: THREE.Material; keys: number[] }>();
-    KEYS.forEach((k, i) => {
-      let id = 'black';
-      let geo = blackGeometry;
-      if (!k.black) {
-        // となりの黒鍵が、この白鍵の左右の端からどれだけ食い込んでいるか
-        const room = BLACK_W / 2 + 0.09;
-        const [prev, next] = [KEYS[i - 1], KEYS[i + 1]];
-        const l = prev?.black ? prev.x + room - (k.x - WHITE_W / 2 + GAP) : 0;
-        const r = next?.black ? k.x + WHITE_W / 2 - GAP - (next.x - room) : 0;
-        id = `${l.toFixed(2)}/${r.toFixed(2)}`;
-        geo = () => whiteGeometry(l, r);
-      }
-      if (!groups.has(id)) groups.set(id, { geo, mat: k.black ? black : white, keys: [] });
-      groups.get(id)!.keys.push(i);
-    });
-    for (const g of groups.values()) {
-      const m = new THREE.InstancedMesh(g.geo(), g.mat, g.keys.length);
-      m.castShadow = m.receiveShadow = true;
+  constructor(src: THREE.Mesh[], mats: Mats, count: number, tinted: string[] = [], shadow = true) {
+    for (const s of src) {
+      const m = new THREE.InstancedMesh(s.geometry, mats[s.name], count);
+      if (this.meshes.length) m.instanceMatrix = this.meshes[0].instanceMatrix;
+      else m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
-      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      g.keys.forEach((k, index) => { this.slots[k] = { mesh: m, index }; m.setColorAt(index, this.tint[k]); });
-      this.group.add(m);
-      this.meshes.push(m);
+      m.castShadow = shadow; m.receiveShadow = true;
+      if (tinted.includes(s.name)) for (let i = 0; i < count; i++) m.setColorAt(i, new THREE.Color(1, 1, 1));
+      this.meshes.push(m); this.group.add(m);
     }
-    this.update();
   }
-
-  private m = new THREE.Matrix4();
-  private q = new THREE.Quaternion();
-  private one = new THREE.Vector3(1, 1, 1);
-  private v = new THREE.Vector3();
-  private ax = new THREE.Vector3(1, 0, 0);
-
-  update() {
-    const full = Math.atan(DIP / -PIVOT);
-    this.slots.forEach((s, i) => {
-      this.q.setFromAxisAngle(this.ax, full * this.press[i]);
-      this.m.compose(this.v.set(KEYS[i].x, 0, PIVOT), this.q, this.one);
-      s.mesh.setMatrixAt(s.index, this.m);
-      s.mesh.setColorAt(s.index, this.tint[i]);
-    });
-    for (const m of this.meshes) {
-      m.instanceMatrix.needsUpdate = true;
-      m.instanceColor!.needsUpdate = true;
-    }
+  set(i: number, m: THREE.Matrix4) { this.meshes[0].setMatrixAt(i, m); }
+  tint(i: number, c: THREE.Color) { for (const m of this.meshes) if (m.instanceColor) m.setColorAt(i, c); }
+  commit() {
+    this.meshes[0].instanceMatrix.needsUpdate = true;
+    for (const m of this.meshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 }
 
-/** 蓋の鏡のような映り込み。黒い塗りに薄く映る */
+/** 黒い塗装に映り込む像。正面から見ると薄く、斜めから見るほど濃くなる */
 const LACQUER = {
   name: 'LacquerMirror',
-  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, gain: { value: 1 } },
   vertexShader: /* glsl */`
     uniform mat4 textureMatrix;
-    varying vec4 vUv; varying vec3 vW; varying vec2 vP;
+    varying vec4 vUv; varying vec3 vW; varying vec3 vN;
     void main() {
       vUv = textureMatrix * vec4(position, 1.0);
-      vW = (modelMatrix * vec4(position, 1.0)).xyz; vP = uv;
+      vW = (modelMatrix * vec4(position, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * normal);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }`,
   fragmentShader: /* glsl */`
-    uniform vec3 color; uniform sampler2D tDiffuse;
-    varying vec4 vUv; varying vec3 vW; varying vec2 vP;
+    uniform vec3 color; uniform sampler2D tDiffuse; uniform float gain;
+    varying vec4 vUv; varying vec3 vW; varying vec3 vN;
     void main() {
       vec3 r = texture2DProj(tDiffuse, vUv).rgb;
-      vec3 v = normalize(cameraPosition - vW);
-      float f = 0.2 + 0.5 * pow(1.0 - abs(v.z), 3.0);
-      // 上へいくほど映り込みを弱める
-      vec3 c = color + r * f * mix(1.0, 0.72, vP.y);
-      gl_FragColor = vec4(c, 1.0);
+      float c = abs(dot(normalize(cameraPosition - vW), normalize(vN)));
+      float f = (0.055 + 0.945 * pow(1.0 - c, 5.0)) * gain;
+      gl_FragColor = vec4(color + r * f, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
 };
 
-export function buildBody(quality: { mirror: number }): THREE.Group {
-  const g = new THREE.Group();
-  const lacquer = new THREE.MeshPhysicalMaterial({ color: 0x070607, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.1 });
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, cast = true) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    g.add(m);
-    return m;
-  };
-  const inner = HALF + 0.15;
-  const arm = 7.5;
-  const full = (inner + arm + 3.2) * 2;
+export interface Motion { press: Float32Array; hammer: Float32Array; pedal: number }
 
-  // 鍵盤の下と手前の横木
-  add(new THREE.BoxGeometry(inner * 2, 1, 26), new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.9 }), 0, -3.4, -12.5, false);
-  add(new RoundedBoxGeometry(full, 4.4, 3.2, 4, 0.5), lacquer, 0, -3.5, 2.05);
-  add(new RoundedBoxGeometry(full, 6, 40, 4, 0.6), lacquer, 0, -8.6, -16);
+/** コンサートグランドピアノ。鍵盤・ハンマー・ダンパー・ペダルが演奏どおりに動く */
+export class Piano {
+  readonly group = new THREE.Group();
+  readonly motion: Motion = { press: new Float32Array(88), hammer: new Float32Array(88), pedal: 0 };
+  readonly tint: THREE.Color[] = Array.from({ length: 88 }, () => new THREE.Color(1, 1, 1));
+  private keys: { set: Copies; pitches: number[] }[] = [];
+  private dampers: { set: Copies; rows: { x: number; y: number; z: number; a: number; i: number }[] }[] = [];
+  private hammers: Copies;
+  private pedal = new THREE.Group();
 
-  // 両端の木口と腕木
-  for (const s of [-1, 1]) {
-    add(new RoundedBoxGeometry(3.2, 5, 17.6, 4, 0.45), lacquer, s * (inner + 1.7), -0.9, -6.4);
-    const side = new THREE.Shape();
-    side.moveTo(4, -5); side.lineTo(4, 0.2);
-    side.quadraticCurveTo(4, 2.4, 1.2, 3.2);
-    side.bezierCurveTo(-4, 4.8, -6, 11.2, -12, 11.6);
-    side.lineTo(-40, 11.6); side.lineTo(-40, -5); side.closePath();
-    const sg = new THREE.ExtrudeGeometry(side, { depth: arm - 1, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.5, bevelSegments: 4, curveSegments: 28 });
-    sg.rotateY(-Math.PI / 2);
-    add(sg, lacquer, s * (inner + 3.4 + arm / 2) + arm / 2 - 0.5, 0, 0);
+  constructor(a: Assets, quality: { mirror: number; lid: boolean }) {
+    const make = materials(a);
+    const big = make('big');
+    const keyM = make('keys');
+    const vert = make('vertex');
+    const get = (n: string) => a.meshes.get(n) ?? [];
+    const still = (n: string, mats: Mats, cast = true, to: THREE.Object3D = this.group) => {
+      for (const s of get(n)) {
+        const m = new THREE.Mesh(s.geometry, mats[s.name]);
+        m.castShadow = cast; m.receiveShadow = true;
+        m.name = n;
+        to.add(m);
+      }
+    };
+    for (const n of ['body', 'lid', 'stand', 'bench', 'plate', 'board', 'pedal0', 'pedal1']) still(n, big);
+    still('wires', vert, false);
+    still('logo', vert, false);
+    // 右のペダル(ダンパーペダル)だけは、奥の軸を中心に動かす
+    this.pedal.position.set(0, -64.6, -24);
+    const inner = new THREE.Group();
+    inner.position.set(0, 64.6, 24);
+    still('pedal2', big, true, inner);
+    this.pedal.add(inner);
+    this.group.add(this.pedal);
+
+    for (const [name, pitches] of Object.entries(parts.keys as Record<string, number[]>)) {
+      const set = new Copies(get(name), keyM, pitches.length, ['ivory', 'ebony']);
+      this.keys.push({ set, pitches }); this.group.add(set.group);
+    }
+    for (let k = 0; k < 3; k++) {
+      const rows = parts.damper.map(([x, y, z, r, type], i) => ({ x, y, z, a: r, i, type })).filter((d) => d.type === k);
+      const set = new Copies(get(`damper${k}`), vert, rows.length);
+      this.dampers.push({ set, rows }); this.group.add(set.group);
+    }
+    this.hammers = new Copies(get('hammer'), vert, 88, [], false);
+    this.group.add(this.hammers.group);
+
+    // 鍵盤蓋に、鍵盤と落ちてくるリボンが映る
+    const h = 10.3;
+    const face = new Reflector(new THREE.PlaneGeometry(HALF * 2, h), { textureWidth: quality.mirror, textureHeight: Math.round(quality.mirror / 2), multisample: 4, clipBias: 0.003, shader: LACQUER, color: 0x010101 });
+    face.position.set(0, 7.25, -15.5);
+    face.rotation.x = -Math.atan(1.05 / 10.3);
+    this.group.add(face);
+    this.mirrors.push(face);
+    // 鏡に映りようのない部分は、鏡の絵を描くときだけ隠して軽くする
+    const inside: THREE.Object3D[] = [];
+    const outside: THREE.Object3D[] = [];
+    const hide = (mirror: THREE.Mesh, list: THREE.Object3D[]) => {
+      const draw = mirror.onBeforeRender;
+      let count = 0;
+      mirror.onBeforeRender = (...args) => {
+        if (count++ % this.mirrorEvery) return;
+        const was = list.map((o) => o.visible);
+        for (const o of list) o.visible = false;
+        draw.apply(mirror, args);
+        list.forEach((o, i) => { o.visible = was[i]; });
+      };
+    };
+    inside.push(...this.groups('plate', 'wires', 'board', 'lid', 'stand'), ...this.dampers.map((d) => d.set.group), this.hammers.group);
+    outside.push(...this.groups('stand', 'bench', 'pedal0', 'pedal1'), this.pedal);
+    hide(face, inside);
+    if (quality.lid) { // 大屋根の裏に、弦と鉄骨が映る
+      const { outline, x, y, angle } = parts.lid;
+      const s = new THREE.Shape(outline.map(([u, d]) => new THREE.Vector2(d, u - x)));
+      const under = new Reflector(new THREE.ShapeGeometry(s), { textureWidth: quality.mirror, textureHeight: quality.mirror, multisample: 4, clipBias: 0.003, shader: LACQUER, color: 0x010101 });
+      // 形の座標 (奥行き, 蝶番からの距離) を、開いた蓋の裏の面に合わせる
+      const u = new THREE.Vector3(0, 0, -1);
+      const v = new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0);
+      const w = new THREE.Vector3().crossVectors(u, v);
+      under.matrix.makeBasis(u, v, w).setPosition(new THREE.Vector3(x, y, 0).addScaledVector(w, 0.06));
+      under.matrixAutoUpdate = false;
+      this.group.add(under);
+      this.mirrors.push(under);
+      hide(under, [...outside, face]);
+      hide(face, [under]);
+    }
+    this.update();
   }
 
-  // 鍵盤の奥の赤いフェルト
-  add(new THREE.BoxGeometry(inner * 2, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x9c1424, roughness: 1 }), 0, BLACK_TOP + 0.32, KEY_BACK + 0.1, false);
-
-  // 蓋(鍵盤とリボンが映り込む)
-  const h = 9.9;
-  const mirror = new Reflector(new THREE.PlaneGeometry(inner * 2, h), {
-    color: 0x040304, textureWidth: quality.mirror, textureHeight: Math.round(quality.mirror * 0.5), multisample: 4, clipBias: 0.01, shader: LACQUER,
-  });
-  mirror.position.set(0, BLACK_TOP + 0.55 + h / 2, KEY_BACK);
-  mirror.rotation.x = -0.03;
-  g.add(mirror);
-  add(new RoundedBoxGeometry(inner * 2, 1.3, 9, 5, 0.6), lacquer, 0, 11.4, KEY_BACK - 4.2);
-
-  // 金文字
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 160;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#fff';
-  x.font = '600 104px "Times New Roman", "Georgia", serif';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  (x as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '20px';
-  x.fillText('AUTOMATA', 525, 84);
-  const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = 8;
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.81), new THREE.MeshStandardMaterial({ color: 0xd2a75c, emissive: 0x5a4016, alphaMap: tex, transparent: true, metalness: 0.6, roughness: 0.4, depthWrite: false }));
-  logo.position.set(0, BLACK_TOP + 7.6, KEY_BACK + 0.12);
-  g.add(logo);
-
-  // 胴体・金色の鉄骨・弦・大屋根
-  const W = full / 2;
-  const outline = (inset: number) => {
-    const s = new THREE.Shape();
-    const a = W - inset;
-    const tail = 158 - inset;
-    s.moveTo(-a, 20 + inset); s.lineTo(a, 20 + inset); s.lineTo(a, 62);
-    s.bezierCurveTo(a, 96, a * 0.36, 92, a * 0.12, 128);
-    s.bezierCurveTo(-a * 0.05, tail, -a * 0.55, tail, -a * 0.8, tail - 1);
-    s.quadraticCurveTo(-a, tail - 3, -a, tail - 22);
-    s.closePath();
-    return s;
-  };
-  const rim = outline(0);
-  rim.holes.push(outline(3.4));
-  const rimG = new THREE.ExtrudeGeometry(rim, { depth: 22, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3, bevelSegments: 3, curveSegments: 32 });
-  rimG.rotateX(-Math.PI / 2);
-  add(rimG, lacquer, 0, -10.6, 0);
-  const plate = new THREE.ShapeGeometry(outline(3), 32);
-  plate.rotateX(-Math.PI / 2);
-  add(plate, new THREE.MeshStandardMaterial({ color: 0x8a6430, metalness: 0.8, roughness: 0.5 }), 0, 5.2, 0, false);
-  const strings: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 120; i++) {
-    const u = i / 119;
-    const x0 = -W + 8 + u * (W * 2 - 16);
-    const len = 118 * (1 - u) ** 1.5 + 14;
-    const s = new THREE.BoxGeometry(i < 30 ? 0.22 : 0.09, 0.09, len);
-    s.rotateY(0.12 * (1 - u));
-    s.translate(x0 + 0.06 * len * (1 - u), 7.2, -26 - len / 2);
-    strings.push(s);
+  private mirrorEvery = 1;
+  private mirrors: Reflector[] = [];
+  get dimmed() { return this.mirrorEvery > 1; }
+  /** 重い端末では、映りこみを小さく、描き直す回数も少なくする */
+  dimMirrors() {
+    this.mirrorEvery = 3;
+    for (const m of this.mirrors) { const t = m.getRenderTarget(); t.setSize(Math.round(t.width / 2), Math.round(t.height / 2)); }
   }
-  add(mergeGeometries(strings), new THREE.MeshStandardMaterial({ color: 0xe6d9c0, metalness: 0.95, roughness: 0.3 }), 0, 0, 0, false);
-  const lidG = new THREE.ExtrudeGeometry(outline(-1), { depth: 1.4, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3, bevelSegments: 3, curveSegments: 32 });
-  lidG.rotateX(-Math.PI / 2);
-  lidG.translate(W, 0, 0);
-  const lid = add(lidG, lacquer, -W, 12.4, -4, false);
-  lid.rotation.z = 0.6;
-  return g;
+
+  private groups(...names: string[]) { return this.group.children.filter((o) => names.includes(o.name)); }
+
+  private m = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private p = new THREE.Vector3();
+  private one = new THREE.Vector3(1, 1, 1);
+  private e = new THREE.Euler();
+
+  update() {
+    const { press, hammer, pedal } = this.motion;
+    const full = Math.atan(DIP / -PIVOT);
+    const pivot = new THREE.Matrix4().makeTranslation(0, 0, -PIVOT);
+    const put = (set: Copies, i: number, x: number, y: number, z: number, rx: number, ry: number) => {
+      this.q.setFromEuler(this.e.set(rx, ry, 0));
+      this.m.compose(this.p.set(x, y, z), this.q, this.one);
+      if (set !== this.hammers && !ry && z === PIVOT) this.m.multiply(pivot);
+      set.set(i, this.m);
+    };
+    for (const { set, pitches } of this.keys) {
+      pitches.forEach((p, i) => {
+        const k = p - 21;
+        put(set, i, KEYS[k].x, 0, PIVOT, full * press[k], 0);
+        set.tint(i, this.tint[k]);
+      });
+      set.commit();
+    }
+    for (const { set, rows } of this.dampers) {
+      // 鍵盤を半分ほど押したところでダンパーが上がり始める。ペダルは全部をいちどに上げる
+      rows.forEach((d, i) => put(set, i, d.x, d.y + 0.62 * Math.max(Math.max(0, press[d.i] * 1.5 - 0.5), pedal), d.z, 0, d.a));
+      set.commit();
+    }
+    parts.hammer.forEach(([x, y, z], i) => put(this.hammers, i, x, y - 2.85 - 4.4 * (1 - hammer[i]), z, 0.25 * (1 - hammer[i]), 0.0001));
+    this.hammers.commit();
+    this.pedal.rotation.x = 0.1 * pedal;
+  }
 }

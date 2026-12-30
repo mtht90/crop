@@ -12,6 +12,8 @@
 <body>
 <canvas id="stage" aria-label="ひとりでに演奏するピアノ"></canvas>
 
+<p id="loading" role="status">ピアノを運んでいます</p>
+
 <header class="ui">
   <h1>自動演奏ピアノ</h1>
   <p id="now"></p>
@@ -36,12 +38,21 @@
   </section>
   <section>
     <h3>弾きかた</h3>
-    <label class="check"><input type="checkbox" id="dyn"><span>強弱をつける<small>強さが書かれていないファイルに、メロディが浮き立つ強弱を足します</small></span></label>
-    <label class="check"><input type="checkbox" id="ped"><span>ペダルを踏む<small>ペダルが書かれていないファイルで、音を響かせます</small></span></label>
+    <p id="liveNote" hidden>ピアニストが実際に弾いた記録です。タイミングも強さもペダルも、そのまま鳴らします。</p>
+    <div id="styleBox">
+      <label class="slide wide"><span>表情</span><input id="human" type="range" min="0" max="150" step="10"><output id="humanOut">100%</output></label>
+      <small>テンポのゆれ・強弱・間のとり方を、ピアニストの演奏にならってつけます。</small>
+    </div>
+    <label class="check"><input type="checkbox" id="ped"><span>ペダルを踏む</span></label>
   </section>
   <details>
-    <summary>音源と楽譜について</summary>
-    <p>ピアノの音: Salamander Grand Piano V3(Alexander Holm、CC BY 3.0)を短く編集したもの。<br>サンプル曲の楽譜: Mutopia Project のパブリックドメイン版。</p>
+    <summary>音源・演奏・楽譜について</summary>
+    <p>ピアノの音: Salamander Grand Piano V3(Alexander Holm、CC BY 3.0)を編集。<br>
+    実演の記録: MAESTRO v3(Google Magenta / International Piano-e-Competition、CC BY-NC-SA 4.0)。<br>
+    弾き方の学習: ASAP / (n)ASAP データセット(CC BY-NC-SA 4.0)。<br>
+    楽譜: Mutopia Project のパブリックドメイン版。<br>
+    ホールの写真・木目: Poly Haven(CC0)。<br>
+    実演の記録と学習データのライセンスのため、このアプリは商用には使えません。</p>
   </details>
 </aside>
 

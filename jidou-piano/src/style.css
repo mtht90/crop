@@ -103,7 +103,7 @@ output { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--soft)
   header { top: 14px; left: 16px; }
   h1 { font-size: 24px; }
   #openPanel { top: 10px; right: 12px; }
-  #panel { inset: auto 0 0 0; width: auto; height: min(62%, 520px); padding-bottom: 32px; background: var(--wood); transform: translateY(102%); }
+  #panel { inset: auto 0 0 0; width: auto; height: min(62%, 520px); padding-bottom: 32px; /* 完全に不透明だと、後ろの3D画面ごと消えるブラウザがある */ background: rgb(23 27 25 / .96); transform: translateY(102%); }
   #dock { padding: 8px 12px 6px; }
   .line { gap: 6px; }
   .sub { gap: 0 16px; margin-top: 2px; justify-content: space-between; }
@@ -123,3 +123,16 @@ output { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--soft)
   #panel { inset: 0 0 0 auto; width: 340px; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; color: var(--soft); pointer-events: none; transition: right .3s; }
+#loading::after { content: ''; display: block; width: 180px; height: 2px; margin-top: 12px; background: linear-gradient(var(--ivory), var(--ivory)) 0 / calc(var(--r, 0) * 100%) 100% no-repeat var(--line); }
+@media (min-width: 821px) { body.open #loading { right: 340px; } }
+#songs em { font-style: normal; color: #e0b46a; margin-left: 8px; }
+#songs [aria-current=true] em { color: #7d5412; }
+.slide.wide { display: grid; grid-template-columns: auto 1fr 5.5em; }
+#styleBox small, #liveNote { color: var(--soft); font-size: 13px; line-height: 1.5; }
+#styleBox small { display: block; margin: 2px 0 6px; }
+#liveNote { margin-bottom: 6px; }
+/* 明るい鉄骨の上でも文字が読めるように、上のふちを暗くする */
+header::before { content: ''; position: fixed; inset: 0 0 auto 0; height: 170px; z-index: -1; background: linear-gradient(rgb(10 8 7 / .78), rgb(10 8 7 / .5) 45%, transparent); }
+#now { color: var(--ivory); }

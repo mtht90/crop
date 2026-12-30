@@ -13,10 +13,16 @@ export interface Note {
   part: number;
   /** 曲の頭からの位置(四分音符いくつ分か) */
   beat: number;
-  /** ファイルに書かれていた強さとペダル(補正をやり直すときの元) */
-  rawVel: number;
-  rawSoundEnd: number;
+  /** 楽譜の上での終わりの位置(四分音符いくつ分か) */
+  beatEnd: number;
+  /** ファイルに書かれていたとおりの値(弾き方を変えるときの元) */
+  raw: { t: number; end: number; soundEnd: number; vel: number };
 }
+
+/** ペダルの深さ(0〜1)の移り変わり */
+export interface PedalPoint { t: number; v: number }
+/** beat の位置から、長さ len の小節がくり返し並ぶ */
+export interface BarGrid { beat: number; len: number }
 
 export interface Part {
   name: string;
@@ -30,6 +36,9 @@ export interface Song {
   parts: Part[];
   duration: number;
   hasPedal: boolean;
+  pedal: PedalPoint[];
+  rawPedal: PedalPoint[];
+  bars: BarGrid[];
 }
 
 /** 使う人にそのまま見せるエラー */
@@ -52,6 +61,7 @@ export interface RawNote {
   vel: number;
   part: number;
   beat: number;
+  beatEnd: number;
 }
 
 /**
@@ -61,7 +71,7 @@ export interface RawNote {
 export function finishSong(
   raw: RawNote[],
   parts: string[],
-  info: { title: string; composer: string; hasPedal: boolean },
+  info: { title: string; composer: string; hasPedal: boolean; pedal: PedalPoint[]; bars: BarGrid[] },
 ): Song {
   const sorted = raw
     .map((n) => ({ ...n, pitch: fitPitch(n.pitch) }))
@@ -79,18 +89,21 @@ export function finishSong(
     const prev = last.get(r.pitch);
     if (prev && t - prev.t < 0.03) {
       prev.end = Math.max(prev.end, end);
-      prev.soundEnd = prev.rawSoundEnd = Math.max(prev.soundEnd, soundEnd);
+      prev.soundEnd = Math.max(prev.soundEnd, soundEnd);
       continue;
     }
     if (prev && prev.end > t - 0.05) prev.end = Math.max(prev.t + 0.03, t - 0.05);
-    if (prev && prev.soundEnd > t) prev.soundEnd = prev.rawSoundEnd = Math.max(prev.end, t);
+    if (prev && prev.soundEnd > t) prev.soundEnd = Math.max(prev.end, t);
     const vel = Math.min(127, Math.max(1, Math.round(r.vel)));
     const n: Note = {
-      pitch: r.pitch, t, end, soundEnd, vel, part: r.part, beat: r.beat, rawVel: vel, rawSoundEnd: soundEnd,
+      pitch: r.pitch, t, end, soundEnd, vel, part: r.part, beat: r.beat, beatEnd: r.beatEnd, raw: { t, end, soundEnd, vel },
     };
     last.set(r.pitch, n);
     notes.push(n);
   }
+
+  for (const n of notes) n.raw = { t: n.t, end: n.end, soundEnd: n.soundEnd, vel: n.vel };
+  const pedal = info.pedal.map((p) => ({ t: p.t - lead, v: p.v }));
 
   // 音のないパートは除き、1パートだけの曲は中央のドで左手・右手に分ける
   const used = [...new Set(notes.map((n) => n.part))].sort((a, b) => a - b);
@@ -107,5 +120,8 @@ export function finishSong(
     parts: names.map((name) => ({ name, on: true })),
     duration: notes.reduce((m, n) => Math.max(m, n.end), 0),
     hasPedal: info.hasPedal,
+    pedal,
+    rawPedal: pedal,
+    bars: info.bars,
   };
 }

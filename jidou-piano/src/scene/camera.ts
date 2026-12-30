@@ -4,14 +4,14 @@ import { keyOf, rand } from './layout.ts';
 import type { Note } from '../music/types.ts';
 
 export interface Insets { left: number; right: number; top: number; bottom: number }
-interface Shot { width: number; pitch: number; yaw: number; ty: number; tz: number; x: number }
+interface Shot { width: number; pitch: number; yaw: number; ty: number; tz: number; x: number; y?: number }
 
 const SEGMENT = 11; // 秒ごとに見せ方を変える
 const rad = (d: number) => (d * Math.PI) / 180;
 
 /** 曲に合わせて動くカメラ。指やマウスで動かすと手動に切りかわる */
 export class Director {
-  readonly camera = new THREE.PerspectiveCamera(30, 1, 2, 1200);
+  readonly camera = new THREE.PerspectiveCamera(30, 1, 3, 6000);
   readonly controls: OrbitControls;
   auto = true;
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,8 +29,8 @@ export class Director {
     this.controls = new OrbitControls(this.camera, dom);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 14;
-    this.controls.maxDistance = 260;
+    this.controls.minDistance = 16;
+    this.controls.maxDistance = 720;
     this.controls.maxPolarAngle = rad(88);
     this.controls.enabled = true;
     this.controls.addEventListener('start', () => {
@@ -53,6 +53,9 @@ export class Director {
   get viewHeight() { return Math.max(80, this.h - this.ins.top - this.ins.bottom); }
   get width() { return this.w; }
 
+  /** ピントを合わせる距離 */
+  get focusDistance() { return this.camera.position.distanceTo(this.auto ? this.target : this.controls.target); }
+
   cut() { this.fresh = true; }
 
   private shot(t: number, playing: boolean): Shot {
@@ -65,16 +68,21 @@ export class Director {
     const k = Math.floor(t / SEGMENT);
     const u = t / SEGMENT - k;
     const s = rand(k + 3) > 0.5 ? 1 : -1;
-    const near = wide ? 1 : 0.72;
+    const near = wide ? 1 : 0.62;
+    const f = this.focus;
+    const hall: Shot = { width: 330 * (wide ? 1 : 0.75), pitch: 9 + u * 2, yaw: 46 - u * 9, ty: 0, y: 2, tz: -100, x: 4 }; // 客席から全体
     const list: Shot[] = [
       { ...base, yaw: (u - 0.5) * 8 * s },
-      { width: 46 * near, pitch: 15, yaw: s * (20 + u * 9), ty: 0.2, tz: -6, x: this.focus },
-      { width: 74 * near, pitch: 40, yaw: -s * 10 * u, ty: 0.12, tz: -6, x: this.focus },
-      { width: 31 * near, pitch: 19, yaw: s * (8 - u * 16), ty: 0.2, tz: -5, x: this.focus },
-      { width: 60 * near, pitch: 17, yaw: s * (48 - u * 10), ty: 0.16, tz: -7, x: this.focus - s * 4 },
+      { width: 46 * near, pitch: 15, yaw: s * (20 + u * 9), ty: 0.2, tz: -6, x: f }, // 鍵盤のすぐ横
+      { width: 122 * near, pitch: 36 - u * 3, yaw: 34 - u * 8, ty: 0, y: 11, tz: -100, x: f * 0.25 - 8 }, // 弦と鉄骨
+      { width: 74 * near, pitch: 40, yaw: -s * 10 * u, ty: 0.12, tz: -6, x: f },
+      { width: 58 * near, pitch: 27, yaw: s * (10 - u * 20), ty: 0, y: 16, tz: -64, x: Math.max(-48, Math.min(30, f)) }, // ダンパーとハンマー
+      { width: 31 * near, pitch: 19, yaw: s * (8 - u * 16), ty: 0.2, tz: -5, x: f },
+      hall,
+      { width: 60 * near, pitch: 17, yaw: s * (48 - u * 10), ty: 0.16, tz: -7, x: f - s * 4 },
     ];
-    // はじめは全体を見せ、そのあとは同じ見せ方が続かないように回す
-    return list[k <= 0 ? 0 : (k * 2 + Math.floor(k / 5)) % list.length];
+    // はじめは全体を見せ、そのあとは順に回す
+    return k <= 0 ? list[0] : list[[6, 1, 2, 0, 5, 4, 7, 3][(k - 1) % 8]];
   }
 
   update(t: number, dt: number, near: Note[], playing: boolean) {
@@ -98,11 +106,13 @@ export class Director {
     const tan = Math.tan(rad(this.camera.fov / 2));
     const dist = s.width / 2 / (tan * this.camera.aspect);
     const visH = (s.width / this.camera.aspect);
-    const target = new THREE.Vector3(s.x, visH * s.ty, s.tz);
+    const target = new THREE.Vector3(s.x, s.y ?? visH * s.ty, s.tz);
     const p = rad(s.pitch);
     const y = rad(s.yaw);
     const pos = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(dist).add(target);
-    const k = ease(playing ? 1.1 : 2.2);
+    // 離れた場所へは、つっきらずに切りかえる
+    const far = this.pos.distanceTo(pos) > 95;
+    const k = far ? 1 : ease(playing ? 1.1 : 2.2);
     this.pos.lerp(pos, k);
     this.target.lerp(target, k);
     this.fresh = false;

@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate';
-import { type RawNote, type Song, SongError, finishSong } from './types.ts';
+import { type BarGrid, type PedalPoint, type RawNote, type Song, SongError, finishSong } from './types.ts';
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const UNIT: Record<string, number> = {
@@ -280,8 +280,10 @@ export function parseMusicXml(source: string, title: string, parser: { parseFrom
   const placed: { q: number; end: number; n: ScoreNote }[] = [];
   const ped: { q: number; on: boolean; part: number }[] = [];
   const hold: { q: number; dur: number }[] = [];
+  const bars: BarGrid[] = [];
   let q = 0;
   for (const mi of order) {
+    bars.push({ beat: q, len: lengths[mi] });
     for (const t of tBy.get(mi) ?? []) tl.push({ q: q + t.pos, bpm: t.bpm });
     for (const n of nBy.get(mi) ?? []) {
       const s = Math.max(0, q + n.pos + n.shift);
@@ -291,6 +293,9 @@ export function parseMusicXml(source: string, title: string, parser: { parseFrom
     for (const f of fBy.get(mi) ?? []) if (!hold.some((h) => Math.abs(h.q - q - f.pos) < 0.01)) hold.push({ q: q + f.pos, dur: f.dur });
     q += lengths[mi];
   }
+  // 弱起の小節は、ふつうの長さの小節の終わりの部分とみなす
+  const usual = bars.map((b) => b.len).sort((a, b) => a - b)[bars.length >> 1];
+  if (bars[0].len < usual) bars[0] = { beat: bars[0].len - usual, len: usual };
   tl.sort((a, b) => a.q - b.q);
   hold.sort((a, b) => a.q - b.q);
   const segs: { q: number; sec: number; bpm: number }[] = [];
@@ -320,13 +325,15 @@ export function parseMusicXml(source: string, title: string, parser: { parseFrom
     const before = tied.get(key);
     if (n.tieStop && before && Math.abs(before.end - sec(s)) < 0.12) {
       before.end = before.soundEnd = sec(end);
+      before.beatEnd = end;
       if (!n.tieStart) tied.delete(key);
       continue;
     }
-    const r: RawNote = { pitch: n.pitch, t: sec(s), end: sec(end), soundEnd: sec(end), vel: n.vel, part: n.part, beat: s };
+    const r: RawNote = { pitch: n.pitch, t: sec(s), end: sec(end), soundEnd: sec(end), vel: n.vel, part: n.part, beat: s, beatEnd: end };
     raw.push(r);
     if (n.tieStart) tied.set(key, r);
   }
+  const pedal: PedalPoint[] = [];
   if (ped.length) {
     const spans: [number, number][] = [];
     let on: number | null = null;
@@ -336,6 +343,7 @@ export function parseMusicXml(source: string, title: string, parser: { parseFrom
     }
     if (on !== null) spans.push([on, sec(q)]);
     for (const n of raw) for (const [a, b] of spans) if (n.end >= a && n.end < b) n.soundEnd = b;
+    for (const [a, b] of spans) pedal.push({ t: a, v: 1 }, { t: b, v: 0 });
   }
 
   const composer = deep(kid(root, 'identification'), 'creator').find((c) => c.getAttribute('type') === 'composer')?.textContent?.trim() ?? '';
@@ -346,7 +354,7 @@ export function parseMusicXml(source: string, title: string, parser: { parseFrom
     if (same.length !== 2 || partEls.length > 1) return same.length > 1 ? `${name} ${same.indexOf(i) + 1}` : name;
     return same[0] === i ? '右手' : '左手';
   });
-  return finishSong(raw, label, { title: named || title, composer, hasPedal: ped.length > 0 });
+  return finishSong(raw, label, { title: named || title, composer, hasPedal: ped.length > 0, pedal, bars });
 }
 
 function ramp(list: ScoreNote[], from: number, to: number) {
