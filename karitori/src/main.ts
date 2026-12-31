@@ -35,12 +35,12 @@ const canvas = document.querySelector<HTMLCanvasElement>('#view')!, load = docum
 load.id = 'load'; load.innerHTML = '<img src="./logo.svg" alt=""><u><s></s></u><p>クリックではじめる</p>'; document.body.append(load);
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.02;
-const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); cam.rotation.order = 'YXZ';
+const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 700); cam.rotation.order = 'YXZ';
 
 const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 100 + '%'; });
 let binds: unknown; const stage0 = new URLSearchParams(location.search).get('title'); const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a), folk = new Folk(a, new THREE.Mesh(crops.items[0], crops.itemMat)), sucker = new Vacuum(a), giant = new GiantView(crops), yard = new Yard(a, crops), house = new LabView(a, crops), show = new FairView(a, crops);
 world.stall(crops);
-items.phys = await Physics.load();
+items.phys = await Physics.load(); world.onLand = () => items.phys?.ground();
 const first = !g.load(); if (first) g.fresh(); { const k = g.readOpt(); setKeys(k); binds = k; }
 await document.fonts.load('40px seed', '畑$1').catch(() => 0);
 /** 店や井戸ができる前に置いた物が重なっていたら、手持ちに戻す */
@@ -52,7 +52,7 @@ function built() { house.build(g.house); show.update(0, g); world.setLab(g.house
 function hutN() { return [18, 45, 80, 115].filter((n) => g.own.size >= n).length; }
 function layBelts() { belts.lay(g.tiles, g.st, [...g.arms, ...g.docks.flatMap(base), ...g.sprs, ...g.bins.map((b) => b.k)]); yard.lay(g); items.tubs = yard.bins; items.gates = new Map(g.sorts.map((k) => { const d = DIR[g.tiles.get(k) ?? 0]; return [k, { k, x: bx(bi(k)), z: bz(bj(k)), dx: d[0], dz: d[1] }]; })); items.relay(belts); world.setPit(belts.cut); robots.lay(g.arms, pass, g.tiles, g.docks); folk.lay((i, j) => pass(i, j, true), [...g.tiles.keys()].filter(flows)); solids(); }
 /** このます目のコンベアが、泉まで流れるか */
-function flows(k: number) { for (let n = 0; n < 400; n++) { const d = g.tiles.get(k); if (d === undefined) return false; if (belts.drops(bi(k), bj(k), d)) return true; k = bkey(bi(k) + DIR[d][0], bj(k) + DIR[d][1]); } return false; }
+function flows(k: number) { for (let n = 0; n < 900; n++) { const d = g.tiles.get(k); if (d === undefined) return false; if (belts.drops(bi(k), bj(k), d)) return true; k = bkey(bi(k) + DIR[d][0], bj(k) + DIR[d][1]); } return false; }
 /** 物理演算の、動かない物を置きなおす */
 function solids() { items.phys?.lay(belts, [...world.solid, ...world.posts(), ...g.arms.map((k): [number, number, number] => [bx(bi(k)), bz(bj(k)), 0.3]), ...yard.bins.map((b): [number, number, number, number] => [b.x, b.z, 0.44, 0.95]), ...yard.sprs.map((b): [number, number, number, number] => [b.x, b.z, 0.2, 0.4]), ...(g.giant ? [[bx(bi(g.giant.k)), bz(bj(g.giant.k)), 0.8] as [number, number, number]] : [])], world.target.hw + 0.85, -2.85 - world.target.d, FRONT + 0.6); }
 for (let i = 0; i < g.bots; i++) robots.add(0, 0, Math.PI, g.cages[i]); robots.line(bz(1)); folk.set(g.hands.length); folk.sold = (n, k) => { g.hands[n].done += k; g.rec.hauled += k; };
@@ -78,7 +78,7 @@ const ui = new UI(g, {
   sell: () => void sellFarm(), pay: () => void payDebt(), stay: () => void stay(),
 }, pics, studio);
 ui.gear = kindNow; ui.left = () => items.left + g.bagCount + robots.left + mower.left + folk.bags().flat().reduce((p, n) => p + n, 0); 
-const stage = new Stage(a, crops, folk); world.scene.add(stage.group); stage.shot = +(stage0 ?? 0) || 0; ui.menu(true, true, first); ui.front.binds = binds; snd.play('day2');
+const stage = new Stage(a, crops, folk); world.scene.add(stage.group); stage.shot = +(stage0 ?? 1) || 0; ui.menu(true, true, first); ui.front.binds = binds; snd.play('day2');
 { const go = () => { void snd.unlock(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); }; addEventListener('pointerdown', go); addEventListener('keydown', go); }
 /** 読みこみ画面をたたむ。農場を選んで開きなおしたときは、クリックを待ってそのまま始める */
 { let go = false; try { go = !!sessionStorage.getItem('karitori.go'); sessionStorage.removeItem('karitori.go'); } catch { /* なし */ }
@@ -246,7 +246,7 @@ async function moveIn() {
 /** 借金を返す。夕方の農場をながめて終わる */
 /** 手元に、2種類より多く置く物があるか / 離せばコンポスターに入る所か */
 const many = () => GEAR.filter((k) => g.stockOf(k) > 0).length > 1, seenTub = () => yard.look(cam.position, fwd, g.st.thr + 0.6) >= 0;
-let ending = 0; const endCam = new THREE.PerspectiveCamera(48, 1, 0.1, 420);
+let ending = 0; const endCam = new THREE.PerspectiveCamera(48, 1, 0.1, 700);
 async function payDebt() {
   if (fading || !g.pay()) return; fading = true; snd.sfx('buy', 0.8); ui.fade(true); await wait(0.8); save(); ending = 0.001; held.root.visible = false; ui.ending(true); snd.play('day2'); ui.fade(false); fading = false; await wait(0.5); snd.sfx('fanfare', 0.7);
 }

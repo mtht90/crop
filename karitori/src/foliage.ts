@@ -51,8 +51,8 @@ export class Geo {
   }
 }
 
-type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number; /** 鮮度で色が変わる */ tone?: boolean };
-const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform vec3 uNozzle; uniform sampler2D uBelt; attribute float aW;
+type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number; /** 鮮度で色が変わる */ tone?: boolean; /** 1つの形に何株もまとめてある(aRoot が、それぞれの根もと) */ mat?: boolean };
+const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform vec3 uNozzle; uniform sampler2D uBelt; attribute float aW;${o.mat ? ' attribute vec2 aRoot;' : ''}
 ${o.crop ? 'uniform float uNow; attribute vec3 aGrow; attribute vec3 aPull; varying float vHot;' : ''}${o.tone ? 'uniform float uTone; attribute float aTone;' : ''}${o.tone || o.crop ? 'varying vec2 vTone;' : ''}`;
 const VERT = (o: Opt) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -60,9 +60,10 @@ const VERT = (o: Opt) => `#include <begin_vertex>
 #else
   vec3 iw = vec3(0.0);
 #endif
+${o.mat ? 'iw.xz += aRoot;' : ''}
 ${o.crop ? `{ float g = clamp((uNow - aGrow.x) / aGrow.y, 0.0, 1.0); float s = mix(0.12, 0.7, pow(g, 1.25));
   float pop = clamp((uNow - aGrow.x) / aGrow.y - 1.0, 0.0, 1.0) * aGrow.y; if (g >= 1.0) s = mix(0.7, 1.0, clamp(pop * 5.0, 0.0, 1.0)); s *= 1.0 + 0.14 * sin(min(pop * 7.0, 3.1416)) * step(0.001, pop) * step(pop, 0.45);
-  transformed *= s; transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5; float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z;
+  transformed *= s; ${o.mat ? 'if (fract(sin(aRoot.x * 12.9 + aRoot.y * 78.2) * 437.5) > aPull.x) transformed *= 0.0;' : 'transformed.y += aPull.x; transformed.xz *= 1.0 - aPull.x * 0.5;'} float wob = sin(uTime * 38.0) * aPull.y; transformed.x += wob * transformed.y * 0.35; transformed.z += cos(uTime * 31.0) * aPull.y * transformed.y * 0.2; vHot = aPull.z;
   float old = (uNow - aGrow.x - aGrow.y) * aGrow.z, w = g < 1.0 ? 0.0 : -1.0 + ${SOIL.slice(1).map((v) => `clamp((old - ${v.toFixed(1)}) / 4.0 + 1.0, 0.0, 1.0)`).join(' + ')};
   // しなびるほど、葉がたれて、かたむく
   float d = max(w, 0.0) * min(aW, 1.0), h = fract(sin(iw.x * 12.9 + iw.z * 78.2) * 437.5); transformed.y *= 1.0 - 0.21 * d; transformed.xz *= 1.0 + 0.1 * d; transformed.xz += vec2(cos(h * 6.283), sin(h * 6.283)) * transformed.y * 0.17 * d; vTone = vec2(w, h * 6.283); }` : ''}
@@ -70,7 +71,7 @@ ${o.tone ? 'vTone = vec2(uTone + aTone, fract(sin(iw.x * 3.1 + iw.z * 7.7) * 43.
 ${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(' + (OI + 0.5).toFixed(1) + ', ' + (OJ + 0.5).toFixed(1) + '); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
 { float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
   transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
-  ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18; vec2 an = iw.xz - uNozzle.xy; float dn = length(an), kn = smoothstep(0.55, 0.12, dn) * uNozzle.z; transformed.xz += an / max(dn, 0.05) * kn * aW * 0.3; transformed.y -= kn * aW * 0.3;' : ''} ${o.hideInField ? 'transformed.y *= 1.0 - 0.82 * smoothstep(0.75, 0.3, dn) * uNozzle.z;' : ''} }`;
+  ${o.crop || o.hideInField ? 'vec2 away = iw.xz - uYou.xz; float dy = length(away); transformed.xz += away / max(dy, 0.05) * smoothstep(0.75, 0.1, dy) * aW * 0.45; transformed.y -= smoothstep(0.7, 0.1, dy) * aW * 0.18; vec2 an = iw.xz - uNozzle.xy; float dn = length(an), kn = smoothstep(0.55, 0.12, dn) * uNozzle.z; transformed.xz += an / max(dn, 0.05) * kn * aW * 0.3; transformed.y -= kn * aW * 0.3;' : ''} ${o.hideInField ? 'transformed.y *= 1.0 - 0.82 * smoothstep(0.75, 0.3, dn) * uNozzle.z;' : ''} }${o.mat ? ' transformed.xz += aRoot;' : ''}`;
 
 /** 鮮度の色。しなびると黄ばみ、傷むと茶色くなる */
 const TONE = `#include <color_fragment>

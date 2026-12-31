@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
 import type { CropView } from './crops';
-import { DIR, WELL, bi, bj, bx, bz } from './data';
+import { DIR, FRONT, MAXN, SPACING, WELL, bi, bj, bx, bz } from './data';
 import { U } from './foliage';
 import { cx, cz, type Bin, type Game, type Single } from './state';
 import { height } from './world';
@@ -113,9 +113,14 @@ export class Yard {
     for (let i = 0; i < RINGS; i++) { const k = i / (RINGS - 1); this.curve.getPoint(k, p); this.curve.getTangent(k, d); a.set(0, 1, 0).cross(d); if (a.lengthSq() < 0.001) a.set(1, 0, 0); a.normalize(); b.crossVectors(d, a); for (let e = 0; e < SIDES; e++) { const t = (e / SIDES) * Math.PI * 2, x = Math.cos(t), y = Math.sin(t), n = i * SIDES + e, X = a.x * x + b.x * y, Yy = a.y * x + b.y * y, Z = a.z * x + b.z * y; pa.setXYZ(n, p.x + X * RAD, p.y + Yy * RAD, p.z + Z * RAD); na.setXYZ(n, X, Yy, Z); } } pa.needsUpdate = na.needsUpdate = true;
   }
   /** 土の色の地図(ぬれぐあいと、堆肥)を書きなおす */
+  private row = 0;
   soak(dt: number, g: Game, now = false) {
     if ((this.texT -= dt) > 0 && !now) return; this.texT = 0.12; const D = U.dirt.value.image.data as Uint8Array, top = g.st.richN; let ch = false;
-    for (const i of g.grid()) { const w = Math.max(g.moist(i) ? 0.72 : 0, Math.min(1, (g.wet[i] - g.now) / 9)) * 255, r = g.rich[i] ? 110 + (145 * g.rich[i]) / top : 0, o = i * 2; let a = D[o]; a = w > a ? Math.min(w, a + 95) : w; if (Math.abs(a - D[o]) > 1 || D[o + 1] !== Math.round(r)) { D[o] = a; D[o + 1] = Math.round(r); ch = true; } } if (ch) U.dirt.value.needsUpdate = true;
+    // 広い畑では、人のまわりだけ毎回見て、ほかは帯に分けて順番に見る
+    const n = g.st.n, x0 = (MAXN - n) / 2, big = n > 150 && !now, rows = big ? Math.ceil(24000 / n) : n; if (this.row >= n) this.row = 0; const put = (i: number) => { const w = Math.max(g.moist(i) ? 0.72 : 0, Math.min(1, (g.wet[i] - g.now) / 9)) * 255, r = g.rich[i] ? 110 + (145 * g.rich[i]) / top : 0, o = i * 2; let a = D[o]; a = w > a ? Math.min(w, a + 95) : w; if (Math.abs(a - D[o]) > 1 || D[o + 1] !== Math.round(r)) { D[o] = a; D[o + 1] = Math.round(r); ch = true; } };
+    const r0 = big ? this.row : 0, r1 = Math.min(n, r0 + rows); this.row = r1; for (let z = r0; z < r1; z++) for (let x = x0; x < x0 + n; x++) put(z * MAXN + x);
+    if (big) { const px = Math.round(U.you.value.x / SPACING + (MAXN - 1) / 2), pz = Math.round((FRONT - U.you.value.z) / SPACING); for (let z = Math.max(0, pz - 22); z < Math.min(n, pz + 22); z++) if (z < r0 || z >= r1) for (let x = Math.max(x0, px - 22); x < Math.min(x0 + n, px + 22); x++) put(z * MAXN + x); }
+    if (ch) U.dirt.value.needsUpdate = true;
   }
   /** 朝になった。土は乾いている */
   dry() { (U.dirt.value.image.data as Uint8Array).fill(0); U.dirt.value.needsUpdate = true; this.drops = []; this.texT = 0; }

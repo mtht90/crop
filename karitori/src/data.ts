@@ -21,8 +21,9 @@ export type Load = { bag: number[]; age: number[] };
 export const pack = (l: Load, c: number, n: number, a: number) => { const m = l.bag[c]; l.age[c] = (l.age[c] * m + a * n) / (m + n); l.bag[c] += n; };
 export const none = () => CROPS.map(() => 0), aged = () => CROPS.map(() => AGE[1]);
 export const mood = (l: Load) => l.bag.map((n, c) => (n ? stageOf(l.age[c]) : 0)).join('');
-export const SPACING = 0.45, MAXN = 144;
-export const FIELD = [16, 24, 34, 46, 60, 80, 100, 122, 144]; // 一辺の株の数。最後は65m四方で、歩ける所のほとんどが畑になる
+export const SPACING = 0.45, MAXN = 512;
+/** 一辺の株の数。144(65m四方)で、はじめの土地がいっぱいになる。その先は、山と林がうしろへ下がって土地が広がり、最後は230m四方・26万株 */
+export const FIELD = [16, 24, 34, 46, 60, 80, 100, 122, 144, 180, 224, 280, 344, 424, 512];
 export const FRONT = -2.4; // 手前の列の z。畑は奥と左右へ広がる
 /** 種1つぶの値段と、1袋の数。はじめに持っている数 */
 export const seedCost = (c: number) => CROPS[c].price * 0.2, PACK = 10, SEEDS0 = 10;
@@ -35,12 +36,17 @@ export const GOLD = 25;
 export const WELL = { x: -14.6, z: 1.5, ry: Math.PI + 0.35 };
 export const PIT = { x: 1.8, z: 15, r: 1.12 };
 /** コンベアを置くます目。1ますは株2つぶんの幅で、畑の列とぴったり合う。畑の手前から泉までは18ますで、1本6ますのコンベアが3本 */
-export const CELL = SPACING * 2, LONG = 6, BW = 88, BH = 112, OI = 44, OJ = 84, DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export const CELL = SPACING * 2, LONG = 6, BW = 272, BH = 300, OI = 136, OJ = 272, DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const bx = (i: number) => i * CELL, bz = (j: number) => FRONT - SPACING / 2 + j * CELL;
 /** ます目の番号と、その逆 */
 export const bkey = (i: number, j: number) => (j + OJ) * BW + i + OI, bi = (k: number) => (k % BW) - OI, bj = (k: number) => Math.floor(k / BW) - OJ;
-/** 歩ける範囲(角の丸い四角)のふちまでの距離。中は負 */
+/** 前の版の記録の、ます目の番号のふり方 [横のます, 中心の横, 中心の縦] */
+export const GRIDS: Record<number, [number, number, number]> = { 88: [88, 44, 84], 64: [64, 32, 46] };
+/** 歩ける範囲(角の丸い四角)。畑が144株をこえると、landFor で広がる */
 export const LAND = { z: -25, w: 36, d: 46, r: 10 };
+/** 畑の一辺が n 株のときの土地。手前のふち(z = 21)は動かない。変わったら true */
+export function landFor(n: number) { const l = n <= 144 ? [36, 71] : [(n * SPACING) / 2 + 6, n * SPACING + 9.5], w = l[0], d = (21 + l[1]) / 2, ch = Math.abs(w - LAND.w) + Math.abs(d - LAND.d) > 0.01; LAND.w = w; LAND.d = d; LAND.z = 21 - d; LAND.r = n <= 144 ? 10 : 16; return ch; }
+/** ふちまでの距離。中は負 */
 export const edge = (x: number, z: number) => { const a = Math.abs(x) - LAND.w + LAND.r, b = Math.abs(z - LAND.z) - LAND.d + LAND.r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - LAND.r; };
 
 /** 何も持っていないときの能力 */
@@ -162,6 +168,10 @@ const T: Record<Branch, Row[]> = {
     ['mw5', 8, 3, '大きな荷台', '', 'handtruck', 'mw2', { cart: 'x5' }, 2600000],
     ['mw6', 7, 5, 'もっと広い刃', '', 'blades', 'mw4', { mowW: '+1.4', mowP: 'x2.5' }, 9000000],
     ['mw7', 8, 4, '走りながら種まき', '通ったあとに、種が植わる。', 'seedbag', 'mw4', { mowSow: '+1' }, 22000000, 1],
+    ['mw8', 7, 6, '畑いっぱいの刃', '', 'blades', 'mw6', { mowW: '+2.4', mowP: 'x2' }, 150000000],
+    ['mw9', 8, 5, '山もりの荷台', '', 'handtruck', 'mw7', { cart: 'x10' }, 300000000],
+    ['mw10', 8, 6, '草刈り機のエンジン 2', '', 'engine', 'mw9', { mowV: 'x1.7', mowP: 'x2' }, 2000000000],
+    ['mw11', 7, 7, 'コンバイン', '広い畑を、一気に刈りとる。', 'tractor', 'mw8', { mowW: '+5', mowP: 'x2.5', cart: 'x5' }, 12000000000, 1],
     ['v1', 4, 4, '掃除機', '左クリックを押しているあいだ吸って、離すと吹き出す。', 'vacuum', 't6', { vac: '+1' }, 425, 1],
     ['v7', 3, 5, '吹き出し口', '泉やコンベアへ、いきおいよく吹き出す。', 'watergun', 'v1', { blow: 'x5' }, 4000],
     ['v2', 5, 4, '長いホース', '遠くから吸える。', 'beam', 'v1', { vacL: '+1.4', vacN: '+1' }, 6000],
@@ -299,7 +309,7 @@ export const NODES: Node[] = (Object.keys(T) as Branch[]).flatMap((b) => T[b].ma
 export type Track = { id: 'land' | 'soil' | 'dung'; name: string; icon: string; names?: string[]; nodes: Node[] };
 const track = (id: Track['id'], name: string, icon: string, l: [string, Node['fx'], number][], names?: string[]): Track => ({ id, name, icon, names, nodes: l.map(([k, fx, cost], i): Node => ({ id: k, b: 'G', x: 0, y: 0, name, desc: '', icon, need: i ? [l[i - 1][0]] : [], fx, cost, big: false })) });
 export const TRACKS: Track[] = [
-  track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000]]),
+  track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000], ['f18', { field: '+1' }, 900000000], ['f20', { field: '+1' }, 4000000000], ['f22', { field: '+1' }, 18000000000], ['f24', { field: '+1' }, 80000000000], ['f26', { field: '+1' }, 350000000000], ['f28', { field: '+1' }, 1500000000000]]),
   track('soil', '土の質', 'dig', [['f3', { grow: 'x0.6', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.58', dryK: 'x0.445', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.56', dryK: 'x0.75', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.57', dryK: 'x0.8', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.5', dryK: 'x0.833', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
   track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
 ];

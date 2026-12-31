@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
-import { FRONT, LAND, MAXN, PIT, SPACING, WELL, edge } from './data';
+import { FRONT, LAND, MAXN, PIT, SPACING, WELL, edge, landFor } from './data';
 import { cropCrate, hash } from './crate';
 import type { CropView } from './crops';
 import { Geo, U, leafMaterial, thin } from './foliage';
@@ -10,7 +10,7 @@ import { Light, Sky, lamp, night } from './sky';
 const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** 歩ける範囲を、平らな所からどれだけはみ出してよいか */
-export const CENTER = { x: 0, z: LAND.z }, ROAM = 4;
+export const CENTER = { x: 0, get z() { return LAND.z; } }, ROAM = 4;
 /** 小屋の場所と向き、戸口の前 */
 export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0, 0, 5.4), LAMP = new THREE.Vector3(-7.1, 0, 7.4);
 /** 店の場所と向き、台の前に立つ所 */
@@ -56,7 +56,7 @@ export class World {
     this.fence = new THREE.InstancedMesh(a.geo('fence'), a.part('fence')[0].material, 400); this.fence.castShadow = this.fence.receiveShadow = true; this.fence.frustumCulled = false; s.add(this.fence);
   }
   private ground() {
-    const g = new THREE.PlaneGeometry(320, 320, 200, 200).rotateX(-Math.PI / 2); g.translate(CENTER.x, 0, CENTER.z); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, height(P.getX(i), P.getZ(i))); g.computeVertexNormals();
+    const g = this.soil = new THREE.PlaneGeometry(1, 1, 200, 200).rotateX(-Math.PI / 2); this.shape();
     const m = new THREE.MeshLambertMaterial({ color: '#fff' });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uField: U.field, tG: { value: this.a.tex.grass }, tS: { value: this.a.tex.soil }, uDoor: { value: DOOR }, uShop: { value: STAND }, uSoil: U.soil, uPit: this.hole, uDirt: U.dirt });
@@ -84,8 +84,25 @@ export class World {
         float pd = length(w - uPit.xy) - uPit.z; if (pd < 0.0) discard;
         diffuseColor.rgb = mix(grass, path, smoothstep(0.22, -0.12, ps)); diffuseColor.rgb = mix(diffuseColor.rgb, soil, smoothstep(0.3, 0.08, d)); diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.35, 1.1, pd);`);
     };
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; this.scene.add(o);
+    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; this.scene.add(o);
   }
+  private soil!: THREE.PlaneGeometry;
+  /** いまの土地に合わせて、地面の起伏を作る */
+  private shape() {
+    const P = this.soil.attributes.position, n = 201, sx = 320 + (LAND.w - 36) * 2, sz = 320 + (LAND.d - 46) * 2; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = CENTER.x + (i / 200 - 0.5) * sx, z = CENTER.z + (j / 200 - 0.5) * sz; P.setXYZ(j * n + i, x, height(x, z), z); }
+    P.needsUpdate = true; this.soil.computeVertexNormals();
+  }
+  /** 土地が広がる前の、草・花・遠くの木・岩の置き方 */
+  private first: (() => void)[] = []; /** 土地に合わせて置きなおす物。rnd は毎回同じ列 */ private relays: ((rnd: () => number) => void)[] = []; private big = false; /** 広がった土地に立つ木 */ private far: [number, number, number][] = []; /** 土地が変わったとき(物理演算の地面を作りなおす) */ onLand: () => void = () => {};
+  private relay() {
+    const wide = LAND.w > 36.01, turf = this.lab; if (turf) this.mow(false); this.shape(); this.far = []; const fog = this.scene.fog as THREE.Fog; fog.near = wide ? 80 : 55; fog.far = 230 + (LAND.d - 46) * 1.7;
+    if (wide) { let s = 41; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (const f of this.relays) f(r); } else if (this.big) for (const f of this.first) f();
+    this.big = wide; if (turf) this.mow(true); this.lodAt.x = 1e9; this.onLand();
+  }
+  /** あとで元にもどせるように、いまの置き方を覚える */
+  private keep(m: THREE.InstancedMesh) { const a = (m.instanceMatrix.array as Float32Array).slice(), n = m.count; this.first.push(() => { m.instanceMatrix.array.set(a); m.count = n; m.instanceMatrix.needsUpdate = true; }); }
+  /** 畑になる所か */
+  private tilled(x: number, z: number, pad = 0) { return Math.abs(x) < this.target.hw + pad && z < -1.75 + pad && z > -this.target.d - 2 - pad; }
   private trees() {
     const bush = this.a.geo('bush'), bt = (this.a.part('bush')[0].material as THREE.MeshLambertMaterial).map!, leaf = leafMaterial(bt, { wind: 0.05, glow: 0.3, cut: 0.4 });
     const variants = [0, 1].map((v) => {
@@ -97,7 +114,7 @@ export class World {
       }
       return g.build();
     });
-    const few = variants.map((v) => thin(v, 6)); const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
+    const few = variants.map((v) => thin(v, 6)), rare = variants.map((v) => thin(v, 13)); const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
     const tryAdd = (x: number, z: number, s: number, gap: number) => { if (Math.hypot(x - PIT.x, z - PIT.z) > 6.5 && spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
     tryAdd(-27, 6, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-11.5, 19, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-26.5, 17.5, 1.25, 3);
@@ -106,18 +123,29 @@ export class World {
     for (let i = 0; i < 2600 && spots.length < inner + 84; i++) { const x = (rnd() * 2 - 1) * (LAND.w + 46), z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 46), e = edge(x, z); if (e > 5 && e < 46) tryAdd(x, z, 0.95 + rnd() * 0.85, 5.6); }
     // 影は畑の近くの木だけが落とす(遠くの木まで描くと重い)
     [0, 1, 2, 3].forEach((k) => {
-      const v = k % 2, close = k < 2, l = spots.filter((_, i) => i % 2 === v && (i < inner) === close); if (!l.length) return;
-      const T = new THREE.InstancedMesh(this.a.geo(v ? 'trunk2' : 'trunk1'), bark, l.length), L = new THREE.InstancedMesh(variants[v], leaf.m, l.length); L.customDepthMaterial = leaf.depth;
+      const v = k % 2, close = k < 2, l = spots.filter((_, i) => i % 2 === v && (i < inner) === close), room = close ? l.length : 260; if (!l.length) return;
+      const T = new THREE.InstancedMesh(this.a.geo(v ? 'trunk2' : 'trunk1'), bark, room), L = new THREE.InstancedMesh(variants[v], leaf.m, room); T.count = L.count = l.length; L.customDepthMaterial = leaf.depth;
       l.forEach(([x, z, s], i) => { o.position.set(x, height(x, z) - 0.15, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.set(s, s * (0.9 + rnd() * 0.25), s); o.updateMatrix(); T.setMatrixAt(i, o.matrix); L.setMatrixAt(i, o.matrix); if (close) this.grow(x, z, 2.6, 0.34 * s, i, T); L.setColorAt(i, new THREE.Color().setHSL(0, 0, 1).setRGB(0.9 + rnd() * 0.45, 0.95 + rnd() * 0.2, 0.75 + rnd() * 0.35)); });
       // 遠くの木は、葉を大きく少なくした形で描く
-      const F = new THREE.InstancedMesh(few[v], leaf.m, l.length); F.customDepthMaterial = leaf.depth; F.castShadow = false; F.receiveShadow = true; F.frustumCulled = false; this.scene.add(F); F.setColorAt(0, new THREE.Color());
-      const all = l.map(([x, z], i) => { const m = new THREE.Matrix4(), c = new THREE.Color(); L.getMatrixAt(i, m); L.getColorAt(i, c); return { x, z, m, c, w: close ? this.wild[this.wild.length - l.length + i] : null }; });
+      const F = new THREE.InstancedMesh(few[v], leaf.m, room); F.customDepthMaterial = leaf.depth; F.castShadow = false; F.receiveShadow = true; F.frustumCulled = false; this.scene.add(F); F.setColorAt(0, new THREE.Color());
+      let all = l.map(([x, z], i) => { const m = new THREE.Matrix4(), c = new THREE.Color(); L.getMatrixAt(i, m); L.getColorAt(i, c); return { x, z, m, c, w: close ? this.wild[this.wild.length - l.length + i] : null }; });
+      if (!close) {
+        const old = all; this.keep(T); this.first.push(() => { all = old; F.geometry = few[v]; });
+        // 広がった土地の、まわりの林と、手前の左右の野原の木
+        this.relays.push((r) => {
+          F.geometry = rare[v]; const spot: [number, number, number][] = [], ok = (x: number, z: number, gap: number) => spot.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap), W = LAND.w, D = LAND.d, side = Math.min(26, Math.round((W - 40) / 2.4));
+          for (let i = 0; i < 900 && spot.length < side; i++) { const x = (40 + r() * (W - 43)) * (r() < 0.5 ? -1 : 1), z = 7.5 + r() * 12; if (ok(x, z, 6.5)) { spot.push([x, z, 0.85 + r() * 0.6]); this.far.push([x, z, 0.34 * spot[spot.length - 1][2]]); } }
+          const want = Math.min(room, side + Math.round(((W + D) / 82) * 46)); for (let i = 0; i < 9000 && spot.length < want; i++) { const x = (r() * 2 - 1) * (W + 46), z = CENTER.z + (r() * 2 - 1) * (D + 46), e = edge(x, z); if (e > 5 && e < 40 && ok(x, z, 5.6)) spot.push([x, z, 0.95 + r() * 0.85]); }
+          all = spot.map(([x, z, s], i) => { const m = new THREE.Matrix4(); o.position.set(x, height(x, z) - 0.15, z); o.rotation.set(0, r() * 6.28, 0); o.scale.set(s, s * (0.9 + r() * 0.25), s); o.updateMatrix(); m.copy(o.matrix); T.setMatrixAt(i, m); return { x, z, m, c: new THREE.Color(0.9 + r() * 0.45, 0.95 + r() * 0.2, 0.75 + r() * 0.35), w: null }; }); T.count = spot.length; T.instanceMatrix.needsUpdate = true;
+        });
+      }
       this.lods.push((e) => { let a = 0, b = 0; for (const t of all) if (!t.w || t.w.on) { if (Math.hypot(t.x - e.x, t.z - e.z) < 24) { L.setMatrixAt(a, t.m); L.setColorAt(a++, t.c); } else { F.setMatrixAt(b, t.m); F.setColorAt(b++, t.c); } } L.count = a; F.count = b; for (const m of [L, F]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = true; } });
       for (const m of [T, L]) { m.castShadow = close; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); }
     });
     // 茂み
     const B = new THREE.InstancedMesh(new Geo().mesh(bush, new THREE.Matrix4(), [1.05, 1.02, 0.8], 0.5).build(), leaf.m, 70); B.customDepthMaterial = leaf.depth;
     for (let i = 0; i < 70; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + (i < 34 ? 0 : 34)); z = i < 34 ? -5 - rnd() * (LAND.d * 2 - 26) : CENTER.z + (rnd() * 2 - 1) * (LAND.d + 34); } while (i < 34 ? Math.abs(x) < 7 && z > -14 : edge(x, z) < 1); const near = Math.hypot(x - PIT.x, z - PIT.z) < 4.6 || (Math.abs(x - PIT.x) < 2.8 && z > 0 && z < PIT.z), s = (0.55 + rnd() * 0.8) * (near ? 0 : 1); o.position.set(x, height(x, z) - 0.12, z); o.rotation.set(0, rnd() * 6, 0); o.scale.set(s, s * 0.95, s); o.updateMatrix(); B.setMatrixAt(i, o.matrix); if (i < 34) this.grow(x, z, 1.1, 0, i, B); }
+    this.keep(B); this.relays.push((r) => { for (let i = 34; i < 70; i++) { let x = 0, z = 0; do { x = (r() * 2 - 1) * (LAND.w + 10); z = CENTER.z + (r() * 2 - 1) * (LAND.d + 10); } while (this.tilled(x, z, 2) || (Math.abs(x) < 38 && z > -4)); const s = 0.55 + r() * 0.8; o.position.set(x, height(x, z) - 0.12, z); o.rotation.set(0, r() * 6, 0); o.scale.set(s, s * 0.95, s); o.updateMatrix(); B.setMatrixAt(i, o.matrix); } B.instanceMatrix.needsUpdate = true; });
     B.receiveShadow = true; B.frustumCulled = false; this.scene.add(B);
   }
   private grass() {
@@ -136,13 +164,16 @@ export class World {
         if (clear(x, z) || (patch && noise(x * 0.25 + 40, z * 0.25) < patch)) continue;
         o.position.set(x, height(x, z) - 0.02, z); o.rotation.set(0, rnd() * 6.28, 0); o.scale.setScalar(sc * (0.7 + rnd() * 0.7)); o.updateMatrix(); im.setMatrixAt(k++, o.matrix);
       }
-      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im);
+      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im); this.keep(im);
+      // 土地が広がったら、畑になった所の草を、畑の外へ植えかえる
+      this.relays.push((r) => { let j = 0; for (let t = 0; j < n && t < n * 14; t++) { const an = r() * 6.283, d = Math.pow(r(), 0.62) * 24, all = t % 5 < 3, x = all ? (r() * 2 - 1) * (LAND.w + 12) : Math.cos(an) * d, z = all ? (r() < 0.55 ? -2 + r() * 27 : CENTER.z + (r() * 2 - 1) * (LAND.d + 10)) : Math.sin(an) * d; if (this.tilled(x, z) || clear(x, z) || (patch && noise(x * 0.25 + 40, z * 0.25) < patch)) continue; o.position.set(x, height(x, z) - 0.02, z); o.rotation.set(0, r() * 6.28, 0); o.scale.setScalar(sc * (0.7 + r() * 0.7)); o.updateMatrix(); im.setMatrixAt(j++, o.matrix); } im.count = j; im.instanceMatrix.needsUpdate = true; });
     }
     for (const [name, n, s] of [['flowers', 230, 0.85], ['dandelion', 200, 0.95]] as const) for (const p of this.a.part(name)) {
       const src = p.material as THREE.MeshLambertMaterial, f = src.map ? leafMaterial(src.map, { hideInField: true, wind: 0.05, glow: 0.35 }).m : leafMaterial(this.white(), { hideInField: true, wind: 0.05, glow: 0.5 }).m;
       const gg = new Geo().mesh(p.geometry, new THREE.Matrix4(), src.map ? [1.5, 1.6, 1.2] : [1, 1, 0.95], 0.2).build(), im = new THREE.InstancedMesh(gg, f, n); let s0 = name === 'flowers' ? 11 : 97; const r2 = () => { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
       let k = 0; for (let t = 0; k < n && t < 9000; t++) { const cx0 = (r2() - 0.5) * 72, cz0 = r2() * 90 - 70, x = cx0, z = cz0; const sc = s * (0.8 + r2() * 0.6), ro = r2() * 6; if (clear(x, z) || noise(x * 0.3 + (name === 'flowers' ? 7 : 70), z * 0.3) < 0.62) continue; o.position.set(x, height(x, z), z); o.rotation.set(0, ro, 0); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(k++, o.matrix); }
-      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im);
+      im.count = k; im.receiveShadow = true; im.frustumCulled = false; this.lawns.push(im); this.scene.add(im); this.keep(im);
+      this.relays.push((r) => { let j = 0; for (let t = 0; j < n && t < 9000; t++) { const x = (r() * 2 - 1) * (LAND.w + 2), z = r() < 0.7 ? -2 + r() * 22 : CENTER.z + (r() * 2 - 1) * LAND.d; if (this.tilled(x, z) || clear(x, z) || noise(x * 0.3 + (name === 'flowers' ? 7 : 70), z * 0.3) < 0.5) continue; o.position.set(x, height(x, z), z); o.rotation.set(0, r() * 6, 0); o.scale.setScalar(s * (0.8 + r() * 0.6)); o.updateMatrix(); im.setMatrixAt(j++, o.matrix); } im.count = j; im.instanceMatrix.needsUpdate = true; });
     }
   }
   private white() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
@@ -152,8 +183,8 @@ export class World {
     this.put('hut', HUT.x, HUT.z, HUT.ry, 1.3); this.put('handcart', CART.x, CART.z, 0.7, 0.95); this.put('haycube', HAY.x + 0.7, HAY.z + 0.2, 0.3); this.put('haycube', HAY.x - 0.7, HAY.z - 0.3, 1.0); this.put('haycube', HAY.x, HAY.z - 0.1, 0.5, 0.95, 0.88); this.scene.add(this.smoke.group);
     for (const lamp of [this.put('lantern', LAMP.x, LAMP.z, 1.05, 1.05), this.put('lantern', LAMP2.x, LAMP2.z, Math.atan2(PIT.x - LAMP2.x, PIT.z - LAMP2.z), 0.95)]) lamp.traverse((o) => { if (o instanceof THREE.Mesh) { this.lampMat ??= (o.material as THREE.MeshLambertMaterial).clone(); o.material = this.lampMat; } });
     // 近くの岩と、遠くの大岩
-    for (let i = 0; i < 26; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2); }
-    for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const x = CENTER.x + Math.cos(an) * (r + 12), z = CENTER.z + Math.sin(an) * (r + 22), o = this.put('rock' + k, x, z, an * 7, s); o.position.y = height(x, z) - s * 0.12; o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
+    for (let i = 0; i < 26; i++) { let x = 0, z = 0; do { x = (rnd() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); const q = this.put('rock' + [0, 1, 2, 5, 6][i % 5], x, z, rnd() * 6, 0.6 + rnd() * 1.5, -0.2), p0 = q.position.clone(); this.first.push(() => q.position.copy(p0)); this.relays.push((r) => { do { x = (r() * 2 - 1) * (LAND.w + 26); z = CENTER.z + (r() * 2 - 1) * (LAND.d + 26); } while (edge(x, z) < 5); q.position.set(x, height(x, z) - 0.2, z); }); }
+    for (const [an, r, s, k] of [[-1.15, 88, 30, 3], [-0.85, 96, 22, 0], [-2.35, 90, 26, 3], [-2.62, 98, 34, 1], [0.35, 92, 24, 1], [2.7, 94, 28, 3], [-1.62, 118, 26, 0]]) { const at = () => { const x = CENTER.x + Math.cos(an) * (r + 12 + LAND.w - 36), z = CENTER.z + Math.sin(an) * (r + 22 + LAND.d - 46); o.position.set(x, height(x, z) - s * 0.12, z); }, o = this.put('rock' + k, 0, 0, an * 7, s); at(); this.first.push(at); this.relays.push(at); o.scale.set(s, s * 0.95, s); o.traverse((m) => { m.castShadow = false; }); }
   }
   /** 店。台には、このゲームの作物を木箱で並べる(手前に4つ、奥に3つ) */
   stall(view: CropView) {
@@ -180,7 +211,10 @@ export class World {
   private block() { this.solid = [...this.huts, ...(this.lab ? LABWALL : []), ...(this.fair ? [-1.75, -0.9, 0, 0.9, 1.75].map((x): [number, number, number] => [FAIR.x + x, FAIR.z, 0.78]) : [])]; }
   /** 温室が建つ(中の草は刈られる) / 品評会の台が出る */
   setLab(on: boolean, fair: boolean) {
-    this.fair = fair; if (on !== this.lab) { this.lab = on; if (on) { this.turf = []; const t = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (const m of this.lawns) { for (let i = 0; i < m.count; i++) { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); t.setFromMatrixPosition(k); if (inLab(t.x, t.z, 0.12)) { this.turf.push({ m, i, k }); m.setMatrixAt(i, none); } } m.instanceMatrix.needsUpdate = true; } } else { for (const { m, i, k } of this.turf ?? []) { m.setMatrixAt(i, k); m.instanceMatrix.needsUpdate = true; } this.turf = null; } } this.block();
+    this.fair = fair; if (on !== this.lab) { this.lab = on; this.mow(on); } this.block();
+  }
+  private mow(on: boolean) {
+    if (on) { this.turf = []; const t = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (const m of this.lawns) { for (let i = 0; i < m.count; i++) { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); t.setFromMatrixPosition(k); if (inLab(t.x, t.z, 0.12)) { this.turf.push({ m, i, k }); m.setMatrixAt(i, none); } } m.instanceMatrix.needsUpdate = true; } } else { for (const { m, i, k } of this.turf ?? []) { m.setMatrixAt(i, k); m.instanceMatrix.needsUpdate = true; } this.turf = null; }
   }
   /** 大きくなった小屋や、温室と品評会の台が、いつか建つ所か */
   reserved(x: number, z: number) { if (inLab(x, z, 0.6) || (Math.abs(x - FAIR.x) < FAIR.w / 2 + 0.6 && Math.abs(z - FAIR.z) < 1.1)) return true; const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry); return WINGS.some((w) => w.solid.some(([a, b, r]) => Math.hypot(HUT.x + (a * c + b * s) * 1.3 - x, HUT.z + (b * c - a * s) * 1.3 - z) < r + 0.3)); }
@@ -189,13 +223,13 @@ export class World {
   /** 切りひらける物を1つ登録する */
   private grow(x: number, z: number, pad: number, r: number, i: number, ...ms: THREE.InstancedMesh[]) { const keep = ms.map((m) => { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); return k; }), none = new THREE.Matrix4().makeScale(0, 0, 0); this.wild.push({ x, z, pad, r, on: true, set: (on) => ms.forEach((m, k) => { m.setMatrixAt(i, on ? keep[k] : none); m.instanceMatrix.needsUpdate = true; }) }); }
   /** 立っている木に重なるか */
-  blocked(x: number, z: number, r: number) { return this.wild.some((w) => w.on && w.r > 0 && Math.hypot(w.x - x, w.z - z) < w.r + r); }
+  blocked(x: number, z: number, r: number) { return this.wild.some((w) => w.on && w.r > 0 && Math.hypot(w.x - x, w.z - z) < w.r + r) || this.far.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r); }
   /** 木から押しもどす */
   /** 立っている木や岩 [x, z, 半径] */
-  posts() { return this.wild.filter((w) => w.on && w.r > 0).map((w): [number, number, number] => [w.x, w.z, w.r]); }
-  shove(p: THREE.Vector3, r: number) { for (const w of this.wild) if (w.on && w.r > 0) { const dx = p.x - w.x, dz = p.z - w.z, m = w.r + r, d = Math.hypot(dx, dz) || 1; if (d < m) { p.x = w.x + (dx / d) * m; p.z = w.z + (dz / d) * m; } } }
+  posts() { return this.wild.filter((w) => w.on && w.r > 0).map((w): [number, number, number] => [w.x, w.z, w.r]).concat(this.far); }
+  shove(p: THREE.Vector3, r: number) { const hit = (x: number, z: number, q: number) => { const dx = p.x - x, dz = p.z - z, m = q + r, d = Math.hypot(dx, dz) || 1; if (d < m) { p.x = x + (dx / d) * m; p.z = z + (dz / d) * m; } }; for (const w of this.wild) if (w.on && w.r > 0) hit(w.x, w.z, w.r); for (const [x, z, q] of this.far) hit(x, z, q); }
   /** 畑の大きさ。柵も動かす */
-  setField(n: number, now = false) { const hw = (n * SPACING) / 2 + 0.25, d = n * SPACING + 0.55; this.target = { hw, d }; for (const w of this.wild) { const on = !(Math.abs(w.x) < hw + w.pad && w.z > -d - 2 - w.pad); if (on !== w.on) { w.on = on; w.set(on); } } this.lodAt.x = 1e9; if (now) U.field.value.set(hw, d); this.layFence(); }
+  setField(n: number, now = false) { const hw = (n * SPACING) / 2 + 0.25, d = n * SPACING + 0.55; this.target = { hw, d }; const moved = landFor(n); for (const w of this.wild) { const on = !(Math.abs(w.x) < hw + w.pad && w.z > -d - 2 - w.pad); if (on !== w.on) { w.on = on; w.set(on); } } if (moved) this.relay(); this.lodAt.x = 1e9; if (now) U.field.value.set(hw, d); this.layFence(); }
   private layFence() {
     const { x: hw, y: d } = U.field.value, o = new THREE.Object3D(), m = 0.85, L = 2; let k = 0;
     const run = (x0: number, z0: number, x1: number, z1: number) => { const l = Math.hypot(x1 - x0, z1 - z0), c = Math.max(1, Math.round(l / L)), a = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < c && k < 400; i++) { const t = (i + 0.5) / c, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; o.position.set(x, height(x, z) - 0.06, z); o.rotation.set(0, a, 0); o.scale.set((l / c / L) * 1.02, 0.82, 0.8); o.updateMatrix(); this.fence.setMatrixAt(k++, o.matrix); } };

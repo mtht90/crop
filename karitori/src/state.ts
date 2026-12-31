@@ -1,4 +1,4 @@
-import { TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
+import { GRIDS, TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
 
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
 
@@ -87,7 +87,7 @@ export class Game {
   /** 品評会。c: きょうの作物 / foes: 相手の重さ / mine: 自分が出した重さ(0 はまだ) / 開いた回数 / 作物ごとの1位の数 / とったトロフィー(農場を売っても残る) */
   fair: { c: number; foes: number[]; mine: number } | null = null; fairs = 0; wins = CROPS.map(() => 0); cups = 0;
   crop = new Int8Array(C).fill(-1); t0 = new Float32Array(C); dur = new Float32Array(C).fill(1); tug = new Float32Array(C);
-  empty: number[] = [];
+  empty: number[] = []; private head = 0;
   st = stats(this.own);
   /** コンベアが通っていて植えられない所 */
   private lane = new Uint8Array(C);
@@ -187,7 +187,7 @@ export class Game {
   private send(k: WareId, n: number) { const p = this.order.find((q) => q.k === k); if (p) p.n += n; else this.order.push({ k, n }); }
   clear(i: number) { this.lab.odd.delete(i); this.crop[i] = -1; this.tug[i] = 0; this.empty.push(i); }
   /** 自動の種まきで次に植える場所(先にあいた順) */
-  nextEmpty() { while (this.empty.length) { const i = this.empty.shift()!; if (this.crop[i] < 0 && this.active(i)) return i; } return -1; }
+  nextEmpty() { const l = this.empty; while (this.head < l.length) { const i = l[this.head++]; if (this.crop[i] < 0 && this.active(i)) { if (this.head > 4096) { l.splice(0, this.head); this.head = 0; } return i; } } l.length = this.head = 0; return -1; }
 
   /** ツリーでの見え方。買うと隣が見える。その先は何も見えない */
   view(n: Node): View {
@@ -209,7 +209,7 @@ export class Game {
   sell() {
     if (!this.canSell) return false; this.points += this.offer; this.past += this.day; this.moving = true; this.phase = 'hut';
     Object.assign(this, { coins: 0, seeds: CROPS.map((_, i) => (i ? 0 : SEEDS0)), lap: 0, best: 0, later: 0, clock: 0, day: 1, seed: 0, tool: 0, stock: 0, stockA: 0, bots: 0, streak: 0, belts: [], arms: [], docks: [], stockD: 0, giant: null, big: [], mower: null, bombs: 0, hands: [], cages: [], order: [], parcels: [], boxes: [], extraBox: 0, buys: noBuys(), sprs: [], bins: [], sorts: [], spare: { spr: 0, bin: 0, sort: 0 }, mash: 0, muck: 0, can: BASE.can, spread: false, bag: CROPS.map(() => 0), own: new Set(), rec: blank(), fair: null, wins: CROPS.map(() => 0) }); this.uproots();
-    this.wet.fill(0); this.rich.fill(0); this.crop.fill(-1); this.tug.fill(0); this.empty = []; this.refresh(); return true;
+    this.wet.fill(0); this.rich.fill(0); this.crop.fill(-1); this.tug.fill(0); this.empty = []; this.head = 0; this.refresh(); return true;
   }
   /** 温室をなくす。粒の並びも変わる。「苗を1つ持って」があれば、いちばんよい苗と、その作物の並びだけ残る */
   private uproots() {
@@ -224,6 +224,8 @@ export class Game {
   pay() { if (!this.canPay) return false; this.coins -= DEBT; this.paid = true; return true; }
   /** コンベアの下には植えられない */
   under(k: number) { const i = bi(k), j = bj(k), l: number[] = []; for (const z of [-2 * j, -2 * j + 1]) for (const x of [2 * i + MAXN / 2 - 1, 2 * i + MAXN / 2]) if (z >= 0 && z < MAXN && x >= 0 && x < MAXN) l.push(z * MAXN + x); return l; }
+  /** under のうち、どれかが ok か(道をさがすときに何万回も呼ばれるので、配列を作らない) */
+  any(k: number, ok: (i: number) => boolean) { const i = bi(k), j = bj(k); for (let z = -2 * j; z <= -2 * j + 1; z++) for (let x = 2 * i + MAXN / 2 - 1; x <= 2 * i + MAXN / 2; x++) if (z >= 0 && z < MAXN && x >= 0 && x < MAXN && ok(z * MAXN + x)) return true; return false; }
   lay() {
     this.tiles.clear(); this.owner.clear(); this.lane.fill(0); for (const b of this.belts) for (const k of along(b)) { this.tiles.set(k, b.d); this.owner.set(k, b); }
     for (const k of [...this.tiles.keys(), ...this.arms, ...this.sprs, ...this.bins.map((b) => b.k), ...this.docks.flatMap(base), ...(this.giant ? square(this.giant.k) : [])]) for (const i of this.under(k)) { this.lane[i] = 1; this.crop[i] = -1; this.lab.odd.delete(i); }
@@ -250,7 +252,7 @@ export class Game {
   busy(k: number) { return this.tiles.has(k) || this.arms.includes(k) || this.one('spr', k) || this.one('bin', k) || this.docks.some((q) => base(q).includes(k)); }
   /** 朝、たまに巨大作物が見つかる */
   sprout() {
-    if (this.giant || Math.random() >= this.st.giant) return; const h = Math.floor(this.st.n / 4) - 2, e = Math.floor(this.st.n / 2) - 2;
+    if (this.giant || Math.random() >= this.st.giant) return; const h = Math.min(22, Math.floor(this.st.n / 4) - 2), e = Math.min(44, Math.floor(this.st.n / 2) - 2); // 広い畑でも、見つけられる所に生える
     for (let t = 0; t < 40; t++) { const k = bkey(Math.round((Math.random() * 2 - 1) * h), -2 - Math.floor(Math.random() * (e - 2))); if (square(k).some((q) => this.busy(q))) continue; this.giant = { k, c: this.seed, hp: TOUGH }; this.lay(); return; }
   }
   /** 巨大作物が抜けた */
@@ -342,7 +344,7 @@ export class Game {
     this.day++; this.clock = 0; this.stack(this.order); this.order = []; this.phase = 'day'; this.rec = blank(); const late = this.later; this.later = 0; if (late) this.gain(late); this.solved = this.nursery(); this.open5();
     this.sprout(); this.lay(); this.streak = 0;
     this.wet.fill(0); this.rot(1e6); // コンポスターの中は、朝までに全部堆肥になる
-    this.hire(); this.payday(); const fill = this.st.night > 0; this.empty = [];
+    this.hire(); this.payday(); const fill = this.st.night > 0; this.empty = []; this.head = 0;
     for (const i of this.cells()) { const fed = this.moist(i) || this.full(i); if (this.crop[i] < 0 && fill) this.crop[i] = this.seed; else if (this.crop[i] >= 0 && !fed) { this.t0[i] -= NIGHT * (BASE.dryK / this.st.dryK) ** 2; if (!this.full(i)) continue; } if (this.crop[i] >= 0) { this.plant(i, this.crop[i], 1, this.dawn()); const slow = this.dur[i] / (CROPS[this.crop[i]].grow * this.st.grow * this.st.dryK) - 1.25; /* 育ちの遅い株は、朝になってもまだ小さい */ if (slow > 0) this.wetting(i, 1 - Math.min(0.5, 0.05 + slow * 0.6)); } else this.empty.push(i); }
     this.strays(); return late;
   }
@@ -355,11 +357,15 @@ export class Game {
   }
   /** loose: 地面や空中にある分。読みなおしても失わないよう、売れたことにする / boxes: 木箱の中身 */
   save(loose: number[], boxes: number[][], cages: number[][]) {
-    let f = ''; for (const i of this.grid()) f += this.crop[i] < 0 ? '.' : this.full(i) ? RIPE[this.crop[i] + 7 * this.stage(i)] : 'abcdefg'[this.crop[i]];
-    const sap = [...this.grid()].map((i) => (this.crop[i] < 0 || this.full(i) ? '.' : (this.moist(i) ? 'A' : 'a').replace(/./, (c) => String.fromCharCode(c.charCodeAt(0) + Math.floor(((this.now - this.t0[i]) / this.dur[i]) * 25.9))))).join('');
-    const mold = [...this.grid()].map((i) => this.rich[i]).join('');
+    // 26万株でも一瞬で終わるよう、文字の番号を直接ならべる
+    const n = this.st.n, F = new Uint8Array(n * n), S = new Uint8Array(n * n), M = new Uint8Array(n * n); let k = 0, any = 0;
+    for (const i of this.grid()) {
+      const c = this.crop[i], e = this.now - this.t0[i], d = this.dur[i]; M[k] = 48 + this.rich[i]; any |= this.rich[i];
+      if (c < 0) F[k] = S[k] = 46; else if (e >= d) { F[k] = RIPE.charCodeAt(c + 7 * this.stage(i)); S[k] = 46; } else { F[k] = 97 + c; S[k] = (this.fed[i] & 1 ? 65 : 97) + Math.max(0, Math.floor((e / d) * 25.9)); } k++;
+    }
+    const text = (a: Uint8Array) => new TextDecoder('latin1').decode(a), f = text(F), sap = text(S);
     const { coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, opt, grown, stock, order, parcels, points, farm, lap, past, moving, paid } = this;
-    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, sap, rich: /[1-9]/.test(mold) ? mold : '' })); } catch { /* 保存できない環境では何もしない */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, sap, rich: any ? text(M) : '', side: MAXN })); } catch { /* 保存できない環境では何もしない */ }
   }
   private labOut() { const L = this.lab; return { ...L, odd: [...L.odd], done: [...L.done].slice(-400), now: this.now }; }
   private labIn(d: Record<string, unknown>) {
@@ -382,16 +388,16 @@ export class Game {
       this.extraBox = d.buys ? Math.floor(num(d.extraBox)) : this.buys.crate; if (d.own?.includes('ml1')) this.coins += 260; if (d.own?.includes('ml2')) this.coins += 26000; // やめた「種の定期便」の代金は返す
       this.pts = new Set(POINTS.map((n) => n.id).filter((k) => d.pts?.includes(k))); this.points = Math.floor(num(d.points)); this.farm = Math.max(1, Math.floor(num(d.farm))); this.lap = d.lap === undefined ? num(d.earned) : num(d.lap); this.past = num(d.past); this.moving = d.moving === true; this.paid = d.paid === true;
       const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: (['bot', 'arm', 'dock', 'crate', 'spr', 'bin', 'sort'].includes(p?.k) ? p.k : 'belt') as Parcel['k'], n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); // 前の版は、ます目の番号のふり方がちがう
-      const cell = (v: unknown) => { const k = Math.floor(num(v)); return d.grid === BW ? k : bkey((k % 64) - 32, Math.floor(k / 64) - 46); };
+      const was = GRIDS[d.grid] ?? GRIDS[64], cell = (v: unknown) => { const k = Math.floor(num(v)); return d.grid === BW ? k : bkey((k % was[0]) - was[1], Math.floor(k / was[0]) - was[2]); };
       if (Array.isArray(d.belts)) for (const b of d.belts) { const p = { k: cell(b?.k), d: Math.floor(num(b?.d)) % 4, n: Math.floor(num(b?.n)) }; if (p.k < BW * BH && p.n >= 1 && p.n <= 8) this.belts.push(p); }
       this.stock = Array.isArray(d.belts) ? Math.floor(num(d.stock)) : 0; if (Array.isArray(d.belts)) { this.order = box(d.order); this.parcels = box(d.parcels); } this.bots = Math.min(4, Math.floor(num(d.bots))); this.cages = (Array.isArray(d.cages) ? d.cages : []).slice(0, 4).map(list); this.stockA = Math.floor(num(d.stockA)); this.arms = (Array.isArray(d.arms) ? d.arms : []).map(cell).filter((k: number) => k < BW * BH).slice(0, WARE.arm.max);
-      this.docks = (Array.isArray(d.docks) ? d.docks : []).map((q: Dock) => ({ k: cell(q?.k), d: Math.floor(num(q?.d)) % 4 })).filter((q: Dock) => q.k < BW * BH).slice(0, 4); this.stockD = Math.floor(num(d.stockD)); this.bombs = Math.floor(num(d.bombs)); if (d.own?.includes('bm1')) this.coins += 9000; if (d.giant && num(d.giant.k) < BW * BH) this.giant = { k: Math.floor(num(d.giant.k)), c: Math.min(6, Math.floor(num(d.giant.c))), hp: num(d.giant.hp) };
-      const keys = (v: unknown, n: number) => [...new Set((Array.isArray(v) ? v : []).map((k) => Math.floor(num(k))).filter((k) => k < BW * BH))].slice(0, n); this.sprs = keys(d.sprs, WARE.spr.max); this.bins = (Array.isArray(d.bins) ? d.bins : []).slice(0, WARE.bin.max).map((b: Bin) => ({ k: Math.floor(num(b?.k)), raw: num(b?.raw), done: num(b?.done) })).filter((b: Bin) => b.k < BW * BH); for (const t of ['spr', 'bin', 'sort'] as const) this.spare[t] = Math.floor(num(d.spare?.[t])); this.mash = num(d.mash); this.muck = Math.floor(num(d.muck));
+      this.docks = (Array.isArray(d.docks) ? d.docks : []).map((q: Dock) => ({ k: cell(q?.k), d: Math.floor(num(q?.d)) % 4 })).filter((q: Dock) => q.k < BW * BH).slice(0, 4); this.stockD = Math.floor(num(d.stockD)); this.bombs = Math.floor(num(d.bombs)); if (d.own?.includes('bm1')) this.coins += 9000; if (d.giant && cell(d.giant.k) < BW * BH) this.giant = { k: cell(d.giant.k), c: Math.min(6, Math.floor(num(d.giant.c))), hp: num(d.giant.hp) };
+      const keys = (v: unknown, n: number) => [...new Set((Array.isArray(v) ? v : []).map(cell).filter((k) => k < BW * BH))].slice(0, n); this.sprs = keys(d.sprs, WARE.spr.max); this.bins = (Array.isArray(d.bins) ? d.bins : []).slice(0, WARE.bin.max).map((b: Bin) => ({ k: cell(b?.k), raw: num(b?.raw), done: num(b?.done) })).filter((b: Bin) => b.k < BW * BH); for (const t of ['spr', 'bin', 'sort'] as const) this.spare[t] = Math.floor(num(d.spare?.[t])); this.mash = num(d.mash); this.muck = Math.floor(num(d.muck));
       const spot = (v: unknown) => (Number.isFinite(+(v as number)) ? +(v as number) : 0); this.big = (Array.isArray(d.big) ? d.big : []).slice(0, 6).map((q: number[]) => [Math.min(6, Math.floor(num(q?.[0]))), spot(q?.[1]), spot(q?.[2])]); if (d.mower) this.mower = { x: spot(d.mower.x), z: spot(d.mower.z), yaw: spot(d.mower.yaw), bag: list(d.mower.bag) };
       this.refresh(); this.sorts = keys(d.sorts, WARE.sort.max).filter((k) => this.tiles.has(k)); this.settle(); const pay = (v: unknown) => Math.min(WAGES.length - 1, Math.floor(num(v))); this.hands = (Array.isArray(d.hands) ? d.hands : []).map((q: { w: number; paid: number; done: number }) => ({ w: pay(q?.w), paid: pay(q?.paid), done: num(q?.done) })); this.hire(); this.bag = list(d.bag); this.boxes = (Array.isArray(d.boxes) ? d.boxes : []).slice(0, WARE.crate.max).map(list); this.grown = this.st.n; this.seeds = Array.isArray(d.seeds) ? list(d.seeds).map(Math.floor) : CROPS.map((_, i) => (this.has(i) ? 100 : 0)); Object.assign(this.opt, d.opt);
       this.rec = { got: list(d.rec?.got), sold: list(d.rec?.sold), coins: num(d.rec?.coins), gold: num(d.rec?.gold), lost: num(d.rec?.lost), fresh: num(d.rec?.fresh), hauled: num(d.rec?.hauled), pay: num(d.rec?.pay), rank: Math.min(4, Math.floor(num(d.rec?.rank))), prize: num(d.rec?.prize) };
       this.seed = this.has(d.seed | 0) ? d.seed | 0 : 0; this.tool = d.tool === 1 && this.st.fork ? 1 : d.tool === 2 && this.st.vac ? 2 : d.tool === 4 && this.st.ham ? 4 : d.tool === 5 && this.bombs ? 5 : d.tool === 6 ? 6 : 0; this.can = Number.isFinite(d.can) ? Math.min(this.st.can, num(d.can)) : this.st.can;
-      if (d.lab && typeof d.lab === 'object') this.labIn(d.lab); this.wins = list(d.wins).map(Math.floor); this.cups = Math.floor(num(d.cups)); this.fairs = Math.floor(num(d.fairs)); if (d.fair && this.phase !== 'hut') this.fair = { c: Math.min(6, Math.floor(num(d.fair.c))), foes: [0, 1, 2].map((k) => num(d.fair.foes?.[k])), mine: num(d.fair.mine) };
+      if (d.lab && typeof d.lab === 'object') { const old = Math.floor(num(d.side)) || 144; if (old !== MAXN && Array.isArray(d.lab.odd)) d.lab.odd = d.lab.odd.map((q: [number, number]) => { const i = Math.floor(num(q?.[0])); return [Math.floor(i / old) * MAXN + (i % old) + (MAXN - old) / 2, q?.[1]]; }); this.labIn(d.lab); } this.wins = list(d.wins).map(Math.floor); this.cups = Math.floor(num(d.cups)); this.fairs = Math.floor(num(d.fairs)); if (d.fair && this.phase !== 'hut') this.fair = { c: Math.min(6, Math.floor(num(d.fair.c))), foes: [0, 1, 2].map((k) => num(d.fair.foes?.[k])), mine: num(d.fair.mine) };
       if (this.open) list(d.loose).forEach((n, c) => this.gain(n * this.value(c)));
       let k = 0; const f = String(d.f ?? ''), sap = String(d.sap ?? '');
       if (f.length !== FIELD[this.st.field] ** 2) { this.fresh(); this.prune(); return true; }

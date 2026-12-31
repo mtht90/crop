@@ -14,15 +14,19 @@ const GROUND = 1, WALL = 2, THING = 4, YOU = 8, FLY = 16, grp = (me: number, to:
 const FREE = grp(THING, GROUND | WALL | THING | YOU), FIRM = grp(THING, GROUND | WALL | THING), HELD = grp(THING, GROUND | WALL | THING), AIR = grp(FLY, GROUND);
 /** 物理演算(Rapier)。地面・コンベア・小屋・木は動かない物、作物と木箱は重さのある物 */
 export class Physics {
+  private land: RAPIER.Collider[] = []; private still: RAPIER.RigidBody;
   private w: RAPIER.World; private you: RAPIER.RigidBody; private walls: RAPIER.RigidBody | null = null; private by = new Map<number, Phys>(); private r: R; private goal = new Map<Phys, { x: number; y: number; z: number }>(); /** 1こまの間に動いた数 */ active = 0;
   private constructor(r: R) {
     this.r = r; const w = (this.w = new r.World({ x: 0, y: -G, z: 0 }));
-    const still = w.createRigidBody(r.RigidBodyDesc.fixed()), g = grp(GROUND, 0xffff);
-    // 平らな所は厚い板、まわりの丘は高さの地図
-    w.createCollider(r.ColliderDesc.cuboid(LAND.w - 3, 1, LAND.d - 3).setTranslation(0, -1, LAND.z).setCollisionGroups(g).setFriction(0.9), still);
-    const X = 104, Z = 124, h = new Float32Array((X + 1) * (Z + 1)); for (let i = 0; i <= X; i++) for (let j = 0; j <= Z; j++) h[i * (Z + 1) + j] = height(i - X / 2, j - Z / 2 + LAND.z);
-    w.createCollider(r.ColliderDesc.heightfield(Z, X, h, { x: X, y: 1, z: Z }).setTranslation(0, 0, LAND.z).setCollisionGroups(g).setFriction(0.9), still);
+    this.still = w.createRigidBody(r.RigidBodyDesc.fixed()); this.ground();
     this.you = w.createRigidBody(r.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 1, 0)); w.createCollider(r.ColliderDesc.capsule(0.55, 0.24).setTranslation(0, 0.8, 0).setCollisionGroups(grp(YOU, THING)).setFriction(0.3), this.you);
+  }
+  /** 平らな所は厚い板、まわりの丘は高さの地図。土地が広がるたびに作りなおす */
+  ground() {
+    const { r, w, still } = this, g = grp(GROUND, 0xffff); for (const c of this.land) w.removeCollider(c, true);
+    this.land = [w.createCollider(r.ColliderDesc.cuboid(LAND.w - 3, 1, LAND.d - 3).setTranslation(0, -1, LAND.z).setCollisionGroups(g).setFriction(0.9), still)];
+    const X = Math.ceil(LAND.w * 2 + 32), Z = Math.ceil(LAND.d * 2 + 32), h = new Float32Array((X + 1) * (Z + 1)); for (let i = 0; i <= X; i++) for (let j = 0; j <= Z; j++) h[i * (Z + 1) + j] = height(i - X / 2, j - Z / 2 + LAND.z);
+    this.land.push(w.createCollider(r.ColliderDesc.heightfield(Z, X, h, { x: X, y: 1, z: Z }).setTranslation(0, 0, LAND.z).setCollisionGroups(g).setFriction(0.9), still));
   }
   /** 読みこめない環境では null。そのときは、かんたんな動きで代わりをする */
   static async load() { try { const r = (await import('@dimforge/rapier3d-compat')).default; await r.init(); return new Physics(r); } catch (e) { console.warn('物理演算を読みこめませんでした', e); return null; } }

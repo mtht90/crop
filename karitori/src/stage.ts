@@ -12,7 +12,7 @@ export const SHOTS: Shot[] = [
   { eye: [1.9, 0.92, 6.1], to: [-9.3, 2.3, 6.3], fov: 44, sky: 1.4, dark: 9, sway: [0.55, 0.1], fill: 2.3 },
 ];
 export class Stage {
-  readonly cam = new THREE.PerspectiveCamera(44, 1, 0.1, 420); readonly group = new THREE.Group(); on = false; t = 0; shot = 0; private mix: THREE.AnimationMixer; private a: Assets; private v: CropView; private eye = new THREE.Vector3(); private to = new THREE.Vector3();
+  readonly cam = new THREE.PerspectiveCamera(44, 1, 0.1, 700); readonly group = new THREE.Group(); on = false; t = 0; shot = 0; private mix: THREE.AnimationMixer; private a: Assets; private v: CropView; private eye = new THREE.Vector3(); private to = new THREE.Vector3();
   constructor(a: Assets, v: CropView, folk: Folk) {
     this.a = a; this.v = v; this.group.visible = false;
     // 木箱に山もりのにんじん。そのまわりに、ほかの作物をころがす

@@ -29,7 +29,7 @@ const HUE = [0, 0, 112, -86, 165];
 
 /** 雇った農夫 */
 export class Folk {
-  readonly group = new THREE.Group(); men: Man[] = []; private a: Assets; private open = new Uint8Array(N); private lane: number[] = []; private prev = new Int32Array(N); private queue = new Int32Array(N); private mats: THREE.MeshLambertMaterial[]; private badge: THREE.SpriteMaterial; private red: THREE.MeshLambertMaterial[]; private dizzy: THREE.Group[] = []; private spin: THREE.Mesh;
+  readonly group = new THREE.Group(); men: Man[] = []; private a: Assets; private open = new Uint8Array(N); private lane: number[] = []; /** 流れているコンベアのとなり */ private beside = new Set<number>(); private prev = new Int32Array(N); private queue = new Int32Array(N); private mats: THREE.MeshLambertMaterial[]; private badge: THREE.SpriteMaterial; private red: THREE.MeshLambertMaterial[]; private dizzy: THREE.Group[] = []; private spin: THREE.Mesh;
   /** spin: のびているとき、頭の上を回る物 */
   constructor(a: Assets, spin: THREE.Mesh) {
     this.a = a; this.spin = spin; let map: THREE.Texture | null = null; a.folk.scene.traverse((o) => { if (o instanceof THREE.Mesh) map = (o.material as THREE.MeshLambertMaterial).map; }); this.mats = HUE.map((h) => new THREE.MeshLambertMaterial({ map: h ? dye(map!, h) : map })); this.red = this.mats.map((m) => { const k = m.clone(); k.color.set('#ff8a70'); return k; });
@@ -56,7 +56,7 @@ export class Folk {
   /** 朝、小屋の前にならぶ */
   line() { for (const m of this.men) { [m.x, m.z] = this.post(m.n); m.yaw = -0.35; m.path = []; m.to = ''; m.goal = -1; m.think = 1 + m.n * 0.5; m.dig = 0; m.did = true; m.pour = null; m.away = false; m.hit = null; m.hits = 0; m.o.rotation.set(0, m.yaw, 0); this.dizzy[m.n].visible = false; m.v = 0; m.o.visible = true; } }
   /** 通れるます目。コンベアは、またいで通る。flow: 泉まで流れるコンベア */
-  lay(walk: (i: number, j: number) => boolean, flow: number[]) { for (let k = 0; k < N; k++) this.open[k] = walk(bi(k), bj(k)) ? 1 : 0; this.lane = flow; for (const m of this.men) { m.path = []; if (m.to !== 'home') { m.to = ''; m.goal = -1; } } }
+  lay(walk: (i: number, j: number) => boolean, flow: number[]) { for (let k = 0; k < N; k++) this.open[k] = walk(bi(k), bj(k)) ? 1 : 0; this.lane = flow; this.beside = new Set(flow.flatMap((e) => DIR.map(([x, z]) => bkey(bi(e) + x, bj(e) + z)))); for (const m of this.men) { m.path = []; if (m.to !== 'home') { m.to = ''; m.goal = -1; } } }
   /** 見ている農夫 */
   look(eye: THREE.Vector3, fwd: THREE.Vector3) { let r = -1, best = 0.9; for (const m of this.men) { if (m.away || m.hit) continue; const x = m.x - eye.x, y = 0.75 - eye.y, z = m.z - eye.z, d = Math.hypot(x, y, z), c = (x * fwd.x + y * fwd.y + z * fwd.z) / d; if (d < 2.9 && c > best) { best = c; r = m.n; } } return r; }
   /** なぐって届く農夫。視線が体に当たっているか */
@@ -113,7 +113,7 @@ export class Folk {
   private find(m: Man, hit: (k: number) => boolean, max = N) {
     const P = this.prev, Q = this.queue, s = cell(m.x, m.z); P.fill(-1); let h = 0, t = 0; Q[t++] = s; P[s] = s;
     while (h < t && h < max) {
-      const k = Q[h++]; if (hit(k)) { const l: number[] = []; for (let e = k; e !== s; e = P[e]) l.unshift(e); return { k, path: this.straight(m, l) }; }
+      const k = Q[h++]; if (hit(k)) { const l: number[] = []; for (let e = k; e !== s; e = P[e]) l.push(e); return { k, path: this.straight(m, l.reverse()) }; }
       for (let d = 0; d < 4; d++) { const a = bi(k) + DIR[d][0], c = bj(k) + DIR[d][1]; if (Math.abs(a) > OI - 2 || c < 2 - OJ || c > BH - OJ - 2) continue; const n = bkey(a, c); if (P[n] >= 0 || !this.open[n]) continue; P[n] = k; Q[t++] = n; }
     }
     return null;
@@ -121,20 +121,20 @@ export class Folk {
   /** まっすぐ行ける所は、角をはぶく */
   private straight(m: Man, l: number[]) { const r: [number, number][] = []; let x = m.x, z = m.z; for (let i = 0; i < l.length; ) { let j = i; for (let e = Math.min(l.length - 1, i + 24); e > i; e--) if (this.clear(x, z, bx(bi(l[e])), bz(bj(l[e])))) { j = e; break; } x = bx(bi(l[j])); z = bz(bj(l[j])); r.push([x, z]); i = j + 1; } return r; }
   private clear(x0: number, z0: number, x1: number, z1: number) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.3), ux = (-(z1 - z0) / (d || 1)) * 0.28, uz = ((x1 - x0) / (d || 1)) * 0.28; for (let i = 1; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * i) / n; if (!this.open[cell(x + ux, z + uz)] || !this.open[cell(x - ux, z - uz)]) return false; } return true; }
-  private go(m: Man, to: Man['to'], hit: (k: number) => boolean) { const r = this.find(m, hit); if (!r) return false; m.path = r.path; m.to = to; m.goal = r.k; return true; }
+  private go(m: Man, to: Man['to'], hit: (k: number) => boolean, max = N) { const r = this.find(m, hit, max); if (!r) return false; m.path = r.path; m.to = to; m.goal = r.k; return true; }
   /** 次にすることを決める */
   private plan(m: Man, g: Game, items: Items, belts: Belts) {
     const q = g.hands[m.n], w = WAGES[q?.paid ?? 0], job = w.job, near = (x: number, z: number, r: number) => (k: number) => Math.hypot(bx(bi(k)) - x, bz(bj(k)) - z) < r; m.think = 0.3 + Math.random() * 0.2;
     if (!g.open) { if (!this.go(m, 'home', near(DOOR.x, DOOR.z, 1.7))) m.away = true; return; }
     const [px, pz] = this.post(m.n), idle = () => { if (Math.hypot(m.x - px, m.z - pz) > 0.8) this.go(m, 'post', near(px, pz, 0.7)); else m.think = 1; }; if (job < 0) return idle();
     const c = m.cage, load = sum(c.bag), have = load + c.coming, day = g.st.day + g.st.over - g.clock; c.cap = Math.min(Math.ceil(w.n / TRIPS), w.n - q.done);
-    const way = Math.hypot(PIT.x - m.x, PIT.z - m.z), dump = () => { if (c.coming) return; const R = PIT.r * belts.mouth + 1.15; this.go(m, 'dump', (k) => near(PIT.x, PIT.z, R)(k) || (this.lane.length > 0 && this.lane.some((e) => Math.abs(bi(e) - bi(k)) + Math.abs(bj(e) - bj(k)) === 1))); };
+    const way = Math.hypot(PIT.x - m.x, PIT.z - m.z), dump = () => { if (c.coming) return; const R = PIT.r * belts.mouth + 1.15; this.go(m, 'dump', (k) => near(PIT.x, PIT.z, R)(k) || this.beside.has(k)); };
     if (have && (have >= c.cap || day < way / V[job] + 6)) return dump(); if (c.cap <= 0 || day < 8) return idle();
     const busy = this.men.filter((o) => o !== m && o.to === 'work').map((o) => o.goal), taken = (k: number) => busy.some((e) => Math.abs(bi(e) - bi(k)) + Math.abs(bj(e) - bj(k)) < 3);
     // 落ちている物は、傷みそうな順に
     let best: { x: number; z: number } | null = null, s = 1e9; for (const e of items.list) if (e.mode === 0 && e.rest && !e.aimed && Math.hypot(e.p.x - PIT.x, e.p.z - PIT.z) > 2.4) { const d = Math.hypot(e.p.x - m.x, e.p.z - m.z); if (job > 0 && d > 7) continue; const v = d - Math.min(60, e.a) * 0.12; if (v < s && !taken(cell(e.p.x, e.p.z))) { s = v; best = { x: e.p.x, z: e.p.z }; } }
     if (best && this.go(m, 'work', near(best.x, best.z, 0.66))) return;
-    if (job > 0) { const ripe = (fresh: boolean) => (k: number) => bj(k) <= 0 && !taken(k) && g.under(k).some((i) => g.active(i) && g.ripe(i) && (!fresh || !g.stage(i))); if ((job > 2 && this.go(m, 'work', ripe(true))) || this.go(m, 'work', ripe(false))) return; }
+    if (job > 0) { const ripe = (fresh: boolean) => { const ok = (i: number) => g.active(i) && g.ripe(i) && (!fresh || !g.stage(i)); return (k: number) => bj(k) <= 0 && g.any(k, ok) && !taken(k); }; if ((job > 2 && this.go(m, 'work', ripe(true), 6000)) || this.go(m, 'work', ripe(false))) return; }
     if (have) return dump(); m.think = 0.8;
   }
   private play(m: Man, p: Pose, speed = 1) { const n = m.act[p]; n.timeScale = speed; if (m.cur === p) return; n.reset().play(); n.crossFadeFrom(m.act[m.cur], 0.16, false); m.cur = p; }
