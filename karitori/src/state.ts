@@ -4,6 +4,8 @@ import { ENGLISH } from './lang';
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+/** テストモードの段階。選んで開きなおしたときだけ 0 以上。保存も読みこみもしない */
+export const TRY = (() => { try { const v = sessionStorage.getItem('karitori.try'); sessionStorage.removeItem('karitori.try'); return v === null || !sessionStorage.getItem('karitori.go') ? -1 : Math.max(0, Math.floor(+v) || 0); } catch { return -1; } })();
 /** 農場は3つまで。いま開いている番号と、保存の名前 */
 export const SLOTS = 3, SLOT = Math.min(SLOTS - 1, Math.max(0, Math.floor(+(read('karitori.slot') ?? 0)) || 0));
 const keyOf = (n: number) => 'karitori.save.v5' + (n ? `.${n + 1}` : ''), KEY = keyOf(SLOT), OLD = SLOT ? [] : ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
@@ -323,7 +325,7 @@ export class Game {
     L.next.forEach((b, c) => { if (b) { L.breed[c] = b; L.next[c] = null; } }); return won;
   }
   /** 朝の畑に、花の咲いた変わり株がまじる。見つけられるように、手前のほうに生える */
-  private strays() {
+  strays() {
     if (!this.house) return; const L = this.lab, mid = (MAXN - 1) / 2, spot = [...this.cells()].filter((i) => this.full(i) && Math.floor(i / MAXN) < 20 && Math.abs((i % MAXN) - mid) < 26);
     for (let n = 0; n < this.st.labW && spot.length; n++) { const i = spot.splice(Math.floor(Math.random() * spot.length), 1)[0], c = this.crop[i], own = this.plants.filter((q) => q.c === c); L.odd.set(i, wild([0, 1, 2, 3, 4, 5].filter((k) => own.filter((q) => count(q.g, k)).length < 2))); }
   }
@@ -364,6 +366,7 @@ export class Game {
   }
   /** loose: 地面や空中にある分。読みなおしても失わないよう、売れたことにする / boxes: 木箱の中身 */
   save(loose: number[], boxes: number[][], cages: number[][]) {
+    if (TRY >= 0) return;
     // 26万株でも一瞬で終わるよう、文字の番号を直接ならべる
     const n = this.st.n, F = new Uint8Array(n * n), S = new Uint8Array(n * n), M = new Uint8Array(n * n); let k = 0, any = 0;
     for (const i of this.grid()) {
@@ -385,6 +388,7 @@ export class Game {
   /** 株がない所の、変わり株を消す */
   private prune() { for (const i of [...this.lab.odd.keys()]) if (this.crop[i] < 0) this.lab.odd.delete(i); }
   load() {
+    if (TRY >= 0) return false;
     try {
       const old = JSON.parse(OLD.map((k) => localStorage.getItem(k)).find(Boolean) ?? 'null'), d = JSON.parse(localStorage.getItem(KEY) ?? 'null');
       if (!d) { if (old?.opt) Object.assign(this.opt, old.opt); return false; }
@@ -415,7 +419,7 @@ export class Game {
     } catch { return false; }
   }
   /** 農場を消す */
-  static wipe(n = SLOT) { try { for (const k of [keyOf(n), ...(n === SLOT ? OLD : [])]) localStorage.removeItem(k); } catch { /* なし */ } }
+  static wipe(n = SLOT) { if (TRY < 0) try { for (const k of [keyOf(n), ...(n === SLOT ? OLD : [])]) localStorage.removeItem(k); } catch { /* なし */ } }
   /** 次に開く農場を決める */
   static pick(n: number) { try { localStorage.setItem('karitori.slot', String(n)); } catch { /* なし */ } }
   /** 開かずに、中身のあらましだけ見る */

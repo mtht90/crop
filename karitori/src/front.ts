@@ -5,10 +5,12 @@ import { credits } from './credits';
 import { FEATS, type Feats, type Figure } from './feats';
 import { ACTS, allowed, bind, key as cap, type Act } from './keys';
 import { headPlate } from './plate';
-import { Game, OPT, SLOT, SLOTS } from './state';
+import { Game, OPT, SLOT, SLOTS, TRY } from './state';
+import { trials } from './trial';
+import { ico } from './ui';
 
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type FrontHooks = { start(): void; opt(keys: unknown): void; wipe(): void; open(n: number): void; quit(): void; /** 言葉を変えて、開きなおす */ lang(): void; feats: Feats; trophy(f: Figure): string; sfx(k: 'hover' | 'click' | 'error'): void; crops: string[] };
+export type FrontHooks = { start(): void; opt(keys: unknown): void; wipe(): void; open(n: number): void; quit(): void; /** テストモード: 段階を選んで始める / お金をもらう / 一日を終えて小屋へ */ trial(n: number): void; cash(): void; home(): void; /** 言葉を変えて、開きなおす */ lang(): void; feats: Feats; trophy(f: Figure): string; sfx(k: 'hover' | 'click' | 'error'): void; crops: string[] };
 type Opt = keyof typeof OPT; type Row = [Opt, string, 'bar', number, number, number, (v: number) => string] | [Opt, string, 'pick', [number, string][]];
 const pct = (v: number) => `${Math.round(v * 100)}`, onOff: [number, string][] = [[0, tr('オフ')], [1, tr('オン')]];
 const TABS: [string, Row[]][] = [
@@ -27,16 +29,16 @@ export class Front {
   }
   private light(b: HTMLElement) { for (const o of b.parentElement!.children) o.classList.toggle('on', o === b); this.h.sfx('hover'); }
   show(mode: 'title' | 'pause' | '', first = false) {
-    this.mode = mode; this.el.hidden = !mode; this.el.className = mode; this.close(); if (!mode) return; const saved = Array.from({ length: SLOTS }, (_, n) => Game.peek(n)), me = mode === 'title' && !first ? this.g : null, b: [string, string, string?][] = mode === 'pause' ? [['go', tr('再開')], ['set', tr('設定')], ['ach', tr('実績')], ['quit', tr('タイトルへ')]] : [['go', first ? tr('はじめる') : tr('つづける'), me ? tr`${me.past + me.day}日目　${usd(me.coins)}` : ''], ...(saved.some(Boolean) || !first ? [['farms', tr('農場をえらぶ')] as [string, string]] : []), ['set', tr('設定')], ['ach', tr('実績')], ['cr', tr('クレジット')]];
+    this.mode = mode; this.el.hidden = !mode; this.el.className = mode; this.close(); if (!mode) return; const saved = Array.from({ length: SLOTS }, (_, n) => Game.peek(n)), me = mode === 'title' && !first ? this.g : null, b: [string, string, string?][] = mode === 'pause' ? [['go', tr('再開')], ...(TRY >= 0 ? [['try', tr('段階をえらぶ'), trials()[TRY]?.name], ['cash', tr('お金をもらう'), usd(this.g.coins)], ...(this.g.phase === 'hut' ? [] : [['home', tr('一日を終える')]])] as [string, string, string?][] : []), ['set', tr('設定')], ['ach', tr('実績')], ['quit', tr('タイトルへ')]] : [['go', first ? tr('はじめる') : tr('つづける'), me ? tr`${me.past + me.day}日目　${usd(me.coins)}` : ''], ...(saved.some(Boolean) || !first ? [['farms', tr('農場をえらぶ')] as [string, string]] : []), ['try', tr('テストモード')], ['set', tr('設定')], ['ach', tr('実績')], ['cr', tr('クレジット')]];
     $('nav', this.el).innerHTML = b.map(([c, t, s], i) => `<button class="${c}${i ? '' : ' on'}"><span>${t}</span>${s ? `<em>${s}</em>` : ''}</button>`).join('');
     const on = (c: string, f: () => void) => { const e = $('nav .' + c, this.el); if (e) e.onclick = () => { this.h.sfx('click'); f(); }; };
-    $('nav .go', this.el).onclick = () => this.h.start(); on('set', () => this.open('set')); on('farms', () => this.open('farms')); on('cr', () => this.open('cr')); on('ach', () => this.open('ach')); on('quit', () => this.h.quit());
+    $('nav .go', this.el).onclick = () => this.h.start(); on('set', () => this.open('set')); on('farms', () => this.open('farms')); on('cr', () => this.open('cr')); on('ach', () => this.open('ach')); on('quit', () => this.h.quit()); on('try', () => this.open('try')); on('home', () => this.h.home()); on('cash', () => { this.h.cash(); $('nav .cash em', this.el).textContent = usd(this.g.coins); });
   }
   close() { this.sheet = ''; this.wait = ''; this.sure = -1; $('.sheet', this.el).hidden = true; this.el.classList.remove('deep'); }
-  open(k: 'set' | 'farms' | 'cr' | 'ach') {
+  open(k: 'set' | 'farms' | 'cr' | 'ach' | 'try') {
     this.sheet = k; const e = $('.sheet', this.el); e.hidden = false; this.el.classList.add('deep'); e.className = 'sheet s-' + k;
-    e.innerHTML = tr`<header>${headPlate({ set: tr('設定'), farms: tr('農場をえらぶ'), cr: tr('クレジット'), ach: tr('実績') }[k])}</header><div class="body"></div><button class="back"><kbd>Esc</kbd>もどる</button>`;
-    $('.back', e).onclick = () => { this.h.sfx('click'); this.close(); }; if (k === 'set') this.settings(); else if (k === 'farms') this.farms(); else if (k === 'ach') this.shelf(); else this.staff();
+    e.innerHTML = tr`<header>${headPlate({ set: tr('設定'), farms: tr('農場をえらぶ'), cr: tr('クレジット'), ach: tr('実績'), try: tr('テストモード') }[k])}</header><div class="body"></div><button class="back"><kbd>Esc</kbd>もどる</button>`;
+    $('.back', e).onclick = () => { this.h.sfx('click'); this.close(); }; if (k === 'set') this.settings(); else if (k === 'farms') this.farms(); else if (k === 'ach') this.shelf(); else if (k === 'try') this.trial(); else this.staff();
   }
   private get body() { return $('.sheet .body', this.el); }
 
@@ -60,6 +62,12 @@ export class Front {
   private farms() {
     this.body.innerHTML = `<div class="slots">${Array.from({ length: SLOTS }, (_, n) => { const p = Game.peek(n); return tr`<div class="slot-c${n === SLOT ? ' on' : ''}${p ? '' : ' none'}"><div class="fr"><button class="in"><h3>農場 ${n + 1}</h3>${p ? tr`<div class="im">${p.own.map((c) => `<img src="${this.h.crops[c]}" alt="">`).join('')}</div><strong>${p.day}日目</strong><b>${usd(p.coins)}</b>${p.paid ? tr('<em>完済</em>') : ''}` : tr`<div class="im"><img src="${this.h.crops[0]}" alt=""></div><strong>あたらしく始める</strong>`}</button></div>${p ? `<button class="del">${this.sure === n ? tr('本当に消す') : tr('消す')}</button>` : ''}</div>`; }).join('')}</div>`;
     this.body.querySelectorAll<HTMLElement>('.slot-c').forEach((e, n) => { $('.in', e).onclick = () => { this.h.sfx('click'); if (n === SLOT) this.h.start(); else this.h.open(n); }; const d = $('.del', e); if (d) { d.classList.toggle('sure', this.sure === n); d.onclick = () => { this.h.sfx('click'); if (this.sure !== n) { this.sure = n; this.farms(); return; } this.sure = -1; if (n === SLOT) this.h.wipe(); else { Game.wipe(n); this.farms(); } }; } });
+  }
+
+  // ---- テストモード。その目標を買った次の朝から始まる
+  private trial() {
+    this.body.innerHTML = `<div class="tries">${trials().map((q, i) => `<button${i === TRY ? ' class="on"' : ''}>${ico(q.icon)}<span>${q.name}</span></button>`).join('')}</div><p class="note">${tr('保存している農場は変わりません')}</p>`;
+    this.body.querySelectorAll<HTMLElement>('.tries button').forEach((e, n) => { e.onpointerenter = () => this.h.sfx('hover'); e.onclick = () => { this.h.sfx('click'); this.h.trial(n); }; });
   }
 
   // ---- 実績。飾りにカーソルを合わせると、下に名前と条件が出る

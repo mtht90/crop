@@ -6,7 +6,7 @@ import { loadAssets } from './assets';
 import { Sound } from './audio';
 import { Belts, TOP } from './belts';
 import { CropView } from './crops';
-import { WELL, AGE, BH, CELL, WARE, TRACKS, CROPS, DIR, FIELD, FRONT, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, pack, stageOf, usd, type Node, type WareId } from './data';
+import { WELL, AGE, BH, CELL, WARE, TRACKS, CROPS, DIR, FIELD, FRONT, GOALS, LAST, LONG, MAXN, NODE, NODES, OI, OJ, PIT, bi, bj, bkey, bx, bz, edge, pack, stageOf, usd, type Node, type WareId } from './data';
 import { U } from './foliage';
 import { Bombs, GiantView } from './extras';
 import { FairView, grams } from './fair';
@@ -25,8 +25,9 @@ import { Parcels } from './parcels';
 import { Physics } from './physics';
 import { Folk, type FolkHooks } from './folk';
 import { Robots, type Cage, type RobotHooks } from './robots';
-import { Game, TOUGH, along, base, cx, cz, type Belt, type Dock, type Single, type Tool } from './state';
+import { Game, TRY, TOUGH, along, base, cx, cz, type Belt, type Dock, type Single, type Tool } from './state';
 import { Studio } from './studio';
+import { setup } from './trial';
 import { UI, mouse } from './ui';
 import { Held } from './view';
 import { RIM, Yard } from './yard';
@@ -43,7 +44,7 @@ const a = await loadAssets((k) => { load.querySelector('s')!.style.width = k * 1
 let binds: unknown; const stage0 = new URLSearchParams(location.search).get('title'); const g = new Game(), snd = new Sound(), world = new World(a), crops = new CropView(a), items = new Items(a, crops), belts = new Belts(a), held = new Held(a), hut = new Hut(a), parcels = new Parcels(a), robots = new Robots(a), mower = new Mower(a, crops), bombs = new Bombs(a), folk = new Folk(a, new THREE.Mesh(crops.items[0], crops.itemMat)), sucker = new Vacuum(a), giant = new GiantView(crops), yard = new Yard(a, crops), house = new LabView(a, crops), show = new FairView(a, crops);
 world.stall(crops);
 items.phys = await Physics.load(); world.onLand = () => items.phys?.ground();
-const first = !g.load(); if (first) g.fresh(); { const k = g.readOpt(); setKeys(k); binds = k; }
+const first = !g.load(); if (TRY >= 0) setup(g, TRY); else if (first) g.fresh(); { const k = g.readOpt(); setKeys(k); binds = k; }
 await document.fonts.load('40px seed', '畑$1').catch(() => 0);
 /** 店や井戸ができる前に置いた物が重なっていたら、手持ちに戻す */
 { const hit = (k: number) => inLab(bx(bi(k)), bz(bj(k)), 0.5) || (Math.abs(bx(bi(k)) - FAIR.x) < FAIR.w / 2 + 0.5 && Math.abs(bz(bj(k)) - FAIR.z) < 1) || Math.hypot(bx(bi(k)) - SHOP.x, bz(bj(k)) - SHOP.z) < 2.35 || SOLID.some(([x, z, r]) => Math.hypot(bx(bi(k)) - x, bz(bj(k)) - z) < r + 0.15); for (const b of g.belts.filter((q) => along(q).some(hit))) g.take(b); const n = g.arms.length, d = g.docks.length; g.arms = g.arms.filter((k) => !hit(k)); g.stockA += n - g.arms.length; g.docks = g.docks.filter((q) => !base(q).some(hit)); g.stockD += d - g.docks.length; for (const t of ['spr', 'bin', 'sort'] as const) for (const k of [...(t === 'spr' ? g.sprs : t === 'sort' ? g.sorts : g.bins.map((q) => q.k))]) if (hit(k)) g.takeOne(t, k); if (g.mower && (Math.hypot(g.mower.x - SHOP.x, g.mower.z - SHOP.z) < 2.6 || inLab(g.mower.x, g.mower.z, 1.2))) { g.mower.x = STAND.x + 1.6; g.mower.z = STAND.z + 1.2; } }
@@ -69,7 +70,7 @@ let target = -1, tugT = 0, tugAnim = 0, swing = 0, dug = 0, fading = false, mous
 
 let wiped = false, low = 0, began = false, /** しゃがみの切りかえ / しゃがみぐあい(0〜1) */ sit = false, duck = 0, outAt = -9e9; const studio = new Studio(a, crops, belts.ghost, yard), pics = studio.pics(), feats = new Feats(); /** いま抜いているのが、ルンバや農夫か */ let auto = false;
 const ui = new UI(g, {
-  front: { start: begin, opt: (k) => { binds = k === null ? undefined : k ?? binds; if (k === null) setKeys(null); g.writeOpt(binds); options(); }, wipe: () => { wiped = true; Game.wipe(); location.reload(); }, open: (n) => { save(); wiped = true; Game.pick(n); try { sessionStorage.setItem('karitori.go', '1'); } catch { /* なし */ } location.reload(); }, quit: () => { save(); playing = false; snd.play('day2'); ui.menu(true, true); ui.cut(); }, lang: () => { save(); wiped = true; try { sessionStorage.setItem('karitori.set', playing ? 'pause' : 'title'); } catch { /* なし */ } location.reload(); }, feats, trophy: (f) => trophy(f.k, f.gold), sfx: (k) => snd.sfx(k, k === 'hover' ? 0.35 : 0.5) }, sleep, leave: () => openStore(false),
+  front: { start: begin, opt: (k) => { binds = k === null ? undefined : k ?? binds; if (k === null) setKeys(null); g.writeOpt(binds); options(); }, wipe: () => { wiped = true; Game.wipe(); location.reload(); }, open: (n) => { save(); wiped = true; Game.pick(n); try { sessionStorage.setItem('karitori.go', '1'); } catch { /* なし */ } location.reload(); }, trial: (n) => { save(); wiped = true; try { sessionStorage.setItem('karitori.go', '1'); sessionStorage.setItem('karitori.try', String(n)); } catch { /* なし */ } location.reload(); }, cash: () => { g.coins += g.goal?.cost ?? 1e12; snd.sfx('coin', 0.7); ui.bars(); }, home: () => { ui.menu(false); g.clock = Math.max(g.clock, g.st.day + g.st.over + 1); g.phase = 'dusk'; void goHome(); }, quit: () => { if (TRY >= 0) return location.reload(); save(); playing = false; snd.play('day2'); ui.menu(true, true); ui.cut(); }, lang: () => { save(); wiped = true; try { sessionStorage.setItem('karitori.set', playing ? 'pause' : 'title'); } catch { /* なし */ } location.reload(); }, feats, trophy: (f) => trophy(f.k, f.gold), sfx: (k) => snd.sfx(k, k === 'hover' ? 0.35 : 0.5) }, sleep, leave: () => openStore(false),
   seeds: (c, n) => { const ok = g.buySeeds(c, n); snd.sfx(ok ? 'buy' : 'error', ok ? 0.6 : 0.35, 1.1); if (ok) { ui.bars(); save(); } return ok; },
   ware: (k) => { const ok = g.buyWare(k); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) { ui.bars(); save(); } return ok; },
   bomb: () => { const ok = g.buyBomb(); snd.sfx(ok ? 'buy' : 'error', ok ? 0.8 : 0.4); if (ok) { ui.bars(); save(); } return ok; },
@@ -95,6 +96,7 @@ function begin() {
   if (g.phase === 'hut') { ui.hut(true); if (g.moving) ui.openTree(true); else ui.report(); snd.play('night'); } else { snd.play(g.dark ? 'night' : g.day % 2 ? 'day1' : 'day2'); lock(); }
 }
 
+if (TRY >= 0 && NODE.get(GOALS[TRY - 1])?.fx.mow) { pos.set(-0.9, 0, 5.4); yaw = 0.6; } // 草刈り機の段階は、その前から
 function options() { r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, g.opt.quality) * (g.opt.quality > 1 ? 1 : 0.9) * [1, 0.8, 0.8, 0.6][low]); crops.shadows(low < 2 && g.opt.quality >= 1); snd.setVol(g.opt.se * g.opt.all, g.opt.bgm * g.opt.all); r.toneMappingExposure = 1.02 * g.opt.bright; cam.fov = g.opt.fov; { const k = Math.tan((cam.fov * Math.PI) / 360) / Math.tan(Math.PI / 5); held.root.scale.set(k, k, 1); /* 視野を変えても、手の見え方は同じにする */ } ui.fps(g.opt.fps ? 0 : -1); resize(); }
 function resize() { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); for (const c of [hut.cam, endCam, stage.cam]) { c.aspect = cam.aspect; c.updateProjectionMatrix(); } }
 /** Esc の直後は、ブラウザがマウスを渡してくれないので、少し待ってからもう一度たのむ */

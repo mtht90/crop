@@ -345,7 +345,7 @@ export const WAGES: Wage[] = ([[0, 0, -1], [30000, 80, 0], [50000, 130, 0], [800
 export const JOBS = [tr('落ちた作物をひろう'), tr('抜いて運ぶ'), tr('抜いたあとに種もまく'), tr('とれたてを選んで走る')];
 export const FARM = TRACKS.flatMap((t) => t.nodes);
 /** 大きな目標と、それを買ったあとに現れる物。目標を1つ買うまで、その先は見えない。はじめの行は、農場を始めたときからある物 */
-const STEPS: [goal: string, ids: string][] = [
+export const STEPS: [goal: string, ids: string][] = [
   ['b3', 'o b1 s1 f1 h1 r1 b2 d1 w1'],
   ['t1', 'sa1 b4 h2 q1 i1 f2 h3 c1'],
   ['n1', 't3 f3 d2 s3 w5 t2 r2 p0 k1'],
