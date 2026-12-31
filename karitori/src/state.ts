@@ -101,7 +101,7 @@ export class Game {
   /** いま収穫や種まきができるか */
   /** 畑の仕事ができるか。夜もできる */
   get working() { return this.phase !== 'hut'; }
-  /** 泉が動いているか。日が暮れると止まる。残業を買うと、しばらく動きつづける */
+  /** 穴が動いているか。日が暮れると止まる。残業を買うと、しばらく動きつづける */
   get open() { return this.phase === 'day' || (this.phase === 'dusk' && this.clock < this.st.day + this.st.over); }
   /** 機械が動く時間か。夜は全部止まる */
   get power() { return this.open; }

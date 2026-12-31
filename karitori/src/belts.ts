@@ -9,12 +9,14 @@ export type Line = { x: number; z: number; dx: number; dz: number; len: number; 
 export const TOP = 0.27, HALF = 0.42;
 const TILE = 2.5, MAX = 460;
 
-/** 作物が消える深さ */
-const FLOOR = -0.12;
+/** 作物が売れる深さと、穴の底 */
+const FLOOR = -0.12; export const DEEP = -7;
+/** シャッターの、閉まる時間と開く時間 */
+const SHUT = 0.45, OPEN = 1.3;
 /** 穴と、好きな所に置けるコンベア */
 export class Belts {
-  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; /** 泉が開いているか */ open = true; /** コンベアが流れているか */ run = true; private awake = 1; private spin = 0; readonly floor = FLOOR;
-  private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private swirl: THREE.Object3D | null = null; private hot = 0; private gulp = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
+  readonly group = new THREE.Group(); lines: Line[] = []; mouth = 1; /** 穴が開いているか */ open = true; /** シャッターが合わさった・動きだした */ onShut: () => void = () => {}; onMove: (open: boolean) => void = () => {}; /** コンベアが流れているか */ run = true; /** シャッターの進みぐあい。0: 開いている / 1: 閉まっている */ private shut = 0; private jolt = 0; private doors: THREE.Object3D[] = []; private going = 0; readonly floor = FLOOR;
+  private tiles: THREE.InstancedMesh; private tops: THREE.InstancedMesh; private pit = new THREE.Group(); private glow: THREE.MeshLambertMaterial[] = []; private hot = 0; private flow = { value: 0 }; private o = new THREE.Object3D();
   /** ます目 → その上を通る線 */
   private line = new Map<number, number>(); readonly ghost = new THREE.Group(); private frame = new THREE.Group(); private tint: THREE.MeshLambertMaterial; private pops: { x: number; z: number; a: number; t: number; s: number }[] = []; private pop: THREE.InstancedMesh;
   constructor(a: Assets) {
@@ -26,15 +28,28 @@ export class Belts {
     const gb = new THREE.Mesh(a.geo('belt'), this.tint), gt = new THREE.Mesh(this.top(), arrow); gt.position.y = 0.01; this.ghost.add(gb, gt); this.ghost.visible = false; this.group.add(this.ghost);
     const fm = new THREE.MeshBasicMaterial({ color: '#ffb02e', side: THREE.DoubleSide }), bar = (w: number, h: number, d: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fm); m.position.set(x, y, z); return m; };
     for (let i = 0; i < 4; i++) { const c = new THREE.Group(); c.add(bar(0.34, 0.06, 0.06, 0.17, 0.34, 0.03), bar(0.06, 0.06, 0.34, 0.03, 0.34, 0.17), bar(0.06, 0.34, 0.06, 0.03, 0.17, 0.03)); this.frame.add(c); } this.frame.visible = false; this.group.add(this.frame);
-    const gate = a.make('portal'); gate.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.35); if (k.name === 'PortalSurface') { k.color.setRGB(0.5, 0.9, 1.3); k.emissiveIntensity = 0.9; this.swirl = m; } m.material = k; this.glow.push(k); } });
-    // 底は暗く
-    const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#061a33' })); d.position.y = -0.4; this.pit.add(gate, d);
+    const gate = a.make('portal'); gate.traverse((m) => { if (m instanceof THREE.Mesh) { const k = (m.material as THREE.MeshLambertMaterial).clone(); k.color.multiplyScalar(1.2); m.material = k; this.glow.push(k); } });
+    // ふちと同じ石を、下へ積んでいく。深いほど暗い
+    const N = 16; for (const p of a.part('portal')) {
+      const m = (p.material as THREE.MeshLambertMaterial).clone(); m.onBeforeCompile = (s) => { s.vertexShader = 'varying float vD;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vD = (modelMatrix * instanceMatrix * vec4(position, 1.0)).y;'); s.fragmentShader = 'varying float vD;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 0.72 * exp(min(0.0, vD + 0.3) * 0.95);\n#include <opaque_fragment>'); };
+      const w = new THREE.InstancedMesh(p.geometry, m, N); w.frustumCulled = false; w.receiveShadow = true; for (let i = 0; i < N; i++) { this.o.position.set(0, -0.43 - i * 0.45, 0); this.o.rotation.set(0, 1.1 + i * 1.93, 0); const e = 1.03 + Math.sin(i * 2.7) * 0.02; this.o.scale.set(e, 1.02, e); this.o.updateMatrix(); w.setMatrixAt(i, this.o.matrix); } this.pit.add(w);
+    }
+    const d = new THREE.Mesh(new THREE.CircleGeometry(1.7, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000' })); d.position.y = DEEP; this.pit.add(gate, d);
+    for (const r of [0, Math.PI]) { const k = a.make('shutter'); k.rotation.y = r; k.position.y = -0.03; k.traverse((m) => { if (m instanceof THREE.Mesh) { m.receiveShadow = true; m.castShadow = false; } }); k.visible = false; this.doors.push(k); this.pit.add(k); }
     this.pit.position.set(PIT.x, 0, PIT.z); this.group.add(this.pit);
   }
   /** 地面を抜く半径 */
   get cut() { return 1.3 * this.mouth; }
-  /** 作物が入って、ごくりと動く */
-  eat() { this.gulp = 1; }
+  /** 動きを見せずに、開け閉めを終える */
+  snap() { this.shut = this.open ? 0 : 1; this.going = this.jolt = 0; this.slide(); }
+  private slide() { const x = (1 - this.shut) * 1.46 + this.jolt; this.doors.forEach((d, i) => { d.visible = this.shut > 0; d.position.x = i ? -x : x; }); }
+  /** 終業でいきおいよく閉まり、朝はゆっくり開く */
+  private gate(dt: number) {
+    const to = this.open ? 0 : 1; if (this.shut === to && !this.jolt) { this.going = 0; return; }
+    if (this.shut !== to) { if (!this.going) this.onMove(this.open); this.going += dt; const was = this.shut; if (this.open) { const e = Math.min(1, this.going / OPEN); this.shut = 1 - e * e * (3 - 2 * e); } else { this.shut = Math.min(1, (this.going / SHUT) ** 2); } if (this.shut === to) { this.going = 0; if (was < 1 && to) { this.jolt = 0.001; this.onShut(); } } }
+    else { this.going += dt; const t = this.going; this.jolt = t > 0.3 ? 0 : 0.075 * Math.abs(Math.sin(t * 21)) * (1 - t / 0.3); if (!this.jolt && t > 0.3) this.going = 0; } // 合わさって、はね返る
+    this.slide();
+  }
   /** ベルトの面(1枚で TILE m。x の向きへ流れる) */
   private top() { const g = new THREE.PlaneGeometry(TILE, 0.72).rotateX(-Math.PI / 2); g.translate(0, TOP, 0); return g; }
   private rubber(flow: { value: number }) {
@@ -72,8 +87,10 @@ export class Belts {
     let best = max, r: { x: number; z: number; d: number } | null = null;
     for (const l of this.lines) { const a = Math.max(0.3, Math.min(l.len - 0.3, (x - l.x) * l.dx + (z - l.z) * l.dz)), px = l.x + l.dx * a, pz = l.z + l.dz * a, d = Math.hypot(px - x, pz - z); if (d < best) { best = d; r = { x: px, z: pz, d }; } } return r;
   }
+  /** まだ落ちるすきまがある。閉まりかけのあいだは、すべりこめる */
+  get gap() { return this.open || this.shut < 0.7; }
   /** 穴の口の中か */
-  inPit(x: number, z: number, pad = 0) { return this.open && Math.hypot(x - PIT.x, z - PIT.z) < PIT.r * this.mouth + pad; }
+  inPit(x: number, z: number, pad = 0) { return this.gap && Math.hypot(x - PIT.x, z - PIT.z) < PIT.r * this.mouth + pad; }
   /** 置いてある物を見ているときの、四すみのかど。cells: その物のます目 / null で消す */
   mark(cells: number[] | null) {
     const f = this.frame; f.visible = !!cells; if (!cells) return; const X = cells.map((k) => bx(bi(k))), Z = cells.map((k) => bz(bj(k))), p = CELL / 2 + 0.05, x0 = Math.min(...X) - p, x1 = Math.max(...X) + p, z0 = Math.min(...Z) - p, z1 = Math.max(...Z) + p;
@@ -85,9 +102,8 @@ export class Belts {
   thump(b: Belt) { const [dx, dz] = DIR[b.d], n = Math.max(1, Math.round((b.n * CELL) / TILE)); for (let i = 0; i < n && this.pops.length < 24; i++) { const m = ((i + 0.5) / n) * b.n - 0.5; this.pops.push({ x: bx(bi(b.k) + dx * m), z: bz(bj(b.k) + dz * m), a: Math.atan2(-dz, dx), t: -i * 0.25, s: (b.n * CELL) / n / TILE }); } }
   /** hot: 穴をねらっている */
   update(dt: number, speed: number, hot: boolean, t: number) {
-    if (!this.open) hot = false; this.awake += ((this.open ? 1 : 0) - this.awake) * Math.min(1, dt * 1.6); this.spin -= dt * 1.3 * this.awake; this.flow.value = (this.flow.value + dt * speed * (this.run ? 1 : 0)) % 0.625; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14); this.gulp = Math.max(0, this.gulp - dt * 4.5);
-    for (const m of this.glow) if (m.name !== 'PortalSurface' && !m.emissiveMap) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); if (this.swirl) { this.swirl.rotation.y = this.spin; const w = this.awake, m = (this.swirl as THREE.Mesh).material as THREE.MeshLambertMaterial; m.color.setRGB(0.1 + 0.4 * w, 0.16 + 0.74 * w, 0.24 + 1.06 * w); m.emissiveIntensity = 0.06 + 0.84 * w; }
-    const g = Math.sin(this.gulp * Math.PI), w = this.mouth * (1 + g * 0.025); this.pit.scale.set(w, 1 + g * 0.05, w);
+    if (!this.open) hot = false; this.gate(dt); this.flow.value = (this.flow.value + dt * speed * (this.run ? 1 : 0)) % 0.625; this.hot += ((hot ? 1 : 0) - this.hot) * Math.min(1, dt * 14);
+    for (const m of this.glow) m.emissive.setRGB(0.1, 0.065, 0.015).multiplyScalar(this.hot * (0.6 + Math.sin(t * 9) * 0.3)); this.pit.scale.set(this.mouth, 1, this.mouth);
     this.pops = this.pops.filter((p) => (p.t += dt * 5) < 1); this.pops.forEach((p, i) => { const s = 1 + Math.sin(Math.max(0, p.t) * Math.PI) * 0.2; this.o.position.set(p.x, 0.005, p.z); this.o.rotation.set(0, p.a, 0); this.o.scale.set(p.s, s, s); this.o.updateMatrix(); this.pop.setMatrixAt(i, this.o.matrix); }); this.pop.count = this.pops.length; if (this.pops.length) this.pop.instanceMatrix.needsUpdate = true;
   }
 }

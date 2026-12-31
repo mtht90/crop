@@ -53,7 +53,7 @@ export class Geo {
 
 type Opt = { wind?: number; crop?: boolean; hideInField?: boolean; glow?: number; cut?: number; /** 鮮度で色が変わる */ tone?: boolean; /** 1つの形に何株もまとめてある(aRoot が、それぞれの根もと) */ mat?: boolean };
 const VERT_HEAD = (o: Opt) => `uniform float uTime; uniform vec2 uField; uniform vec3 uYou; uniform vec3 uNozzle; uniform sampler2D uBelt; attribute float aW;${o.mat ? ' attribute vec2 aRoot;' : ''}
-${o.crop ? 'uniform float uNow; attribute vec3 aGrow; attribute vec3 aPull; varying float vHot;' : ''}${o.tone ? 'uniform float uTone; attribute float aTone;' : ''}${o.tone || o.crop ? 'varying vec2 vTone;' : ''}`;
+${o.crop ? 'uniform float uNow; attribute vec3 aGrow; attribute vec3 aPull; varying float vHot;' : ''}${o.tone ? 'uniform float uTone; attribute float aTone; varying float vSink;' : ''}${o.tone || o.crop ? 'varying vec2 vTone;' : ''}`;
 const VERT = (o: Opt) => `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec3 iw = instanceMatrix[3].xyz;
@@ -67,7 +67,7 @@ ${o.crop ? `{ float g = clamp((uNow - aGrow.x) / aGrow.y, 0.0, 1.0); float s = m
   float old = (uNow - aGrow.x - aGrow.y) * aGrow.z, w = g < 1.0 ? 0.0 : -1.0 + ${SOIL.slice(1).map((v) => `clamp((old - ${v.toFixed(1)}) / 4.0 + 1.0, 0.0, 1.0)`).join(' + ')};
   // しなびるほど、葉がたれて、かたむく
   float d = max(w, 0.0) * min(aW, 1.0), h = fract(sin(iw.x * 12.9 + iw.z * 78.2) * 437.5); transformed.y *= 1.0 - 0.21 * d; transformed.xz *= 1.0 + 0.1 * d; transformed.xz += vec2(cos(h * 6.283), sin(h * 6.283)) * transformed.y * 0.17 * d; vTone = vec2(w, h * 6.283); }` : ''}
-${o.tone ? 'vTone = vec2(uTone + aTone, fract(sin(iw.x * 3.1 + iw.z * 7.7) * 43.7) * 6.283);' : ''}
+${o.tone ? 'vTone = vec2(uTone + aTone, fract(sin(iw.x * 3.1 + iw.z * 7.7) * 43.7) * 6.283);\n#ifdef USE_INSTANCING\n vSink = min(0.0, iw.y + 0.3);\n#else\n vSink = 0.0;\n#endif' : ''}
 ${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uField.y - 0.5) transformed *= 0.0; for (int k = 0; k < 4; k++) { vec2 o = vec2(k < 2 ? -0.22 : 0.22, k % 2 == 0 ? -0.22 : 0.22), c = floor(vec2(iw.x + o.x, iw.z + o.y - (' + bz(0).toFixed(4) + ')) / ' + CELL.toFixed(4) + ' + 0.5) + vec2(' + (OI + 0.5).toFixed(1) + ', ' + (OJ + 0.5).toFixed(1) + '); if (texture2D(uBelt, c / vec2(' + BW.toFixed(1) + ', ' + BH.toFixed(1) + ')).r > 0.5) transformed *= 0.0; }' : ''}
 { float ph = iw.x * 0.35 + iw.z * 0.28; float gust = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.3 + position.x) * 0.3 + sin(uTime * 0.45 + ph * 0.3) * 0.5;
   transformed.x += gust * aW * ${(o.wind ?? 0.08).toFixed(3)}; transformed.z += gust * aW * ${((o.wind ?? 0.08) * 0.6).toFixed(3)};
@@ -87,9 +87,10 @@ export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
   m.onBeforeCompile = (sh) => {
     inject(sh);
     // 裏表で明るさが変わらないようにし、葉が光を通して見えるぶんを足す
-    sh.fragmentShader = 'uniform float uLit;\n' + (o.crop ? 'varying float vHot;\n' : '') + (o.crop || o.tone ? 'varying vec2 vTone; uniform float uTime;\n' : '') + (o.crop || o.tone ? sh.fragmentShader.replace('#include <color_fragment>', TONE) : sh.fragmentShader)
+    sh.fragmentShader = 'uniform float uLit;\n' + (o.tone ? 'varying float vSink;\n' : '') + (o.crop ? 'varying float vHot;\n' : '') + (o.crop || o.tone ? 'varying vec2 vTone; uniform float uTime;\n' : '') + (o.crop || o.tone ? sh.fragmentShader.replace('#include <color_fragment>', TONE) : sh.fragmentShader)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * uLit * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}${o.crop || o.tone ? ' totalEmissiveRadiance += diffuseColor.rgb * clamp(-vTone.x, 0.0, 1.0) * (0.18 + 0.45 * pow(max(0.0, sin(uTime * 1.5 + vTone.y)), 30.0)) * uLit;' : ''}`);
+    if (o.tone) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= exp(vSink * 0.75);\n#include <opaque_fragment>'); // 穴の底へ落ちるほど暗い
   };
   m.customProgramCacheKey = () => 'leaf' + JSON.stringify(o);
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide });

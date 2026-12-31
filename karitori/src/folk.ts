@@ -10,7 +10,7 @@ import { cx, cz, type Game } from './state';
 import { DOOR } from './world';
 
 export type FolkHooks = { pluck(i: number, cage: Cage): void; plant(i: number): void; ground(x: number, z: number): number; /** 農夫に頭突きされた */ ram(dx: number, dz: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number, x: number, z: number): void };
-/** ぶたれたり、飛ばされたりしたあとの動き。reel: ぶたれてよろける / fly: 飛んでいる / down: のびている / pit: 泉の中 / up: 起きあがる / mad: 怒って追いかけてくる */
+/** ぶたれたり、飛ばされたりしたあとの動き。reel: ぶたれてよろける / fly: 飛んでいる / down: のびている / pit: 穴の底 / up: 起きあがる / mad: 怒って追いかけてくる */
 type Hit = { s: 'reel' | 'fly' | 'down' | 'pit' | 'up' | 'mad'; t: number; y: number; vx: number; vy: number; vz: number; /** 体のかたむき */ a: number; /** 1秒に回る角度 */ w: number; /** 飛びおわりのかたむき */ end: number };
 type Pose = 'run' | 'dig' | 'idle' | 'bag';
 type Man = { n: number; o: THREE.Group; mix: THREE.AnimationMixer; act: Record<Pose, THREE.AnimationAction>; cur: Pose; mesh: THREE.SkinnedMesh[]; hand: THREE.Object3D; sack: THREE.Object3D; mark: THREE.Sprite; cage: Cage; look: number; x: number; z: number; yaw: number; v: number; path: [number, number][]; to: 'work' | 'dump' | 'post' | 'home' | ''; goal: number; think: number; /** 腕の動きの残りと、その長さ */ dig: number; len: number; did: boolean; pour: { k: number; n: number; x: number; y: number; z: number } | null; away: boolean; hit: Hit | null; /** 今日飛ばされた回数 */ hits: number };
@@ -55,7 +55,7 @@ export class Folk {
   private post(n: number): [number, number] { return [DOOR.x + 2.5 + n * 1.05, DOOR.z - 1.5 + n * 0.35]; }
   /** 朝、小屋の前にならぶ */
   line() { for (const m of this.men) { [m.x, m.z] = this.post(m.n); m.yaw = -0.35; m.path = []; m.to = ''; m.goal = -1; m.think = 1 + m.n * 0.5; m.dig = 0; m.did = true; m.pour = null; m.away = false; m.hit = null; m.hits = 0; m.o.rotation.set(0, m.yaw, 0); this.dizzy[m.n].visible = false; m.v = 0; m.o.visible = true; } }
-  /** 通れるます目。コンベアは、またいで通る。flow: 泉まで流れるコンベア */
+  /** 通れるます目。コンベアは、またいで通る。flow: 穴まで流れるコンベア */
   lay(walk: (i: number, j: number) => boolean, flow: number[]) { for (let k = 0; k < N; k++) this.open[k] = walk(bi(k), bj(k)) ? 1 : 0; this.lane = flow; this.beside = new Set(flow.flatMap((e) => DIR.map(([x, z]) => bkey(bi(e) + x, bj(e) + z)))); for (const m of this.men) { m.path = []; if (m.to !== 'home') { m.to = ''; m.goal = -1; } } }
   /** 見ている農夫 */
   look(eye: THREE.Vector3, fwd: THREE.Vector3) { let r = -1, best = 0.9; for (const m of this.men) { if (m.away || m.hit) continue; const x = m.x - eye.x, y = 0.75 - eye.y, z = m.z - eye.z, d = Math.hypot(x, y, z), c = (x * fwd.x + y * fwd.y + z * fwd.z) / d; if (d < 2.9 && c > best) { best = c; r = m.n; } } return r; }
@@ -88,10 +88,10 @@ export class Folk {
     if (q.s === 'fly') {
       q.vy -= FALL * dt; q.y += q.vy * dt; q.a = Math.max(q.end, q.a + q.w * dt); const x = m.x + q.vx * dt, z = m.z + q.vz * dt, free = (a: number, b: number) => this.open[cell(a, b)] || belts.inPit(a, b, 0.5);
       if (free(x, z) || !free(m.x, m.z)) { m.x = x; m.z = z; } else { q.vx *= -0.45; q.vz *= -0.45; }
-      if (wet && q.y < -0.7) { q.s = 'pit'; q.t = 0; h.sfx('poof', 0.9, 0.6, m.x, m.z); belts.eat(); }
+      if (q.y < (wet ? -4 : -0.5)) { q.s = 'pit'; q.t = 0; h.sfx('poof', 0.9, 0.5, m.x, m.z); }
       else if (!wet && q.y <= gy && q.vy < 0) { q.y = gy; if (q.vy < -3.4) { q.vy *= -0.32; q.vx *= 0.5; q.vz *= 0.5; q.a = q.end; h.sfx('cut', 0.6, 0.5, m.x, m.z); } else { q.s = 'down'; q.t = 0; q.a = -Math.PI / 2; h.sfx('cut', 0.4, 0.45, m.x, m.z); } }
-    } else if (q.s === 'pit') { // 泉に落ちたら、しばらくして吹き出される
-      if (q.t > 1.1) { const s = Math.random() < 0.5 ? -1 : 1, a = s * (0.5 + Math.random() * 0.5); m.x = PIT.x; m.z = PIT.z; Object.assign(q, { s: 'fly', t: 0, y: 0.2, vx: Math.sin(a) * 3.4, vy: 8.6, vz: -Math.cos(a) * 3.4, a: 0, end: -Math.PI * 4.5, w: (-Math.PI * 4.5 * FALL) / 17.2 }); m.yaw = Math.atan2(-q.vx, -q.vz); belts.eat(); h.sfx('poof', 1, 0.9, m.x, m.z); h.sfx('wind', 0.6, 1.2, m.x, m.z); }
+    } else if (q.s === 'pit') { // 穴に落ちたら、しばらくして投げ返される
+      if (q.t > 0.9 || !belts.open) { const s = Math.random() < 0.5 ? -1 : 1, a = s * (0.5 + Math.random() * 0.5); m.x = PIT.x; m.z = PIT.z; Object.assign(q, { s: 'fly', t: 0, y: 0.2, vx: Math.sin(a) * 3.4, vy: 8.6, vz: -Math.cos(a) * 3.4, a: 0, end: -Math.PI * 4.5, w: (-Math.PI * 4.5 * FALL) / 17.2 }); m.yaw = Math.atan2(-q.vx, -q.vz); h.sfx('poof', 1, 0.9, m.x, m.z); h.sfx('wind', 0.6, 1.2, m.x, m.z); }
     } else if (q.s === 'down') { q.y = gy; if (q.t > 1.7) { q.s = 'up'; q.t = 0; } }
     else if (q.s === 'up') { q.y = gy; q.a = -Math.PI / 2 * (1 - Math.min(1, q.t / 0.45)) ** 2; if (q.t > 0.45) m.yaw += turn(Math.atan2(you.x - m.x, you.z - m.z) - m.yaw) * Math.min(1, dt * 9); if (q.t > 1.25) { if (m.hits % TEMPER === 0) { q.s = 'mad'; q.t = 0; h.sfx('wind', 0.7, 0.8, m.x, m.z); } else { m.hit = null; m.think = 0.1; } } }
     else { // 怒って走ってきて、頭突き

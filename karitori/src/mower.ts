@@ -50,10 +50,10 @@ export class Mower {
       got++; const o = Math.sign(sd || 1) * (0.6 + Math.random() * 1.1); if (room()) h.pluck(i, 0, 0, 0, this.load); else h.pluck(i, fz * o - fx * 0.4, 2.4 + Math.random() * 1.4, -fx * o - fz * 0.4, null); if (st.mowSow) h.plant(i);
     }); }
     for (const i of this.tug) if (!now.has(i)) h.pull(i, 0, 0); this.tug = now; this.slow += (Math.max(0.3, 1 - left * 0.07) - this.slow) * Math.min(1, dt * 7); if (got) { h.sfx('pop', 0.5, 0.8 + Math.random() * 0.4); if (Math.random() < 0.4) h.sfx('cut', 0.4, 0.9); }
-    // 荷台をかたむけて、泉かコンベアへあける
+    // 荷台をかたむけて、穴かコンベアへあける
     const rx = this.cx - Math.sin(this.cyaw) * 0.75, rz = this.cz - Math.cos(this.cyaw) * 0.75, full = sum(this.load.bag); let to: { x: number; z: number; pit: boolean; y?: number } | null = null;
     if (cart && full > 0) { if (belts.open && Math.hypot(rx - PIT.x, rz - PIT.z) < 2.9 + PIT.r * belts.mouth * 0.5) to = { x: PIT.x, z: PIT.z, pit: true }; else { const n = belts.near(rx, rz, 1.9); if (n) to = { x: n.x, z: n.z, pit: false }; } }
-    // 泉もコンベアもなければ、押しているあいだだけ、うしろの地面へあける
+    // 穴もコンベアもなければ、押しているあいだだけ、うしろの地面へあける
     const near = !!to; if (!to && cart && full > 0 && tipping) { const x = rx - Math.sin(this.cyaw) * 0.9, z = rz - Math.cos(this.cyaw) * 0.9; to = { x, z, pit: false, y: h.ground(x, z) + 0.1 }; }
     this.dump = !!to && (tipping || (near && this.dump && full > 0)); this.tip += ((this.dump ? 1 : 0) - this.tip) * Math.min(1, dt * (this.dump ? 4 : 6));
     if (this.dump && to && this.tip > 0.55) { this.pour += Math.max(70, st.cart / 2.2) * dt; const one = Math.max(1, Math.ceil(this.pour / 3)); for (let k = 0; k < 3 && this.pour >= 1; k++) { const c = this.load.bag.findIndex((n) => n > 0); if (c < 0) { this.pour = 0; break; } const n = Math.min(one, this.load.bag[c]); this.load.bag[c] -= n; this.pour -= n; const sx = rx + (Math.random() - 0.5) * 0.8, sz = rz + (Math.random() - 0.5) * 0.8, j = to.pit ? 1 : to.y !== undefined ? 1.2 : 0.35, p = new THREE.Vector3(sx, 0.95, sz); items.spawn(c, sx, 0.95, sz, toss(p, to.x + (Math.random() - 0.5) * j, to.pit ? 0 : to.y ?? TOP + 0.1, to.z + (Math.random() - 0.5) * j, 0.5 + Math.random() * 0.12), 0, n, true, this.load.age[c]); } if (Math.random() < 0.5) h.sfx('pop', 0.4, 0.8 + Math.random() * 0.4); } else this.pour = 0;

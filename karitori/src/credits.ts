@@ -22,6 +22,7 @@ const models: Credit[] = [
   ["Stylized conveyor belt machine", "shivamyadavrk", 'https://sketchfab.com/3d-models/08938bb836f5461c87d2733a3937279b', 'CC BY 4.0'], // packer.glb
   ["Fists (2025) | First Person Animations", "1Matzh", 'https://sketchfab.com/3d-models/c7e8f959c4094be991b02213d4e66c20', 'CC BY 4.0'], // hands1.glb
   ["Magic Portal", "nickbroad", 'https://sketchfab.com/3d-models/dc447f04768a4bfe8932d976bd2b1677', 'CC BY 4.0'], // portal.glb
+  ['Gilla - Roller Shutter', 'stripesvr', 'https://sketchfab.com/3d-models/1cc3078aa90b473190d1a15995e3da02', 'CC BY 4.0'], // gilla.glb
   ['Low Poly Stylized Cardboard Box', 'Anggo Ari Wibowo', 'https://sketchfab.com/3d-models/low-poly-stylized-cardboard-box-a1fdc8699c27419a8606fa5507f91b26', 'CC BY 4.0'], // carton.glb
   ['Open box', 'Nata Gabbiano', 'https://sketchfab.com/3d-models/open-box-2e85b6d923fc425889c91ec67c1dc243', 'CC BY 4.0'], // cartonopen.glb
   ['retro cyberpunk robot vacume', 'franklin clodfelter', 'https://sketchfab.com/3d-models/31b5c28177f746c7ba212c61c043bbab', 'CC BY 4.0'], // botB.glb
@@ -58,6 +59,9 @@ const sounds: Credit[] = [
   ['short wind noise', 'michimuc2', 'https://freesound.org/s/195937/', 'CC BY 4.0'],
   ['Rooster Calling, Close, A.wav', 'InspectorJ', 'https://freesound.org/s/439472/', 'CC BY 4.0'],
   ['leaf blower sound effect', 'Garuda1982', 'https://freesound.org/s/570377/', 'CC BY 4.0'],
+  ['thin metal sliding door close slam', 'kernschall', 'https://freesound.org/s/411107/', 'CC BY 4.0'],
+  ['big-gate-close.wav', 'newagesoup', 'https://freesound.org/s/339369/', 'CC BY 4.0'],
+  ['open rolling door 150328_0543 MS.wav', 'klankbeeld', 'https://freesound.org/s/315943/', 'CC BY 4.0'],
   ['massive wooden door shut.aif', 'Tomlija', 'https://freesound.org/s/110104/', 'CC BY 3.0'],
   ['Watering Can Game Ready', 'KQ92', 'https://sketchfab.com/3d-models/watering-can-game-ready-8a17f1e76b8648fd9ab82f1984fbc8c4', 'CC BY 4.0'], // yard.glb
   ['Stylized Mangrove Greenhouse', 'Bársh', 'https://sketchfab.com/3d-models/stylized-mangrove-greenhouse-4ad533f838f44fa583683ab7939c6aa1', 'CC BY 4.0'], // lab.glb

@@ -46,7 +46,7 @@ export class Vacuum {
     const D = this.d.subVectors(J, this.grip).normalize(), R = this.b.crossVectors(D, UP).normalize(), k = this.grip.distanceTo(J) / this.gl.distanceTo(this.jl); this.p.crossVectors(R, D); this.rod.matrix.makeBasis(R, D.clone().multiplyScalar(k), this.p).multiply(this.toL).multiply(this.m.makeTranslation(-this.gl.x, -this.gl.y, -this.gl.z)); this.rod.matrix.premultiply(this.m.makeTranslation(this.grip.x, this.grip.y, this.grip.z));
     this.tip.set(0, 0.07, -0.05).applyMatrix4(H.matrix); const s = this.show; this.wand.scale.setScalar(s); this.wand.position.copy(N).multiplyScalar(1 - s);
   }
-  /** on: 出しているか / lift: 吹き出す、または泉をねらう / look: 見ている地面までの距離 */
+  /** on: 出しているか / lift: 吹き出す、または穴をねらう / look: 見ている地面までの距離 */
   update(dt: number, on: boolean, suck: boolean, lift: boolean, you: THREE.Vector3, face: number, look: number, solid: [number, number, number][], ground: (x: number, z: number) => number) {
     const fx = -Math.sin(face), fz = -Math.cos(face), P = this.pos; this.t += dt; if (!on && this.show < 0.02) { this.show = 0; this.group.visible = false; return; }
     const first = !this.group.visible; if (first || Math.hypot(P.x - you.x, P.z - you.z) > 6) { P.set(you.x - fx * 0.9 - fz * 0.75, 0, you.z - fz * 0.9 + fx * 0.75); this.yaw = face + Math.PI; this.v = 0; }

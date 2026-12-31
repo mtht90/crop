@@ -16,7 +16,7 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 /** 店の場所と向き、台の前に立つ所 */
 export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
-/** かざり。小屋と店の裏手と、泉のうしろに置く。畑と泉のあいだは、コンベアのために空けておく */
+/** かざり。小屋と店の裏手と、穴のうしろに置く。畑と穴のあいだは、コンベアのために空けておく */
 const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -13.6, z: 16.6 }, HAY = { x: -20.6, z: 0.4 };
 /** 温室のまんなか。入り口は、店のほう(+x)を向いている */
 export const LAB = { x: -19.4, z: 10 };

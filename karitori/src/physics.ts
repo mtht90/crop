@@ -37,7 +37,7 @@ export class Physics {
     for (const [x, z, R, h = 6] of posts) w.createCollider(r.ColliderDesc.cylinder(h / 2, R).setTranslation(x, h / 2, z).setCollisionGroups(g).setFriction(0.4), b);
     // 柵。左右と奥の三方
     const rail = (x: number, z: number, hx: number, hz: number) => w.createCollider(r.ColliderDesc.cuboid(hx, 0.46, hz).setTranslation(x, 0.46, z).setCollisionGroups(g).setFriction(0.5), b); for (const e of [-X, X]) rail(e, (front + back) / 2, 0.07, (front - back) / 2); rail(0, back, X, 0.07);
-    // 泉のふち。内側へかたむいていて、のった物はすべり落ちる
+    // 穴のふち。内側へかたむいていて、のった物はすべり落ちる
     const k = 20, rr = PIT.r * B.mouth * 1.25, half = PIT.r * B.mouth * 0.25; for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2, c = Math.cos(a / 2), s = Math.sin(a / 2), S = Math.sin(0.17), C = Math.cos(0.17), q = { x: s * S, y: s * C, z: c * S, w: c * C }; w.createCollider(r.ColliderDesc.cuboid(half, 0.09, (Math.PI * rr) / k + 0.03).setTranslation(PIT.x + Math.cos(a) * rr, 0.08, PIT.z - Math.sin(a) * rr).setRotation(q).setCollisionGroups(g).setFriction(0.15), b); }
     for (const q of this.by.values()) q.body!.wakeUp();
   }
