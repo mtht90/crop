@@ -14,7 +14,7 @@ export type FrontHooks = { start(): void; opt(keys: unknown): void; wipe(): void
 type Opt = keyof typeof OPT; type Row = [Opt, string, 'bar', number, number, number, (v: number) => string] | [Opt, string, 'pick', [number, string][]];
 const pct = (v: number) => `${Math.round(v * 100)}`, onOff: [number, string][] = [[0, tr('オフ')], [1, tr('オン')]];
 const TABS: [string, Row[]][] = [
-  [tr('画面'), [['lang', 'Language / 言語', 'pick', [[0, '日本語'], [1, 'English']]], ['quality', tr('画質'), 'pick', [[0.7, tr('軽い')], [1, tr('ふつう')], [1.5, tr('きれい')]]], ['fov', tr('視野の広さ'), 'bar', 60, 95, 1, String], ['bright', tr('明るさ'), 'bar', 0.7, 1.4, 0.05, pct], ['bob', tr('歩くときのゆれ'), 'pick', onOff], ['fps', tr('フレーム数の表示'), 'pick', onOff]]],
+  [tr('画面'), [['lang', 'Language / 言語', 'pick', [[0, '日本語'], [1, 'English']]], ['quality', tr('画質'), 'pick', [[0.7, tr('軽い')], [1, tr('ふつう')], [1.5, tr('きれい')]]], ['fov', tr('視野の広さ'), 'bar', 60, 95, 1, String], ['bright', tr('明るさ'), 'bar', 0.7, 1.4, 0.05, pct], ['bob', tr('歩くときのゆれ'), 'pick', onOff], ['gore', tr('流血'), 'pick', onOff], ['fps', tr('フレーム数の表示'), 'pick', onOff]]],
   [tr('音'), [['all', tr('全体'), 'bar', 0, 1, 0.05, pct], ['se', tr('効果音'), 'bar', 0, 1, 0.05, pct], ['bgm', tr('音楽'), 'bar', 0, 1, 0.05, pct]]],
   [tr('操作'), [['sens', tr('マウスの感度'), 'bar', 0.3, 2.5, 0.1, (v) => v.toFixed(1)], ['flip', tr('上下を逆にする'), 'pick', onOff], ['duck', tr('しゃがみ'), 'pick', [[0, tr('押しているあいだ')], [1, tr('押して切りかえ')]]]]],
 ];

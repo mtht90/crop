@@ -10,7 +10,7 @@ export const TRY = (() => { try { const v = sessionStorage.getItem('karitori.try
 export const SLOTS = 3, SLOT = Math.min(SLOTS - 1, Math.max(0, Math.floor(+(read('karitori.slot') ?? 0)) || 0));
 const keyOf = (n: number) => 'karitori.save.v5' + (n ? `.${n + 1}` : ''), KEY = keyOf(SLOT), OLD = SLOT ? [] : ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
 export type Peek = { day: number; farm: number; coins: number; own: number[]; paid: boolean };
-export const OPT = { sens: 1, all: 1, se: 0.7, bgm: 0.4, quality: 1, fov: 72, bright: 1, bob: 1, flip: 0, duck: 0, fps: 0, /** 0 日本語 / 1 英語 */ lang: ENGLISH ? 1 : 0 };
+export const OPT = { sens: 1, all: 1, se: 0.7, bgm: 0.4, quality: 1, fov: 72, bright: 1, bob: 1, flip: 0, duck: 0, fps: 0, /** 血を見せる */ gore: 1, /** 0 日本語 / 1 英語 */ lang: ENGLISH ? 1 : 0 };
 const C = MAXN * MAXN, SOILS = TRACKS[1].nodes;
 export const cx = (i: number) => ((i % MAXN) - (MAXN - 1) / 2) * SPACING;
 export const cz = (i: number) => FRONT - Math.floor(i / MAXN) * SPACING;
@@ -284,6 +284,8 @@ export class Game {
   /** 黒板で解いた決まり(1つ5%)と、品評会の1位(1回10%)の上乗せ */
   fame(c: number) { return (1 + 0.05 * this.lab.mark[c].filter((m) => m === 2).length) * (1 + 0.1 * this.wins[c]); }
   gain(v: number) { this.coins += v; this.earned += v; this.lap += v; this.rec.coins += v; }
+  /** 金の作物が n 個、穴に入った。傷んでいると安い */
+  golden(c: number, n: number, age: number) { const v = this.goldValue(c) * n * FRESH[stageOf(age)]; this.rec.gold += n; this.gain(v); return v; }
   goldValue(c: number) { return CROPS[c].price * this.st.price * this.st[('p' + c) as StatId] * GOLD * this.st.goldX; }
 
   // ---- 温室 ----
@@ -365,7 +367,7 @@ export class Game {
     for (const i of l) if (ripe.has(i)) this.plant(i, 0, 1, this.dawn()); else this.plant(i, 0, 0.04 + Math.random() * 0.22);
   }
   /** loose: 地面や空中にある分。読みなおしても失わないよう、売れたことにする / boxes: 木箱の中身 */
-  save(loose: number[], boxes: number[][], cages: number[][]) {
+  save(loose: number[], boxes: number[][], cages: number[][], au: number[] = []) {
     if (TRY >= 0) return;
     // 26万株でも一瞬で終わるよう、文字の番号を直接ならべる
     const n = this.st.n, F = new Uint8Array(n * n), S = new Uint8Array(n * n), M = new Uint8Array(n * n); let k = 0, any = 0;
@@ -375,7 +377,7 @@ export class Game {
     }
     const text = (a: Uint8Array) => new TextDecoder('latin1').decode(a), f = text(F), sap = text(S);
     const { coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, opt, grown, stock, order, parcels, points, farm, lap, past, moving, paid } = this;
-    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, sap, rich: any ? text(M) : '', side: MAXN })); } catch { /* 保存できない環境では何もしない */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, au, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, sap, rich: any ? text(M) : '', side: MAXN })); } catch { /* 保存できない環境では何もしない */ }
   }
   private labOut() { const L = this.lab; return { ...L, odd: [...L.odd], done: [...L.done].slice(-400), now: this.now }; }
   private labIn(d: Record<string, unknown>) {
@@ -409,7 +411,7 @@ export class Game {
       this.rec = { got: list(d.rec?.got), sold: list(d.rec?.sold), coins: num(d.rec?.coins), gold: num(d.rec?.gold), lost: num(d.rec?.lost), fresh: num(d.rec?.fresh), hauled: num(d.rec?.hauled), pay: num(d.rec?.pay), rank: Math.min(4, Math.floor(num(d.rec?.rank))), prize: num(d.rec?.prize) };
       this.seed = this.has(d.seed | 0) ? d.seed | 0 : 0; this.tool = d.tool === 1 && this.st.fork ? 1 : d.tool === 2 && this.st.vac ? 2 : d.tool === 4 && this.st.ham ? 4 : d.tool === 5 && this.bombs ? 5 : d.tool === 6 ? 6 : 0; this.can = Number.isFinite(d.can) ? Math.min(this.st.can, num(d.can)) : this.st.can;
       if (d.lab && typeof d.lab === 'object') { const old = Math.floor(num(d.side)) || 144; if (old !== MAXN && Array.isArray(d.lab.odd)) d.lab.odd = d.lab.odd.map((q: [number, number]) => { const i = Math.floor(num(q?.[0])); return [Math.floor(i / old) * MAXN + (i % old) + (MAXN - old) / 2, q?.[1]]; }); this.labIn(d.lab); } this.wins = list(d.wins).map(Math.floor); this.cups = Math.floor(num(d.cups)); this.fairs = Math.floor(num(d.fairs)); if (d.fair && this.phase !== 'hut') this.fair = { c: Math.min(6, Math.floor(num(d.fair.c))), foes: [0, 1, 2].map((k) => num(d.fair.foes?.[k])), mine: num(d.fair.mine) };
-      if (this.open) list(d.loose).forEach((n, c) => this.gain(n * this.value(c)));
+      if (this.open) list(d.loose).forEach((n, c) => this.gain(n * this.value(c))); if (this.open) list(d.au).forEach((n, c) => this.gain(n * this.goldValue(c)));
       let k = 0; const f = String(d.f ?? ''), sap = String(d.sap ?? '');
       if (f.length !== FIELD[this.st.field] ** 2) { this.fresh(); this.prune(); return true; }
       { const m = String(d.rich ?? ''); let j = 0; if (m.length === f.length) for (const i of this.grid()) this.rich[i] = +m[j++] || 0; }

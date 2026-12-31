@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Assets } from './assets';
+import type { Sfx } from './audio';
 import { TOP, type Belts } from './belts';
-import { BH, BW, CELL, CROPS, DIR, OI, OJ, aged, bi, bj, bkey, bx, bz, type Stats } from './data';
+import { BH, BW, CELL, CROPS, DIR, OI, OJ, aged, bi, bj, bkey, bx, bz, goldOut, type Stats } from './data';
 import ICONS from './icons.json';
 import type { Item, Items } from './items';
 import type { Dock, Game } from './state';
@@ -12,7 +13,7 @@ type Pose = { y: number; r: number; h: number; p: number; w: number };
 type Bot = { n: number; o: THREE.Object3D; wheels: THREE.Object3D[]; basket: THREE.Object3D; mark: THREE.Sprite; cage: Cage; x: number; z: number; yaw: number; v: number; path: number[]; to: 'work' | 'dock' | 'park' | 'charge' | ''; arm: Arm | null; /** 電池(0〜1)と、向かっている充電台。lift: 台の上にのった高さ / mx, mz, my: この一コマで動いた分 */ pow: number; pad: Pad | null; lift: number; mx: number; mz: number; my: number; held: boolean; think: number; block: number; tries: number; ghost: number; lost: number; /** 次に、畑のすみずみまで探してよい時刻 */ wide: number; bob: number; tug: Set<number>; up: number; /** 帰り道の電池を、次に見なおすまでの秒 */ chk: number };
 type Arm = { k: number; x: number; z: number; belt: number; dock: number; dx: number; dz: number; o: THREE.Object3D; parts: THREE.Object3D[]; pose: Pose; from: Pose; step: number; t: number; line: Bot[]; pop: number; spill: number; /** 落ちている作物を拾う動き。-1 は休み */ pk: number; grip: Item[]; tx: number; tz: number; rest: number };
 type Pad = { q: Dock; x: number; z: number; o: THREE.Object3D; line: Bot[]; pop: number };
-export type RobotHooks = { /** 1株抜く。cage があれば、その中へ */ pluck(i: number, vx: number, vz: number, cage: Cage | null): void; pull(i: number, lift: number, shake: number): void; plant(i: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind' | 'punch' | 'thud', vol: number, rate: number, x: number, z: number): void };
+export type RobotHooks = { /** 1株抜く。cage があれば、その中へ */ pluck(i: number, vx: number, vz: number, cage: Cage | null): void; pull(i: number, lift: number, shake: number): void; plant(i: number): void; sfx(n: Sfx, vol: number, rate: number, x: number, z: number): void };
 
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0), N = BW * BH, SEAT = 0.475, HANG = 0.486;
 // アームの寸法(build-robots.mjs が出す数字)と、ルンバがとまる距離
@@ -210,7 +211,7 @@ export class Robots {
     // ひっくり返っているあいだ、少しずつこぼれる
     if ((a.step === 3 && p.w > 1.5) || a.step === 4) {
       const [bx0, bz0] = [Math.abs(DIR[a.belt][1]), Math.abs(DIR[a.belt][0])], one = Math.max(1, Math.ceil(st.cage / 26)); a.spill += dt * st.armV * (st.cage / one) * 1.5; if (a.step === 4 && a.t >= T) a.spill = 99;
-      for (; a.spill >= 1; a.spill--) { const c = b.cage.bag.findIndex((n) => n > 0); if (c < 0) { a.spill = 0; break; } const n = Math.min(one, b.cage.bag[c]), s = (Math.random() - 0.5) * 0.7, w = (Math.random() - 0.5) * 0.3, cxx = a.x + DIR[a.belt][0] * CELL, czz = a.z + DIR[a.belt][1] * CELL; b.cage.bag[c] -= n; items.spawn(c, cxx + bx0 * s + bz0 * w, TOP + 0.42 + Math.random() * 0.15, czz + bz0 * s + bx0 * w, new THREE.Vector3(0, -0.4, 0), 0, n, true, b.cage.age[c]); if (Math.random() < 0.5) h.sfx('pop', 0.35, 0.8 + Math.random() * 0.3, a.x, a.z); }
+      for (; a.spill >= 1; a.spill--) { const c = b.cage.bag.findIndex((n) => n > 0); if (c < 0) { a.spill = 0; break; } const n = Math.min(one, b.cage.bag[c]), s = (Math.random() - 0.5) * 0.7, w = (Math.random() - 0.5) * 0.3, cxx = a.x + DIR[a.belt][0] * CELL, czz = a.z + DIR[a.belt][1] * CELL; const au = goldOut(b.cage.bag, c, n); b.cage.bag[c] -= n; items.spawn(c, cxx + bx0 * s + bz0 * w, TOP + 0.42 + Math.random() * 0.15, czz + bz0 * s + bx0 * w, new THREE.Vector3(0, -0.4, 0), 0, n, true, b.cage.age[c], au); if (Math.random() < 0.5) h.sfx('pop', 0.35, 0.8 + Math.random() * 0.3, a.x, a.z); }
     }
     if (a.t < T) return; a.t = 0; a.from = { ...a.pose };
     if (a.step === 0) { b.held = true; h.sfx('cut', 0.6, 0.6, a.x, a.z); } if (a.step === 2) { a.spill = 1; h.sfx('poof', 0.4, 1.2, a.x, a.z); } if (a.step === 1 || a.step === 5) h.sfx('wind', 0.35, 0.8, a.x, a.z);

@@ -1,5 +1,5 @@
 // 効果音は WebAudio、曲は <audio> で鳴らす
-const SFX = ['cut', 'coin', 'pop', 'poof', 'click', 'hover', 'buy', 'error', 'fanfare', 'wind', 'rooster', 'door', 'vac', 'shut', 'open', 'step1', 'step2', 'step3', 'step4', 'pluck', 'dig', 'thud', 'box', 'punch', 'boom'] as const;
+const SFX = ['cut', 'coin', 'pop', 'poof', 'click', 'hover', 'buy', 'error', 'fanfare', 'wind', 'rooster', 'door', 'vac', 'shut', 'open', 'step1', 'step2', 'step3', 'step4', 'pluck', 'dig', 'thud', 'box', 'punch', 'boom', 'sock1', 'sock2', 'crack', 'splat', 'ouch1', 'ouch2', 'ouch3', 'ouch4'] as const;
 /** 鳴りつづける音と、くり返す長さ(秒)。ファイルの終わりには、つなぎ目がわからないよう、はじめの0.4秒がもう一度入っている */
 const LOOP = { birds: 36, crickets: 9, belt: 6, robot: 4, engine: 8, water: 4.6 } as const;
 export type Loop = keyof typeof LOOP;

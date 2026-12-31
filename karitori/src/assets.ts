@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export type Assets = { part: (n: string) => THREE.Mesh[]; geo: (n: string) => THREE.BufferGeometry; make: (n: string) => THREE.Group; /** 動く部品のつながりを残したまま、1つ作る */ rig: (n: string) => THREE.Object3D; tex: Record<'grass' | 'soil' | 'tufts' | 'plants' | 'sky' | 'stars', THREE.Texture>; hands: { scene: THREE.Group; animations: THREE.AnimationClip[] }; /** 農夫 */ folk: { scene: THREE.Group; animations: THREE.AnimationClip[] } };
+export type Assets = { part: (n: string) => THREE.Mesh[]; geo: (n: string) => THREE.BufferGeometry; make: (n: string) => THREE.Group; /** 動く部品のつながりを残したまま、1つ作る */ rig: (n: string) => THREE.Object3D; tex: Record<'grass' | 'soil' | 'tufts' | 'plants' | 'sky' | 'stars' | 'blood', THREE.Texture>; hands: { scene: THREE.Group; animations: THREE.AnimationClip[] }; /** 農夫 */ folk: { scene: THREE.Group; animations: THREE.AnimationClip[] } };
 export async function loadAssets(onStep: (k: number) => void): Promise<Assets> {
   let done = 0; const tick = <T>(v: T) => { onStep(++done / 17); return v; };
-  const tl = new THREE.TextureLoader(), names = ['grass', 'soil', 'tufts', 'plants', 'sky', 'stars'] as const;
+  const tl = new THREE.TextureLoader(), names = ['grass', 'soil', 'tufts', 'plants', 'sky', 'stars', 'blood'] as const;
   // 中の絵は <img> で読む(fetch(blob:) を禁じている置き場所でも動くように)
   const gl = new GLTFLoader().register((p) => { (p as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; });
   const [g, hd, ho, ro, to, sp, vc, fk, bm, yd, lb, ...ts] = await Promise.all([gl.loadAsync('./models/farm.glb').then(tick), gl.loadAsync('./models/hands.glb').then(tick), gl.loadAsync('./models/holes.glb').then(tick), gl.loadAsync('./models/robo.glb').then(tick), gl.loadAsync('./models/tools.glb').then(tick), gl.loadAsync('./models/shop.glb').then(tick), gl.loadAsync('./models/vac.glb').then(tick), gl.loadAsync('./models/folk.glb').then(tick), gl.loadAsync('./models/bomb.glb').then(tick), gl.loadAsync('./models/yard.glb').then(tick), gl.loadAsync('./models/lab.glb').then(tick), ...names.map((n) => tl.loadAsync(`./tex/${n}.webp`).then(tick))]);

@@ -19,7 +19,7 @@ export const FEATS: Feat[] = [
   feat('seeds', tr('種のコレクター'), tr('7種類の種をすべて買えるようにする'), 4, { to: (g) => [CROPS.filter((_, c) => g.has(c)).length, CROPS.length] }),
   feat('kinds', tr('なんでも屋'), tr('7種類の作物を、1日ですべて売る'), 'crop', { to: (g) => [g.rec.sold.filter((n) => n > 0).length, CROPS.length] }),
   feat('fresh', tr('朝どれ一番'), tr('とれたてを、1日に1,000個売る'), 1, { to: (g) => [g.rec.fresh, 1000] }),
-  feat('gold', tr('一攫千金'), tr('金の作物を抜く'), 5, { gold: true, ok: (g) => g.rec.gold > 0 }),
+  feat('gold', tr('一攫千金'), tr('金の作物を穴に入れる'), 5, { gold: true, ok: (g) => g.rec.gold > 0 }),
   feat('giant', tr('よいしょ'), tr('巨大作物を穴に落とす'), 6),
 
   feat('full', tr('満タン'), tr('木箱をいっぱいにして、穴へ落とす'), 'crate'),

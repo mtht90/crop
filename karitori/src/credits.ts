@@ -34,6 +34,7 @@ const models: Credit[] = [
   ['Low Poly Charging Station', 'vadzaecc', 'https://sketchfab.com/3d-models/60c2ed77623149d7b45e1d58b7360cb1', 'CC BY 4.0'], // charger.glb
   ['Wooden Mallet', 'Benaldju', 'https://sketchfab.com/3d-models/f688177a956f4389ad7754e3846c3557', 'CC BY 4.0'], // mallet.glb
   ['Dynamite bundle', 'DJMaesen', 'https://sketchfab.com/3d-models/6d333be39e454b458d48ad86f8a78df4', 'CC BY 4.0'], // bomb.glb
+  ['blood decals psx', 'raydev', 'https://sketchfab.com/3d-models/blood-decals-psx-d036a3b7b3d24e2d84b06905f3d301fe', 'CC BY 4.0'], // tex/blood.webp
   ['Earl Pat Tato', 'TooManyDemons', 'https://sketchfab.com/3d-models/21efe4bdd8c0442aa08eaee5776e7df0', 'CC BY 4.0'], // folk.glb
   ['Vacuum Cleaner', 'Rescue3D Assets', 'https://sketchfab.com/3d-models/ff52b849a1c84e7d89a9319977a6cdbc', 'CC BY 4.0'], // vac.glb
   ['Hand-Painted Fish Market Stall', 'duckcracker02', 'https://sketchfab.com/3d-models/cf2ed4d11385403d980fea31a0102093', 'CC BY 4.0'], // 店の屋台
@@ -74,6 +75,13 @@ const sounds: Credit[] = [
   ['Small_Wooden_Crate_Knocked_Over.wav', 'Tdude9000', 'https://freesound.org/s/138308/', 'CC BY 3.0'],
   ['Opening a small cardboard box', 'Aiwha', 'https://freesound.org/s/415488/', 'CC BY 4.0'],
   ['Body_Hit_3.wav', 'twisterman', 'https://freesound.org/s/151567/', 'CC BY 3.0'],
+  ['Intense Punch', 'damnsatinist', 'https://freesound.org/s/493916/', 'CC BY 4.0'],
+  ['First person face punch 1', 'jorickhoofd', 'https://freesound.org/s/189159/', 'CC BY 4.0'],
+  ['punch_face_deep.wav', 'sjturia', 'https://freesound.org/s/370925/', 'CC BY 3.0'],
+  ['Smashing head on wall', 'pfranzen', 'https://freesound.org/s/377157/', 'CC BY 4.0'],
+  ['Breaking bones.wav', 'ScouseMouseJB', 'https://freesound.org/s/333910/', 'CC BY 4.0'],
+  ['Messy Splat 3a', 'FoolBoyMedia', 'https://freesound.org/s/237928/', 'CC BY 4.0'],
+  ['OuchPain.flac', 'qubodup', 'https://freesound.org/s/188057/', 'CC BY 3.0'],
   ['ExplosionBombBlastDistantMuffled_LikeCinematicBoom_4_48k32bit.wav', 'zimbot', 'https://freesound.org/s/121371/', 'CC BY 4.0'],
   ['massive wooden door shut.aif', 'Tomlija', 'https://freesound.org/s/110104/', 'CC BY 3.0'],
   ['Watering Can Game Ready', 'KQ92', 'https://sketchfab.com/3d-models/watering-can-game-ready-8a17f1e76b8648fd9ab82f1984fbc8c4', 'CC BY 4.0'], // yard.glb

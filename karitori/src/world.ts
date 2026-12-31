@@ -17,9 +17,9 @@ export const HUT = { x: -10.6, z: 2.4, ry: 0.55 }, DOOR = new THREE.Vector3(-9.0
 export const SHOP = { x: -11.4, z: 10.9, ry: 1.12 }, STAND = new THREE.Vector3(SHOP.x + Math.sin(SHOP.ry) * 1.75, 0, SHOP.z + Math.cos(SHOP.ry) * 1.75);
 /** ぶつかる物 [x, z, 半径] */
 /** かざり。小屋と店の裏手と、穴のうしろに置く。畑と穴のあいだは、コンベアのために空けておく */
-const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -13.6, z: 16.6 }, HAY = { x: -20.6, z: 0.4 };
-/** 温室のまんなか。入り口は、店のほう(+x)を向いている */
-export const LAB = { x: -19.4, z: 10 };
+const CRATES = { x: PIT.x + 3.6, z: PIT.z + 4.6 }, LAMP2 = { x: PIT.x + 1.9, z: PIT.z + 2.7 }, CART = { x: -13.6, z: 16.6 }, HAY = { x: -24.6, z: 0.5 };
+/** 温室のまんなか。入り口は、店のほう(+x)を向いている。いちばん大きくなった小屋(z 12.8 まで)に当たらない所 */
+export const LAB = { x: -19.4, z: 19.2 };
 /** 品評会の台 */
 export const FAIR = { x: -8.7, z: 15.2, w: 4.6, d: 0.86 };
 /** 温室の中か、すぐ外か */
@@ -36,7 +36,7 @@ const rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; ret
 const WINGS: { parts: [string, number, number, number, number][]; solid: [number, number, number][]; smoke: [number, number, number][]; /** 次の棟が建つと、なくなる */ gone?: boolean }[] = [
   { parts: [['hutTower', -3.3, 0.5, 0.5, 0.78]], solid: [[-3.3, 0.5, 1.9]], smoke: [[-3.0, 0.1, 4.7]], gone: true },
   { parts: [['hutMain', 0, 0, 0, 1]], solid: [[-5.3, -0.2, 3.3], [-5.0, 2.2, 1.9], [-2.3, -0.2, 1.1]], smoke: [[-5.45, -0.55, 7.7]] },
-  { parts: [['hutTent', 0, 0, 0, 1], ['hutTower', -3.1, -2.7, 0, 1.55]], solid: [[-8.6, 0, 1.6], [-3.1, -2.7, 2.9]], smoke: [[-2.7, -3.65, 9.2]] },
+  { parts: [['hutTent', 0, 0, 0, 1], ['hutTower', -4.9, -3.3, 0, 1.25]], solid: [[-8.6, 0, 1.6], [-4.9, -3.3, 2.35]], smoke: [[-4.58, -4.07, 7.4]] },
   { parts: [['hutTower', -9.4, -1.2, 0.3, 2.0]], solid: [[-9.4, -1.2, 4.2]], smoke: [[-8.9, -2.4, 11.9]] },
 ];
 export class World {
@@ -95,7 +95,7 @@ export class World {
   /** 土地が広がる前の、草・花・遠くの木・岩の置き方 */
   private first: (() => void)[] = []; /** 土地に合わせて置きなおす物。rnd は毎回同じ列 */ private relays: ((rnd: () => number) => void)[] = []; private big = false; /** 広がった土地に立つ木 */ private far: [number, number, number][] = []; /** 土地が変わったとき(物理演算の地面を作りなおす) */ onLand: () => void = () => {};
   private relay() {
-    const wide = LAND.w > 36.01, turf = this.lab; if (turf) this.mow(false); this.shape(); this.far = []; const fog = this.scene.fog as THREE.Fog; fog.near = wide ? 80 : 55; fog.far = 230 + (LAND.d - 46) * 1.7;
+    const wide = LAND.w > 36.01, turf = !!this.turf; if (turf) this.mow(false); this.shape(); this.far = []; const fog = this.scene.fog as THREE.Fog; fog.near = wide ? 80 : 55; fog.far = 230 + (LAND.d - 46) * 1.7;
     if (wide) { let s = 41; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (const f of this.relays) f(r); } else if (this.big) for (const f of this.first) f();
     this.big = wide; if (turf) this.mow(true); this.lodAt.x = 1e9; this.onLand();
   }
@@ -117,7 +117,7 @@ export class World {
     const few = variants.map((v) => thin(v, 6)), rare = variants.map((v) => thin(v, 13)); const bark = (this.a.part('trunk1')[0].material as THREE.MeshLambertMaterial).clone(); bark.color.setRGB(3.6, 2.5, 1.7);
     const o = new THREE.Object3D(), spots: [number, number, number][] = [];
     const tryAdd = (x: number, z: number, s: number, gap: number) => { if (Math.hypot(x - PIT.x, z - PIT.z) > 6.5 && spots.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) spots.push([x, z, s]); };
-    tryAdd(-27, 6, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-11.5, 19, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-26.5, 17.5, 1.25, 3);
+    tryAdd(-32, 3, 1.15, 3); tryAdd(27, 3, 1.3, 3); tryAdd(-8.5, 22, 1.1, 3); tryAdd(24, 12, 1.2, 3); tryAdd(-28.5, 19, 1.25, 3);
     // 畑のまわりの林。畑が広がると、かかった木から切りひらかれる
     for (let i = 0; i < 900 && spots.length < 58; i++) { const x = (rnd() * 2 - 1) * (LAND.w - 2), z = -4 - rnd() * (LAND.d * 2 - 28); if (Math.abs(x) > 8 || z < -15) tryAdd(x, z, 0.8 + rnd() * 0.6, 6.2); } const inner = spots.length;
     for (let i = 0; i < 2600 && spots.length < inner + 84; i++) { const x = (rnd() * 2 - 1) * (LAND.w + 46), z = CENTER.z + (rnd() * 2 - 1) * (LAND.d + 46), e = edge(x, z); if (e > 5 && e < 46) tryAdd(x, z, 0.95 + rnd() * 0.85, 5.6); }
@@ -204,17 +204,17 @@ export class World {
   setHut(n: number) {
     if (n === this.hutLevel) return; this.hutLevel = n; const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry), at = (x: number, z: number) => [HUT.x + (x * c + z * s) * 1.3, HUT.z + (z * c - x * s) * 1.3];
     if (!this.wings.length) this.wings = WINGS.map((w) => w.parts.map(([m, x, z, ry, k]) => { const [X, Z] = at(x, z), o = this.a.rig(m) as THREE.Object3D; o.position.set(X, 0, Z); o.rotation.y = HUT.ry + ry; o.scale.setScalar(1.3 * k); this.scene.add(o); return o; }));
-    const now = WINGS.filter((w, i) => i < n && !(w.gone && n > i + 1)); this.wings.forEach((l, i) => l.forEach((o) => { o.visible = i < n && !(WINGS[i].gone && n > i + 1); })); this.huts = [...SOLID, ...now.flatMap((w) => w.solid.map(([x, z, r]): [number, number, number] => { const [X, Z] = at(x, z); return [X, Z, r]; }))]; this.block();
+    const now = WINGS.filter((w, i) => i < n && !(w.gone && n > i + 1)); this.wings.forEach((l, i) => l.forEach((o) => { o.visible = i < n && !(WINGS[i].gone && n > i + 1); })); this.huts = [...SOLID, ...now.flatMap((w) => w.solid.map(([x, z, r]): [number, number, number] => { const [X, Z] = at(x, z); return [X, Z, r]; }))]; this.mow(false); this.mow(true); this.block();
     this.smoke.set([[0.27, -0.62, 5.95], ...now.flatMap((w) => w.smoke)].slice(n ? 0 : 99).map(([x, z, y]) => { const [X, Z] = at(x, z); return new THREE.Vector3(X, y * 1.3, Z); }));
   }
   private huts: [number, number, number][] = [...SOLID]; private lab = false; private fair = false; private turf: { m: THREE.InstancedMesh; i: number; k: THREE.Matrix4 }[] | null = null; private lawns: THREE.InstancedMesh[] = [];
   private block() { this.solid = [...this.huts, ...(this.lab ? LABWALL : []), ...(this.fair ? [-1.75, -0.9, 0, 0.9, 1.75].map((x): [number, number, number] => [FAIR.x + x, FAIR.z, 0.78]) : [])]; }
   /** 温室が建つ(中の草は刈られる) / 品評会の台が出る */
   setLab(on: boolean, fair: boolean) {
-    this.fair = fair; if (on !== this.lab) { this.lab = on; this.mow(on); } this.block();
+    this.fair = fair; if (on !== this.lab) { this.mow(false); this.lab = on; this.mow(true); } this.block();
   }
   private mow(on: boolean) {
-    if (on) { this.turf = []; const t = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (const m of this.lawns) { for (let i = 0; i < m.count; i++) { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); t.setFromMatrixPosition(k); if (inLab(t.x, t.z, 0.12)) { this.turf.push({ m, i, k }); m.setMatrixAt(i, none); } } m.instanceMatrix.needsUpdate = true; } } else { for (const { m, i, k } of this.turf ?? []) { m.setMatrixAt(i, k); m.instanceMatrix.needsUpdate = true; } this.turf = null; }
+    if (on) { const wing = this.huts.slice(SOLID.length); this.turf = []; const t = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (const m of this.lawns) { for (let i = 0; i < m.count; i++) { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); t.setFromMatrixPosition(k); if ((this.lab && inLab(t.x, t.z, 0.12)) || wing.some(([x, z, r]) => Math.hypot(x - t.x, z - t.z) < r)) { this.turf.push({ m, i, k }); m.setMatrixAt(i, none); } } m.instanceMatrix.needsUpdate = true; } } else { for (const { m, i, k } of this.turf ?? []) { m.setMatrixAt(i, k); m.instanceMatrix.needsUpdate = true; } this.turf = null; }
   }
   /** 大きくなった小屋や、温室と品評会の台が、いつか建つ所か */
   reserved(x: number, z: number) { if (inLab(x, z, 0.6) || (Math.abs(x - FAIR.x) < FAIR.w / 2 + 0.6 && Math.abs(z - FAIR.z) < 1.1)) return true; const c = Math.cos(HUT.ry), s = Math.sin(HUT.ry); return WINGS.some((w) => w.solid.some(([a, b, r]) => Math.hypot(HUT.x + (a * c + b * s) * 1.3 - x, HUT.z + (b * c - a * s) * 1.3 - z) < r + 0.3)); }

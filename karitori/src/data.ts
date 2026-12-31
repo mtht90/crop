@@ -19,8 +19,13 @@ export const stageOf = (a: number, t = AGE) => (a < t[1] ? 0 : a < t[2] ? 1 : a 
 export const toneOf = (a: number) => { let s = -1; for (let k = 1; k < 4; k++) s += Math.max(0, Math.min(1, (a - AGE[k]) / 1.5 + 1)); return s; };
 /** 入れ物の中身。age: 種類ごとの、抜いてからの秒の平均 */
 export type Load = { bag: number[]; age: number[] };
-export const pack = (l: Load, c: number, n: number, a: number) => { const m = l.bag[c]; l.age[c] = (l.age[c] * m + a * n) / (m + n); l.bag[c] += n; };
-export const none = () => CROPS.map(() => 0), aged = () => CROPS.map(() => AGE[1]);
+/** 入れ物に混じっている金の作物の数。中身の配列にくっついているので、空にすると一緒に消える */
+const AU = new WeakMap<number[], number[]>();
+export const goldIn = (bag: number[]) => AU.get(bag) ?? NOGOLD;
+/** 中身を n 個出すとき、いっしょに出る金の数。have: 出す前の数 */
+export const goldOut = (bag: number[], c: number, n: number, have = bag[c]) => { const g = AU.get(bag); if (!g?.[c]) return 0; const e = (g[c] * n) / have, k = n >= have ? g[c] : Math.min(g[c], Math.floor(e) + (Math.random() < e % 1 ? 1 : 0)); g[c] -= k; return k; };
+export const pack = (l: Load, c: number, n: number, a: number, au = 0) => { if (au) { let g = AU.get(l.bag); if (!g) AU.set(l.bag, (g = CROPS.map(() => 0))); g[c] += au; } const m = l.bag[c]; l.age[c] = (l.age[c] * m + a * n) / (m + n); l.bag[c] += n; };
+const NOGOLD: number[] = []; export const none = () => CROPS.map(() => 0), aged = () => CROPS.map(() => AGE[1]);
 export const mood = (l: Load) => l.bag.map((n, c) => (n ? stageOf(l.age[c]) : 0)).join('');
 export const SPACING = 0.45, MAXN = 512;
 /** 一辺の株の数。144(65m四方)で、はじめの土地がいっぱいになる。その先は、山と林がうしろへ下がって土地が広がり、最後は230m四方・26万株 */
@@ -34,7 +39,7 @@ export const GOLD = 25;
 
 /** 作物を売る深い穴の場所と、口の半径。畑の手前から16mほど離れている */
 /** 井戸。小屋の裏手(畑と穴のあいだには、コンベアのじゃまになる物を置かない) */
-export const WELL = { x: -14.6, z: 1.5, ry: Math.PI + 0.35 };
+export const WELL = { x: -14.3, z: 0.9, ry: Math.PI + 0.35 };
 export const PIT = { x: 1.8, z: 15, r: 1.12 };
 /** コンベアを置くます目。1ますは株2つぶんの幅で、畑の列とぴったり合う。畑の手前から穴までは18ますで、1本6ますのコンベアが3本 */
 export const CELL = SPACING * 2, LONG = 6, BW = 272, BH = 300, OI = 136, OJ = 272, DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -229,7 +234,7 @@ const T: Record<Branch, Row[]> = {
     ['bm2', 4, -2, '火薬を足す', '店のボマーが強くなる。', 'bomb', 'p0', { bombR: '+0.9' }, 99000, 1],
     ['bm3', 5, -3, 'ふくろいっぱい', 'ボマーを、もっと持てる。', 'pack2', 'bm2', { bombN: '+6' }, 500000],
     ['bm4', 5, -2, '大爆発', '店のボマーが、もっと強くなる。', 'boom', 'bm2', { bombR: '+1.6' }, 1600000, 1],
-    ['g1', 3, -4, '金の作物', 'まれに金の作物が混じる。抜いたその場で大金になる。', 'sparkles', 'c2', { gold: '+0.01' }, 89000, 1],
+    ['g1', 3, -4, '金の作物', 'まれに金の作物が混じる。穴に入れると大金になる。', 'sparkles', 'c2', { gold: '+0.01' }, 89000, 1],
     ['g2', 3, -5, '金の種', '金の作物が出やすくなる。', 'apple', 'g1', { gold: '+0.015' }, 680000],
     ['g3', 3, -6, '純金', '金の作物の値うちが上がる。', 'goldstack', 'g2', { goldX: 'x2' }, 860000],
     ['x5', 2, -5, '朝日の金', '朝の1分、金が4倍。', 'grail', 'g1', { dawn: '+1', gold: '+0.005' }, 340000],

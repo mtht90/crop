@@ -80,7 +80,7 @@ export class CropView {
   private o = new THREE.Object3D(); private mats: { m: THREE.InstancedMesh; grow: THREE.InstancedBufferAttribute; /** x: うまっている割合 */ pull: THREE.InstancedBufferAttribute }[] = []; private flatT = 0;
   constructor(a: Assets) {
     const { m, depth } = leafMaterial(a.tex.plants, { crop: true, wind: 0.11, glow: 0.2 }); this.mat = m; this.depth = depth;
-    this.itemMats = [-1, 0, 1, 2].map((v) => { const q = leafMaterial(a.tex.plants, { wind: 0, glow: 0.22, tone: true }); q.tone.value = v; return q.m; }); this.itemMat = this.itemMats[1];
+    this.itemMats = [-1, 0, 1, 2, /* 金 */ 20].map((v) => { const q = leafMaterial(a.tex.plants, { wind: 0, glow: 0.22, tone: true }); q.tone.value = v; return q.m; }); this.itemMat = this.itemMats[1];
     this.items = CROPS.map((c) => item(c.id, a)); this.shapes = CROPS.map((c) => [0, 1, 2, 3].map((l) => plant(c.id, a, l)));
     const far = leafMaterial(a.tex.plants, { crop: true, wind: 0.11, glow: 0.2, mat: true }).m; this.mats = CROPS.map((_, c) => { const grow = new THREE.InstancedBufferAttribute(new Float32Array(W * W * 3), 3), pull = new THREE.InstancedBufferAttribute(new Float32Array(W * W * 3), 3), m = new THREE.InstancedMesh(this.carpet(c, grow, pull), far, W * W); m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = false; this.group.add(m); return { m, grow, pull }; });
   }

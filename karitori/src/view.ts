@@ -24,6 +24,8 @@ export class Held {
   rose(v: THREE.Vector3) { this.can.updateWorldMatrix(true, false); return v.set(0, 0.17, -0.37).applyMatrix4(this.can.matrixWorld); }
   /** 水を出しているあいだの、手ごたえ */ jet = false;
   kick(k = 1) { this.bump = Math.max(this.bump, k); }
+  /** なぐる手(1 右 / -1 左)と、つきだしの残り */ private side = 1; private jabT = 0; private hard = 0;
+  jab(side: number, hard: boolean) { this.side = side; this.jabT = 1; this.hard = hard ? 1 : 0; this.play('punch', 1.75, 0.15, 0.03); }
   /** 手の動き。speed: 早送り / from: 途中から */
   play(c: Clip, speed = 1, from = 0, fade = 0.07) { const n = this.act[c], o = this.act[this.cur]; n.reset(); n.timeScale = speed; n.time = from; n.play(); if (this.cur !== c) n.crossFadeFrom(o, fade, false); this.cur = c; this.busy = (n.getClip().duration - from) / speed; }
   /** walk: 歩みの進みぐあい(角度) / pace: 歩く速さ(0〜1)。ゆれの大きさだけを変える */
@@ -37,6 +39,8 @@ export class Held {
     this.pull.x = ease(this.pull.x, Math.max(-0.05, Math.min(0.05, -dx * 0.0016)), 14); this.pull.y = ease(this.pull.y, Math.max(-0.05, Math.min(0.05, dy * 0.0016)), 14); this.sway.x = ease(this.sway.x, this.pull.x, 14); this.sway.y = ease(this.sway.y, this.pull.y, 14);
     this.bump = Math.max(0, this.bump - dt * 5); const b = Math.sin(this.bump * Math.PI) * 0.03, bx = Math.sin(walk) * 0.012 * this.pace, by = (0.5 + 0.5 * Math.cos(walk * 2)) * 0.014 * this.pace, sx = this.sway.x, sy = this.sway.y;
     this.showH = ease(this.showH, g.tool === 0 || g.tool === 3 || (g.tool === 5 && this.tossT > 0) || grab ? 1 : 0); this.hands.visible = this.showH > 0.02; this.hands.position.set(sx + bx, -0.075 + sy - by - b * 0.6 - (1 - this.showH) * 0.5, 0.02);
+    // なぐる: いっきにつきだして、ゆっくりもどす。左手のときは、手の形を左右ぎゃくにする
+    this.jabT = Math.max(0, this.jabT - dt * 2.6); if (!this.jabT) this.side = 1; this.hands.scale.x = this.side; { const t = 1 - this.jabT, e = this.jabT ? (t < 0.19 ? (t / 0.19) ** 2 : Math.max(0, 1 - (t - 0.19) / 0.6) ** 1.6) : 0, w = 0.1 + this.hard * 0.05; this.hands.position.z -= e * 0.19; this.hands.position.y += e * 0.1; this.hands.position.x -= e * 0.05 * this.side; this.hands.rotation.set(e * (0.04 + this.hard * 0.05), e * w * this.side, -e * w * 1.4 * this.side); }
     this.show = ease(this.show, g.tool === 1 && !grab ? 1 : 0); this.fork.visible = this.show > 0.02;
     // ハンマー: ためるほど後ろへ振りかぶり、いっきに振りおろす
     this.showM = ease(this.showM, g.tool === 4 && !grab ? 1 : 0); this.maul.visible = this.showM > 0.02; { const s = slam > 0 ? Math.min(1, (1 - slam) * 3.2) : 0, hold = slam > 0 ? 1 - s : charge; this.maul.position.set(0.46 + sx - bx - s * 0.3, -0.58 + sy - by - (1 - this.showM) * 0.8 + hold * 0.2, -0.95 - hold * 0.12 - s * 0.35); this.maul.rotation.set(0.12 + hold * 0.45 - s * 1.5, 0.1, -0.12 + hold * 0.1); }

@@ -76,7 +76,9 @@ ${o.hideInField ? 'if (abs(iw.x) < uField.x + 0.35 && iw.z < -1.75 && iw.z > -uF
 /** 鮮度の色。しなびると黄ばみ、傷むと茶色くなる */
 const TONE = `#include <color_fragment>
 { float y = dot(diffuseColor.rgb, vec3(0.46, 0.46, 0.08)); vec3 c = diffuseColor.rgb;
-  c = mix(c, mix(vec3(y), c, 1.06) * 1.1, clamp(-vTone.x, 0.0, 1.0)); c = mix(c, y * vec3(1.35, 1.08, 0.42), 0.55 * clamp(vTone.x, 0.0, 1.0)); c = mix(c, y * vec3(0.92, 0.56, 0.3), 0.85 * clamp(vTone.x - 1.0, 0.0, 1.0)); diffuseColor.rgb = max(c, 0.0); }`;
+  c = mix(c, mix(vec3(y), c, 1.06) * 1.1, clamp(-vTone.x, 0.0, 1.0)); c = mix(c, y * vec3(1.35, 1.08, 0.42), 0.55 * clamp(vTone.x, 0.0, 1.0)); c = mix(c, y * vec3(0.92, 0.56, 0.3), 0.85 * clamp(vTone.x - 1.0, 0.0, 1.0)); 
+  if (vTone.x > 10.0) { float ny = normalize(vNormal).y, b = smoothstep(-0.15, 0.1, ny) * (1.0 - smoothstep(0.1, 0.75, ny) * 0.55) + smoothstep(-0.5, -1.0, ny) * 0.5; c = mix(vec3(0.33, 0.105, 0.0), vec3(1.0, 0.5, 0.02), clamp(0.15 + b * 0.75 + (y - 0.25) * 0.7, 0.0, 1.0)); } // 金の作物
+  diffuseColor.rgb = max(c, 0.0); }`;
 export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
   const tone = { value: 0 }, inject = (sh: THREE.WebGLProgramParametersWithUniforms) => {
     sh.uniforms.uNow = U.now; sh.uniforms.uTone = tone;
@@ -89,7 +91,7 @@ export function leafMaterial(map: THREE.Texture, o: Opt = {}) {
     // 裏表で明るさが変わらないようにし、葉が光を通して見えるぶんを足す
     sh.fragmentShader = 'uniform float uLit;\n' + (o.tone ? 'varying float vSink;\n' : '') + (o.crop ? 'varying float vHot;\n' : '') + (o.crop || o.tone ? 'varying vec2 vTone; uniform float uTime;\n' : '') + (o.crop || o.tone ? sh.fragmentShader.replace('#include <color_fragment>', TONE) : sh.fragmentShader)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * uLit * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}${o.crop || o.tone ? ' totalEmissiveRadiance += diffuseColor.rgb * clamp(-vTone.x, 0.0, 1.0) * (0.18 + 0.45 * pow(max(0.0, sin(uTime * 1.5 + vTone.y)), 30.0)) * uLit;' : ''}`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * uLit * ${(o.glow ?? 0.22).toFixed(2)};${o.crop ? ' totalEmissiveRadiance += diffuseColor.rgb * vHot;' : ''}${o.crop || o.tone ? ' if (vTone.x > 10.0) totalEmissiveRadiance += (diffuseColor.rgb * 0.12 + vec3(0.9, 0.62, 0.2) * pow(max(0.0, normalize(vNormal).y * 0.8 + normalize(vNormal).z * 0.6), 24.0) * (0.35 + 0.9 * pow(max(0.0, sin(uTime * 3.2 + vTone.y)), 14.0))) * uLit; totalEmissiveRadiance += diffuseColor.rgb * clamp(-vTone.x, 0.0, 1.0) * (0.18 + 0.45 * pow(max(0.0, sin(uTime * 1.5 + vTone.y)), 30.0)) * uLit;' : ''}`);
     if (o.tone) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= exp(vSink * 0.75);\n#include <opaque_fragment>'); // 穴の底へ落ちるほど暗い
   };
   m.customProgramCacheKey = () => 'leaf' + JSON.stringify(o);
