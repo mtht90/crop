@@ -53,7 +53,7 @@ export class Store {
     this.put('[data-row="bomb"]', tr`<img src="${h.pics.tool.bomb}" alt=""><p><b>ボマー</b><small>${g.bombs}/${g.st.bombN}個</small></p><button class="btn${g.bombs >= g.st.bombN || g.bombPrice > g.coins ? ' dim' : ''}" data-k="tbomb" data-t="bomb">${usd(g.bombPrice)}</button>`);
     for (const t of TRACKS) {
       const lv = t.nodes.filter((n) => g.own.has(n.id)).length, n = t.nodes[lv] as Node | undefined, [now, to] = this.step(t.id, lv, n), l = h.pics.farm[t.id];
-      this.put(`[data-row="${t.id}"]`, `<img src="${l[Math.min(l.length - 1, n ? lv + 1 : lv)]}" alt=""><p><b>${t.name}</b><small>${now}</small>${to ? `<em>${to}</em>` : ''}</p>${n ? `<button class="btn${n.cost > g.coins ? ' dim' : ''}" data-k="t${t.id}" data-t="${t.id}">${usd(n.cost)}</button>` : ''}`);
+      this.put(`[data-row="${t.id}"]`, `<img src="${l[Math.min(l.length - 1, n ? lv + 1 : lv)]}" alt=""><p><b>${t.name}</b><small>${now}</small>${to ? `<em>${to}</em>` : ''}</p>${!n ? '' : g.view(n) !== 'open' ? h.ico('lock') : `<button class="btn${n.cost > g.coins ? ' dim' : ''}" data-k="t${t.id}" data-t="${t.id}">${usd(n.cost)}</button>`}`);
     }
   }
 }

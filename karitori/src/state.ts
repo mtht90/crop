@@ -1,4 +1,4 @@
-import { GRIDS, TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
+import { GOALS, NODE, tier, GRIDS, TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
 
 import { ENGLISH } from './lang';
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
@@ -194,8 +194,14 @@ export class Game {
   view(n: Node): View {
     const own = n.pt ? this.pts : this.own; if (own.has(n.id)) return 'own';
     const k = n.need.filter((q) => own.has(q)).length;
+    if (!n.pt && tier(n.id) > this.step) return 'none'; if (n.id === GOALS[this.step] && k < n.need.length) return 'half'; // 次の目標は、買えなくても見えている
     return k === n.need.length ? 'open' : k || n.pt ? 'half' : 'none';
   }
+  private stepAt = [-1, 0];
+  /** いくつ目の目標まで来たか。先の物を持っていれば(ポイントの強化や、前の版の記録)、そこまで進んでいることにする */
+  get step() { if (this.stepAt[0] !== this.own.size) this.stepAt = [this.own.size, [...this.own].reduce((a, id) => Math.max(a, tier(id) + (GOALS.includes(id) ? 1 : 0)), 0)]; return this.stepAt[1]; }
+  /** いま目ざしている、大きな目標 */
+  get goal(): Node | undefined { return NODE.get(GOALS[this.step]); }
   canBuy(n: Node) { return this.view(n) === 'open' && (n.pt ? this.points : this.coins) >= n.cost; }
   buy(n: Node) { if (!this.canBuy(n)) return false; if (n.pt) { this.points -= n.cost; this.pts.add(n.id); this.st = this.calc(); return true; } this.coins -= n.cost; this.own.add(n.id); this.st = this.calc(); for (const w of WARES) if (n.fx[w.stat]) this.send(w.id, +n.fx[w.stat]!); return true; }
 
@@ -209,7 +215,7 @@ export class Game {
   /** 農場を売る。ポイントとその強化のほかは、なにも残らない */
   sell() {
     if (!this.canSell) return false; this.points += this.offer; this.past += this.day; this.moving = true; this.phase = 'hut';
-    Object.assign(this, { coins: 0, seeds: CROPS.map((_, i) => (i ? 0 : SEEDS0)), lap: 0, best: 0, later: 0, clock: 0, day: 1, seed: 0, tool: 0, stock: 0, stockA: 0, bots: 0, streak: 0, belts: [], arms: [], docks: [], stockD: 0, giant: null, big: [], mower: null, bombs: 0, hands: [], cages: [], order: [], parcels: [], boxes: [], extraBox: 0, buys: noBuys(), sprs: [], bins: [], sorts: [], spare: { spr: 0, bin: 0, sort: 0 }, mash: 0, muck: 0, can: BASE.can, spread: false, bag: CROPS.map(() => 0), own: new Set(), rec: blank(), fair: null, wins: CROPS.map(() => 0) }); this.uproots();
+    Object.assign(this, { coins: 0, seeds: CROPS.map((_, i) => (i ? 0 : SEEDS0)), lap: 0, best: 0, later: 0, clock: 0, day: 1, seed: 0, tool: 0, stock: 0, stockA: 0, bots: 0, streak: 0, belts: [], arms: [], docks: [], stockD: 0, giant: null, big: [], mower: null, bombs: 0, hands: [], cages: [], order: [], parcels: [], boxes: [], extraBox: 0, buys: noBuys(), sprs: [], bins: [], sorts: [], spare: { spr: 0, bin: 0, sort: 0 }, mash: 0, muck: 0, can: BASE.can, spread: false, bag: CROPS.map(() => 0), own: new Set(), stepAt: [-1, 0], rec: blank(), fair: null, wins: CROPS.map(() => 0) }); this.uproots();
     this.wet.fill(0); this.rich.fill(0); this.crop.fill(-1); this.tug.fill(0); this.empty = []; this.head = 0; this.refresh(); return true;
   }
   /** 温室をなくす。粒の並びも変わる。「苗を1つ持って」があれば、いちばんよい苗と、その作物の並びだけ残る */

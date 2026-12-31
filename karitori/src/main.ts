@@ -342,7 +342,9 @@ const q2 = new THREE.Vector3(), hand = new THREE.Vector3(), hand2 = new THREE.Ve
 function letGo(aimed: boolean) {
   setDown(); if (!items.grabbing) return; if (aimed) enterFair(); if (!items.grabbing) return; if (aimed) spend(items.box?.big !== undefined ? 8 : items.box ? 4 : 1); const to = aimed ? aimSpot(cam.position, look0) : null, big = !!items.box, v = drift.clone(); v.y = Math.max(-1.5, Math.min(4.2, v.y)); const k = Math.min(1, ((big ? 2.6 : 5.5) + g.st.thr * (big ? 0.3 : 0.5)) / Math.max(0.1, Math.hypot(v.x, v.z))); v.x *= k; v.z *= k;
   const tub = to?.tub ?? -1; if (tub >= 0 && items.box) { const k = items.box; if (k.big === undefined) { items.pour(k, items.tubs[tub]); snd.sfx('poof', 0.5, 0.8); } v.set(-q.x * 0.6, 1, -q.z * 0.6); }
-  items.release(to && !(tub >= 0 && items.box) ? { ...to, y: to.pit ? 0 : to.y } : null, v); throwT = 0.15; snd.sfx('wind', to ? 0.5 : 0.2, big ? 0.8 : 1.4); held.play(to ? 'punch' : 'put', 2.4, 0.12);
+  // コンベアへは、中身だけあける。空の箱は足もとに残る(「帰ってくる箱」があれば、畑へ飛んで帰る)
+  const lay = !!to && !to.pit && tub < 0 && !!items.box && items.box.big === undefined && items.box.bag.some((n) => n > 0); if (lay) { const k = items.box!, n = k.bag.reduce((x, y) => x + y, 0); if (n >= g.st.bag) { feats.hit('full'); if (g.st.bulk) { const e = k.bag.reduce((x, y, c) => x + (y ? y * g.value(c, true) : 0), 0) * g.st.bulk; g.gain(e); ui.earn(e); snd.sfx('coin', 0.7, 0.8); } } items.tip(k, belts.at(to!.x, to!.z, 0.3), to!.x, to!.z, belts); snd.sfx('poof', 0.55, 0.9); v.set(-q.x * 2.2, 1.7, -q.z * 2.2); }
+  items.release(to && !((tub >= 0 || lay) && items.box) ? { ...to, y: to.pit ? 0 : to.y } : null, v); if (lay) items.fetch(g.st); throwT = 0.15; snd.sfx('wind', to ? 0.5 : 0.2, big ? 0.8 : 1.4); held.play(to ? 'punch' : 'put', 2.4, 0.12);
 }
 /** 掃除機の中身を、穴やベルトへ吹き出す */
 function spit(dt: number, x: number, z: number, y: number) {
@@ -365,7 +367,7 @@ const hooks: Hooks = {
   giant: (c, rail) => { feats.hit('giant'); const v = g.giantValue(c); g.gain(v); cheer(v, 60); ui.toast(tr`巨大${CROPS[c].name} +${usd(v)}`); snd.sfx('fanfare', 0.6, rail ? 1.1 : 1); snd.sfx('coin', 0.8, 0.7); items.burst(1, PIT.x, 0.5, PIT.z, 26, 2.2); },
   crate: ({ bag, age }, full, rail, s) => { let v = 0, n = 0; bag.forEach((b, c) => { if (b) { v += g.drop(c, b, rail, age[c], s); n += b; } }); if (!n) return; if (full) feats.hit('full'); cheer(v, n); snd.sfx('poof', 0.7, 0.8); if (full && g.st.bulk) { const e = v * g.st.bulk; g.gain(e); ui.earn(e); snd.sfx('coin', 0.7, 0.8); items.burst(1, PIT.x, 0.4, PIT.z, 10, 1.6); } },
   boxed: () => snd.sfx('pop', 0.3, 1.2 + Math.random() * 0.4),
-  land: (big) => { if (landT > 0) return; landT = 0.06; snd.sfx('cut', big ? 0.5 : 0.22, big ? 0.55 : 0.8 + Math.random() * 0.2); },
+  land: (big) => { if (landT > 0) return; landT = 0.06; if (big) snd.sfx('thud', 0.7, 0.9 + Math.random() * 0.15); else snd.sfx('cut', 0.22, 0.8 + Math.random() * 0.2); },
 };
 /** 巨大作物をたたく。抜けたら、ころがり出てくる */
 function yank(n: number) {
@@ -394,7 +396,7 @@ function boom(x: number, z: number) {
   const out = (px: number, pz: number) => { const m = Math.hypot(px - x, pz - z) || 1, s = 1.2 + Math.random() * 1.6; return q2.set(((px - x) / m) * s, 3.6 + Math.random() * 2.6, ((pz - z) / m) * s); };
   items.blow(x, z, R, (e) => { e.v.copy(out(e.p.x, e.p.z)); }); for (const i of hit) { const v = out(cx(i), cz(i)), [a, b, c] = [v.x, v.y, v.z]; pluck(i, 0, a, b, c, true, null, true); }
   folk.blast(x, z, R + 0.6, 3, items, man);
-  bombs.ring(x, z, R); bombs.ring(x, z, R * 0.6); bombs.flash(new THREE.Vector3(x, 0.35, z), R); items.burst(0, x, 0.2, z, 24, 3); const m = Math.hypot(pos.x - x, pos.z - z), v = 1 / (1 + m * 0.08); snd.sfx('poof', v, 0.5); snd.sfx('cut', v, 0.35); snd.sfx('pop', v * 0.8, 0.5); punch = Math.max(punch, v);
+  bombs.ring(x, z, R); bombs.ring(x, z, R * 0.6); bombs.flash(new THREE.Vector3(x, 0.35, z), R); items.burst(0, x, 0.2, z, 24, 3); const m = Math.hypot(pos.x - x, pos.z - z), v = 1 / (1 + m * 0.08); snd.sfx('boom', v); snd.sfx('poof', v * 0.6, 0.5); punch = Math.max(punch, v);
 }
 function mount() { letGo(false); if (g.tool === 3) setTool(back); swing = charge = 0; mower.on = true; rides++; yaw = mower.yaw - Math.PI; pitch = Math.min(-0.12, pitch); held.root.visible = false; snd.sfx('door', 0.4, 1.5); }
 function dismount() { mower.on = false; mower.dump = false; held.root.visible = true; pos.set(mower.pos.x + Math.cos(mower.yaw) * 1.25, 0, mower.pos.z - Math.sin(mower.yaw) * 1.25); vel.set(0, 0, 0); bound(pos, 0.3); block(pos, pos.x, pos.z, 0.28); pos.y = height(pos.x, pos.z); snd.sfx('door', 0.35, 1.2); }
@@ -406,7 +408,7 @@ const bot: RobotHooks = {
   pluck: (i, vx, vz, cage) => { auto = true; pluck(i, 0, vx, 2.6, vz, false, cage); auto = false; }, pull: (i, lift, shake) => { if (i !== target) crops.pull(i, lift, shake, 0); }, plant: (i) => { if (g.crop[i] < 0 && g.active(i) && g.sow(i)) crops.add(i, g); },
   sfx: (n, v, r, x, z) => { const d = Math.hypot(x - pos.x, z - pos.z); if (d < 14) snd.sfx(n, (v * 0.8) / (1 + d * 0.35), r); },
 };
-const man: FolkHooks = { pluck: (i, cage) => { auto = true; pluck(i, 0, 0, 0, 0, false, cage); auto = false; }, plant: bot.plant, ground: height, sfx: bot.sfx, ram: (dx, dz) => { if (mower.on) return; letGo(false); vel.set(dx * 26, 0, dz * 26); bob = -0.16; punch = 1; sta = Math.max(0, sta - 25); snd.sfx('cut', 1, 0.45); snd.sfx('poof', 0.7, 0.6); } }; /** いま見ている農夫 */ let seenMan = -1;
+const man: FolkHooks = { pluck: (i, cage) => { auto = true; pluck(i, 0, 0, 0, 0, false, cage); auto = false; }, plant: bot.plant, ground: height, sfx: bot.sfx, ram: (dx, dz) => { if (mower.on) return; letGo(false); vel.set(dx * 26, 0, dz * 26); bob = -0.16; punch = 1; sta = Math.max(0, sta - 25); snd.sfx('punch', 1, 0.75); snd.sfx('poof', 0.7, 0.6); } }; /** いま見ている農夫 */ let seenMan = -1;
 /** 歩ける範囲から出さない。木にもぶつかる */
 function bound(p: THREE.Vector3, r: number) {
   world.shove(p, r); const e = edge(p.x, p.z) - ROAM; if (e > 0) { const h = 0.05, gx = edge(p.x + h, p.z) - edge(p.x - h, p.z), gz = edge(p.x, p.z + h) - edge(p.x, p.z - h), l = Math.hypot(gx, gz) || 1; p.x -= (gx / l) * e; p.z -= (gz / l) * e; }
@@ -438,20 +440,31 @@ function move(dt: number) {
   bound(pos, 0.3);
   // ベルトには乗れて、運ばれる。ルンバの背中にも乗れる
   const back = g.tool === 3 ? -1 : robots.carry(pos); if (back > 0) feats.hit('back'); const on = belts.at(pos.x, pos.z), gy = Math.max(back, on >= 0 ? TOP : height(pos.x, pos.z)); if (on >= 0 && belts.run && g.tool !== 3 && pos.y <= TOP + 0.05) { const l = belts.lines[on]; pos.x += l.dx * g.st.beltV * dt; pos.z += l.dz * g.st.beltV * dt; }
-  if (key.has('Space') && pos.y <= gy + 0.02 && !winded) { air = 5.4; spend(8); } air -= 15 * dt; pos.y += air * dt; if (pos.y <= gy) { if (air < -4) { bob = -0.09; if (on < 0 && back < gy && g.tool !== 3) stomp(); } pos.y = gy - pos.y > 0.02 && on >= 0 ? Math.min(gy, pos.y + dt * 3) : gy; air = 0; }
-  const v = Math.hypot(vel.x, vel.z); if (pos.y <= gy + 0.01) walk += v * dt * 2.1; bob += -bob * Math.min(1, dt * 9);
+  if (key.has('Space') && pos.y <= gy + 0.02 && !winded) { air = 5.4; spend(8); } air -= 15 * dt; pos.y += air * dt; if (pos.y <= gy) { if (air < -4) { bob = -0.09; snd.step(0.9, 0.85); if (on < 0 && back < gy && g.tool !== 3) stomp(); } pos.y = gy - pos.y > 0.02 && on >= 0 ? Math.min(gy, pos.y + dt * 3) : gy; air = 0; }
+  const v = Math.hypot(vel.x, vel.z); if (pos.y <= gy + 0.01) { walk += v * dt * 2.1; if (v > 0.6 && (tread += v * dt) > (v > 5.4 ? 2.3 : low ? 1.3 : 1.75)) { tread = 0; if (on < 0 && back < gy) snd.step(low ? 0.18 : v > 5.4 ? 0.6 : 0.42); else snd.sfx('thud', 0.16, 1.7); } } bob += -bob * Math.min(1, dt * 9);
+}
+let tread = 0;
+/** まわりで鳴りつづける音。近いほど大きい */
+function around(hosing: boolean, off: boolean) {
+  const run = belts.run && belts.lines.length > 0, b = run ? belts.near(pos.x, pos.z, 12) : null, near = (l: { x: number; z: number }[]) => l.reduce((m, q) => Math.min(m, Math.hypot(q.x - pos.x, q.z - pos.z)), 99), by = (d: number, k: number) => 1 / (1 + d * d * k);
+  const eve = g.evening ? 1 : 0, r = near(robots.bots.filter((q) => Math.hypot(q.mx, q.mz) > 0.0008)), w = g.power && yard.sprs.length ? near(yard.sprs) : 99;
+  snd.loop('birds', off || g.dark ? 0 : eve ? 0.22 : 0.5); snd.loop('crickets', off ? 0 : g.dark ? 0.6 : eve ? 0.25 : 0);
+  snd.loop('belt', off || !b ? 0 : 0.42 * by(b.d, 0.12), 0.75 + Math.min(0.6, g.st.beltV * 0.12));
+  snd.loop('robot', off || !g.power || r > 14 ? 0 : 0.36 * by(r, 0.1), 0.75 + Math.min(0.7, g.st.botV * 0.3));
+  snd.loop('engine', off || !mower.on ? 0 : 0.6, 0.8 + Math.min(0.8, Math.abs(mower.v) * 0.09));
+  snd.loop('water', off ? 0 : hosing ? 0.5 : w < 14 ? 0.3 * by(w, 0.1) : 0, hosing && !g.st.hose ? 0.8 : 1);
 }
 /** タイトルで影をつける真ん中 */
 const seat = new THREE.Vector3(-5, 0, 11);
 function step(dt: number) {
   const title = ui.front.mode === 'title'; if (stage.on !== title) { stage.show(title); held.root.visible = !title && !ending; mower.group.visible = !title && g.st.mow > 0; for (const o of [belts, items, robots, folk, parcels, yard, bombs, giant, sucker]) o.group.visible = !title; }
-  if (title) { U.time.value += dt; stage.update(dt); const e = stage.cam.position, l = stage.light; crops.update(e); world.lod(e); world.update(dt, seat, l.sky, l.dark); world.fill(l.fill); snd.vacuum(false); snd.update(dt); return; }
+  if (title) { U.time.value += dt; stage.update(dt); const e = stage.cam.position, l = stage.light; crops.update(e); world.lod(e); world.update(dt, seat, l.sky, l.dark); world.fill(l.fill); snd.vacuum(false); snd.hush(); snd.update(dt); return; }
   if (wheel.on) { if (ui.paused || ui.inHut || fading || mower.on) closeWheel(false); else dt *= 0.25; } // 選んでいるあいだは、ゆっくり進む
   wilt(dt);
   if (ending) { ending += dt; const t = 3.65 - Math.cos(ending * 0.07) * 0.6; U.time.value += dt; // 木や岩にさえぎられない向きだけを、ゆっくり行き来する
     endCam.position.set(Math.sin(t) * 25, 11.5, Math.cos(t) * 25 - 3); endCam.lookAt(0, 1, -1); crops.update(endCam.position); world.lod(endCam.position); world.update(dt, endCam.position, 0.78); }
   if (!ui.paused) feats.update(dt, g);
-  if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.update(dt); return; }
+  if (g.phase === 'hut') { hut.update(dt, mouseX, mouseY); ui.update(dt); snd.vacuum(false); snd.hush(); snd.update(dt); return; }
   const idle = ui.paused || fading || ui.store, stop = g.tool === 3; // コンベアを置くあいだは、時間が止まる
   if (!idle && !stop && (g.day > 1 || g.picked > 0 || wetted > 0)) g.now += dt; if (!stop) U.time.value += dt; U.now.value = g.now; const st = g.st, fast = pep() * (winded ? 0.55 : 1); landT -= dt; if (!idle && (g.streakT -= dt) < 0) g.streak = Math.max(0, g.streak - dt * 25);
   // 時計。いちばん最初の1本を抜くまでは進まない
@@ -477,7 +490,7 @@ function step(dt: number) {
   see = idle || mower.on || stop || items.grabbing ? null : house.look(eye, fwd, g); if ((studyT -= dt) < 0 && !idle) { studyT = 1; if (g.house) g.study(); }
   if (press && see && !house.hand && g.tool === 0 && !stop) { if (see.k === 'scope' || see.k === 'board') { press = false; openLab(see.k); } else if (winded) deny(); else if (lift()) press = false; }
   // 段ボールは、押しつづけると開く
-  const boxed = idle || items.grabbing || stop || mower.on ? null : parcels.look(eye, fwd); if (boxed && lmb && (peel > 0 || press)) { if (peel === 0) snd.sfx('cut', 0.4, 0.5); peel += dt / 0.45; if (peel >= 1) { peel = 0; lmb = false; unpack(boxed); } } else peel = 0; parcels.peel = peel; if (!idle) parcels.update(dt); if (boxed) press = false; if (vac && lmb && !boxed) pumping = true; let pick = g.tool === 2 ? pressR : press; pressR = false;
+  const boxed = idle || items.grabbing || stop || mower.on ? null : parcels.look(eye, fwd); if (boxed && lmb && (peel > 0 || press)) { if (peel === 0) snd.sfx('box', 0.8); peel += dt / 0.45; if (peel >= 1) { peel = 0; lmb = false; unpack(boxed); } } else peel = 0; parcels.peel = peel; if (!idle) parcels.update(dt); if (boxed) press = false; if (vac && lmb && !boxed) pumping = true; let pick = g.tool === 2 ? pressR : press; pressR = false;
   if (stop && !idle && g.tool === 3) build(press);
   // 手: 落ちている物と、抜ける株の、近いほうをねらう
   let t = -1, bd = 9; const hands = !idle && !mower.on && !items.grabbing && !house.hand && !far && !blow && !boxed && !stop, box = hands && !(g.tool === 2 && lmb) ? items.crateAt(aim.x, aim.z, 0.62, g.tool === 0) : null;
@@ -489,7 +502,7 @@ function step(dt: number) {
   // 素手で、抜く物もつかむ物もなければ、げんこつを振る。農夫に当たれば飛んでいく
   sockT -= dt;  if (press && g.tool === 0 && !idle && !stop && !mower.on && !items.grabbing && !house.hand && !boxed && !near && !box && !huge) { const n = folk.reach(eye, fwd); if (n >= 0 || t < 0) { press = pick = pulling = false; if (winded) deny(); else if (sockT <= 0) sock(n); } }
   if (pick && winded && !near && hands && (g.tool !== 2 || box)) deny();
-  if (pick) { pulling = t >= 0; byR = g.tool === 2; if (box && !winded) { spend(3); items.grabBox(box); snd.sfx('pop', 0.5, 0.7); swing = 0; } else if (near) { items.grab(near, st.hands); snd.sfx('pop', 0.45, 1.1); swing = 0; } }
+  if (pick) { pulling = t >= 0; byR = g.tool === 2; if (box && !winded) { spend(3); items.grabBox(box); snd.sfx('thud', 0.35, 1.35); swing = 0; } else if (near) { items.grab(near, st.hands); snd.sfx('pop', 0.45, 1.1); swing = 0; } }
   if (items.holding && items.holding < st.hands && !far && items.gather(aim.x, aim.z, st.hands, 0.45)) snd.sfx('pop', 0.35, 1.25);
   const grab = items.grabbing || !!house.hand;
   if (t !== target) { if (target >= 0 && !house.tug(target, 0, 0)) crops.pull(target, 0, 0, 0); target = t; tugAnim = 0; }
@@ -499,7 +512,7 @@ function step(dt: number) {
     if ((press || (lmb && st.hold && pulling)) && tugT <= 0 && !winded) {
       tugT = st.tugT / fast; spend(1.5); tugAnim = 1; punch = 1; g.tug[target] += st.pull; held.play('take', 3.2, 0.12); snd.sfx('cut', 0.55, 0.9 + Math.random() * 0.3); items.burst(0, cx(target), 0.06, cz(target), 3, 0.6);
       if (g.tug[target] >= need && g.lab.odd.has(target)) { const x = cx(target), z = cz(target), p = g.dig(target)!; crops.remove(target); house.take(p, -1, g, q2.set(x, 0.3, z)); dugOdd++; items.burst(0, x, 0.08, z, 12, 1.5); snd.sfx('pop', 0.9, 0.75); snd.sfx('fanfare', 0.25, 1.5); held.play('put', 3, 0.25); target = -1; tugT = 0.3; pulling = false; }
-      else if (g.tug[target] >= need) { const more: [number, number][] = [], x0 = cx(target), z0 = cz(target), chain = Math.random() < st.chain; pluck(target, 0, -q.x * 0.5 + jit(0.5), 3.4, -q.z * 0.5 + jit(0.5)); if (st.handN || chain) g.near(x0, z0, 0.85, (i, d) => { if (g.ripe(i)) more.push([d, i]); }); more.sort((a, b) => a[0] - b[0]).slice(0, chain ? 12 : st.handN).forEach(([, i]) => pluck(i, 0, -q.x + Math.random() - 0.5, 4 + Math.random() * 1.5, -q.z + Math.random() - 0.5)); if (chain && more.length) snd.sfx('poof', 0.6); snd.sfx('pop', 0.9, 0.85 + Math.random() * 0.35); held.play('put', 3, 0.25); target = -1; tugT = 0.12 / fast; }
+      else if (g.tug[target] >= need) { const more: [number, number][] = [], x0 = cx(target), z0 = cz(target), chain = Math.random() < st.chain; pluck(target, 0, -q.x * 0.5 + jit(0.5), 3.4, -q.z * 0.5 + jit(0.5)); if (st.handN || chain) g.near(x0, z0, 0.85, (i, d) => { if (g.ripe(i)) more.push([d, i]); }); more.sort((a, b) => a[0] - b[0]).slice(0, chain ? 12 : st.handN).forEach(([, i]) => pluck(i, 0, -q.x + Math.random() - 0.5, 4 + Math.random() * 1.5, -q.z + Math.random() - 0.5)); if (chain && more.length) snd.sfx('poof', 0.6); snd.sfx('pluck', 0.85, 0.9 + Math.random() * 0.25); snd.sfx('pop', 0.55, 0.85 + Math.random() * 0.35); held.play('put', 3, 0.25); target = -1; tugT = 0.12 / fast; }
     }
     if (target >= 0) { const k = g.tug[target] / need; if (!house.tug(target, k * 0.2 + Math.sin(tugAnim * Math.PI) * 0.07, tugAnim * 0.55 + 0.02)) crops.pull(target, k * 0.2 + Math.sin(tugAnim * Math.PI) * 0.07, tugAnim * 0.55 + 0.02, 0.35); }
   }
@@ -518,7 +531,7 @@ function step(dt: number) {
   if (g.tool === 5 && press && !winded && !idle && !mower.on && !grab && !boxed && !box && throwT <= 0) { if (g.bombs >= 1) { g.bombs--; throwT = 0.3; spend(5); thrown++; hand.set(0.2, -0.15, -0.7).applyMatrix4(cam.matrixWorld); bombs.throw(hand, new THREE.Vector3(fwd.x * 7.5 + vel.x * 0.5, fwd.y * 7.5 + 2.3, fwd.z * 7.5 + vel.z * 0.5)); held.threw(); snd.sfx('wind', 0.6, 1.2); if (!g.bombs) setTool(prevTool === 5 ? 0 : prevTool); ui.bars(); } else snd.sfx('error', 0.3); }
   if (!idle && !stop) { bombs.update(dt, floor, boom); giant.update(dt, g, TOUGH); }
   if (g.tool === 2 && lmb && !wasL && !boxed && !idle && !mower.on && !grab && (!g.power || winded)) { if (winded) deny(); else snd.sfx('error', 0.3); } wasL = lmb;
-  const suck = g.tool === 2 && !winded && g.power && !mower.on && work && pumping && !grab && g.bagCount < st.bag; snd.vacuum(suck || blow || mower.on, mower.on ? 0.5 + Math.abs(mower.v) * 0.07 : 1); if (suck && byGiant(pos.x + q.x * st.vacL * 0.6, pos.z + q.z * st.vacL * 0.6, st.vacL * 0.5)) yank(4 * dt); if (suck) spend(3 * dt); if (suck || shaken.size) vacuum(dt * fast, suck);
+  const suck = g.tool === 2 && !winded && g.power && !mower.on && work && pumping && !grab && g.bagCount < st.bag; snd.vacuum(suck || blow); if (suck && byGiant(pos.x + q.x * st.vacL * 0.6, pos.z + q.z * st.vacL * 0.6, st.vacL * 0.5)) yank(4 * dt); if (suck) spend(3 * dt); if (suck || shaken.size) vacuum(dt * fast, suck);
   // ホース: 押しているあいだ、水を出す。夜でも使える
   // じょうろ: 押しているあいだ、水をこぼす。井戸のそばでは、水をくむ
   const canny = g.tool === 6 && !g.st.hose, was10 = Math.ceil((g.can / st.can) * 20); atWell = canny && !idle && !mower.on && !grab && yard.atWell(eye, fwd); held.dip = atWell && lmb && g.can < st.can;
@@ -544,7 +557,7 @@ function step(dt: number) {
   belts.update(idle ? 0 : dt, st.beltV, toPit && (grab || (g.tool === 2 && g.bagCount > 0)), g.now);
   crops.update(cam.position); world.lod(cam.position); world.update(dt, pos, g.phase === 'dusk' && st.over ? evening((g.clock - st.day) / st.over, g.clock - st.day) : 0, g.dark ? Math.max(0.001, g.clock - st.day - st.over) : 0); held.update(dt, g, walk, v * g.opt.bob, mx / Math.max(dt, 0.004) / 60, my / Math.max(dt, 0.004) / 60, swing, grab, charge, slam); mx = my = 0;
   cam.updateMatrixWorld(); house.wave(cam, Math.sin(dab * Math.PI)); { const on = g.tool === 2 && !mower.on && !grab; sucker.update(dt, on, suck || blow, blow || (toPit && g.bagCount > 0 && !lmb), pos, yaw, look0, world.solid, floor); U.nozzle.value.set(sucker.tip.x, sucker.tip.z, on ? 1 : 0); } items.nozzle = suck ? sucker.tip : null;
-  hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far, !!boxed); ui.update(dt); snd.update(dt);
+  hints(toPit, !!spot && !toPit, near ? 1 : box ? 2 : 0, far, !!boxed); ui.update(dt); around(hosing, idle || stop); snd.update(dt);
   if ((saveT += dt) > 6) { saveT = 0; save(); }
 }
 /** 離したら入る所をねらっているか。穴は、だいたい向いていれば中へ入る */
@@ -557,9 +570,9 @@ function aimSpot(eye: THREE.Vector3, look0: number): { x: number; y: number; z: 
 function dig(ahead: number) {
   const st = g.st, reach = Math.hypot(aim.x - pos.x, aim.z - pos.z), c0 = Math.max(0.75, Math.min(2.5, reach)) + ahead, mid = new THREE.Vector3(pos.x + q.x * c0, 0, pos.z + q.z * c0), hit: number[] = [];
   g.near(mid.x, mid.z, Math.hypot(st.forkW, st.forkD) / 2 + 0.2, (i) => { const dx = cx(i) - mid.x, dz = cz(i) - mid.z, al = dx * q.x + dz * q.z, sd = dx * q.z - dz * q.x; if (Math.abs(al) <= st.forkD / 2 + 0.12 && Math.abs(sd) <= st.forkW / 2 + 0.12 && g.ripe(i)) hit.push(i); });
-  punch = 1; if (byGiant(mid.x, mid.z, 0.5 + st.forkW * 0.3)) { yank(3); snd.sfx('cut', 0.8, 0.6); } if (!hit.length) { snd.sfx('cut', 0.5, 0.7); if (mid.z < FRONT + 0.4) items.burst(0, mid.x, 0.05, mid.z, 5, 0.7); return; }
+  punch = 1; if (byGiant(mid.x, mid.z, 0.5 + st.forkW * 0.3)) { yank(3); snd.sfx('cut', 0.8, 0.6); } if (!hit.length) { snd.sfx('dig', 0.7, 0.8); if (mid.z < FRONT + 0.4) items.burst(0, mid.x, 0.05, mid.z, 5, 0.7); return; }
   for (const i of hit) { const up = 4.2 + Math.random() * 2.6; pluck(i, 0, -q.x * (0.5 + Math.random() * 0.9) + (Math.random() - 0.5) * 1.7, up, -q.z * (0.5 + Math.random() * 0.9) + (Math.random() - 0.5) * 1.7, true); }
-  snd.sfx('poof', 0.75, 0.9 + Math.random() * 0.2); snd.sfx('cut', 0.8, 0.75); for (let k = 0; k < Math.min(5, hit.length); k++) setTimeout(() => snd.sfx('pop', 0.55, 0.8 + k * 0.12), 40 + k * 45);
+  snd.sfx('dig', 1, 0.9 + Math.random() * 0.2); snd.sfx('poof', 0.35, 0.9 + Math.random() * 0.2); for (let k = 0; k < Math.min(5, hit.length); k++) setTimeout(() => snd.sfx('pop', 0.55, 0.8 + k * 0.12), 40 + k * 45);
 }
 /** 掃除機の届く範囲 */
 const inCone = (x: number, z: number, extra = g.st.vacL * 0.3) => { const dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz); return d < g.st.vacL + extra && (g.st.storm > 0 || d < 0.7 || (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d > Math.cos(g.st.vacA)); };

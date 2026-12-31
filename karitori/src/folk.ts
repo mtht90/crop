@@ -9,7 +9,7 @@ import type { Cage } from './robots';
 import { cx, cz, type Game } from './state';
 import { DOOR } from './world';
 
-export type FolkHooks = { pluck(i: number, cage: Cage): void; plant(i: number): void; ground(x: number, z: number): number; /** 農夫に頭突きされた */ ram(dx: number, dz: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number, x: number, z: number): void };
+export type FolkHooks = { pluck(i: number, cage: Cage): void; plant(i: number): void; ground(x: number, z: number): number; /** 農夫に頭突きされた */ ram(dx: number, dz: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind' | 'punch' | 'thud', vol: number, rate: number, x: number, z: number): void };
 /** ぶたれたり、飛ばされたりしたあとの動き。reel: ぶたれてよろける / fly: 飛んでいる / down: のびている / pit: 穴の底 / up: 起きあがる / mad: 怒って追いかけてくる */
 type Hit = { s: 'reel' | 'fly' | 'down' | 'pit' | 'up' | 'mad'; t: number; y: number; vx: number; vy: number; vz: number; /** 体のかたむき */ a: number; /** 1秒に回る角度 */ w: number; /** 飛びおわりのかたむき */ end: number };
 type Pose = 'run' | 'dig' | 'idle' | 'bag';
@@ -67,14 +67,14 @@ export class Folk {
     } return r;
   }
   /** ぶつ。その場でよろけて、すぐ仕事にもどる */
-  slap(n: number, dx: number, dz: number, h: FolkHooks) { const m = this.men[n]; if (!m || m.away || (m.hit && m.hit.s !== 'reel')) return false; const l = Math.hypot(dx, dz) || 1; m.hit = { s: 'reel', t: 0, y: 0, vx: dx / l, vy: 0, vz: dz / l, a: 0, w: 0, end: 0 }; m.v = 0; h.sfx('cut', 0.9, 1.5, m.x, m.z); h.sfx('pop', 0.7, 0.7, m.x, m.z); return true; }
+  slap(n: number, dx: number, dz: number, h: FolkHooks) { const m = this.men[n]; if (!m || m.away || (m.hit && m.hit.s !== 'reel')) return false; const l = Math.hypot(dx, dz) || 1; m.hit = { s: 'reel', t: 0, y: 0, vx: dx / l, vy: 0, vz: dz / l, a: 0, w: 0, end: 0 }; m.v = 0; h.sfx('punch', 1, 1.05, m.x, m.z); return true; }
   /** 吹き飛ばす。(dx, dz): 向き / power: 1.4 ハンマー 〜 3 爆弾 / flip: 宙返りの数。袋の中身は、その場にこぼれる */
   knock(n: number, dx: number, dz: number, power: number, flip: number, items: Items, h: FolkHooks) {
     const m = this.men[n]; if (!m || m.away || m.hit?.s === 'pit') return; const l = Math.hypot(dx, dz) || 1, c = m.cage, y = m.hit?.y ?? m.o.position.y; dx /= l; dz /= l;
     const up = 2.6 + power * 1.5, go = 2.4 + power * 1.7; m.hits++; m.hit = { s: 'fly', t: 0, y: y + 0.02, vx: dx * go, vy: up, vz: dz * go, a: 0, w: 0, end: -Math.PI / 2 - flip * Math.PI * 2 }; m.hit.w = m.hit.end / Math.max(0.35, (2 * up) / FALL); if (this.dizzy[n]) this.dizzy[n].visible = false;
     m.yaw = Math.atan2(-dx, -dz); m.path = []; m.to = ''; m.goal = -1; m.dig = 0; m.did = true; m.pour = null; m.v = 0; c.on = false;
     c.bag.forEach((k, e) => { const q = Math.max(1, Math.ceil(k / 8)); for (let i = k; i > 0; i -= q) { const a = Math.random() * 6.283, v = 1 + Math.random() * 1.6; items.spawn(e, m.x, y + 0.7, m.z, new THREE.Vector3(Math.cos(a) * v + dx * 1.5, 2 + Math.random() * 2, Math.sin(a) * v + dz * 1.5), 0, Math.min(q, i), false, c.age[e]); } c.bag[e] = 0; });
-    h.sfx('cut', 1, 0.5, m.x, m.z); h.sfx('pop', 0.8, 0.6, m.x, m.z);
+    h.sfx('punch', 1, 0.85, m.x, m.z);
   }
   /** まわりの農夫をまとめて吹き飛ばす。dir があればその向き、なければ外へ */
   blast(x: number, z: number, r: number, power: number, items: Items, h: FolkHooks, dir?: { x: number; z: number }) { let n = 0; for (const m of this.men) { const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d > r || m.away) continue; this.knock(m.n, dir ? dir.x : dx || 0.01, dir ? dir.z : dz, power * (1 - (0.35 * d) / r), 1, items, h); n++; } return n; }
@@ -89,7 +89,7 @@ export class Folk {
       q.vy -= FALL * dt; q.y += q.vy * dt; q.a = Math.max(q.end, q.a + q.w * dt); const x = m.x + q.vx * dt, z = m.z + q.vz * dt, free = (a: number, b: number) => this.open[cell(a, b)] || belts.inPit(a, b, 0.5);
       if (free(x, z) || !free(m.x, m.z)) { m.x = x; m.z = z; } else { q.vx *= -0.45; q.vz *= -0.45; }
       if (q.y < (wet ? -4 : -0.5)) { q.s = 'pit'; q.t = 0; h.sfx('poof', 0.9, 0.5, m.x, m.z); }
-      else if (!wet && q.y <= gy && q.vy < 0) { q.y = gy; if (q.vy < -3.4) { q.vy *= -0.32; q.vx *= 0.5; q.vz *= 0.5; q.a = q.end; h.sfx('cut', 0.6, 0.5, m.x, m.z); } else { q.s = 'down'; q.t = 0; q.a = -Math.PI / 2; h.sfx('cut', 0.4, 0.45, m.x, m.z); } }
+      else if (!wet && q.y <= gy && q.vy < 0) { q.y = gy; if (q.vy < -3.4) { q.vy *= -0.32; q.vx *= 0.5; q.vz *= 0.5; q.a = q.end; h.sfx('thud', 0.7, 0.8, m.x, m.z); } else { q.s = 'down'; q.t = 0; q.a = -Math.PI / 2; h.sfx('thud', 0.45, 0.75, m.x, m.z); } }
     } else if (q.s === 'pit') { // 穴に落ちたら、しばらくして投げ返される
       if (q.t > 0.9 || !belts.open) { const s = Math.random() < 0.5 ? -1 : 1, a = s * (0.5 + Math.random() * 0.5); m.x = PIT.x; m.z = PIT.z; Object.assign(q, { s: 'fly', t: 0, y: 0.2, vx: Math.sin(a) * 3.4, vy: 8.6, vz: -Math.cos(a) * 3.4, a: 0, end: -Math.PI * 4.5, w: (-Math.PI * 4.5 * FALL) / 17.2 }); m.yaw = Math.atan2(-q.vx, -q.vz); h.sfx('poof', 1, 0.9, m.x, m.z); h.sfx('wind', 0.6, 1.2, m.x, m.z); }
     } else if (q.s === 'down') { q.y = gy; if (q.t > 1.7) { q.s = 'up'; q.t = 0; } }

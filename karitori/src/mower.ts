@@ -7,7 +7,7 @@ import { fill, pile, spoil, toss, type Items } from './items';
 import type { Cage } from './robots';
 import { cx, cz, type Game } from './state';
 
-export type MowerHooks = { pluck(i: number, vx: number, vy: number, vz: number, cage: Cage | null): void; pull(i: number, lift: number, shake: number): void; plant(i: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind', vol: number, rate: number): void; ground(x: number, z: number): number; /** 柵や小屋や木から押しもどす */ block(p: THREE.Vector3, ox: number, oz: number, r: number): void };
+export type MowerHooks = { pluck(i: number, vx: number, vy: number, vz: number, cage: Cage | null): void; pull(i: number, lift: number, shake: number): void; plant(i: number): void; sfx(n: 'cut' | 'pop' | 'poof' | 'wind' | 'punch' | 'thud', vol: number, rate: number): void; ground(x: number, z: number): number; /** 柵や小屋や木から押しもどす */ block(p: THREE.Vector3, ox: number, oz: number, r: number): void };
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0), AHEAD = 1.5, HITCH = 1.05, POLE = 2.79, S = 0.62;
 /** 朝に停めておく場所 */
 const GARAGE = { x: -3.1, z: 2.2, yaw: Math.PI };

@@ -1,7 +1,10 @@
 // 効果音は WebAudio、曲は <audio> で鳴らす
-const SFX = ['cut', 'coin', 'pop', 'poof', 'click', 'hover', 'buy', 'error', 'fanfare', 'wind', 'rooster', 'door', 'vac', 'shut', 'open'] as const;
+const SFX = ['cut', 'coin', 'pop', 'poof', 'click', 'hover', 'buy', 'error', 'fanfare', 'wind', 'rooster', 'door', 'vac', 'shut', 'open', 'step1', 'step2', 'step3', 'step4', 'pluck', 'dig', 'thud', 'box', 'punch', 'boom'] as const;
+/** 鳴りつづける音と、くり返す長さ(秒)。ファイルの終わりには、つなぎ目がわからないよう、はじめの0.4秒がもう一度入っている */
+const LOOP = { birds: 36, crickets: 9, belt: 6, robot: 4, engine: 8, water: 4.6 } as const;
+export type Loop = keyof typeof LOOP;
 export type Sfx = (typeof SFX)[number];
-const GAP: Partial<Record<Sfx, number>> = { cut: 0.07, coin: 0.05, pop: 0.05, poof: 0.1, hover: 0.04 };
+const GAP: Partial<Record<Sfx, number>> = { cut: 0.07, coin: 0.05, pop: 0.05, poof: 0.1, hover: 0.04, pluck: 0.04, thud: 0.08, dig: 0.08 };
 
 export class Sound {
   se = 0.7; bgm = 0.5;
@@ -15,6 +18,7 @@ export class Sound {
     this.ctx = new AudioContext(); this.out = this.ctx.createGain(); this.out.gain.value = this.se;
     const lim = this.ctx.createDynamicsCompressor(); this.out.connect(lim).connect(this.ctx.destination);
     if (this.now) this.play(this.now, true);
+    void Promise.all((Object.keys(LOOP) as Loop[]).map(async (n) => { try { this.long.set(n, await this.ctx!.decodeAudioData(await (await fetch(`./audio/${n}.mp3`)).arrayBuffer())); } catch { /* 鳴らせない音は飛ばす */ } }));
     await Promise.all(SFX.map(async (n) => { try { this.buf.set(n, await this.ctx!.decodeAudioData(await (await fetch(`./audio/${n}.mp3`)).arrayBuffer())); } catch { /* 鳴らせない音は飛ばす */ } }));
   }
   sfx(n: Sfx, vol = 1, rate = 1) {
@@ -24,6 +28,18 @@ export class Sound {
     this.last.set(n, c.currentTime);
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(this.out); s.start();
   }
+  private long = new Map<Loop, AudioBuffer>(); /** 鳴っている音 */ readonly on = new Map<Loop, { s: AudioBufferSourceNode; g: GainNode; v: number; r: number }>();
+  /** 鳴りつづける音の大きさと高さ。毎コマ呼ぶ。0 なら、だんだん消える */
+  loop(n: Loop, vol: number, rate = 1): void {
+    const c = this.ctx, b = this.long.get(n), q = this.on.get(n); if (!c || !b) return; if (vol < 0.004) vol = 0;
+    if (!q) { if (!vol) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.1; s.loopEnd = 0.1 + LOOP[n]; s.playbackRate.value = rate; g.gain.value = 0; s.connect(g).connect(this.out); s.start(0, 0.1 + Math.random() * (LOOP[n] - 0.2)); this.on.set(n, { s, g, v: -1, r: rate }); return this.loop(n, vol, rate); }
+    if (Math.abs(q.v - vol) > 0.004 || (!vol && q.v)) { q.v = vol; q.g.gain.setTargetAtTime(vol, c.currentTime, n === 'birds' || n === 'crickets' ? 0.8 : 0.12); if (!vol) { q.s.stop(c.currentTime + 4); this.on.delete(n); } }
+    if (Math.abs(q.r - rate) > 0.01) { q.r = rate; q.s.playbackRate.setTargetAtTime(rate, c.currentTime, 0.1); }
+  }
+  hush() { for (const n of [...this.on.keys()]) this.loop(n, 0); }
+  private foot = 0;
+  /** 足音。同じ音がつづかないように、4つを順に少しずつ変えて鳴らす */
+  step(vol: number, rate = 1) { this.foot = (this.foot + 1 + Math.floor(Math.random() * 2)) % 4; this.sfx((['step1', 'step2', 'step3', 'step4'] as const)[this.foot], vol * (0.85 + Math.random() * 0.3), rate * (0.92 + Math.random() * 0.16)); }
   private hum: { s: AudioBufferSourceNode; g: GainNode } | null = null;
   /** 掃除機の、押しているあいだ鳴りつづける音 */
   vacuum(on: boolean, rate = 1) {

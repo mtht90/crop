@@ -59,7 +59,7 @@ export class Tree {
     if (!this.pt) { $<HTMLElement>('.all', this.el).hidden = g.farm < 2 || !NODES.some((n) => g.canBuy(n)); $<HTMLElement>('.sell', this.el).hidden = !g.canSell; const d = $<HTMLButtonElement>('.debt', this.el); d.hidden = g.paid; d.disabled = !g.canPay; }
     for (const n of NODES) {
       const v = view.get(n.id)!, b = this.btn.get(n.id)!, can = v === 'open' && cash >= n.cost; if (v !== 'none' && !this.seen.has(n.id)) { this.seen.add(n.id); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 700); }
-      b.className = b.className.replace(/ ?v-\w+| ?can/g, '') + ` v-${v}${can ? ' can' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? tr('取得ずみ') : this.cost(n)}`);
+      b.className = b.className.replace(/ ?v-\w+| ?can| ?goal/g, '') + ` v-${v}${can ? ' can' : ''}${!this.pt && n === g.goal ? ' goal' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? tr('取得ずみ') : this.cost(n)}`);
     }
     for (const l of this.el.querySelectorAll<SVGPathElement>('[data-l]')) { const [a, b] = l.dataset.l!.split('>').map((k) => view.get(k)!); l.setAttribute('class', l.getAttribute('class')!.replace(/ s-\w+/g, '') + ' s-' + (a === 'none' || b === 'none' ? 'none' : a === 'own' && b === 'own' ? 'on' : 'dim')); }
   }

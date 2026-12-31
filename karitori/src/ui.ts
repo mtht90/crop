@@ -29,7 +29,7 @@ export class UI {
     this.g = g; this.pics = pics; this.icons = pics.crops; this.shown = g.coins;
     $('#ui').innerHTML = tr`
     <div id="hud">
-      <div id="money"><div class="money"></div><div class="chips"></div></div>
+      <div id="money"><div class="money"></div><div id="goal"><i></i><u><s></s></u></div><div class="chips"></div></div>
       <div id="cross"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" class="t"/><circle cx="24" cy="24" r="17" class="p" pathLength="100"/><circle cx="24" cy="24" r="2.6" class="d"/></svg><p></p></div>
       <div id="clock">${clockPlate(ico('sun') + ico('sunset') + ico('moon'))}</div>
       <div id="tools"></div><div id="seeds"></div>
@@ -145,6 +145,7 @@ export class UI {
     const g = this.g; this.shown += (g.coins - this.shown) * Math.min(1, dt * 12); if (Math.abs(g.coins - this.shown) < 0.6) this.shown = g.coins; if (this.shop) (g.moving ? this.farm : this.tree).money(this.shown); else purse($('#money b'), this.shown);
     this.gainT -= dt; if (this.gain >= 1 && this.gainT <= 0) { this.gainT = 0.28; this.chip(); }
     this.toastT -= dt; if (this.toastT < 0) $('#toast').classList.remove('on');
+    const go = g.goal, gb = $('#goal'); gb.hidden = !go; if (go) { if (gb.dataset.i !== go.id) { gb.dataset.i = go.id; $('i', gb).innerHTML = ico(go.icon); } const r = Math.min(1, this.shown / go.cost); $('s', gb).style.transform = `scaleX(${r.toFixed(3)})`; gb.classList.toggle('on', r >= 1); }
     const k = g.combo, pb = $('#pitbox'); pb.hidden = k < 0.01; $('b', pb).textContent = '+' + Math.round(k * 100) + '%';
     this.counts();
     // 一日の進み
