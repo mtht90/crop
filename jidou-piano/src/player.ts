@@ -88,7 +88,7 @@ export class Player {
   private schedule() {
     if (!this.playing) return;
     // 画面が隠れるとタイマーが 1 秒に 1 回まで遅くなるので、そのぶん先まで予約する
-    const ahead = this.sound!.ctx.currentTime + (document.hidden ? 2.5 : 0.25);
+    const ahead = this.sound!.ctx.currentTime + (document.hidden ? 2.5 : 0.5);
     const { notes, parts, duration } = this.song!;
     while (this.next < notes.length) {
       const n = notes[this.next];

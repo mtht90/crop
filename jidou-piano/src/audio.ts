@@ -2,7 +2,7 @@ import type { Note, PedalPoint } from './music/types.ts';
 import data from './samples.json' with { type: 'json' };
 
 interface Buf { buffer: AudioBuffer; offset: number }
-interface Voice { src: AudioBufferSourceNode; gain: GainNode; at: number; end: number }
+interface Voice { src: AudioBufferSourceNode; gain: GainNode; at: number; end: number; level: number; decay: number }
 
 const L = data.layers;
 const lerpTable = (xs: number[], ys: number[], x: number) => {
@@ -11,6 +11,8 @@ const lerpTable = (xs: number[], ys: number[], x: number) => {
   const k = Math.min(1, Math.max(0, (x - xs[i - 1]) / (xs[i] - xs[i - 1])));
   return ys[i - 1] + (ys[i] - ys[i - 1]) * k;
 };
+const LEVEL = 0.62;
+const TRIM = 0.794;
 const noise = () => Math.random() * 2 - 1;
 
 /**
@@ -31,13 +33,16 @@ export class PianoSound {
   private voices: Voice[] = [];
   private knocks = new Set<AudioBufferSourceNode>(); // 予約した離鍵・ペダルの音
   private layers: number[]; // この端末で使う強さの段
+  private most: number; // 同時に鳴らす数の上限
   private longest: number; // 1つの音の長さの上限(秒)
 
   constructor(light: boolean, ctx?: OfflineAudioContext) {
     // 端末の負担をへらすため、スマホでは段を間引く
     this.layers = light ? [0, 2, 3, 5] : [0, 1, 2, 3, 4, 5];
+    this.most = light ? 56 : 128;
     this.longest = light ? 7.5 : Infinity;
-    this.ctx = ctx ?? new AudioContext({ latencyHint: light ? 'balanced' : 'interactive' });
+    // 音は先に予約しているので、反応の速さより、途切れないことを優先する
+    this.ctx = ctx ?? new AudioContext({ latencyHint: 'playback' });
     // iPhone の消音スイッチが入っていても鳴るようにする(対応している OS だけ)
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = 'playback';
@@ -46,9 +51,17 @@ export class PianoSound {
     this.bus = gain(1);
     this.master = gain(1);
     this.clicks = gain(1);
-    // 音割れだけを防ぐ。ふだんの音量では働かず、強弱の幅をつぶさない
+    // 特に大きな山だけをおさえる。ふだんの音量では働かず、強弱の幅をつぶさない
     const limit = c.createDynamicsCompressor();
-    limit.threshold.value = -3; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.15; limit.knee.value = 3;
+    limit.threshold.value = -5; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.2; limit.knee.value = 4;
+    // 上の部品は自動で音量を持ち上げるので、そのぶんを戻す
+    const undo = gain(TRIM);
+    // 最後の守り。0.8 までは何もせず、その先は 0.97 を超えないように丸める
+    const guard = c.createWaveShaper();
+    guard.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+      const x = i / 2048 - 1; const m = Math.abs(x) * 2;
+      return Math.sign(x) * (m < 0.8 ? m : 0.8 + 0.17 * Math.tanh((m - 0.8) / 0.17));
+    });
     this.hall = c.createConvolver();
     this.wet = gain(0);
     // ペダルを踏んでいるあいだの、弦全体の共鳴
@@ -56,14 +69,17 @@ export class PianoSound {
     this.strings = c.createConvolver();
     // 弦のすぐ近くで録った音は低音がふくらみすぎるので、客席で聞くくらいに引きしめる
     const body = c.createBiquadFilter();
+    // 耳にはほとんど聞こえず、小さなスピーカーをびりつかせるだけの低い響きを落とす
+    const floor = c.createBiquadFilter();
+    floor.type = 'highpass'; floor.frequency.value = light ? 55 : 38; floor.Q.value = 0.7;
     body.type = 'peaking'; body.frequency.value = 92; body.Q.value = 0.8; body.gain.value = -3.5;
-    this.bus.connect(body).connect(limit);
+    this.bus.connect(floor).connect(body).connect(limit);
     this.clicks.connect(this.bus);
     body.connect(this.hall).connect(this.wet).connect(limit);
     body.connect(this.halo).connect(this.strings);
     this.strings.connect(limit);
     this.strings.connect(this.hall);
-    limit.connect(this.master).connect(c.destination);
+    limit.connect(undo).connect(this.master).connect(gain(0.5)).connect(guard).connect(c.destination);
   }
 
   /** 響きの録音を、強さをそろえて読み込む */
@@ -158,7 +174,7 @@ export class PianoSound {
   }
 
   resume() { if (this.ctx instanceof AudioContext) void this.ctx.resume(); }
-  set volume(v: number) { this.master.gain.setTargetAtTime(v * v * 1.5, this.ctx.currentTime, 0.02); }
+  set volume(v: number) { this.master.gain.setTargetAtTime(Math.min(1, v) ** 1.5, this.ctx.currentTime, 0.02); }
   /** 耳に届いている時刻 */
   get heard() { return this.ctx.currentTime - (this.ctx.outputLatency || this.ctx.baseLatency || 0); }
 
@@ -190,12 +206,14 @@ export class PianoSound {
     // 段と段のあいだの強さは、音量と明るさをなめらかにつなぐ
     const db = lerpTable(data.vel, data.want[s.i], n.vel) - data.level[s.i][s.l];
     const g = c.createGain();
-    g.gain.setValueAtTime(data.gain[s.i][s.l] * 10 ** (db / 20) * 0.8, at);
+    g.gain.setValueAtTime(data.gain[s.i][s.l] * 10 ** (db / 20) * LEVEL, at);
     const tone = c.createBiquadFilter();
     tone.type = 'highshelf';
     tone.frequency.value = 1400 + n.pitch * 18;
     tone.gain.value = Math.max(-9, Math.min(6, (n.vel - L[s.l].vel) * 0.2));
-    src.connect(tone).connect(g).connect(this.bus);
+    // 明るさをほとんど変えない音では、計算を省く
+    if (Math.abs(tone.gain.value) > 0.8) src.connect(tone).connect(g); else src.connect(g);
+    g.connect(this.bus);
     // いちばん高い音域には音を止める仕組みがないので、伸ばしたままにする
     const open = n.pitch >= 90;
     const damp = open ? 0.6 : 0.045 + 0.085 * (1 - (n.pitch - 21) / 69);
@@ -203,15 +221,25 @@ export class PianoSound {
     g.gain.setTargetAtTime(0, end, damp);
     src.start(at, s.b.offset);
     src.stop(end + damp * 8);
-    const voice: Voice = { src, gain: g, at, end: end + damp * 8 };
+    const voice: Voice = { src, gain: g, at, end: end + damp * 8, level: 10 ** (lerpTable(data.vel, data.want[s.i], n.vel) / 20), decay: 7 * 2 ** (-(n.pitch - 21) / 18) + 0.4 };
     this.voices.push(voice);
     src.onended = () => {
       g.disconnect();
       const i = this.voices.indexOf(voice);
       if (i >= 0) this.voices.splice(i, 1);
     };
-    if (this.voices.length > 128) this.fade(this.voices.shift()!, 0.04);
+    if (this.voices.length > this.most) this.thin(at);
     if (!open && pedal < 0.5) this.click(`rel${24 + Math.min(12, Math.round((n.pitch - 24) / 7)) * 7}`, end - 0.01, 0.010 + 0.00005 * n.vel);
+  }
+
+  /** 鳴っている音が多すぎるときは、いちばん聞こえていないものから消す */
+  private thin(now: number) {
+    let best = 0; let least = Infinity;
+    this.voices.forEach((v, i) => {
+      const heard = v.at >= now - 0.1 ? Infinity : v.level * Math.exp(-(now - v.at) / v.decay);
+      if (heard < least) { least = heard; best = i; }
+    });
+    this.fade(this.voices.splice(best, 1)[0], 0.06);
   }
 
   private click(name: string, at: number, level: number) {
