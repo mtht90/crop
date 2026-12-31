@@ -1,6 +1,7 @@
 import { CROPS, JOBS, NODES, POINTS, WAGES, WARE, fmt, usd, type WareId } from './data';
 import ICONS from './icons.json';
-import { credits } from './credits';
+import { Front, type FrontHooks } from './front';
+import { key as keyCap } from './keys';
 import { purseBoard, clockPlate, smallPlate } from './plate';
 import type { Game } from './state';
 import type { Slice } from './radial';
@@ -15,7 +16,7 @@ export const ico = (k: string) => `<svg viewBox="0 0 512 512" aria-hidden="true"
 /** 押すボタンを塗ったマウスの絵 */
 export const mouse = (b: 'l' | 'r' | 'm') => `<svg class="ms" viewBox="0 0 24 32" aria-label="${{ l: '左クリック', r: '右クリック', m: 'ホイール' }[b]}"><rect x="2" y="2" width="20" height="28" rx="10" fill="#fff" stroke="#0f192c" stroke-width="2.4"/><path d="${{ l: 'M12 3.2V14H3.2V12A8.8 8.8 0 0 1 12 3.2Z', r: 'M12 3.2V14H20.8V12A8.8 8.8 0 0 0 12 3.2Z', m: 'M9.6 6h4.8v8H9.6z' }[b]}" fill="#ff9a1f"/><path d="M3 14.5H21" stroke="#0f192c" stroke-width="1.8"/></svg>`;
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
-export type Hooks = { start(): void; sleep(): void; opt(): void; wipe(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; ware(k: WareId): boolean; wage(i: number, w: number): boolean; lab: ConstructorParameters<typeof LabUI>[1]; chalk: HTMLCanvasElement; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
+export type Hooks = { front: Omit<FrontHooks, 'crops'>; sleep(): void; sell(): void; pay(): void; stay(): void; leave(): void; seeds(c: number, n: number): boolean; bomb(): boolean; ware(k: WareId): boolean; wage(i: number, w: number): boolean; lab: ConstructorParameters<typeof LabUI>[1]; chalk: HTMLCanvasElement; faces(): string[] } & Pick<TreeHooks, 'buy' | 'hover' | 'all'>;
 const clock = (s: number) => { s = Math.max(0, Math.ceil(s)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 /** 自分で置く物 */
@@ -42,23 +43,23 @@ export class UI {
     <section id="report" hidden><div class="paper"><h2></h2><div class="rows"></div><div class="sum"></div><div class="notes"></div><button class="next">スキルツリー</button></div></section>
     <section id="deal" hidden></section><section id="end" hidden></section>
     <div id="fade"></div>
-    <section id="menu"><div class="card"><h1><img src="./logo.svg" alt="Crop 'Til You Drop"></h1><button class="go">はじめる</button>
-      <ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>歩く</li><li><kbd>Shift</kbd>走る</li><li>${mouse('l')}抜く・運ぶ・吸う</li><li>${mouse('r')}まく</li><li><kbd>Q</kbd>道具</li><li><kbd>F</kbd>種</li></ul>
-      <div class="opts"><label>感度<input id="o-sens" type="range" min="0.3" max="2.5" step="0.1"></label><label>効果音<input id="o-se" type="range" min="0" max="1" step="0.05"></label><label>音楽<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label><label>画質<select id="o-quality"><option value="1.5">きれい</option><option value="1">ふつう</option><option value="0.7">軽い</option></select></label></div>
-      <div class="foot"><button class="cr">素材</button><button class="wipe">最初からやり直す</button></div><div class="credits" hidden></div></div></section>`;
-    $('.go').onclick = () => h.start(); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
+    <div id="saved" hidden><img src="${pics.crops[0]}" alt=""></div><b id="fps" hidden></b>`;
+    this.front = new Front(g, { ...h.front, crops: pics.crops }); $('#ui').append(this.front.el); $('#report .next').onclick = () => { $('#report').hidden = true; this.openTree(true); };
     this.tree = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log: () => this.report(), sell: () => this.ask(), pay: h.pay, all: h.all, ico, path }, NODES); $('#shop').append(this.tree.el);
     this.farm = new Tree(g, { buy: h.buy, hover: h.hover, next: h.sleep, log() {}, sell() {}, pay() {}, all() {}, ico, path }, POINTS); $('#shop').append(this.farm.el); this.h = h;
     this.stand = new Store(g, { ico, pics, studio, seeds: h.seeds, buy: h.buy, bomb: h.bomb, ware: h.ware, close: h.leave, hover: h.hover }); $('#store').append(this.stand.el); $('#store').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
     this.lab = new LabUI(g, h.lab, h.chalk); $('#lab').append(this.lab.scope, this.lab.board); $('#lab').onclick = (e) => { if (e.target === e.currentTarget) h.leave(); };
-    $('.cr').onclick = () => { const c = $('.credits'); c.hidden = !c.hidden; };
-    $('.credits').innerHTML = credits.map(([t, l]) => `<h3>${t}</h3>` + l.map((c) => `<p><a href="${c[2]}" target="_blank" rel="noopener">${c[0]}</a> ${c[1]}(${c[3]})</p>`).join('')).join('') + '<p>どの素材も、色・大きさ・組み合わせを変えて使っています。</p>';
-    const w = $<HTMLButtonElement>('.wipe'); w.onclick = () => { if (w.dataset.sure) h.wipe(); else { w.dataset.sure = '1'; w.textContent = '本当に消す?'; setTimeout(() => { delete w.dataset.sure; w.textContent = '最初からやり直す'; }, 3500); } };
-    for (const k of ['sens', 'se', 'bgm', 'quality'] as const) { const e = $<HTMLInputElement>('#o-' + k); e.value = String(g.opt[k]); e.oninput = () => { g.opt[k] = +e.value; h.opt(); }; }
     this.skin(); this.bars();
   }
   private skin() { for (const e of document.querySelectorAll<HTMLElement>('.money')) { e.className = 'money p-board'; e.innerHTML = purseBoard(`<path d="${path('carrot')}"/>`); } $('#money').className = 'm-board'; this.tree.money(this.g.coins); this.farm.money(0); }
-  menu(on: boolean, first = false) { this.paused = on; $('#menu').hidden = !on; $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#store', '#wage', '#lab', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; $('.go').textContent = first ? 'はじめる' : 'つづける'; document.body.classList.toggle('play', !on && !this.inHut); }
+  readonly front: Front;
+  /** メニューを出す。title: タイトル画面(なければポーズ) / first: 保存がない */
+  menu(on: boolean, title = false, first = false) { this.paused = on; this.front.show(!on ? '' : title ? 'title' : 'pause', first); $('#end').style.visibility = on ? 'hidden' : ''; for (const k of ['#shop', '#store', '#wage', '#lab', '#report', '#deal']) $(k).style.visibility = on ? 'hidden' : ''; document.body.classList.toggle('play', !on && !this.inHut); }
+  /** 画面を暗い所から明るくする */
+  cut() { const e = $('#fade'); e.classList.remove('cut'); void e.offsetWidth; e.classList.add('cut'); }
+  /** 保存したしるし */
+  saved() { const e = $('#saved'); e.hidden = true; void e.offsetWidth; e.hidden = false; setTimeout(() => { e.hidden = true; }, 2400); }
+  fps(n: number) { const e = $('#fps'); e.hidden = n < 0; if (n >= 0) e.textContent = String(n); }
   openTree(on: boolean) { this.shop = on; $('#shop').hidden = !on; if (!on) { this.ask(false); return; } const m = this.g.moving, t = m ? this.farm : this.tree; this.tree.el.hidden = m; this.farm.el.hidden = !m; t.open(); t.money(this.g.coins); }
   openStore(on: boolean) { this.store = on; $('#store').hidden = !on; document.body.classList.toggle('buying', on); if (on) this.stand.open(); else this.stand.close(); }
   readonly lab: LabUI;
@@ -70,7 +71,7 @@ export class UI {
   /** 農夫の日当を決める板。つまみを動かすと、仕事の内容と数が変わる */
   openWage(i: number) {
     const on = i >= 0, e = $('#wage'); this.store = on; e.hidden = !on; document.body.classList.toggle('buying', on); if (!on) return; const g = this.g, q = g.hands[i], pic = (this.face ??= this.h.faces()); let w = q.w;
-    e.innerHTML = `<div class="wg"><button class="x" aria-label="閉じる"><kbd>E</kbd></button><div class="who">${pic.map((p, k) => `<img src="${p}" alt="" data-j="${k - 1}">`).join('')}</div><div class="set"><h3>日当</h3><output></output><div class="sl"><input type="range" min="0" max="${WAGES.length - 1}" step="1" value="${w}" aria-label="日当"><i>${WAGES.slice(1).map((v, k) => `<s class="${k % 3 ? '' : 'big'}" style="left:${((k + 1) / (WAGES.length - 1)) * 100}%"></s>`).join('')}</i></div><ul>${JOBS.map((t, k) => `<li data-j="${k}">${t}</li>`).join('')}</ul><p></p><button class="btn ok"></button></div></div>`;
+    e.innerHTML = `<div class="wg"><button class="x" aria-label="閉じる">${keyCap('use')}</button><div class="who">${pic.map((p, k) => `<img src="${p}" alt="" data-j="${k - 1}">`).join('')}</div><div class="set"><h3>日当</h3><output></output><div class="sl"><input type="range" min="0" max="${WAGES.length - 1}" step="1" value="${w}" aria-label="日当"><i>${WAGES.slice(1).map((v, k) => `<s class="${k % 3 ? '' : 'big'}" style="left:${((k + 1) / (WAGES.length - 1)) * 100}%"></s>`).join('')}</i></div><ul>${JOBS.map((t, k) => `<li data-j="${k}">${t}</li>`).join('')}</ul><p></p><button class="btn ok"></button></div></div>`;
     const draw = () => {
       const v = WAGES[w], up = g.extra(i, w), b = $<HTMLButtonElement>('.ok', e); $('output', e).textContent = usd(v.pay); $('p', e).textContent = v.n ? `1日 ${fmt(v.n)}個まで` : '働かない'; e.style.setProperty('--k', String(w / (WAGES.length - 1))); for (const m of e.querySelectorAll<HTMLElement>('[data-j]')) { m.classList.toggle('on', +m.dataset.j! === v.job); m.classList.toggle('in', +m.dataset.j! < v.job); }
       b.textContent = up ? `${usd(up)} はらう` : w === q.w ? '決まり' : '明日から'; b.classList.toggle('dim', up > g.coins);
@@ -99,8 +100,8 @@ export class UI {
   fade(on: boolean) { $('#fade').classList.toggle('on', on); }
   bars() {
     const g = this.g;
-    const l = this.toolSlices(), t = l[g.tool]; $('#tools').innerHTML = `<div class="slot">${l.filter((q) => !q.off).length > 1 ? '<kbd>Q</kbd>' : ''}<img src="${t.pic}" alt="${t.name}">${t.num !== undefined ? `<b>${t.num}</b>` : ''}</div>`;
-    $('#seeds').innerHTML = g.tool === 3 ? (() => { const k = this.gearNow(), n = PLACE.filter((e) => g.stockOf(e)).length; return n ? `<div class="slot">${n > 1 ? '<kbd>F</kbd>' : ''}<img src="${this.pics.tool[k]}" alt="${WARE[k].name}"><b>${fmt(g.stockOf(k))}</b></div>` : ''; })() : `<div class="slot">${g.has(1) || g.dung ? '<kbd>F</kbd>' : ''}<img src="${g.spread ? this.pics.muck : this.icons[g.seed]}" alt="${g.spread ? '堆肥' : CROPS[g.seed].name}"><b data-n="${g.spread ? 'm' : g.seed}"></b></div>`; this.counts();
+    const l = this.toolSlices(), t = l[g.tool]; $('#tools').innerHTML = `<div class="slot">${l.filter((q) => !q.off).length > 1 ? keyCap('tool') : ''}<img src="${t.pic}" alt="${t.name}">${t.num !== undefined ? `<b>${t.num}</b>` : ''}</div>`;
+    $('#seeds').innerHTML = g.tool === 3 ? (() => { const k = this.gearNow(), n = PLACE.filter((e) => g.stockOf(e)).length; return n ? `<div class="slot">${n > 1 ? keyCap('seed') : ''}<img src="${this.pics.tool[k]}" alt="${WARE[k].name}"><b>${fmt(g.stockOf(k))}</b></div>` : ''; })() : `<div class="slot">${g.has(1) || g.dung ? keyCap('seed') : ''}<img src="${g.spread ? this.pics.muck : this.icons[g.seed]}" alt="${g.spread ? '堆肥' : CROPS[g.seed].name}"><b data-n="${g.spread ? 'm' : g.seed}"></b></div>`; this.counts();
   }
   /** ラジアルメニューの中身。まだ持っていない物は、場所だけ空けておく */
   toolSlices(): Slice[] {

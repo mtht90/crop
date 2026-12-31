@@ -2,7 +2,12 @@ import { TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT
 
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
 
-const KEY = 'karitori.save.v5', OLD = ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+/** 農場は3つまで。いま開いている番号と、保存の名前 */
+export const SLOTS = 3, SLOT = Math.min(SLOTS - 1, Math.max(0, Math.floor(+(read('karitori.slot') ?? 0)) || 0));
+const keyOf = (n: number) => 'karitori.save.v5' + (n ? `.${n + 1}` : ''), KEY = keyOf(SLOT), OLD = SLOT ? [] : ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
+export type Peek = { day: number; farm: number; coins: number; own: number[]; paid: boolean };
+export const OPT = { sens: 1, all: 1, se: 0.7, bgm: 0.4, quality: 1, fov: 72, bright: 1, bob: 1, flip: 0, duck: 0, fps: 0 };
 const C = MAXN * MAXN, SOILS = TRACKS[1].nodes;
 export const cx = (i: number) => ((i % MAXN) - (MAXN - 1) / 2) * SPACING;
 export const cz = (i: number) => FRONT - Math.floor(i / MAXN) * SPACING;
@@ -77,7 +82,7 @@ export class Game {
   streak = 0; streakT = 0;
   /** もう作物を植えてある畑の広さ。小屋で広げた分は、次の朝に植わる */
   grown = FIELD[0];
-  opt = { sens: 1, se: 0.7, bgm: 0.4, quality: 1 };
+  opt = { ...OPT };
   /** 温室と品種改良 / 株ごとの長もち(0〜5) */ lab: Lab = newLab(CROPS.length); private hardy = new Uint8Array(C);
   /** 品評会。c: きょうの作物 / foes: 相手の重さ / mine: 自分が出した重さ(0 はまだ) / 開いた回数 / 作物ごとの1位の数 / とったトロフィー(農場を売っても残る) */
   fair: { c: number; foes: number[]; mine: number } | null = null; fairs = 0; wins = CROPS.map(() => 0); cups = 0;
@@ -396,5 +401,15 @@ export class Game {
       this.prune(); return true;
     } catch { return false; }
   }
-  static wipe() { try { for (const k of [KEY, ...OLD]) localStorage.removeItem(k); } catch { /* なし */ } }
+  /** 農場を消す */
+  static wipe(n = SLOT) { try { for (const k of [keyOf(n), ...(n === SLOT ? OLD : [])]) localStorage.removeItem(k); } catch { /* なし */ } }
+  /** 次に開く農場を決める */
+  static pick(n: number) { try { localStorage.setItem('karitori.slot', String(n)); } catch { /* なし */ } }
+  /** 開かずに、中身のあらましだけ見る */
+  static peek(n: number): Peek | null {
+    try { const d = JSON.parse(read(keyOf(n)) ?? 'null'); if (!d) return null; const num = (v: unknown) => (Number.isFinite(+(v as number)) ? Math.max(0, +(v as number)) : 0), own = Array.isArray(d.own) ? d.own : []; return { day: num(d.past) + Math.max(1, num(d.day)), farm: Math.max(1, Math.floor(num(d.farm))), coins: num(d.coins), own: CROPS.map((_, i) => i).filter((i) => !i || own.includes('c' + i)), paid: d.paid === true }; } catch { return null; }
+  }
+  /** 設定は、どの農場でも同じものを使う */
+  readOpt() { try { const d = JSON.parse(read('karitori.opt') ?? 'null'); for (const k of Object.keys(OPT) as (keyof typeof OPT)[]) { const v = d && k in d ? d[k] : this.opt[k]; this.opt[k] = Number.isFinite(v) ? v : OPT[k]; } return d?.keys; } catch { return null; } }
+  writeOpt(keys: unknown) { try { localStorage.setItem('karitori.opt', JSON.stringify({ ...this.opt, keys })); } catch { /* なし */ } }
 }

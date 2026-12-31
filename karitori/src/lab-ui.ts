@@ -1,3 +1,4 @@
+import { key as keyCap } from './keys';
 import { CROPS, fmt } from './data';
 import { LAST, QUICK, ROLES, pure, type Gene, type Look, type Plant } from './genes';
 import { LINES, type Game } from './state';
@@ -22,8 +23,8 @@ export class LabUI {
   private g: Game; private h: Hooks; private chalk: HTMLCanvasElement; private pick = -1; private at: [number, number] | null = null; private moved = false; private focus = 0; private sharp = 0.5; private on: Plant[] = []; private shown: 'scope' | 'board' | '' = ''; private mark = -1; private naming = 0;
   constructor(g: Game, h: Hooks, chalk: HTMLCanvasElement) {
     this.g = g; this.h = h; this.chalk = chalk; this.scope.className = 'stand scope'; this.board.className = 'stand blk';
-    this.scope.innerHTML = '<button class="x" aria-label="閉じる"><kbd>E</kbd></button><div class="lens"></div><div class="knob"><input type="range" min="0" max="1" step="0.005" aria-label="ピント"></div><div class="tray"></div>';
-    this.board.innerHTML = '<button class="x" aria-label="閉じる"><kbd>E</kbd></button><nav></nav><div class="wood"></div><aside><header></header><div class="cards"></div></aside>';
+    this.scope.innerHTML = `<button class="x" aria-label="閉じる">${keyCap('use')}</button><div class="lens"></div><div class="knob"><input type="range" min="0" max="1" step="0.005" aria-label="ピント"></div><div class="tray"></div>`;
+    this.board.innerHTML = `<button class="x" aria-label="閉じる">${keyCap('use')}</button><nav></nav><div class="wood"></div><aside><header></header><div class="cards"></div></aside>`;
     this.scope.querySelector<HTMLElement>('.x')!.onclick = this.board.querySelector<HTMLElement>('.x')!.onclick = h.close;
     const r = this.scope.querySelector('input')!; r.oninput = () => { this.focus = +r.value; this.blur(); }; addEventListener('wheel', (e) => { if (this.shown !== 'scope') return; e.preventDefault(); this.focus = Math.max(0, Math.min(1, this.focus + Math.sign(e.deltaY) * 0.035)); r.value = String(this.focus); this.blur(); }, { passive: false });
     this.scope.querySelector('.tray')!.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-id]'); if (!b) return; const i = this.g.plants.findIndex((q) => q.id === +b.dataset.id!); if (i >= 0) { h.tick(); this.load(i); } });

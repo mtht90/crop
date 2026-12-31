@@ -202,6 +202,8 @@ export class World {
     const zf = FRONT + 0.4 + m - 0.55, zb = -2 - d - m; run(-hw - m, zf, -hw - m, zb); run(-hw - m, zb, hw + m, zb); run(hw + m, zb, hw + m, zf);
     this.fence.count = k; this.fence.instanceMatrix.needsUpdate = true;
   }
+  /** 影の側を明るくする(タイトル) */
+  fill(k: number) { this.light.hemi.intensity *= k; }
   /** s: 空の段階(sky.ts の stage) */
   /** after: 時間になってからの秒数(昼は0) */
   update(dt: number, p: THREE.Vector3, s: number, after = 0) {
