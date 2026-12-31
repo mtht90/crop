@@ -1,7 +1,8 @@
 // 操作キーの割り当て。ゲームの中では、いつも元のキーの名前で扱う
+import { tr } from './lang';
 export const ACTS = {
-  up: ['前へ', 'KeyW'], left: ['左へ', 'KeyA'], down: ['後ろへ', 'KeyS'], right: ['右へ', 'KeyD'], run: ['走る', 'ShiftLeft'], crouch: ['しゃがむ', 'ControlLeft'], jump: ['ジャンプ', 'Space'],
-  use: ['調べる・使う', 'KeyE'], tool: ['道具をえらぶ', 'KeyQ'], seed: ['種をえらぶ', 'KeyF'], turn: ['回す', 'KeyR'],
+  up: [tr('前へ'), 'KeyW'], left: [tr('左へ'), 'KeyA'], down: [tr('後ろへ'), 'KeyS'], right: [tr('右へ'), 'KeyD'], run: [tr('走る'), 'ShiftLeft'], crouch: [tr('しゃがむ'), 'ControlLeft'], jump: [tr('ジャンプ'), 'Space'],
+  use: [tr('調べる・使う'), 'KeyE'], tool: [tr('道具をえらぶ'), 'KeyQ'], seed: [tr('種をえらぶ'), 'KeyF'], turn: [tr('回す'), 'KeyR'],
 } as const;
 export type Act = keyof typeof ACTS;
 const all = Object.keys(ACTS) as Act[]; let mine: Partial<Record<Act, string>> = {};
@@ -13,7 +14,7 @@ export function norm(code: string) {
   const a = all.find((k) => codeOf(k) === code); if (a) return ACTS[a][1]; if (all.some((k) => ACTS[k][1] === code)) return '';
   return code === 'KeyC' || code === 'ControlRight' ? 'ControlLeft' : code === 'ShiftRight' ? 'ShiftLeft' : code;
 }
-const NAME: Record<string, string> = { ShiftLeft: 'Shift', ShiftRight: '右Shift', ControlLeft: 'Ctrl', ControlRight: '右Ctrl', AltLeft: 'Alt', AltRight: '右Alt', Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'BS', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Minus: '-' };
+const NAME: Record<string, string> = { ShiftLeft: 'Shift', ShiftRight: tr('右Shift'), ControlLeft: 'Ctrl', ControlRight: tr('右Ctrl'), AltLeft: 'Alt', AltRight: tr('右Alt'), Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'BS', CapsLock: 'Caps', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Minus: '-' };
 export const label = (code: string) => NAME[code] ?? code.replace(/^Key|^Numpad(?=\d)/, '');
 /** 画面に出すキーの絵 */
 export const key = (a: Act) => `<kbd data-k="${a}">${label(codeOf(a))}</kbd>`;

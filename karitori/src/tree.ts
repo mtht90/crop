@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import { DEBT, NODE, SHOW, fmt, usd, type Node, type StatId } from './data';
 import { frame, headPlate, smallPlate } from './plate';
 import type { Game, View } from './state';
@@ -16,8 +17,8 @@ export class Tree {
     this.g = g; this.h = h; this.nodes = nodes; const pt = this.pt = !!nodes[0].pt; this.el.className = 'tree' + (pt ? ' pts' : ''); const R = 9 * U, NODES = nodes;
     const line = (a: Node, b: Node) => `<path data-l="${a.id}>${b.id}" class="b-${b.b}" pathLength="1" d="M${a.x * U} ${a.y * U}L${b.x * U} ${b.y * U}"/>`;
     this.el.innerHTML = `<div class="frame"></div><div class="field"><div class="pan"><svg class="lines" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" style="left:${-R}px;top:${-R}px;width:${2 * R}px;height:${2 * R}px">${NODES.flatMap((n) => n.need.map((q) => line(NODE.get(q)!, n))).join('')}</svg>${NODES.map((n) => `<button class="nd b-${n.b}${n.big ? ' big' : ''}" data-id="${n.id}" style="left:${n.x * U}px;top:${n.y * U}px"><i></i>${h.ico(n.icon)}</button>`).join('')}</div></div>
-      <div class="head">${headPlate(pt ? '消えない強化' : 'スキルツリー')}</div><div class="money"></div>
-      <button class="nextday">${smallPlate(330)}<span>${pt ? '新しい農場' : '次の日'}<kbd>Space</kbd></span></button>${pt ? '' : `<button class="logs">${smallPlate(210)}<span>記録</span></button><button class="debt"><small>借金</small><b>${usd(DEBT)}</b><em>借金を返す</em></button><button class="all">${smallPlate(300)}<span>まとめて買う</span></button><button class="sell">${smallPlate(300)}<span>農場を売る</span></button>`}<div class="tip" hidden></div>`;
+      <div class="head">${headPlate(pt ? tr('消えない強化') : tr('スキルツリー'))}</div><div class="money"></div>
+      <button class="nextday">${smallPlate(330)}<span>${pt ? tr('新しい農場') : tr('次の日')}<kbd>Space</kbd></span></button>${pt ? '' : tr`<button class="logs">${smallPlate(210)}<span>記録</span></button><button class="debt"><small>借金</small><b>${usd(DEBT)}</b><em>借金を返す</em></button><button class="all">${smallPlate(300)}<span>まとめて買う</span></button><button class="sell">${smallPlate(300)}<span>農場を売る</span></button>`}<div class="tip" hidden></div>`;
     this.box = $('.field', this.el); this.pan = $('.pan', this.el); this.tip = $('.tip', this.el); for (const b of this.el.querySelectorAll<HTMLButtonElement>('.nd')) this.btn.set(b.dataset.id!, b);
     $<HTMLElement>('.nextday', this.el).onclick = () => h.next(); if (!pt) for (const [k, f] of [['.logs', h.log], ['.debt', h.pay], ['.all', () => { h.all(); this.draw(); this.showTip(); }], ['.sell', h.sell]] as const) $<HTMLElement>(k, this.el).onclick = f;
     let drag: { x: number; y: number } | null = null;
@@ -58,7 +59,7 @@ export class Tree {
     if (!this.pt) { $<HTMLElement>('.all', this.el).hidden = g.farm < 2 || !NODES.some((n) => g.canBuy(n)); $<HTMLElement>('.sell', this.el).hidden = !g.canSell; const d = $<HTMLButtonElement>('.debt', this.el); d.hidden = g.paid; d.disabled = !g.canPay; }
     for (const n of NODES) {
       const v = view.get(n.id)!, b = this.btn.get(n.id)!, can = v === 'open' && cash >= n.cost; if (v !== 'none' && !this.seen.has(n.id)) { this.seen.add(n.id); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 700); }
-      b.className = b.className.replace(/ ?v-\w+| ?can/g, '') + ` v-${v}${can ? ' can' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? '取得ずみ' : this.cost(n)}`);
+      b.className = b.className.replace(/ ?v-\w+| ?can/g, '') + ` v-${v}${can ? ' can' : ''}`; b.tabIndex = v === 'none' ? -1 : 0; b.setAttribute('aria-label', `${n.name}。${n.desc}${v === 'own' ? tr('取得ずみ') : this.cost(n)}`);
     }
     for (const l of this.el.querySelectorAll<SVGPathElement>('[data-l]')) { const [a, b] = l.dataset.l!.split('>').map((k) => view.get(k)!); l.setAttribute('class', l.getAttribute('class')!.replace(/ s-\w+/g, '') + ' s-' + (a === 'none' || b === 'none' ? 'none' : a === 'own' && b === 'own' ? 'on' : 'dim')); }
   }

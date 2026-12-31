@@ -1,15 +1,16 @@
 // 作物・スキルツリー・能力の数字はここに全部ある
+import { tr } from './lang';
 export type CropId = 'carrot' | 'wheat' | 'onion' | 'potato' | 'tomato' | 'corn' | 'pumpkin';
 export type Crop = { id: CropId; name: string; price: number; grow: number; tug: number; rot: number };
 /** price: 1個の値段 / grow: 育つ秒数 / tug: 引く重さ / rot: 抜いたあとの傷む速さ */
 export const CROPS: Crop[] = [
-  { id: 'carrot', name: 'にんじん', price: 1, grow: 60, tug: 4, rot: 1 },
-  { id: 'wheat', name: 'こむぎ', price: 2, grow: 40, tug: 2, rot: 0 },
-  { id: 'onion', name: 'たまねぎ', price: 3, grow: 95, tug: 5, rot: 0.55 },
-  { id: 'potato', name: 'じゃがいも', price: 6, grow: 135, tug: 7, rot: 0.45 },
-  { id: 'tomato', name: 'トマト', price: 10, grow: 90, tug: 5, rot: 1.5 },
-  { id: 'corn', name: 'とうもろこし', price: 20, grow: 180, tug: 9, rot: 1.35 },
-  { id: 'pumpkin', name: 'かぼちゃ', price: 55, grow: 300, tug: 16, rot: 0.35 },
+  { id: 'carrot', name: tr('にんじん'), price: 1, grow: 60, tug: 4, rot: 1 },
+  { id: 'wheat', name: tr('こむぎ'), price: 2, grow: 40, tug: 2, rot: 0 },
+  { id: 'onion', name: tr('たまねぎ'), price: 3, grow: 95, tug: 5, rot: 0.55 },
+  { id: 'potato', name: tr('じゃがいも'), price: 6, grow: 135, tug: 7, rot: 0.45 },
+  { id: 'tomato', name: tr('トマト'), price: 10, grow: 90, tug: 5, rot: 1.5 },
+  { id: 'corn', name: tr('とうもろこし'), price: 20, grow: 180, tug: 9, rot: 1.35 },
+  { id: 'pumpkin', name: tr('かぼちゃ'), price: 55, grow: 300, tug: 16, rot: 0.35 },
 ];
 /** 鮮度。0 とれたて / 1 ふつう / 2 しなびた / 3 傷んだ。FRESH: 売り値の倍率 / AGE: 抜いてから、その状態になる秒 / SOIL: 植わったまま熟してから、その状態になる秒 */
 export const FRESH = [1.25, 1, 0.75, 0.05], AGE = [0, 8, 30, 60], SOIL = [0, 70, 200, 400];
@@ -27,7 +28,7 @@ export const FIELD = [16, 24, 34, 46, 60, 80, 100, 122, 144, 180, 224, 280, 344,
 export const FRONT = -2.4; // 手前の列の z。畑は奥と左右へ広がる
 /** 種1つぶの値段と、1袋の数。はじめに持っている数 */
 export const seedCost = (c: number) => CROPS[c].price * 0.2, PACK = 10, SEEDS0 = 10;
-const seedText = (c: number) => `店に種が並ぶ。$${CROPS[c].price} / 育つ時間 ×${+(CROPS[c].grow / CROPS[0].grow).toFixed(1)}`;
+const seedText = (c: number) => tr`店に種が並ぶ。$${CROPS[c].price} / 育つ時間 ×${+(CROPS[c].grow / CROPS[0].grow).toFixed(1)}`;
 /** 金の作物1つで入る、ふつうの何個ぶんか */
 export const GOLD = 25;
 
@@ -78,27 +79,27 @@ export type Raw = Record<StatId, number>;
 const pct = (v: number) => `${Math.round(v * 100)}%`, x1 = (v: number) => (Math.round(v * 100) / 100).toString();
 /** 説明の札に出す「いま → 買ったあと」。ここにない能力は、文だけで説明する */
 export const SHOW: Partial<Record<StatId, [string, (v: number) => string]>> = {
-  sta: ['スタミナ', (v) => pct(v / BASE.sta)], staR: ['スタミナの回復', (v) => pct(v / BASE.staR)], staU: ['スタミナの減り', pct],
-  pull: ['引く力', x1], tugT: ['引く間かく', (v) => x1(v) + '秒'], speed: ['歩く速さ', (v) => pct(v / BASE.speed)], reach: ['箱に集まる広さ', (v) => v.toFixed(1) + 'm'],
-  hands: ['一度に運べる数', (v) => v + '個'], bag: ['木箱に入る数', (v) => fmt(v) + '個'], crates: ['木箱', (v) => v + 'つ'], thr: ['放りこめる距離', (v) => x1(v) + 'm'],
-  mouth: ['泉の大きさ', pct], suck: ['吸いこむ広さ', (v) => x1(v) + 'm'], combo: ['つづけて入れたときの売り値', (v) => '+' + pct(v)], beltP: ['コンベアで届いた作物', (v) => '+' + pct(v)], belts: ['コンベア', (v) => v + '本'], beltV: ['コンベアの速さ', (v) => pct(v / BASE.beltV)], hop: ['コンベアへ飛ぶ距離', (v) => x1(v) + 'm'],
-  forkW: ['ひと振りの幅', (v) => v.toFixed(1) + 'm'], forkD: ['ひと振りの奥行き', (v) => v.toFixed(1) + 'm'], forkT: ['振る速さ', (v) => (1 / v).toFixed(1) + '回/秒'],
-  vacL: ['届く長さ', (v) => v.toFixed(1) + 'm'], vacP: ['吸う力', x1], vacN: ['一度に吸える数', (v) => fmt(v) + '株'], vacA: ['吸い口の広さ', (v) => Math.round((v * 360) / Math.PI) + '度'], blow: ['吹き出す速さ', pct],
-  field: ['畑', (v) => fmt(FIELD[v] ** 2) + '株'], auto: ['自動の種まき', (v) => `毎秒${v}株`], sow: ['まく幅', (v) => (v * 2).toFixed(1) + 'm'], grow: ['育つ時間', pct], dryK: ['水なしで育つ時間', (v) => '×' + x1(v)], dbl: ['2個とれる確率', pct], replant: ['すぐ植わる確率', pct],
-  bots: ['ルンバ', (v) => v + '台'], botV: ['ルンバの速さ', (v) => pct(v / BASE.botV)], botP: ['ルンバの引く力', (v) => pct(v / BASE.botP)], botSow: ['ルンバがまく確率', pct], cage: ['かごに入る数', (v) => fmt(v) + '個'], arms: ['アーム', (v) => v + '台'], armV: ['アームの速さ', (v) => pct(v / BASE.armV)],
-  botT: ['電池', (v) => v + '秒'], chgV: ['充電の速さ', (v) => pct(v / BASE.chgV)], docks: ['充電台', (v) => v + '台'],
-  mowW: ['刃の幅', (v) => v.toFixed(1) + 'm'], mowV: ['草刈り機の速さ', (v) => pct(v / BASE.mowV)], mowP: ['抜く力', x1], cart: ['荷台に積める数', (v) => fmt(v) + '個'],
-  hamR: ['たたく広さ', (v) => (v * 2).toFixed(1) + 'm'], hamT: ['飛ばす距離', (v) => x1(v) + 'm'], bombR: ['爆発の広さ', (v) => (v * 2).toFixed(1) + 'm'], bombN: ['持てる数', (v) => v + '個'], farm: ['農夫', (v) => v + '人'],
-  giant: ['朝に見つかる確率', pct], giantX: ['巨大作物の値うち', (v) => '×' + x1(v)],
-  labJ: ['1日にかけ合わせる組', (v) => v + '組'], labK: ['1組からできる子', (v) => v + '株'], labP: ['鉢', (v) => v + 'つ'], labW: ['朝の変わり株', (v) => v + '株'], labS: ['一度にのぞける葉', (v) => v + '枚'],
-  hoseW: ['ぬれる広さ', (v) => (v * 2).toFixed(1) + 'm'], hoseV: ['水の勢い', (v) => pct(v / BASE.hoseV)], wetT: ['ぬれている時間', (v) => v + '秒'], wetK: ['ぬれた土で育つ時間', pct],
-  sprs: ['スプリンクラー', (v) => v + '台'], sprR: ['水の届く広さ', (v) => (v * 2).toFixed(1) + 'm'], bins: ['コンポスター', (v) => v + 'つ'], binV: ['堆肥になる早さ', (v) => pct(v / BASE.binV)], binX: ['作物1つからとれる堆肥', (v) => v + '株分'], richN: ['堆肥のもち', (v) => `収穫${v}回`], richD: ['堆肥で2個とれる確率', pct],
-  sorts: ['選別機', (v) => v + '台'], sortP: ['選別した作物の売り値', (v) => '+' + pct(v)],
-  chain: ['つられて抜ける確率', pct], gold: ['金の作物が出る確率', (v) => x1(v * 100) + '%'], goldX: ['金の作物の値うち', (v) => `${GOLD * v}個ぶん`],
-  keep: ['抜いたあとのもち', pct], keepG: ['畑でのもち', pct], keepB: ['入れ物の中でのもち', pct], keepL: ['コンベアの上でのもち', pct], fresh: ['とれたての売り値', (v) => '+' + pct(FRESH[0] - 1 + v)],
-  price: ['売り値', (v) => '×' + x1(v)], bulk: ['満タンの箱のおまけ', (v) => '+' + pct(v)], variety: ['1種類につき', (v) => '+' + pct(v)], early: ['朝30秒の売り値', (v) => '+' + pct(v)],
-  later: ['翌朝の後払い', (v) => pct(v)], fame: ['畑の大きさ1段につき', (v) => '+' + pct(v)], day: ['1日の長さ', (v) => v + '秒'], over: ['夕方の長さ', (v) => v + '秒'], market: ['日暮れ後の売り値', (v) => '+' + pct(v)],
-  p0: ['にんじん', (v) => '×' + v], p1: ['こむぎ', (v) => '×' + v], p2: ['たまねぎ', (v) => '×' + v], p3: ['じゃがいも', (v) => '×' + v], p4: ['トマト', (v) => '×' + v], p5: ['とうもろこし', (v) => '×' + v], p6: ['かぼちゃ', (v) => '×' + v],
+  sta: [tr('スタミナ'), (v) => pct(v / BASE.sta)], staR: [tr('スタミナの回復'), (v) => pct(v / BASE.staR)], staU: [tr('スタミナの減り'), pct],
+  pull: [tr('引く力'), x1], tugT: [tr('引く間かく'), (v) => tr`${x1(v)}秒`], speed: [tr('歩く速さ'), (v) => pct(v / BASE.speed)], reach: [tr('箱に集まる広さ'), (v) => v.toFixed(1) + 'm'],
+  hands: [tr('一度に運べる数'), (v) => tr`${v}個`], bag: [tr('木箱に入る数'), (v) => tr`${fmt(v)}個`], crates: [tr('木箱'), (v) => tr`${v}つ`], thr: [tr('放りこめる距離'), (v) => x1(v) + 'm'],
+  mouth: [tr('泉の大きさ'), pct], suck: [tr('吸いこむ広さ'), (v) => x1(v) + 'm'], combo: [tr('つづけて入れたときの売り値'), (v) => '+' + pct(v)], beltP: [tr('コンベアで届いた作物'), (v) => '+' + pct(v)], belts: [tr('コンベア'), (v) => tr`${v}本`], beltV: [tr('コンベアの速さ'), (v) => pct(v / BASE.beltV)], hop: [tr('コンベアへ飛ぶ距離'), (v) => x1(v) + 'm'],
+  forkW: [tr('ひと振りの幅'), (v) => v.toFixed(1) + 'm'], forkD: [tr('ひと振りの奥行き'), (v) => v.toFixed(1) + 'm'], forkT: [tr('振る速さ'), (v) => tr`${(1 / v).toFixed(1)}回/秒`],
+  vacL: [tr('届く長さ'), (v) => v.toFixed(1) + 'm'], vacP: [tr('吸う力'), x1], vacN: [tr('一度に吸える数'), (v) => tr`${fmt(v)}株`], vacA: [tr('吸い口の広さ'), (v) => tr`${Math.round((v * 360) / Math.PI)}度`], blow: [tr('吹き出す速さ'), pct],
+  field: [tr('畑'), (v) => tr`${fmt(FIELD[v] ** 2)}株`], auto: [tr('自動の種まき'), (v) => tr`毎秒${v}株`], sow: [tr('まく幅'), (v) => (v * 2).toFixed(1) + 'm'], grow: [tr('育つ時間'), pct], dryK: [tr('水なしで育つ時間'), (v) => '×' + x1(v)], dbl: [tr('2個とれる確率'), pct], replant: [tr('すぐ植わる確率'), pct],
+  bots: [tr('ルンバ'), (v) => tr`${v}台`], botV: [tr('ルンバの速さ'), (v) => pct(v / BASE.botV)], botP: [tr('ルンバの引く力'), (v) => pct(v / BASE.botP)], botSow: [tr('ルンバがまく確率'), pct], cage: [tr('かごに入る数'), (v) => tr`${fmt(v)}個`], arms: [tr('アーム'), (v) => tr`${v}台`], armV: [tr('アームの速さ'), (v) => pct(v / BASE.armV)],
+  botT: [tr('電池'), (v) => tr`${v}秒`], chgV: [tr('充電の速さ'), (v) => pct(v / BASE.chgV)], docks: [tr('充電台'), (v) => tr`${v}台`],
+  mowW: [tr('刃の幅'), (v) => v.toFixed(1) + 'm'], mowV: [tr('草刈り機の速さ'), (v) => pct(v / BASE.mowV)], mowP: [tr('抜く力'), x1], cart: [tr('荷台に積める数'), (v) => tr`${fmt(v)}個`],
+  hamR: [tr('たたく広さ'), (v) => (v * 2).toFixed(1) + 'm'], hamT: [tr('飛ばす距離'), (v) => x1(v) + 'm'], bombR: [tr('爆発の広さ'), (v) => (v * 2).toFixed(1) + 'm'], bombN: [tr('持てる数'), (v) => tr`${v}個`], farm: [tr('農夫'), (v) => tr`${v}人`],
+  giant: [tr('朝に見つかる確率'), pct], giantX: [tr('巨大作物の値うち'), (v) => '×' + x1(v)],
+  labJ: [tr('1日にかけ合わせる組'), (v) => tr`${v}組`], labK: [tr('1組からできる子'), (v) => tr`${v}株`], labP: [tr('鉢'), (v) => tr`${v}つ`], labW: [tr('朝の変わり株'), (v) => tr`${v}株`], labS: [tr('一度にのぞける葉'), (v) => tr`${v}枚`],
+  hoseW: [tr('ぬれる広さ'), (v) => (v * 2).toFixed(1) + 'm'], hoseV: [tr('水の勢い'), (v) => pct(v / BASE.hoseV)], wetT: [tr('ぬれている時間'), (v) => tr`${v}秒`], wetK: [tr('ぬれた土で育つ時間'), pct],
+  sprs: [tr('スプリンクラー'), (v) => tr`${v}台`], sprR: [tr('水の届く広さ'), (v) => (v * 2).toFixed(1) + 'm'], bins: [tr('コンポスター'), (v) => tr`${v}つ`], binV: [tr('堆肥になる早さ'), (v) => pct(v / BASE.binV)], binX: [tr('作物1つからとれる堆肥'), (v) => tr`${v}株分`], richN: [tr('堆肥のもち'), (v) => tr`収穫${v}回`], richD: [tr('堆肥で2個とれる確率'), pct],
+  sorts: [tr('選別機'), (v) => tr`${v}台`], sortP: [tr('選別した作物の売り値'), (v) => '+' + pct(v)],
+  chain: [tr('つられて抜ける確率'), pct], gold: [tr('金の作物が出る確率'), (v) => x1(v * 100) + '%'], goldX: [tr('金の作物の値うち'), (v) => tr`${GOLD * v}個ぶん`],
+  keep: [tr('抜いたあとのもち'), pct], keepG: [tr('畑でのもち'), pct], keepB: [tr('入れ物の中でのもち'), pct], keepL: [tr('コンベアの上でのもち'), pct], fresh: [tr('とれたての売り値'), (v) => '+' + pct(FRESH[0] - 1 + v)],
+  price: [tr('売り値'), (v) => '×' + x1(v)], bulk: [tr('満タンの箱のおまけ'), (v) => '+' + pct(v)], variety: [tr('1種類につき'), (v) => '+' + pct(v)], early: [tr('朝30秒の売り値'), (v) => '+' + pct(v)],
+  later: [tr('翌朝の後払い'), (v) => pct(v)], fame: [tr('畑の大きさ1段につき'), (v) => '+' + pct(v)], day: [tr('1日の長さ'), (v) => tr`${v}秒`], over: [tr('夕方の長さ'), (v) => tr`${v}秒`], market: [tr('日暮れ後の売り値'), (v) => '+' + pct(v)],
+  p0: [tr('にんじん'), (v) => '×' + v], p1: [tr('こむぎ'), (v) => '×' + v], p2: [tr('たまねぎ'), (v) => '×' + v], p3: [tr('じゃがいも'), (v) => '×' + v], p4: [tr('トマト'), (v) => '×' + v], p5: [tr('とうもろこし'), (v) => '×' + v], p6: [tr('かぼちゃ'), (v) => '×' + v],
 };
 
 /** 枝。R 右下: 手と道具 / G 右上: 畑と作物 / Y 左上: 商売と時間 / B 左下: 泉とコンベア */
@@ -304,27 +305,27 @@ const T: Record<Branch, Row[]> = {
     ['u2', -4, 3, 'もっと速いコンベア', 'コンベアがさらに早く流れる。乗って走るとおもしろい。', 'sprint', 'u1', { beltV: 'x2' }, 2400],
   ],
 };
-export const NODES: Node[] = (Object.keys(T) as Branch[]).flatMap((b) => T[b].map(([id, x, y, name, desc, icon, need, fx, cost, big]) => ({ id, b, x, y, name, desc, icon, need: need ? need.split(' ') : [], fx, cost, big: !!big })));
+export const NODES: Node[] = (Object.keys(T) as Branch[]).flatMap((b) => T[b].map(([id, x, y, name, desc, icon, need, fx, cost, big]) => ({ id, b, x, y, name: tr(name), desc: tr(desc), icon, need: need ? need.split(' ') : [], fx, cost, big: !!big })));
 /** 店で買う畑の強化。上から順に1段ずつ買う。names: いまの段の呼び名 */
 export type Track = { id: 'land' | 'soil' | 'dung'; name: string; icon: string; names?: string[]; nodes: Node[] };
 const track = (id: Track['id'], name: string, icon: string, l: [string, Node['fx'], number][], names?: string[]): Track => ({ id, name, icon, names, nodes: l.map(([k, fx, cost], i): Node => ({ id: k, b: 'G', x: 0, y: 0, name, desc: '', icon, need: i ? [l[i - 1][0]] : [], fx, cost, big: false })) });
 export const TRACKS: Track[] = [
-  track('land', '畑の広さ', 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000], ['f18', { field: '+1' }, 900000000], ['f20', { field: '+1' }, 4000000000], ['f22', { field: '+1' }, 18000000000], ['f24', { field: '+1' }, 80000000000], ['f26', { field: '+1' }, 350000000000], ['f28', { field: '+1' }, 1500000000000]]),
-  track('soil', '土の質', 'dig', [['f3', { grow: 'x0.6', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.58', dryK: 'x0.445', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.56', dryK: 'x0.75', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.57', dryK: 'x0.8', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.5', dryK: 'x0.833', vary: 'x0.5' }, 2500000]], ['やせた土', 'ふつうの土', 'よく耕した土', '黒い土', 'ふかふかの土', '極上の土']),
-  track('dung', '肥料', 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
+  track('land', tr('畑の広さ'), 'expand', [['f2', { field: '+1' }, 25], ['f4', { field: '+1' }, 1500], ['f6', { field: '+1' }, 11000], ['f8', { field: '+1' }, 800000], ['f10', { field: '+1' }, 2300000], ['f12', { field: '+1' }, 9000000], ['f14', { field: '+1' }, 48000000], ['f16', { field: '+1' }, 240000000], ['f18', { field: '+1' }, 900000000], ['f20', { field: '+1' }, 4000000000], ['f22', { field: '+1' }, 18000000000], ['f24', { field: '+1' }, 80000000000], ['f26', { field: '+1' }, 350000000000], ['f28', { field: '+1' }, 1500000000000]]),
+  track('soil', tr('土の質'), 'dig', [['f3', { grow: 'x0.6', dryK: 'x0.75', vary: 'x0.65' }, 60], ['f5', { grow: 'x0.58', dryK: 'x0.445', vary: 'x0.65' }, 410], ['f9', { grow: 'x0.56', dryK: 'x0.75', vary: 'x0.6' }, 9000], ['so4', { grow: 'x0.57', dryK: 'x0.8', vary: 'x0.6' }, 120000], ['so5', { grow: 'x0.5', dryK: 'x0.833', vary: 'x0.5' }, 2500000]], [tr('やせた土'), tr('ふつうの土'), tr('よく耕した土'), tr('黒い土'), tr('ふかふかの土'), tr('極上の土')]),
+  track('dung', tr('肥料'), 'fert', [['f7', { dbl: '+0.08' }, 2500], ['du2', { dbl: '+0.1' }, 90000], ['f11', { dbl: '+0.14' }, 1100000]]),
 ];
 /** 店で、いくつでも買い足せる道具。need: ツリーでこれを買うと並ぶ(1つめは、そのときついてくる) / stat: 数の能力 / cost: 店での1つめの値段 / up: 1つ買うたびに、値段が何倍になるか / max: 持てる数 */
 export type WareId = 'belt' | 'arm' | 'dock' | 'bot' | 'crate' | 'spr' | 'bin' | 'sort';
 export type Ware = { id: WareId; name: string; unit: string; need: string; stat: StatId; cost: number; up: number; max: number; /** 店の黒板のどの面に書くか */ side: 1 | 2 };
 export const WARES: Ware[] = [
-  { id: 'crate', name: '木箱', unit: 'つ', need: 'b3', stat: 'crates', cost: 770, up: 1.15, max: 6, side: 1 },
-  { id: 'belt', name: 'コンベア', unit: '本', need: 'n1', stat: 'belts', cost: 35, up: 1.15, max: 99, side: 1 },
-  { id: 'bin', name: 'コンポスター', unit: 'つ', need: 'co1', stat: 'bins', cost: 900, up: 1.15, max: 8, side: 1 },
-  { id: 'bot', name: 'ルンバ', unit: '台', need: 'rb1', stat: 'bots', cost: 620, up: 25, max: 4, side: 2 },
-  { id: 'dock', name: '充電台', unit: '台', need: 'rb1', stat: 'docks', cost: 3000, up: 1.15, max: 4, side: 2 },
-  { id: 'arm', name: 'アーム', unit: '台', need: 'ra1', stat: 'arms', cost: 5000, up: 1.15, max: 12, side: 2 },
-  { id: 'spr', name: 'スプリンクラー', unit: '台', need: 'sp1', stat: 'sprs', cost: 1200, up: 1.15, max: 24, side: 2 },
-  { id: 'sort', name: '選別機', unit: '台', need: 'se1', stat: 'sorts', cost: 120000, up: 1.15, max: 12, side: 2 },
+  { id: 'crate', name: tr('木箱'), unit: tr('つ'), need: 'b3', stat: 'crates', cost: 770, up: 1.15, max: 6, side: 1 },
+  { id: 'belt', name: tr('コンベア'), unit: tr('本'), need: 'n1', stat: 'belts', cost: 35, up: 1.15, max: 99, side: 1 },
+  { id: 'bin', name: tr('コンポスター'), unit: tr('つ'), need: 'co1', stat: 'bins', cost: 900, up: 1.15, max: 8, side: 1 },
+  { id: 'bot', name: tr('ルンバ'), unit: tr('台'), need: 'rb1', stat: 'bots', cost: 620, up: 25, max: 4, side: 2 },
+  { id: 'dock', name: tr('充電台'), unit: tr('台'), need: 'rb1', stat: 'docks', cost: 3000, up: 1.15, max: 4, side: 2 },
+  { id: 'arm', name: tr('アーム'), unit: tr('台'), need: 'ra1', stat: 'arms', cost: 5000, up: 1.15, max: 12, side: 2 },
+  { id: 'spr', name: tr('スプリンクラー'), unit: tr('台'), need: 'sp1', stat: 'sprs', cost: 1200, up: 1.15, max: 24, side: 2 },
+  { id: 'sort', name: tr('選別機'), unit: tr('台'), need: 'se1', stat: 'sorts', cost: 120000, up: 1.15, max: 12, side: 2 },
 ];
 export const WARE = Object.fromEntries(WARES.map((w) => [w.id, w])) as Record<WareId, Ware>;
 export const noBuys = (): Record<WareId, number> => ({ belt: 0, arm: 0, dock: 0, bot: 0, crate: 0, spr: 0, bin: 0, sort: 0 });
@@ -341,7 +342,7 @@ export const BOMB = [500, 2500, 20000];
 /** 農夫の日当。上から順に、仕事が増えて、内容も変わる。job: 0 ひろう / 1 抜く / 2 まく / 3 とれたてを選ぶ、n: 1日にはこぶ数 */
 export type Wage = { pay: number; n: number; job: number };
 export const WAGES: Wage[] = ([[0, 0, -1], [30000, 80, 0], [50000, 130, 0], [80000, 200, 0], [150000, 400, 1], [220000, 600, 1], [300000, 800, 1], [500000, 1200, 2], [750000, 1700, 2], [1000000, 2200, 2], [1500000, 3000, 3], [2200000, 4000, 3], [3000000, 5000, 3]] as const).map(([pay, n, job]) => ({ pay, n, job }));
-export const JOBS = ['落ちた作物をひろう', '抜いて運ぶ', '抜いたあとに種もまく', 'とれたてを選んで走る'];
+export const JOBS = [tr('落ちた作物をひろう'), tr('抜いて運ぶ'), tr('抜いたあとに種もまく'), tr('とれたてを選んで走る')];
 export const FARM = TRACKS.flatMap((t) => t.nodes);
 /** 最後のアップグレード。買うと農場を売れる */
 export const LAST = 's14';
@@ -371,7 +372,7 @@ const PT: PRow[] = [
   ['@g3', -3, 0, 'G', '双子の種', '', 'sprout', '@g2', { dbl: '+0.25' }, 15],
   ['@g4', -4, 0, 'G', '黄金の土', '', 'sparkles', '@g3', { gold: '+0.01' }, 30],
 ];
-export const POINTS: Node[] = PT.map(([id, x, y, b, name, desc, icon, need, fx, cost, start]) => ({ id, b, x, y, name, desc, icon, need: need ? need.split(' ') : [], fx, cost, big: id === '@p1' || id === '@p6', pt: true, start }));
+export const POINTS: Node[] = PT.map(([id, x, y, b, name, desc, icon, need, fx, cost, start]) => ({ id, b, x, y, name: tr(name), desc: tr(desc), icon, need: need ? need.split(' ') : [], fx, cost, big: id === '@p1' || id === '@p6', pt: true, start }));
 export const NODE = new Map([...NODES, ...FARM, ...POINTS].map((n) => [n.id, n]));
 /** そのアップグレードと、そこまでに要る物ぜんぶ */
 export function chain(id: string, s = new Set<string>()) { if (!s.has(id)) { s.add(id); for (const q of NODE.get(id)!.need) chain(q, s); } return s; }

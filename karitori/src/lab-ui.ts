@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import { key as keyCap } from './keys';
 import { CROPS, fmt } from './data';
 import { LAST, QUICK, ROLES, pure, type Gene, type Look, type Plant } from './genes';
@@ -15,7 +16,7 @@ export function strands(g: Gene | null) {
   return `<svg class="str" viewBox="0 0 140 44" aria-hidden="true">${s}</svg>`;
 }
 const pips = (n: number | null, c: string) => `<i class="pip" style="--c:${c}">${n === null ? '<em>?</em>' : [0, 1, 2, 3, 4].map((k) => `<s class="${k < n ? 'on' : ''}"></s>`).join('')}</i>`;
-export const marks = (r: [number, number] | null) => `<p class="mk"><b>早さ</b>${pips(r && r[0], '#c8f06a')}<b>長もち</b>${pips(r && r[1], '#7fe6cc')}</p>`;
+export const marks = (r: [number, number] | null) => tr`<p class="mk"><b>早さ</b>${pips(r && r[0], '#c8f06a')}<b>長もち</b>${pips(r && r[1], '#7fe6cc')}</p>`;
 
 /** 顕微鏡と黒板の画面。1280×720 で組んで、画面に合わせて拡大する */
 export class LabUI {
@@ -23,8 +24,8 @@ export class LabUI {
   private g: Game; private h: Hooks; private chalk: HTMLCanvasElement; private pick = -1; private at: [number, number] | null = null; private moved = false; private focus = 0; private sharp = 0.5; private on: Plant[] = []; private shown: 'scope' | 'board' | '' = ''; private mark = -1; private naming = 0;
   constructor(g: Game, h: Hooks, chalk: HTMLCanvasElement) {
     this.g = g; this.h = h; this.chalk = chalk; this.scope.className = 'stand scope'; this.board.className = 'stand blk';
-    this.scope.innerHTML = `<button class="x" aria-label="閉じる">${keyCap('use')}</button><div class="lens"></div><div class="knob"><input type="range" min="0" max="1" step="0.005" aria-label="ピント"></div><div class="tray"></div>`;
-    this.board.innerHTML = `<button class="x" aria-label="閉じる">${keyCap('use')}</button><nav></nav><div class="wood"></div><aside><header></header><div class="cards"></div></aside>`;
+    this.scope.innerHTML = tr`<button class="x" aria-label="閉じる">${keyCap('use')}</button><div class="lens"></div><div class="knob"><input type="range" min="0" max="1" step="0.005" aria-label="ピント"></div><div class="tray"></div>`;
+    this.board.innerHTML = tr`<button class="x" aria-label="閉じる">${keyCap('use')}</button><nav></nav><div class="wood"></div><aside><header></header><div class="cards"></div></aside>`;
     this.scope.querySelector<HTMLElement>('.x')!.onclick = this.board.querySelector<HTMLElement>('.x')!.onclick = h.close;
     const r = this.scope.querySelector('input')!; r.oninput = () => { this.focus = +r.value; this.blur(); }; addEventListener('wheel', (e) => { if (this.shown !== 'scope') return; e.preventDefault(); this.focus = Math.max(0, Math.min(1, this.focus + Math.sign(e.deltaY) * 0.035)); r.value = String(this.focus); this.blur(); }, { passive: false });
     this.scope.querySelector('.tray')!.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-id]'); if (!b) return; const i = this.g.plants.findIndex((q) => q.id === +b.dataset.id!); if (i >= 0) { h.tick(); this.load(i); } });
@@ -59,11 +60,11 @@ export class LabUI {
   // ---- 黒板 ----
   draw() {
     const { g } = this, L = g.lab, c = this.crop; this.board.querySelector('nav')!.innerHTML = CROPS.map((q, i) => (g.has(i) ? `<button data-c="${i}" class="${i === c ? 'on' : ''}"><img src="${this.h.crops[i]}" alt="${q.name}"></button>` : '')).join('');
-    const b = L.breed[c], n = L.next[c], r = b && g.fruit(c, b.g); this.board.querySelector('header')!.innerHTML = `<p>${[...Array(LINES)].map((_, i) => `<i class="ck${i < LINES - L.drawn ? '' : ' off'}"></i>`).join('')}<span>答え合わせは明日の朝</span></p><div class="now"><img src="${b ? this.h.shot(c, g.lookOf(c, b.g)) : this.h.crops[c]}" alt=""><div><h4>${b?.name ? esc(b.name) : 'まいている種'}</h4>${marks(r ?? [0, 0])}${n ? '<em>明日から変わる</em>' : ''}</div></div>`; this.cards(); this.paint();
+    const b = L.breed[c], n = L.next[c], r = b && g.fruit(c, b.g); this.board.querySelector('header')!.innerHTML = tr`<p>${[...Array(LINES)].map((_, i) => `<i class="ck${i < LINES - L.drawn ? '' : ' off'}"></i>`).join('')}<span>答え合わせは明日の朝</span></p><div class="now"><img src="${b ? this.h.shot(c, g.lookOf(c, b.g)) : this.h.crops[c]}" alt=""><div><h4>${b?.name ? esc(b.name) : tr('まいている種')}</h4>${marks(r ?? [0, 0])}${n ? tr('<em>明日から変わる</em>') : ''}</div></div>`; this.cards(); this.paint();
   }
   private cards() {
     const { g } = this, L = g.lab, c = this.crop, now = g.plants.filter((q) => q.c === c), old = [...new Set(L.log[c])].filter((v) => !now.some((q) => q.g === v && q.seen && g.known(q))).reverse().slice(0, 60), pic = (v: Gene) => this.h.shot(c, g.lookOf(c, v));
-    this.board.querySelector('.cards')!.innerHTML = now.map((q) => { const k = g.known(q), same = L.next[c]?.g === q.g || (!L.next[c] && L.breed[c]?.g === q.g); return `<div class="cd" data-g="${q.seen ? q.g : ''}"><img src="${pic(q.g)}" alt=""><div>${strands(q.seen ? q.g : null)}${marks(k ? g.fruit(c, q.g) : null)}</div>${this.naming === q.id ? `<input maxlength="12" placeholder="品種の名前" aria-label="品種の名前">` : ''}${k ? `<button class="btn${same ? ' dim' : ''}" data-id="${q.id}">${same ? '決まり' : '種にする'}</button>` : ''}${q.seen && pure(q.g) ? '<u>そろい</u>' : ''}</div>`; }).join('') + old.map((v) => `<div class="cd old" data-g="${v}"><img src="${pic(v)}" alt=""><div>${strands(v)}${marks(g.fruit(c, v))}</div></div>`).join(''); this.dim();
+    this.board.querySelector('.cards')!.innerHTML = now.map((q) => { const k = g.known(q), same = L.next[c]?.g === q.g || (!L.next[c] && L.breed[c]?.g === q.g); return `<div class="cd" data-g="${q.seen ? q.g : ''}"><img src="${pic(q.g)}" alt=""><div>${strands(q.seen ? q.g : null)}${marks(k ? g.fruit(c, q.g) : null)}</div>${this.naming === q.id ? tr`<input maxlength="12" placeholder="品種の名前" aria-label="品種の名前">` : ''}${k ? `<button class="btn${same ? ' dim' : ''}" data-id="${q.id}">${same ? tr('決まり') : tr('種にする')}</button>` : ''}${q.seen && pure(q.g) ? tr('<u>そろい</u>') : ''}</div>`; }).join('') + old.map((v) => `<div class="cd old" data-g="${v}"><img src="${pic(v)}" alt=""><div>${strands(v)}${marks(g.fruit(c, v))}</div></div>`).join(''); this.dim();
   }
   /** 粒にカーソルを合わせると、その粒を持っている株だけ明るくなる */
   private dim() { const i = this.pick >= 0 ? this.pick : this.mark; for (const e of this.board.querySelectorAll<HTMLElement>('.cd')) e.classList.toggle('no', i >= 0 && !(e.dataset.g !== '' && ((+e.dataset.g! >> i) & 1) + ((+e.dataset.g! >> (i + 6)) & 1))); }
@@ -75,7 +76,7 @@ export class LabUI {
     for (let i = 0; i < 6; i++) { const [x, y] = SPOT(i), hot = this.pick === i; for (const d of [-38, 38]) { g.beginPath(); g.arc(x + d, y, hot ? 34 : 28, 0, 7); g.fillStyle = L.mark[c][i] === 2 ? GRAIN : '#24382f'; g.fill(); ch(() => g.arc(x + d, y, hot ? 34 : 28, 0, 7), hot ? 9 : 6, hot ? '#fff' : '#ffc88a'); } }
     ROLES.forEach(([n, s, co], k) => { const [x, y] = ROW(k); tx(n, x, y - 22, 58, co); tx(s, x, y + 36, 32, '#f8f1de', 0.86); });
     const line = (i: number, x1: number, y1: number, co: string, m: number) => { const [a, b] = SPOT(i), x0 = a + 92, at = (t: number): [number, number] => { const q = 1 - t, mx = (x0 + x1) / 2; return [q * q * q * x0 + 3 * q * q * t * mx + 3 * q * t * t * mx + t * t * t * x1, q * q * q * b + 3 * q * q * t * b + 3 * q * t * t * y1 + t * t * t * y1]; }, seg = (u: number, v: number, w: number, al: number, droop = 0) => ch((j) => { for (let n = 0; n <= 24; n++) { const t = u + ((v - u) * n) / 24, [x, y] = at(t), e = droop * (droop > 0 && u === 0 ? n / 24 : 1 - n / 24) ** 2; g[n ? 'lineTo' : 'moveTo'](j(x), j(y + e)); } }, w, co, al);
-      if (m === 3) { seg(0, 0.4, 9, 0.4, 70); seg(0.6, 1, 9, 0.4, 70); const [x, y] = at(0.5); ch(() => { g.moveTo(x - 24, y - 24); g.lineTo(x + 24, y + 24); g.moveTo(x + 24, y - 24); g.lineTo(x - 24, y + 24); }, 11, '#ff8a75'); } else if (m === 2) { seg(0, 1, 13, 0.6); const [x, y] = at(0.5); g.beginPath(); g.arc(x, y, 40, 0, 7); g.fillStyle = '#24382f'; g.fill(); ch(() => { g.moveTo(x - 24, y); g.lineTo(x - 6, y + 20); g.lineTo(x + 28, y - 24); }, 13, co); } else { g.setLineDash([26, 24]); seg(0, 1, 9, 0.5); g.setLineDash([]); if (m === 4) { const [x, y] = at(0.5); g.fillStyle = '#24382f'; g.fillRect(x - 118, y - 28, 236, 56); tx('株が足りない', x - 104, y, 34, '#ffd9a8'); } } };
+      if (m === 3) { seg(0, 0.4, 9, 0.4, 70); seg(0.6, 1, 9, 0.4, 70); const [x, y] = at(0.5); ch(() => { g.moveTo(x - 24, y - 24); g.lineTo(x + 24, y + 24); g.moveTo(x + 24, y - 24); g.lineTo(x - 24, y + 24); }, 11, '#ff8a75'); } else if (m === 2) { seg(0, 1, 13, 0.6); const [x, y] = at(0.5); g.beginPath(); g.arc(x, y, 40, 0, 7); g.fillStyle = '#24382f'; g.fill(); ch(() => { g.moveTo(x - 24, y); g.lineTo(x - 6, y + 20); g.lineTo(x + 28, y - 24); }, 13, co); } else { g.setLineDash([26, 24]); seg(0, 1, 9, 0.5); g.setLineDash([]); if (m === 4) { const [x, y] = at(0.5); g.fillStyle = '#24382f'; g.fillRect(x - 118, y - 28, 236, 56); tx(tr('株が足りない'), x - 104, y, 34, '#ffd9a8'); } } };
     for (let i = 0; i < 6; i++) { const r = L.guess[c][i]; if (r < 0 || (this.pick === i && this.at && this.moved)) continue; const [x, y] = ROW(r); line(i, x - 34, y - 8, ROLES[r][2], L.mark[c][i]); } if (this.pick >= 0 && this.at && this.moved) line(this.pick, this.at[0], this.at[1], '#ffffff', 1);
     if (this.shown !== 'board') { const im = this.icon(c); if (im) { g.globalAlpha = 0.95; g.drawImage(im, 22, 20, 120, 120); g.globalAlpha = 1; } } this.h.redraw();
   }
@@ -86,4 +87,4 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /** 見ている株の札(画面のまんなかの下) */
 export const tag = (g: Game, q: Plant) => `${strands(q.seen ? q.g : null)}${marks(g.known(q) ? g.fruit(q.c, q.g) : null)}`;
 /** 種の説明(育つ時間と、もち) */
-export const gain = (r: [number, number]) => `育つ時間 ×${QUICK[r[0]]}　もち ×${fmt(LAST[r[1]])}`;
+export const gain = (r: [number, number]) => tr`育つ時間 ×${QUICK[r[0]]}　もち ×${fmt(LAST[r[1]])}`;

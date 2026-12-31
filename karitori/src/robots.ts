@@ -23,6 +23,7 @@ const BUSY: Pose = { y: 0, r: 0.85, h: 1.0, p: -40 * D, w: 0 };
 /** 畑を走るルンバと、かごをコンベアへあけるアーム */
 export class Robots {
   readonly group = new THREE.Group(); private run = true; bots: Bot[] = []; arms: Arm[] = []; pads: Pad[] = []; private ghostD: THREE.Object3D; private cell: { low: THREE.SpriteMaterial; fill: THREE.SpriteMaterial }; private a: Assets; private open = new Uint8Array(N); private prev = new Int32Array(N); private queue = new Int32Array(N); private ghost: THREE.Object3D; private tint: THREE.MeshLambertMaterial; private badge: THREE.SpriteMaterial;
+  /** 腕を上げたアーム(実績の飾り) */ model() { const o = this.a.rig('arm'); this.bend(this.joints(o), BUSY); return o; }
   constructor(a: Assets) {
     this.a = a; this.tint = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.6, depthWrite: false });
     this.ghost = a.rig('arm'); this.ghost.traverse((m) => { if (m instanceof THREE.Mesh) { m.material = this.tint; m.castShadow = false; } }); this.bend(this.joints(this.ghost), BUSY); this.ghost.visible = false; this.group.add(this.ghost);

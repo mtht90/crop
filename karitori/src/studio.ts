@@ -30,6 +30,29 @@ export class Studio {
     const b = new THREE.Box3().setFromObject(w, true), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), e = Math.max(z.x, z.y) * 0.53, k = new THREE.OrthographicCamera(-e, e, e, -e, 0.01, 100); k.position.set(c.x, c.y, c.z + 50);
     this.r.render(s, k); return this.canvas.toDataURL('image/webp', 0.92);
   }
+  /** 実績の飾り。ろくろでひいた木の台に、品物をのせる */
+  trophy(k: number | string, gold: boolean, more: (k: string) => THREE.Object3D | null) {
+    const key = `t${k}${gold ? 'g' : ''}`; let u = this.kept.get(key); if (u) return u; const { a } = this, item = (i: number) => new THREE.Mesh(this.view.items[i], this.view.itemMat); let o: THREE.Object3D, turn = 0.5, tip = 0;
+    if (typeof k === 'number') { o = item(k); tip = k === 5 ? 0.12 : 0.3; } else switch (k) {
+      case 'flat': o = item(4); o.scale.set(1.35, 0.34, 1.35); break; case 'crop': o = cropCrate(a, this.view, 4).g; break; case 'crate': o = cropCrate(a, this.view, 0).g; break; case 'hand': o = this.hand(); turn = Math.PI - 0.35; tip = -1.3; break;
+      case 'belt': o = this.belt(); turn = -0.7; break; case 'bot': o = a.rig('bot0'); turn = 0.7; break; case 'back': { o = new THREE.Group(); const b = a.rig('bot0'), c = item(0), h = new THREE.Box3().setFromObject(b), q = new THREE.Box3().setFromObject(c); c.scale.setScalar(1.5); c.position.y = h.max.y - q.min.y * 1.5 - 0.02; o.add(b, c); turn = 0.7; break; }
+      case 'cups': { o = new THREE.Group(); o.add(a.make('cup')); const h = new THREE.Box3().setFromObject(o); [[2, 0.28, 0, 0.2], [4, -0.24, 0.12, 0], [0, 0.02, -0.2, -0.3], [5, -0.3, -0.16, 0.5]].forEach(([i, x, z, r]) => { const c = item(i), q = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3()), k = ((h.max.y - h.min.y) * 0.5) / Math.max(q.x, q.y, q.z); c.scale.setScalar(k * (i ? 1 : 1.5)); c.rotation.set(0.1, i, r); c.position.set(x * (h.max.x - h.min.x) * 0.6, h.max.y, z * (h.max.x - h.min.x) * 0.6); o.add(c); }); break; }
+      case 'coin': { o = new THREE.Group(); const c = a.make('coin'), q = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3()); if (q.y < q.x * 0.6) c.rotation.x = Math.PI / 2; o.add(c); turn = 0.35; break; }
+      case 'sort': o = this.yard.model('sort').o; turn = 0.6; break; case 'hammer': o = a.rig('mallet'); tip = 0; break; case 'land': o = this.plot(0.8, 6); turn = 0.75; break; case 'can': o = a.make('can'); turn = -2.3; break;
+      case 'spring': o = a.make('portal'); o.traverse((m) => { if (m instanceof THREE.Mesh) { const q = (m.material as THREE.MeshLambertMaterial).clone(); q.color.multiplyScalar(1.35); if (q.name === 'PortalSurface') { q.color.setRGB(0.5, 0.9, 1.3); q.emissiveIntensity = 0.9; } m.material = q; } }); break;
+      default: o = more(k) ?? a.make(k); }
+    if (gold) o.traverse((m) => { if (m instanceof THREE.Mesh) { const w = m.material as THREE.MeshLambertMaterial, q = new THREE.MeshPhongMaterial({ map: w.map, alphaTest: w.alphaTest, side: w.side, emissive: '#6b3a00', specular: '#fff1b0', shininess: 46 }); q.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.86, 0.38, 0.012) * (0.72 + 0.7 * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));'); }; q.customProgramCacheKey = () => 'gilt'; m.material = q; } });
+    const g = new THREE.Group(), w = new THREE.Group(), i = new THREE.Group(); i.add(o); i.rotation.set(typeof k === 'number' || k === 'hand' ? tip : 0, 0, typeof k === 'number' ? 0.12 : 0); w.add(i); w.rotation.y = turn; w.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(w, true), z = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), s = Math.min(1.5 / Math.max(z.x, z.z), 1.3 / z.y); w.scale.setScalar(s); w.position.set(-c.x * s, 0.3 - b.min.y * s, -c.z * s); g.add(w);
+    const ring = (r0: number, r1: number, h: number, y: number, m: THREE.Material) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48), m); q.position.y = y; g.add(q); }, wood = lamb('#8a5228'), dark = lamb('#5d3517'), brass = new THREE.MeshPhongMaterial({ color: '#e0a030', emissive: '#5a3300', specular: '#fff0b8', shininess: 60 });
+    ring(0.62, 0.7, 0.1, 0.05, dark); ring(0.6, 0.6, 0.05, 0.125, brass); ring(0.52, 0.6, 0.15, 0.225, wood);
+    this.r.setPixelRatio(1); this.r.setSize(256, 256, false); u = k === 'belt' ? this.solid(() => this.stage(g)) : this.stage(g); this.kept.set(key, u); return u;
+  }
+  /** 飾りは、どれも同じ大きさの台が、同じ場所に来るように撮る */
+  private stage(o: THREE.Object3D) {
+    const s = new THREE.Scene(), d = new THREE.DirectionalLight(0xfff2dd, 3), w = new THREE.Group(); s.add(new THREE.HemisphereLight(0xffffff, 0xa8906a, 2.5), d); d.position.set(-2, 4, 4); w.rotation.x = 0.2; w.add(o); s.add(w);
+    const k = new THREE.OrthographicCamera(-0.95, 0.95, 1.76, -0.14, 0.01, 100); k.position.z = 50; this.r.render(s, k); return this.canvas.toDataURL('image/webp', 0.92);
+  }
   /** 花の咲いた株の写真(図鑑の札に使う) */
   private kept = new Map<string, string>();
   plant(key: string, make: () => THREE.Object3D) { let u = this.kept.get(key); if (!u) { this.r.setPixelRatio(1); this.r.setSize(220, 220, false); u = this.shot(make(), [0.2, 0.5, 0]); this.kept.set(key, u); } return u; }

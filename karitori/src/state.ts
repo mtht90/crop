@@ -1,5 +1,6 @@
 import { GRIDS, TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
 
+import { ENGLISH } from './lang';
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -7,7 +8,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 export const SLOTS = 3, SLOT = Math.min(SLOTS - 1, Math.max(0, Math.floor(+(read('karitori.slot') ?? 0)) || 0));
 const keyOf = (n: number) => 'karitori.save.v5' + (n ? `.${n + 1}` : ''), KEY = keyOf(SLOT), OLD = SLOT ? [] : ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];
 export type Peek = { day: number; farm: number; coins: number; own: number[]; paid: boolean };
-export const OPT = { sens: 1, all: 1, se: 0.7, bgm: 0.4, quality: 1, fov: 72, bright: 1, bob: 1, flip: 0, duck: 0, fps: 0 };
+export const OPT = { sens: 1, all: 1, se: 0.7, bgm: 0.4, quality: 1, fov: 72, bright: 1, bob: 1, flip: 0, duck: 0, fps: 0, /** 0 日本語 / 1 英語 */ lang: ENGLISH ? 1 : 0 };
 const C = MAXN * MAXN, SOILS = TRACKS[1].nodes;
 export const cx = (i: number) => ((i % MAXN) - (MAXN - 1) / 2) * SPACING;
 export const cz = (i: number) => FRONT - Math.floor(i / MAXN) * SPACING;

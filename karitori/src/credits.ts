@@ -1,4 +1,5 @@
 // 使っている素材。画面の「素材とライセンス」にもこのまま出る。行末は元ファイルの名前(scripts/build-models.mjs が読む)
+import { tr } from './lang';
 export type Credit = [title: string, author: string, url: string, license: string];
 const models: Credit[] = [
   ['Farm plants models (mobile game-ready, lowpoly)', 'lolipop_1707', 'https://sketchfab.com/3d-models/9b59e7cf3bcd4feb80ff0cf5fb780055', 'CC BY 4.0'], // plants.glb
@@ -74,9 +75,9 @@ const music: Credit[] = [
   ['Glitter Blast', 'Kevin MacLeod (incompetech.com)', 'https://incompetech.com/', 'CC BY 4.0'],
 ];
 const others: Credit[] = [
-  ['アイコン', 'Lorc, Delapouite (game-icons.net)', 'https://game-icons.net/', 'CC BY 3.0'],
-  ['物理演算 Rapier', 'Dimforge', 'https://rapier.rs/', 'Apache 2.0'],
-  ['Lilita One(ロゴ)', 'Juan Montoreano', 'https://fonts.google.com/specimen/Lilita+One', 'SIL OFL 1.1'],
+  [tr('アイコン'), 'Lorc, Delapouite (game-icons.net)', 'https://game-icons.net/', 'CC BY 3.0'],
+  [tr('物理演算 Rapier'), 'Dimforge', 'https://rapier.rs/', 'Apache 2.0'],
+  [tr('Lilita One(ロゴ)'), 'Juan Montoreano', 'https://fonts.google.com/specimen/Lilita+One', 'SIL OFL 1.1'],
   ['LINE Seed JP', 'LY Corporation, RixFont, Fontworks', 'https://fonts.google.com/specimen/LINE+Seed+JP', 'SIL OFL 1.1'],
 ];
-export const credits: [string, Credit[]][] = [['3Dモデルと絵', models], ['音楽', music], ['効果音', sounds], ['アイコンと文字', others]];
+export const credits: [string, Credit[]][] = [[tr('3Dモデルと絵'), models], [tr('音楽'), music], [tr('効果音'), sounds], [tr('アイコンと文字'), others]];
