@@ -5,7 +5,7 @@ import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, res
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 /** テストモードの段階。選んで開きなおしたときだけ 0 以上。保存も読みこみもしない */
-export const TRY = (() => { try { const v = sessionStorage.getItem('karitori.try'); sessionStorage.removeItem('karitori.try'); return v === null || !sessionStorage.getItem('karitori.go') ? -1 : Math.max(0, Math.floor(+v) || 0); } catch { return -1; } })();
+export const TRY = (() => { if (__SITE__) return -1; try { const v = sessionStorage.getItem('karitori.try'); sessionStorage.removeItem('karitori.try'); return v === null || !sessionStorage.getItem('karitori.go') ? -1 : Math.max(0, Math.floor(+v) || 0); } catch { return -1; } })();
 /** 農場は3つまで。いま開いている番号と、保存の名前 */
 export const SLOTS = 3, SLOT = Math.min(SLOTS - 1, Math.max(0, Math.floor(+(read('karitori.slot') ?? 0)) || 0));
 const keyOf = (n: number) => 'karitori.save.v5' + (n ? `.${n + 1}` : ''), KEY = keyOf(SLOT), OLD = SLOT ? [] : ['karitori.save.v4', 'karitori.save.v3', 'karitori.save.v2'];

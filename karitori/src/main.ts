@@ -34,7 +34,7 @@ import { Held } from './view';
 import { RIM, Yard } from './yard';
 import { FAIR, inLab, SOLID, DOOR, ROAM, SHOP, STAND, World, height } from './world';
 
-const test = new URLSearchParams(location.search).has('test');
+const test = !__SITE__ && new URLSearchParams(location.search).has('test');
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, load = document.createElement('div');
 load.id = 'load'; load.innerHTML = tr('<img src="./logo.svg" alt=""><u><s></s></u><p>クリックではじめる</p>'); document.body.append(load);
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

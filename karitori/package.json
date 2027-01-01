@@ -1,11 +1,12 @@
 {
   "name": "karitori",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.13.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:site": "tsc --noEmit && SITE=1 vite build --outDir dist-site",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit"
   },
