@@ -46,8 +46,11 @@ const models: Credit[] = [
   ["Lance pour tuyau d'arrosage", 'Antoine', 'https://sketchfab.com/3d-models/lance-pour-tuyau-darrosage-0ed5e0c205df42eb892aa5be8cc73933', 'CC BY 4.0'],
   ["Domestic Hose Unit", 'Glowbox 3D', 'https://sketchfab.com/3d-models/domestic-hose-unit-6f054321e329476d859df23b608dc7f6', 'CC BY 4.0'],
   ["hydraulicpressStation", 'Bharath', 'https://sketchfab.com/3d-models/hydraulicpressstation-60fa8fdc21844122abe535b0d21a4a95', 'CC BY 4.0'],
+  ["2000's flip phone, hand painted.", 'caity', 'https://sketchfab.com/3d-models/2000s-flip-phone-hand-painted-effe3dd442ca44379ee1ff4cfc2671ae', 'CC BY 4.0'], // flipphone.glb
 ];
 const sounds: Credit[] = [
+  ['Cell phone vibration - short pulses', 'MrAuralization', 'https://freesound.org/s/256159/', 'CC BY 4.0'],
+  ['Human Male Opening Cell Phone', 'danehager', 'https://freesound.org/s/235698/', 'CC BY 3.0'],
   ['grass_rustling.wav', 'laurenmg95', 'https://freesound.org/s/386668/', 'CC BY 4.0'],
   ['Coins 1', 'AceOfSpadesProduc100', 'https://freesound.org/s/341695/', 'CC BY 4.0'],
   ['Pop!.wav', 'kwahmah_02', 'https://freesound.org/s/260614/', 'CC BY 3.0'],

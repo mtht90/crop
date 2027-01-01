@@ -2,7 +2,7 @@
 import { tr } from './lang';
 export const ACTS = {
   up: [tr('前へ'), 'KeyW'], left: [tr('左へ'), 'KeyA'], down: [tr('後ろへ'), 'KeyS'], right: [tr('右へ'), 'KeyD'], run: [tr('走る'), 'ShiftLeft'], crouch: [tr('しゃがむ'), 'ControlLeft'], jump: [tr('ジャンプ'), 'Space'],
-  use: [tr('調べる・使う'), 'KeyE'], tool: [tr('道具をえらぶ'), 'KeyQ'], seed: [tr('種をえらぶ'), 'KeyF'], turn: [tr('回す'), 'KeyR'],
+  use: [tr('調べる・使う'), 'KeyE'], tool: [tr('道具をえらぶ'), 'KeyQ'], seed: [tr('種をえらぶ'), 'KeyF'], turn: [tr('回す'), 'KeyR'], mail: [tr('メール'), 'KeyM'],
 } as const;
 export type Act = keyof typeof ACTS;
 const all = Object.keys(ACTS) as Act[]; let mine: Partial<Record<Act, string>> = {};

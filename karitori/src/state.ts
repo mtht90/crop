@@ -1,6 +1,7 @@
 import { GOALS, NODE, tier, GRIDS, TRACKS, BOMB, WAGES, AGE, BH, BW, CROPS, DEBT, DIR, FIELD, FRESH, FRONT, GOLD, LAST, MAXN, NODES, POINTS, SOIL, SPACING, bi, bj, bkey, chain, aged, pointsFor, stageOf, stats, type Node, type StatId, type WareId, WARES, WARE, WAS, GIFT, noBuys, FARM, PACK, SEEDS0, seedCost, RICH, NIGHT, START, BASE } from './data';
 
 import { ENGLISH } from './lang';
+import { MAIL } from './mail';
 import { LAST as KEEP, QUICK, POTS, check, child, count, look, newLab, pure, result, wild, type Breed, type Gene, type Lab, type Look, type Mark, type Plant } from './genes';
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -59,6 +60,8 @@ export class Game {
   points = 0; pts = new Set<string>();
   /** いくつめの農場か / この農場でかせいだ額 / 前の農場までの日数 / 売ったあと、次の農場へ行く前か / 借金を返したか */
   farm = 1; lap = 0; past = 0; moving = false; paid = false;
+  /** 届いたメール [名前, 通算の日]。null は、メールがなかった前の版の記録 / もう届けないもの / きょう起きたこと / きのうだめにした数 */
+  mail: [string, number][] | null = null; told: string[] = []; marks: string[] = []; spilt = 0;
   /** 置いたコンベアと、手元の本数 */
   belts: Belt[] = []; stock = 0;
   /** 置いたアームのます目と、手元の数 / 走っているルンバの数と、かごの中身 */
@@ -352,7 +355,7 @@ export class Game {
   private dawn() { return 0.5 + Math.random() * 120; }
   /** 寝て次の日へ。夜のうちに、水をかけた物は育ちきる。かけていない物は、やせた土だと少ししか育たない */
   sleep() {
-    this.day++; this.clock = 0; this.stack(this.order); this.order = []; this.phase = 'day'; this.rec = blank(); const late = this.later; this.later = 0; if (late) this.gain(late); this.solved = this.nursery(); this.open5();
+    this.day++; this.clock = 0; this.stack(this.order); this.order = []; this.phase = 'day'; this.spilt = this.rec.lost; this.rec = blank(); const late = this.later; this.later = 0; if (late) this.gain(late); this.solved = this.nursery(); this.open5();
     this.sprout(); this.lay(); this.streak = 0;
     this.wet.fill(0); this.rot(1e6); // コンポスターの中は、朝までに全部堆肥になる
     this.hire(); this.payday(); const fill = this.st.night > 0; this.empty = []; this.head = 0;
@@ -377,7 +380,7 @@ export class Game {
     }
     const text = (a: Uint8Array) => new TextDecoder('latin1').decode(a), f = text(F), sap = text(S);
     const { coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, opt, grown, stock, order, parcels, points, farm, lap, past, moving, paid } = this;
-    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, au, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, sap, rich: any ? text(M) : '', side: MAXN })); } catch { /* 保存できない環境では何もしない */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ seeds: this.seeds, coins, earned, picked, dropped, sold, seed, tool, day, clock, phase, best, later, rec, bag, loose, au, boxes, opt, grown, stock, order, parcels, belts: this.belts, arms: this.arms, stockA: this.stockA, grid: BW, docks: this.docks, stockD: this.stockD, extraBox: this.extraBox, buys: this.buys, giant: this.giant, big: this.big, mower: this.mower, bombs: this.bombs, hands: this.hands, bots: this.bots, cages, own: [...this.own], points, pts: [...this.pts], farm, lap, past, moving, paid, f, sprs: this.sprs, bins: this.bins, sorts: this.sorts, spare: this.spare, mash: this.mash, muck: this.muck, lab: this.labOut(), fair: this.fair, fairs: this.fairs, wins: this.wins, cups: this.cups, can: this.can, mail: this.mail, told: this.told, marks: this.marks, sap, rich: any ? text(M) : '', side: MAXN })); } catch { /* 保存できない環境では何もしない */ }
   }
   private labOut() { const L = this.lab; return { ...L, odd: [...L.odd], done: [...L.done].slice(-400), now: this.now }; }
   private labIn(d: Record<string, unknown>) {
@@ -400,6 +403,7 @@ export class Game {
       if (d.buys) for (const w of WARES) this.buys[w.id] = Math.min(w.max - 1, Math.floor(num(d.buys[w.id]))); else for (const [k, [w, n]] of Object.entries(WAS)) if (d.own?.includes(k)) this.buys[w] += n; // 前の版は、ツリーで1つずつ買っていた
       this.extraBox = d.buys ? Math.floor(num(d.extraBox)) : this.buys.crate; if (d.own?.includes('ml1')) this.coins += 260; if (d.own?.includes('ml2')) this.coins += 26000; // やめた「種の定期便」の代金は返す
       this.pts = new Set(POINTS.map((n) => n.id).filter((k) => d.pts?.includes(k))); this.points = Math.floor(num(d.points)); this.farm = Math.max(1, Math.floor(num(d.farm))); this.lap = d.lap === undefined ? num(d.earned) : num(d.lap); this.past = num(d.past); this.moving = d.moving === true; this.paid = d.paid === true;
+      if (Array.isArray(d.mail)) this.mail = d.mail.filter((q: unknown[]) => MAIL.has(String(q?.[0]))).map((q: unknown[]) => [String(q[0]), Math.max(1, Math.floor(num(q[1])))]); for (const k of ['told', 'marks'] as const) if (Array.isArray(d[k])) this[k] = d[k].map(String).slice(0, 99);
       const box = (v: unknown) => (Array.isArray(v) ? v : []).map((p) => ({ k: (['bot', 'arm', 'dock', 'crate', 'spr', 'bin', 'sort'].includes(p?.k) ? p.k : 'belt') as Parcel['k'], n: Math.floor(num(p?.n)) })).filter((p) => p.n > 0); // 前の版は、ます目の番号のふり方がちがう
       const was = GRIDS[d.grid] ?? GRIDS[64], cell = (v: unknown) => { const k = Math.floor(num(v)); return d.grid === BW ? k : bkey((k % was[0]) - was[1], Math.floor(k / was[0]) - was[2]); };
       if (Array.isArray(d.belts)) for (const b of d.belts) { const p = { k: cell(b?.k), d: Math.floor(num(b?.d)) % 4, n: Math.floor(num(b?.n)) }; if (p.k < BW * BH && p.n >= 1 && p.n <= 8) this.belts.push(p); }

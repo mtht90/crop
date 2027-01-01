@@ -58,7 +58,8 @@ export class Feats {
   /** とった実績と、その順番 */ readonly got = new Map<string, number>(); private t = 0; /** きょう、自分の手や道具で抜いた数 */ own = 0; private day = -1; /** 朝いちばんの、きのうの後払いの分 */ private base = 0; private seen = new Set<Event>(); /** 夜に外にいる秒 */ private dark = 0;
   onGet: (l: Feat[]) => void = () => {};
   constructor() { try { const d = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (d && typeof d === 'object') for (const f of FEATS) if (Number.isFinite(d[f.id])) this.got.set(f.id, d[f.id]); } catch { /* 読めないときは、はじめから */ } }
-  hit(e: Event) { if (TRY < 0 && !this.got.has(e)) this.seen.add(e); }
+  /** 取ったあとも、起きるたびに呼ばれる */ onHit: (e: Event) => void = () => {};
+  hit(e: Event) { this.onHit(e); if (TRY < 0 && !this.got.has(e)) this.seen.add(e); }
   /** 毎コマ呼ぶ。1秒に1回だけしらべる */
   update(dt: number, g: Game) {
     if (g.day !== this.day) { this.own = this.day < 0 && g.rec.got.some((n) => n > 0) ? 1 : 0; this.day = g.day; this.base = g.rec.coins; this.dark = 0; }
