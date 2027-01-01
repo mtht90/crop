@@ -1,0 +1,16 @@
+{
+  "name": "crop-til-you-drop",
+  "productName": "Crop Til You Drop",
+  "version": "0.14.0",
+  "private": true,
+  "description": "First-person harvest incremental game",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.mjs win32",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}

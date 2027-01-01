@@ -61,6 +61,7 @@ npm install
 npm run dev      # 開発
 npm run build    # 型チェックとビルド(dist/)
 npm run build:site # 公開版(dist-site/)。テストモードを入れない。Render の静的サイトが、push のたびにこれを動かす
+cd app && npm i && node build.mjs win32 # Windows版(app/out/)。先に build:site を動かす。Electron で包んだだけで、中身は公開版と同じ
 ```
 
 - `src/lang.ts` 言葉の切りかえ / `src/en.ts` 英語の文。コードの中の文は日本語で書いて `tr('…')` か ``tr`…${値}…` `` で包み、英語を `en.ts` に足す(訳がない文は、日本語のまま出る)

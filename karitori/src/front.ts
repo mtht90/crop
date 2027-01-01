@@ -10,6 +10,8 @@ import { trials } from './trial';
 import { ico } from './ui';
 
 const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+/** PC版(アプリ)で動いているか */
+const APP = /\bElectron\//.test(navigator.userAgent);
 export type FrontHooks = { start(): void; opt(keys: unknown): void; wipe(): void; open(n: number): void; quit(): void; /** テストモード: 段階を選んで始める / お金をもらう / 一日を終えて小屋へ */ trial(n: number): void; cash(): void; home(): void; /** 言葉を変えて、開きなおす */ lang(): void; feats: Feats; trophy(f: Figure): string; sfx(k: 'hover' | 'click' | 'error'): void; crops: string[] };
 type Opt = keyof typeof OPT; type Row = [Opt, string, 'bar', number, number, number, (v: number) => string] | [Opt, string, 'pick', [number, string][]];
 const pct = (v: number) => `${Math.round(v * 100)}`, onOff: [number, string][] = [[0, tr('オフ')], [1, tr('オン')]];
@@ -29,10 +31,10 @@ export class Front {
   }
   private light(b: HTMLElement) { for (const o of b.parentElement!.children) o.classList.toggle('on', o === b); this.h.sfx('hover'); }
   show(mode: 'title' | 'pause' | '', first = false) {
-    this.mode = mode; this.el.hidden = !mode; this.el.className = mode; this.close(); if (!mode) return; const saved = Array.from({ length: SLOTS }, (_, n) => Game.peek(n)), me = mode === 'title' && !first ? this.g : null, b: [string, string, string?][] = mode === 'pause' ? [['go', tr('再開')], ...(TRY >= 0 ? [['try', tr('段階をえらぶ'), trials()[TRY]?.name], ['cash', tr('お金をもらう'), usd(this.g.coins)], ...(this.g.phase === 'hut' ? [] : [['home', tr('一日を終える')]])] as [string, string, string?][] : []), ['set', tr('設定')], ['ach', tr('実績')], ['quit', tr('タイトルへ')]] : [['go', first ? tr('はじめる') : tr('つづける'), me ? tr`${me.past + me.day}日目　${usd(me.coins)}` : ''], ...(saved.some(Boolean) || !first ? [['farms', tr('農場をえらぶ')] as [string, string]] : []), ...(__SITE__ ? [] : [['try', tr('テストモード')] as [string, string]]), ['set', tr('設定')], ['ach', tr('実績')], ['cr', tr('クレジット')]];
+    this.mode = mode; this.el.hidden = !mode; this.el.className = mode; this.close(); if (!mode) return; const saved = Array.from({ length: SLOTS }, (_, n) => Game.peek(n)), me = mode === 'title' && !first ? this.g : null, b: [string, string, string?][] = mode === 'pause' ? [['go', tr('再開')], ...(TRY >= 0 ? [['try', tr('段階をえらぶ'), trials()[TRY]?.name], ['cash', tr('お金をもらう'), usd(this.g.coins)], ...(this.g.phase === 'hut' ? [] : [['home', tr('一日を終える')]])] as [string, string, string?][] : []), ['set', tr('設定')], ['ach', tr('実績')], ['quit', tr('タイトルへ')]] : [['go', first ? tr('はじめる') : tr('つづける'), me ? tr`${me.past + me.day}日目　${usd(me.coins)}` : ''], ...(saved.some(Boolean) || !first ? [['farms', tr('農場をえらぶ')] as [string, string]] : []), ...(__SITE__ ? [] : [['try', tr('テストモード')] as [string, string]]), ['set', tr('設定')], ['ach', tr('実績')], ['cr', tr('クレジット')], ...(APP ? [['bye', tr('ゲームを終える')] as [string, string]] : [])];
     $('nav', this.el).innerHTML = b.map(([c, t, s], i) => `<button class="${c}${i ? '' : ' on'}"><span>${t}</span>${s ? `<em>${s}</em>` : ''}</button>`).join('');
     const on = (c: string, f: () => void) => { const e = $('nav .' + c, this.el); if (e) e.onclick = () => { this.h.sfx('click'); f(); }; };
-    $('nav .go', this.el).onclick = () => this.h.start(); on('set', () => this.open('set')); on('farms', () => this.open('farms')); on('cr', () => this.open('cr')); on('ach', () => this.open('ach')); on('quit', () => this.h.quit()); on('try', () => this.open('try')); on('home', () => this.h.home()); on('cash', () => { this.h.cash(); $('nav .cash em', this.el).textContent = usd(this.g.coins); });
+    $('nav .go', this.el).onclick = () => this.h.start(); on('set', () => this.open('set')); on('farms', () => this.open('farms')); on('cr', () => this.open('cr')); on('ach', () => this.open('ach')); on('quit', () => this.h.quit()); on('bye', () => window.close()); on('try', () => this.open('try')); on('home', () => this.h.home()); on('cash', () => { this.h.cash(); $('nav .cash em', this.el).textContent = usd(this.g.coins); });
   }
   close() { this.sheet = ''; this.wait = ''; this.sure = -1; $('.sheet', this.el).hidden = true; this.el.classList.remove('deep'); }
   open(k: 'set' | 'farms' | 'cr' | 'ach' | 'try') {
